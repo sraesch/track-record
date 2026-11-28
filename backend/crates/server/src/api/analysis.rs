@@ -40,7 +40,8 @@ pub async fn list_derived_metrics(
 /// A derived metric.
 #[utoipa::path(get, path = "/derived-metrics/{name}", tag = "definitions",
     params(("name" = String, Path)),
-    responses((status = 200, body = DerivedMetric), (status = 404, body = Problem)))]
+    responses((status = 200, body = DerivedMetric),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn get_derived_metric(
     State(state): State<AppState>,
     ApiPath(name): ApiPath<String>,
@@ -66,8 +67,9 @@ pub async fn validate_expression(
 /// case execution.
 #[utoipa::path(post, path = "/derived-metrics/evaluate", tag = "definitions",
     request_body = EvaluateRequest,
-    responses((status = 200, body = EvaluateResponse), (status = 404, body = Problem),
-              (status = 422, body = Problem)))]
+    responses((status = 200, body = EvaluateResponse),
+              (status = 404, content_type = "application/problem+json", body = Problem),
+              (status = 422, content_type = "application/problem+json", body = Problem)))]
 pub async fn evaluate_expression(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<EvaluateRequest>,
@@ -78,8 +80,9 @@ pub async fn evaluate_expression(
 /// Aggregates across samples per run, case and client device (FR-12).
 #[utoipa::path(post, path = "/analysis/aggregates", tag = "analysis",
     request_body = AggregatesRequest,
-    responses((status = 200, body = AggregatesResponse), (status = 400, body = Problem),
-              (status = 422, body = Problem)))]
+    responses((status = 200, body = AggregatesResponse),
+              (status = 400, content_type = "application/problem+json", body = Problem),
+              (status = 422, content_type = "application/problem+json", body = Problem)))]
 pub async fn aggregates(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<AggregatesRequest>,
@@ -90,8 +93,9 @@ pub async fn aggregates(
 /// Trend of a case, metric and client device across runs (FR-18).
 #[utoipa::path(post, path = "/analysis/trend", tag = "analysis",
     request_body = TrendRequest,
-    responses((status = 200, body = TrendResponse), (status = 404, body = Problem),
-              (status = 422, body = Problem)))]
+    responses((status = 200, body = TrendResponse),
+              (status = 404, content_type = "application/problem+json", body = Problem),
+              (status = 422, content_type = "application/problem+json", body = Problem)))]
 pub async fn trend(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<TrendRequest>,
@@ -122,7 +126,8 @@ fn ndjson(rx: tokio::sync::mpsc::Receiver<CompareEvent>) -> Response {
     request_body = CompareRequest,
     responses((status = 200, description = "NDJSON stream of events",
                content_type = "application/x-ndjson", body = CompareEvent),
-              (status = 400, body = Problem), (status = 422, body = Problem)))]
+              (status = 400, content_type = "application/problem+json", body = Problem),
+              (status = 422, content_type = "application/problem+json", body = Problem)))]
 pub async fn compare(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<CompareRequest>,
@@ -134,8 +139,9 @@ pub async fn compare(
 /// (FR-19).
 #[utoipa::path(post, path = "/analysis/series/overlay", tag = "analysis",
     request_body = SeriesViewRequest,
-    responses((status = 200, body = OverlayResponse), (status = 400, body = Problem),
-              (status = 422, body = Problem)))]
+    responses((status = 200, body = OverlayResponse),
+              (status = 400, content_type = "application/problem+json", body = Problem),
+              (status = 422, content_type = "application/problem+json", body = Problem)))]
 pub async fn series_overlay(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<SeriesViewRequest>,
@@ -147,8 +153,9 @@ pub async fn series_overlay(
 /// per grid point, e.g. a median with a band (FR-19).
 #[utoipa::path(post, path = "/analysis/series/aggregate", tag = "analysis",
     request_body = SeriesViewRequest,
-    responses((status = 200, body = SeriesAggregateResponse), (status = 400, body = Problem),
-              (status = 422, body = Problem)))]
+    responses((status = 200, body = SeriesAggregateResponse),
+              (status = 400, content_type = "application/problem+json", body = Problem),
+              (status = 422, content_type = "application/problem+json", body = Problem)))]
 pub async fn series_aggregate(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<SeriesViewRequest>,
@@ -163,7 +170,8 @@ pub async fn series_aggregate(
     responses((status = 200, description = "The file (text/csv, application/x-ndjson or \
                                             application/vnd.apache.parquet)",
                content_type = "application/octet-stream"),
-              (status = 400, body = Problem), (status = 422, body = Problem)))]
+              (status = 400, content_type = "application/problem+json", body = Problem),
+              (status = 422, content_type = "application/problem+json", body = Problem)))]
 pub async fn export(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<ExportRequest>,

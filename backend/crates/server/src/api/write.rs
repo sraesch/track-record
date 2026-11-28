@@ -33,8 +33,10 @@ fn created(id: Uuid, created: bool) -> Created {
     responses(
         (status = 201, description = "Run created", body = IngestResponse),
         (status = 200, description = "Run already existed with this content", body = IngestResponse),
-        (status = 409, description = "Run exists with other content", body = Problem),
-        (status = 422, description = "Invalid request", body = Problem),
+        (status = 409, description = "Run exists with other content",
+         content_type = "application/problem+json", body = Problem),
+        (status = 422, description = "Invalid request",
+         content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn create_run(
     State(state): State<AppState>,
@@ -56,8 +58,9 @@ pub async fn create_run(
     request_body = CloseRun,
     responses(
         (status = 200, body = IngestResponse),
-        (status = 404, body = Problem),
-        (status = 409, description = "Run already has another terminal status", body = Problem),
+        (status = 404, content_type = "application/problem+json", body = Problem),
+        (status = 409, description = "Run already has another terminal status",
+         content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn close_run(
     State(state): State<AppState>,
@@ -82,10 +85,11 @@ pub async fn close_run(
     responses(
         (status = 201, body = IngestResponse),
         (status = 200, description = "Everything already existed", body = IngestResponse),
-        (status = 404, body = Problem),
+        (status = 404, content_type = "application/problem+json", body = Problem),
         (status = 409, description = "Conflicting content, the run is not running, or a metric \
-                                      exists with another unit or value type", body = Problem),
-        (status = 422, body = Problem),
+                                      exists with another unit or value type",
+         content_type = "application/problem+json", body = Problem),
+        (status = 422, content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn create_case_execution(
     State(state): State<AppState>,
@@ -107,10 +111,11 @@ pub async fn create_case_execution(
     responses(
         (status = 201, body = IngestResponse),
         (status = 200, body = IngestResponse),
-        (status = 404, body = Problem),
+        (status = 404, content_type = "application/problem+json", body = Problem),
         (status = 409, description = "Conflicting content, or a metric exists with another \
-                                      unit or value type", body = Problem),
-        (status = 422, body = Problem),
+                                      unit or value type",
+         content_type = "application/problem+json", body = Problem),
+        (status = 422, content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn create_sample(
     State(state): State<AppState>,
@@ -133,10 +138,11 @@ pub async fn create_sample(
     responses(
         (status = 201, body = IngestResponse),
         (status = 200, body = IngestResponse),
-        (status = 404, body = Problem),
+        (status = 404, content_type = "application/problem+json", body = Problem),
         (status = 409, description = "Conflicting content, or a metric exists with another \
-                                      unit or value type", body = Problem),
-        (status = 422, body = Problem),
+                                      unit or value type",
+         content_type = "application/problem+json", body = Problem),
+        (status = 422, content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn create_series(
     State(state): State<AppState>,
@@ -161,9 +167,9 @@ pub async fn create_series(
     responses(
         (status = 201, body = IngestResponse),
         (status = 200, body = IngestResponse),
-        (status = 404, body = Problem),
-        (status = 409, body = Problem),
-        (status = 422, body = Problem),
+        (status = 404, content_type = "application/problem+json", body = Problem),
+        (status = 409, content_type = "application/problem+json", body = Problem),
+        (status = 422, content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn upload_attachment(
     State(state): State<AppState>,
