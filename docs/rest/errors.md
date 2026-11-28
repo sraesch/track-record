@@ -20,6 +20,12 @@ Every error is a problem details object
 | `code` | string | **Stable, machine-readable error code.** Branch on this, not on `detail` |
 | `detail` | string | Human-readable explanation of this occurrence. Wording may change |
 
+Every error response that the [OpenAPI document](README.md) declares uses
+this media type, so clients generated from it should read error bodies as
+`application/problem+json`, not `application/json`. Errors it does not list
+per operation (`401`, `403`, `415`, `500` and some `400`s, see
+[status codes](#status-codes)) use it too.
+
 Internal errors (`500`, code `internal`) never reveal details; the server
 logs them.
 

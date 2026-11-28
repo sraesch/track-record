@@ -70,6 +70,10 @@ change that they can see.
 
 ### Fixed
 
+- The OpenAPI documents (`backend/openapi/machine.json`, `ui.json`) declare
+  error responses as `application/problem+json`, the media type the server
+  sends, instead of `application/json`. Clients generated from them, such as
+  the web UI's API types, now match the actual responses.
 - Custom units with spaces (`render passes`) keep their meaning in unit
   algebra (FR-13a, FR-17): the units a derived metric or a derive node
   computes from them, such as `render passes*render passes` or
