@@ -11,6 +11,13 @@ change that they can see.
 
 ## [Unreleased]
 
+### Fixed
+
+- The OpenAPI documents (`backend/openapi/machine.json`, `ui.json`) declare
+  error responses as `application/problem+json`, the media type the server
+  sends, instead of `application/json`. Clients generated from them, such as
+  the web UI's API types, now match the actual responses.
+
 ## [0.1.0] - 2026-11-23
 
 ### Added

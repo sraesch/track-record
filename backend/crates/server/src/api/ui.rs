@@ -22,7 +22,9 @@ use crate::service::tokens::{self, ApiToken, CreateToken, CreatedToken};
 #[utoipa::path(post, path = "/runs/{run_id}/invalidate", tag = "ui",
     params(("run_id" = Uuid, Path)),
     request_body = InvalidateRun,
-    responses((status = 204), (status = 404, body = Problem), (status = 422, body = Problem)))]
+    responses((status = 204),
+              (status = 404, content_type = "application/problem+json", body = Problem),
+              (status = 422, content_type = "application/problem+json", body = Problem)))]
 pub async fn invalidate_run(
     State(state): State<AppState>,
     ApiPath(run_id): ApiPath<Uuid>,
@@ -35,7 +37,8 @@ pub async fn invalidate_run(
 /// Mark a run valid again (FR-9).
 #[utoipa::path(post, path = "/runs/{run_id}/validate", tag = "ui",
     params(("run_id" = Uuid, Path)),
-    responses((status = 204), (status = 404, body = Problem)))]
+    responses((status = 204),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn validate_run(
     State(state): State<AppState>,
     ApiPath(run_id): ApiPath<Uuid>,
@@ -51,8 +54,10 @@ pub async fn validate_run(
 #[utoipa::path(post, path = "/runs/{run_id}/delete", tag = "ui",
     params(("run_id" = Uuid, Path)),
     request_body = DeleteRun,
-    responses((status = 204), (status = 400, description = "Confirmation does not match", body = Problem),
-              (status = 404, body = Problem)))]
+    responses((status = 204),
+              (status = 400, description = "Confirmation does not match",
+               content_type = "application/problem+json", body = Problem),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn delete_run(
     State(state): State<AppState>,
     ApiPath(run_id): ApiPath<Uuid>,
@@ -70,7 +75,8 @@ pub async fn list_tokens(State(state): State<AppState>) -> ApiResult<Json<Vec<Ap
 
 /// Create an API token. The secret is in this response only.
 #[utoipa::path(post, path = "/tokens", tag = "ui", request_body = CreateToken,
-    responses((status = 201, body = CreatedToken), (status = 422, body = Problem)))]
+    responses((status = 201, body = CreatedToken),
+              (status = 422, content_type = "application/problem+json", body = Problem)))]
 pub async fn create_token(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<CreateToken>,
@@ -84,7 +90,8 @@ pub async fn create_token(
 /// Revoke an API token.
 #[utoipa::path(post, path = "/tokens/{token_id}/revoke", tag = "ui",
     params(("token_id" = Uuid, Path)),
-    responses((status = 200, body = ApiToken), (status = 404, body = Problem)))]
+    responses((status = 200, body = ApiToken),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn revoke_token(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -97,7 +104,7 @@ pub async fn revoke_token(
 #[utoipa::path(put, path = "/aliases", tag = "ui", request_body = SetAlias,
     responses((status = 200, description = "The alias; null if a missing alias was removed",
                body = Option<Alias>),
-              (status = 422, body = Problem)))]
+              (status = 422, content_type = "application/problem+json", body = Problem)))]
 pub async fn set_alias(
     State(state): State<AppState>,
     ApiJson(req): ApiJson<SetAlias>,
@@ -117,7 +124,7 @@ pub async fn set_alias(
                body = SavedDerivedMetric),
               (status = 422, description = "Invalid expression, a cycle, or a change that \
                                             breaks a derived metric built on this one",
-               body = Problem)))]
+               content_type = "application/problem+json", body = Problem)))]
 pub async fn save_derived_metric(
     State(state): State<AppState>,
     ApiPath(name): ApiPath<String>,
@@ -138,9 +145,12 @@ pub async fn save_derived_metric(
 #[utoipa::path(post, path = "/derived-metrics/{name}/rename", tag = "ui",
     params(("name" = String, Path)),
     request_body = RenameDerivedMetric,
-    responses((status = 200, body = RenamedDerivedMetric), (status = 404, body = Problem),
-              (status = 409, description = "The new name is taken", body = Problem),
-              (status = 422, description = "Invalid name", body = Problem)))]
+    responses((status = 200, body = RenamedDerivedMetric),
+              (status = 404, content_type = "application/problem+json", body = Problem),
+              (status = 409, description = "The new name is taken",
+               content_type = "application/problem+json", body = Problem),
+              (status = 422, description = "Invalid name",
+               content_type = "application/problem+json", body = Problem)))]
 pub async fn rename_derived_metric(
     State(state): State<AppState>,
     ApiPath(name): ApiPath<String>,
@@ -153,8 +163,10 @@ pub async fn rename_derived_metric(
 /// it. Cannot be undone; uploaded results are not affected.
 #[utoipa::path(delete, path = "/derived-metrics/{name}", tag = "ui",
     params(("name" = String, Path)),
-    responses((status = 204), (status = 404, body = Problem),
-              (status = 409, description = "Other derived metrics use it", body = Problem)))]
+    responses((status = 204),
+              (status = 404, content_type = "application/problem+json", body = Problem),
+              (status = 409, description = "Other derived metrics use it",
+               content_type = "application/problem+json", body = Problem)))]
 pub async fn delete_derived_metric(
     State(state): State<AppState>,
     ApiPath(name): ApiPath<String>,
@@ -172,10 +184,10 @@ pub async fn delete_derived_metric(
     params(("name" = String, Path)),
     request_body = SaveMetric,
     responses((status = 200, description = "Changed, or saved again unchanged", body = Metric),
-              (status = 404, body = Problem),
+              (status = 404, content_type = "application/problem+json", body = Problem),
               (status = 422, description = "Invalid unit, or a unit that breaks a derived \
                                             metric that uses this metric",
-               body = Problem)))]
+               content_type = "application/problem+json", body = Problem)))]
 pub async fn save_metric(
     State(state): State<AppState>,
     ApiPath(name): ApiPath<String>,
@@ -192,9 +204,12 @@ pub async fn save_metric(
 #[utoipa::path(post, path = "/metrics/{name}/rename", tag = "ui",
     params(("name" = String, Path)),
     request_body = RenameMetric,
-    responses((status = 200, body = RenamedMetric), (status = 404, body = Problem),
-              (status = 409, description = "The new name is taken", body = Problem),
-              (status = 422, description = "Invalid name", body = Problem)))]
+    responses((status = 200, body = RenamedMetric),
+              (status = 404, content_type = "application/problem+json", body = Problem),
+              (status = 409, description = "The new name is taken",
+               content_type = "application/problem+json", body = Problem),
+              (status = 422, description = "Invalid name",
+               content_type = "application/problem+json", body = Problem)))]
 pub async fn rename_metric(
     State(state): State<AppState>,
     ApiPath(name): ApiPath<String>,
@@ -207,9 +222,10 @@ pub async fn rename_metric(
 /// that no derived metric uses. Cannot be undone.
 #[utoipa::path(delete, path = "/metrics/{name}", tag = "ui",
     params(("name" = String, Path)),
-    responses((status = 204), (status = 404, body = Problem),
+    responses((status = 204),
+              (status = 404, content_type = "application/problem+json", body = Problem),
               (status = 409, description = "The metric has results, or derived metrics use it",
-               body = Problem)))]
+               content_type = "application/problem+json", body = Problem)))]
 pub async fn delete_metric(
     State(state): State<AppState>,
     ApiPath(name): ApiPath<String>,
