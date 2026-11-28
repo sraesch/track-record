@@ -50,7 +50,8 @@ tokens.
 - Request and response bodies are JSON (`application/json`, UTF-8), except
   for attachment uploads and downloads, the NDJSON stream of
   [compare](analysis.md#compare), the files of
-  [export](analysis.md#export) and errors, which are
+  [export](analysis.md#export), the NDJSON stream and the files of a
+  [chart run](charts.md#run-a-chart) and errors, which are
   `application/problem+json` ([errors](errors.md)).
 - A JSON body must be sent with `Content-Type: application/json`; without
   it the server answers `415`.
