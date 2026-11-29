@@ -6,3 +6,4 @@
 .tr-variables-filter > legend { padding: 0 var(--space-1); }
 .tr-variables-filter-row { display: flex; gap: var(--space-2); align-items: flex-end; min-width: 0; }
 .tr-variables-error { color: var(--danger); }
+.tr-variables-raw { overflow-wrap: anywhere; white-space: pre-wrap; align-self: center; }

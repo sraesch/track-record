@@ -248,11 +248,6 @@ type FilterProps = {
   raw?: string
 }
 
-/**
- * A run filter: the fields it sets, one input each, and a field to add
- * another. A field the app does not know is shown so that it can be
- * removed; the filter does not apply until it is.
- */
 /** A yes-or-no; a value from the URL that is neither shows its error. */
 function BooleanInput({
   label,
@@ -284,6 +279,11 @@ function BooleanInput({
   )
 }
 
+/**
+ * A run filter: the fields it sets, one input each, and a field to add
+ * another. A field the app does not know is shown so that it can be
+ * removed; the filter does not apply until it is.
+ */
 function RunFilterInput({ label, draft, onChange, error, raw }: FilterProps) {
   const { t } = useTranslation()
   const errorId = useId()
@@ -304,56 +304,56 @@ function RunFilterInput({ label, draft, onChange, error, raw }: FilterProps) {
       <legend className="g-label">{label}</legend>
       {raw !== undefined ? (
         <div className="tr-variables-filter-row">
-          <code className="ui-grow">{raw}</code>
+          <code className="ui-grow tr-variables-raw">{raw}</code>
           <Button size="sm" onClick={() => onChange({})}>
             {t('variables.clearFilter')}
           </Button>
         </div>
       ) : (
         <>
-      {used.length === 0 && (
-        <p className="ui-text ui-secondary">{t('variables.filterEmpty')}</p>
-      )}
-      {used.map((name) => {
-        const field = runFilterField(name)
-        return (
-          <div key={name} className="tr-variables-filter-row">
-            {field ? (
-              <FilterFieldInput
-                field={field}
-                value={draft[name] ?? ''}
-                onChange={(value) => set(name, value)}
-              />
-            ) : (
-              <TextField
-                label={name}
-                value={String(draft[name])}
-                onChange={(event) => set(name, event.target.value)}
-                className="ui-grow"
-              />
-            )}
-            <IconButton
-              icon={X}
-              size="sm"
-              label={t('variables.removeField', { field: fieldLabel(t, name) })}
-              onClick={() => remove(name)}
+          {used.length === 0 && (
+            <p className="ui-text ui-secondary">{t('variables.filterEmpty')}</p>
+          )}
+          {used.map((name) => {
+            const field = runFilterField(name)
+            return (
+              <div key={name} className="tr-variables-filter-row">
+                {field ? (
+                  <FilterFieldInput
+                    field={field}
+                    value={draft[name] ?? ''}
+                    onChange={(value) => set(name, value)}
+                  />
+                ) : (
+                  <TextField
+                    label={name}
+                    value={String(draft[name])}
+                    onChange={(event) => set(name, event.target.value)}
+                    className="ui-grow"
+                  />
+                )}
+                <IconButton
+                  icon={X}
+                  size="sm"
+                  label={t('variables.removeField', { field: fieldLabel(t, name) })}
+                  onClick={() => remove(name)}
+                />
+              </div>
+            )
+          })}
+          {free.length > 0 && (
+            <Select<string>
+              label={t('variables.addField')}
+              value=""
+              options={[
+                { value: '', label: t('variables.addFieldPlaceholder') },
+                ...free.map((f) => ({ value: f.name, label: fieldLabel(t, f.name) })),
+              ]}
+              onChange={(name) => {
+                if (name) set(name, runFilterField(name)?.list ? [] : '')
+              }}
             />
-          </div>
-        )
-      })}
-      {free.length > 0 && (
-        <Select<string>
-          label={t('variables.addField')}
-          value=""
-          options={[
-            { value: '', label: t('variables.addFieldPlaceholder') },
-            ...free.map((f) => ({ value: f.name, label: fieldLabel(t, f.name) })),
-          ]}
-          onChange={(name) => {
-            if (name) set(name, runFilterField(name)?.list ? [] : '')
-          }}
-        />
-      )}
+          )}
         </>
       )}
       {error && (

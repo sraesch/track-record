@@ -27,9 +27,9 @@ describe('VariableInput', () => {
     render(
       <VariableInput variable={flag} draft="yes" onChange={() => undefined} error="Not yes or no" />,
     )
-    expect(screen.getByRole('checkbox', { name: 'flag' })).toHaveAccessibleDescription(
-      'Not yes or no',
-    )
+    const box = screen.getByRole('checkbox', { name: 'flag' })
+    expect(box).toHaveAccessibleDescription('Not yes or no')
+    expect(box).toBeInvalid()
   })
 
   it('shows a run filter from the URL that is not one until it is cleared', () => {

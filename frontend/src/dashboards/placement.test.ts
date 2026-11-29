@@ -199,6 +199,28 @@ describe('moveToRow', () => {
     ])
   })
 
+  it('sends a chart to the bottom for any row past it, at once', () => {
+    const [a, b, c] = stack(5, 5, 5)
+    const started = performance.now()
+    expect(order(moveToRow([a!, b!, c!], a!, { ...a!.layout, y: 1e15 }))).toEqual([
+      'b0',
+      'c5',
+      'a10',
+    ])
+    expect(performance.now() - started).toBeLessThan(1000)
+  })
+
+  it('passes a full-width chart below charts side by side', () => {
+    const a = { id: 'a', layout: { x: 0, y: 0, w: 6, h: 5 } }
+    const b = { id: 'b', layout: { x: 6, y: 0, w: 6, h: 5 } }
+    const c = { id: 'c', layout: { x: 0, y: 5, w: 12, h: 5 } }
+    expect(order(moveToRow([a, b, c], a, { ...a.layout, y: 5 }))).toEqual([
+      'b0',
+      'c5',
+      'a10',
+    ])
+  })
+
   it('stops at the bottom when there is nothing to pass', () => {
     const [a] = stack(5)
     expect(order(moveToRow([a!], a!, { ...a!.layout, y: 7 }))).toEqual(['a0'])

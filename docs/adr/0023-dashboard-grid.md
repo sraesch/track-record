@@ -58,8 +58,9 @@ Options:
   accessible way, not a fallback. As with dragging, a chart moved up
   pushes the charts in the way down; a chart moved down passes the rows
   one at a time, and each chart it passes goes up above it. If it would
-  float back (a taller chart below it), it goes on until it is below that
-  one (`moveToRow` in `placement.ts`).
+  float back to its row (e.g. a taller chart is below it), it goes on
+  until it stays below the chart it passes (`moveToRow` in
+  `placement.ts`).
 - **Below 900 px** (the `md` breakpoint of `src/ui/media.ts`) the charts are shown one below the
   other in reading order (by row, then column) of the compacted layout,
   without the library. On the grid, too, the charts are in reading order

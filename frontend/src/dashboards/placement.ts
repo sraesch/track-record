@@ -239,11 +239,18 @@ export function moveToRow<T extends { layout: Layout }>(
   ) {
     current = moveTo(current, moved, resized)
   }
-  const bottom = items.reduce((max, i) => Math.max(max, i.layout.y + i.layout.h), 0)
+  // Past the bottom of the others every row gives the same result, so a
+  // huge row does not take long.
+  const bottom = current.reduce(
+    (max, item, i) =>
+      i === index ? max : Math.max(max, item.layout.y + item.layout.h),
+    0,
+  )
+  const target = Math.min(layout.y, bottom)
   const compactedY = (list: readonly T[]) => compactLayouts(list)[index]!.layout.y
   for (let y = from.y + 1; ; y++) {
     current = moveTo(current, current[index]!, { ...layout, y })
-    if (y >= layout.y && (compactedY(current) > from.y || y >= bottom)) break
+    if (y >= target && (compactedY(current) > from.y || y >= bottom)) break
   }
   return [...current]
 }
