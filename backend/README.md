@@ -211,7 +211,9 @@ responses). It authenticates with the same API tokens as `/api`:
 
 There are no upload, invalidation or deletion tools, and none that save
 charts or dashboards. Tool parameters are the
-REST request bodies, and results are the REST response bodies. To connect a
+REST request bodies, and results are the REST response bodies; `run_chart`
+joins the bodies of `POST /charts/run` and `POST /charts/{chart_id}/run`
+(`chart_id` or `spec`) without `format`. To connect a
 client, e.g. Claude Code:
 
 ```bash

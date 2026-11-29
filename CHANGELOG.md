@@ -94,6 +94,8 @@ change that they can see.
 
 ### Fixed
 
+- A NUL character in a text or JSON value is rejected with
+  `422 invalid_value` on every endpoint instead of failing with `500`.
 - The OpenAPI documents (`backend/openapi/machine.json`, `ui.json`) declare
   error responses as `application/problem+json`, the media type the server
   sends, instead of `application/json`. Clients generated from them, such as

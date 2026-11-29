@@ -282,7 +282,8 @@ A chart uses the metrics and derived metrics that its metric expressions
 (the `metric` of sources and the defaults of `metric` variables) refer to,
 and the metric that a run filter names in its field `metric` as a
 literal. When a metric or derived metric is renamed, every chart that uses
-it gets a new revision with the new name. One that a chart uses cannot be
+it gets a new revision with the new name; older revisions keep the old
+name, so restoring one brings it back. One that a chart uses cannot be
 deleted. Dashboards are not rewritten: a metric named in a dashboard
 variable or placement keeps its old name.
 
@@ -330,7 +331,7 @@ curl -s "$TR_URL/api/v1/charts/3" -H "Authorization: Bearer $TR_TOKEN"
   "description": "",
   "created_at": "2026-11-29T10:00:00Z",
   "updated_at": "2026-11-29T11:30:00Z",
-  "spec": {"format": 1, "variables": [], "nodes": []},
+  "spec": {"format": 1, "variables": [], "nodes": [...]},
   "valid": true,
   "problems": [],
   "dashboards": [{"id": 1, "title": "Nightly"}]

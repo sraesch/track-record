@@ -48,7 +48,7 @@ use crate::service::table::ExportFormat;
 pub const BUILTIN_CHARTS: &[&str] = &[];
 
 /// A saved chart named by another object.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct ChartRef {
     pub id: i64,
     /// Title of the current revision.

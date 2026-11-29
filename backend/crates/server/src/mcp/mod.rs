@@ -213,6 +213,11 @@ pub struct DashboardId {
 }
 
 /// Runs a saved chart or a spec. Give either `chart_id` or `spec`.
+///
+/// Unlike the other tools, this is not a REST request type: it joins
+/// `RunChart` (`POST /charts/run`) and `RunSavedChart`
+/// (`POST /charts/{chart_id}/run`) into one tool and leaves out `format`,
+/// since a tool returns the collected result, not an export file.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RunChartTool {
