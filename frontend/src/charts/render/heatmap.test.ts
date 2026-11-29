@@ -39,6 +39,20 @@ describe('heatmaps', () => {
     expect(chart!.skipped.noValue).toBe(1)
   })
 
+  it('show a value without a unit without the unit of other cells', () => {
+    const plain = frame({}, ['mean'], [[7]], [{ 'device.name': 'b', 'param.w': 10 }])
+    const [chart] = buildCharts(
+      viz({ type: 'heatmap', x: 'param.w', y: 'device.name', value: 'mean' }),
+      frames(f([['a', 10, 5]]), plain),
+      ctx,
+    )
+    const [cells] = series(chart!.option)
+    expect(cells!.data).toEqual([[0, 0, 5, 5, 0], [0, 1, 7, 7, -1]])
+    const tip = [chart!.option.tooltip].flat()[0] as { formatter: (p: unknown) => string }
+    const html = tip.formatter({ value: [0, 1, 7, 7, -1] })
+    expect(html).toContain('<b>7</b>')
+  })
+
   it('share the colors of the panels and color by the logarithm', () => {
     const tree = groups(
       group({ 'run.id': 'r1' }, frames(f([['a', 10, 10]]))),

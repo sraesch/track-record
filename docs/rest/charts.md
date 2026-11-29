@@ -116,7 +116,9 @@ ends with neither `done` nor `error` was cut off.
   values that do not convert keep theirs; with one, they fail the run
   (`chart_failed`, setting `axes.<role>.unit`), as does a column on two
   axes with different units. Group keys are converted with the values.
-  Categories and tables keep their values. A value that the conversion
+  Categories (`category` of a bar or box, `x` and `y` of a heatmap) keep
+  their values unless their axis names a unit; tables keep theirs.
+  `low`, `high` and `compare` have no `axes` of their own. A value that the conversion
   takes out of range is no value. The export (`format`) holds the
   converted values as well, and [validate](#validate-a-chart) reports the
   columns of the visualization in these units. `log` is for drawing only.

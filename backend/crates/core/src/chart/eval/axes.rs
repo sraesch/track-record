@@ -13,7 +13,9 @@
 //! - Bands and errors (`low`, `high`) and `compare` are drawn on the axis of
 //!   `y` or `value` and follow its unit.
 //! - Categories keep their values unless their axis names a unit: `10 MB`
-//!   and `10 kB` are two categories.
+//!   and `10 kB` are two categories. The axes of categories are `category`
+//!   of a bar or box and `x` and `y` of a heatmap, whose cells are drawn
+//!   at categories.
 //! - Values without a unit and the columns of a table are left as they are.
 //!
 //! A value that the conversion takes out of range is no value, as in a
@@ -42,6 +44,20 @@ pub(crate) fn main_role(roles: &[&'static str], role: &'static str) -> &'static 
         "low" | "high" | "compare" => "value",
         other => other,
     }
+}
+
+/// True if the axis of `main` (a main role) shows categories.
+pub(crate) fn is_category(kind: &NodeKind, main: &str) -> bool {
+    match kind {
+        NodeKind::Heatmap(_) => matches!(main, "x" | "y"),
+        _ => main == "category",
+    }
+}
+
+/// True if `role` has an axis of its own; bands, errors and `compare` are
+/// drawn on the axis of another role.
+pub(crate) fn is_axis(roles: &[&'static str], role: &'static str) -> bool {
+    main_role(roles, role) == role
 }
 
 /// Converts the values of the axes of the visualization `kind`.
@@ -74,7 +90,7 @@ pub fn convert(id: &str, kind: &NodeKind, tree: Tree, catalogue: &UnitCatalogue)
             role: main,
             names: vec![name],
             unit,
-            category: main == "category",
+            category: is_category(kind, main),
         });
     }
     // The unit each axis converts to; None leaves its values as they are.

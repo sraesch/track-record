@@ -40,6 +40,18 @@ const bandOpacity = 0.18
 /** The id of the series that draws a frame's line; bands have others. */
 const lineId = (i: number) => `line:${i}`
 
+/**
+ * The unit of a value from its index in the units of its axis (`-1` for a
+ * value without a unit); the axis' unit where the index is not known.
+ */
+export function unitAt(
+  axis: AxisInfo,
+  index: number | null | undefined,
+): string {
+  if (index === null || index === undefined) return axis.unit
+  return axis.units[index] ?? ''
+}
+
 /** `n` and `n_no_value` of a point, where the frame has them (a reduce). */
 export function counts(frame: ChartFrame, i: number) {
   const has = (name: string) => frame.columns.some((c) => c.name === name)
@@ -124,7 +136,10 @@ export function lineOption(
         // A function, not a text: ECharts reads `{...}` in a text as a
         // template, and attribute names may hold braces.
         label: {
-          formatter: () => t('charts.changed', { names: m.names.join(', ') }),
+          formatter: () =>
+            t('charts.changed', {
+              names: m.names.join(t('charts.keySeparator')),
+            }),
         },
       }))
     series.push({
@@ -189,14 +204,16 @@ export function lineOption(
         trigger: 'axis',
         formatter: (params) => {
           const list = [params].flat()
-          const first = list[0]
+          // The x of a line, which knows its unit; bands do not.
+          const first =
+            list.find((p) => String(p.seriesId).startsWith('line:')) ?? list[0]
           if (!first) return ''
           const [x, , , , , xUnit] = first.value as (number | null)[]
           const header = formatPosition(
             axes.x,
             Number(x),
             t,
-            axes.x.units[xUnit ?? -1] ?? axes.x.unit,
+            unitAt(axes.x, xUnit),
           )
           const lines = list
             .filter((p) => String(p.seriesId).startsWith('line:'))

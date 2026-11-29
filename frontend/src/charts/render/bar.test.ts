@@ -76,6 +76,28 @@ describe('bar charts', () => {
     expect(chart!.skipped).toEqual({ noValue: 0, missing: 0, offScale: 1 })
   })
 
+  it('start at zero and reach the error bars in a range panels share', () => {
+    const tree = groups(
+      group({ 'param.codec': 'h264' }, frames(f('h264', [['a', 100, 95, 130]]))),
+      group({ 'param.codec': 'av1' }, frames(f('av1', [['a', 120, 110, 125]]))),
+    )
+    const charts = buildCharts(
+      viz({
+        type: 'bar',
+        category: 'device.name',
+        value: 'mean',
+        low: 'ci_low',
+        high: 'ci_high',
+      }),
+      tree,
+      ctx,
+    )
+    expect(charts).toHaveLength(2)
+    for (const c of charts) {
+      expect(c.option.yAxis).toMatchObject({ min: 0, max: 130 })
+    }
+  })
+
   it('place error bars at the center of their bar', () => {
     expect(barOffset(100, 0, 1)).toBeCloseTo(0)
     expect(barOffset(100, 0, 2)).toBeLessThan(0)

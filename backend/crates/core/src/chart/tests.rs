@@ -628,6 +628,53 @@ fn a_visualization_shows_its_columns_in_the_units_of_its_axes() {
 }
 
 #[test]
+fn bands_follow_an_axis_whose_unit_is_known_only_when_the_chart_runs() {
+    // y comes from a variable: the run converts p10 to the unit y has
+    // then, so validation cannot name it.
+    let v = validation(json!({"format": 1,
+        "nodes": [
+            {"id": "fps", "type": "source", "metric": "series.fps"},
+            {"id": "band", "type": "combine", "input": "fps",
+             "functions": ["median", {"function": "percentile", "p": 10}]},
+            {"id": "chart", "type": "line", "input": "band", "x": "x", "y": {"var": "y"},
+             "low": "p10", "high": "p10"}
+        ],
+        "variables": [{"name": "y", "type": "attribute"}]
+    }));
+    let chart = cols(&v.shapes["chart"]);
+    let p10 = chart.iter().find(|(n, _)| *n == "p10").unwrap();
+    assert_eq!(p10.1, None, "{chart:?}");
+}
+
+#[test]
+fn a_column_on_two_axes_needs_one_unit() {
+    let p = problems(spec_with(json!([
+        {"id": "chart", "type": "scatter", "input": "runs", "x": "y", "y": "y",
+         "axes": {"y": {"unit": "s"}}}
+    ])));
+    assert_problem(
+        &p,
+        Some("chart"),
+        Some("axes.y.unit"),
+        "give them the same unit",
+    );
+    let p = problems(spec_with(json!([
+        {"id": "chart", "type": "scatter", "input": "runs", "x": "y", "y": "y",
+         "axes": {"x": {"unit": "s"}, "y": {"unit": "s"}}}
+    ])));
+    assert!(p.is_empty(), "{p:#?}");
+}
+
+#[test]
+fn bands_and_compare_have_no_axis_of_their_own() {
+    let p = problems(spec_with(json!([
+        {"id": "chart", "type": "line", "input": "runs", "x": "run.started_at", "y": "y",
+         "low": "y", "high": "y", "axes": {"high": {"unit": "s"}}}
+    ])));
+    assert_problem(&p, Some("chart"), Some("axes.high"), "set axes.y instead");
+}
+
+#[test]
 fn differs_needs_a_matched_partner() {
     let p = problems(spec_with(json!([
         {"id": "chart", "type": "table", "input": "runs", "columns": ["y"],

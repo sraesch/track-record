@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 
 use super::attributes::{self, AttrType, Family};
-use super::eval::axes::main_role;
+use super::eval::axes::{is_axis, is_category, main_role};
 use super::graph::Graph;
 use super::problem::Problem;
 use super::spec::{
@@ -463,7 +463,7 @@ fn infer(
         | NodeKind::Value(_)
         | NodeKind::Table(_) => {
             visualization(cx, kind, input);
-            Some(axis_units(cx.catalogue, kind, input))
+            Some(axis_units(cx, kind, input))
         }
     }
 }
@@ -1078,13 +1078,28 @@ fn visualization(cx: &mut Cx, kind: &NodeKind, input: &Shape) {
             }
         }
     }
+    // Bands, errors and compare are drawn on the axis of y or value.
+    let roles: Vec<&'static str> = viz.roles.iter().map(|(n, ..)| *n).collect();
     for (role, axis) in viz.axes.into_iter().flatten() {
-        let Some((_, setting, kind)) = viz.roles.iter().find(|(n, ..)| n == role) else {
-            let names: Vec<&str> = viz.roles.iter().map(|(n, ..)| *n).collect();
-            cx.problem(
-                &format!("axes.{role}"),
-                format!("there is no axis {role}; the axes are {}", names.join(", ")),
-            );
+        let Some((_, setting, kind)) = viz
+            .roles
+            .iter()
+            .find(|(n, ..)| n == role && is_axis(&roles, n))
+        else {
+            let names: Vec<&str> = roles
+                .iter()
+                .copied()
+                .filter(|n| is_axis(&roles, n))
+                .collect();
+            let message = match roles.iter().find(|n| *n == role) {
+                Some(drawn) => format!(
+                    "{role} is drawn on the axis of {}: set axes.{} instead",
+                    main_role(&roles, drawn),
+                    main_role(&roles, drawn)
+                ),
+                None => format!("there is no axis {role}; the axes are {}", names.join(", ")),
+            };
+            cx.problem(&format!("axes.{role}"), message);
             continue;
         };
         let (Some(Setting::Value(unit)), Setting::Value(column)) = (&axis.unit, setting) else {
@@ -1106,11 +1121,26 @@ fn visualization(cx: &mut Cx, kind: &NodeKind, input: &Shape) {
     }
 }
 
+/// The unit an axis converts its values to, as far as validation knows it.
+#[derive(Clone, PartialEq)]
+enum AxisTarget {
+    /// Values keep their units: a category axis without a unit, or an axis
+    /// none of whose columns has a unit.
+    Leave,
+    /// Known only when the chart runs: from a variable, an attribute or a
+    /// column of unknown unit.
+    Unknown,
+    Unit(String),
+}
+
 /// The shape a visualization returns: its input with the columns of each
 /// axis in the unit of the axis, as a run converts them
-/// (`eval::axes::convert`): the unit of `axes`, else the unit of the first
-/// column of the axis. Attributes have units only in the data.
-fn axis_units(catalogue: &UnitCatalogue, kind: &NodeKind, input: &Shape) -> Shape {
+/// (`eval::axes::convert`): the unit of `axes`, else the first unit of the
+/// columns of the axis, in the order of its roles. Attributes have units
+/// only in the data, so an axis that may take its unit from one has an
+/// unknown unit. Reports a column on two axes with different units, which
+/// fails a run.
+fn axis_units(cx: &mut Cx, kind: &NodeKind, input: &Shape) -> Shape {
     let mut shape = input.clone();
     let Some(viz) = kind.visualization() else {
         return shape;
@@ -1119,50 +1149,102 @@ fn axis_units(catalogue: &UnitCatalogue, kind: &NodeKind, input: &Shape) -> Shap
         return shape;
     }
     let roles: Vec<&'static str> = viz.roles.iter().map(|(r, ..)| *r).collect();
-    // Main roles first: the roles of a visualization list them first.
-    let mut targets: Vec<(&'static str, Option<String>)> = Vec::new();
+    // Each axis: its main role, the names of its roles (None for a
+    // variable without a value) and whether `axes` sets its unit.
+    let mut axes: Vec<(&'static str, Vec<Option<&str>>, bool)> = Vec::new();
     for (role, setting, _) in &viz.roles {
         let main = main_role(&roles, role);
-        let Setting::Value(name) = setting else {
-            // The column of the axis is known only when the chart runs.
-            if !targets.iter().any(|(r, _)| *r == main) {
-                targets.push((main, None));
+        let name = setting.value().map(String::as_str);
+        match axes.iter_mut().find(|(r, ..)| *r == main) {
+            Some((_, names, _)) => names.push(name),
+            None => axes.push((main, vec![name], false)),
+        }
+    }
+    let targets: Vec<AxisTarget> = axes
+        .iter_mut()
+        .map(|(main, names, explicit)| {
+            let unit = viz
+                .axes
+                .and_then(|a| a.get(*main))
+                .and_then(|a| a.unit.as_ref());
+            *explicit = unit.is_some();
+            match unit {
+                Some(Setting::Value(u)) => AxisTarget::Unit(u.clone()),
+                Some(Setting::Var(_)) => AxisTarget::Unknown,
+                None if is_category(kind, main) => AxisTarget::Leave,
+                None => first_unit(&shape, names),
             }
-            continue;
-        };
-        let explicit = viz
-            .axes
-            .and_then(|a| a.get(main))
-            .and_then(|a| a.unit.as_ref());
-        let target = match targets.iter().find(|(r, _)| *r == main) {
-            Some((_, t)) => t.clone(),
-            None => {
-                let t = match explicit {
-                    Some(Setting::Value(u)) => Some(u.clone()),
-                    // Known only when the chart runs.
-                    Some(Setting::Var(_)) => None,
-                    None if main == "category" => None,
-                    None => shape
-                        .column(name)
-                        .and_then(|c| c.unit.clone())
-                        .filter(|u| !u.is_empty()),
-                };
-                targets.push((main, t.clone()));
-                t
+        })
+        .collect();
+    for (i, (a, a_names, _)) in axes.iter().enumerate() {
+        for (j, (b, b_names, b_explicit)) in axes.iter().enumerate().skip(i + 1) {
+            let (AxisTarget::Unit(ta), AxisTarget::Unit(tb)) = (&targets[i], &targets[j]) else {
+                continue;
+            };
+            if ta == tb {
+                continue;
             }
-        };
-        let Some(target) = target else {
-            continue;
-        };
-        if let Some(c) = shape.columns.iter_mut().find(|c| &c.name == name)
-            && let Some(from) = &c.unit
-            && !from.is_empty()
-            && catalogue.convertible(from, &target)
-        {
-            c.unit = Some(target);
+            let shared = a_names
+                .iter()
+                .flatten()
+                .find(|n| b_names.contains(&Some(**n)));
+            if let Some(name) = shared {
+                // The setting a run names (`eval::axes::convert`).
+                let role = if *b_explicit { b } else { a };
+                cx.problem(
+                    &format!("axes.{role}.unit"),
+                    format!(
+                        "{name} is on the axes {a} and {b}, which show it in {ta:?} and in \
+                         {tb:?}; give them the same unit"
+                    ),
+                );
+            }
+        }
+    }
+    for ((_, names, _), target) in axes.iter().zip(&targets) {
+        for name in names.iter().flatten() {
+            let Some(c) = shape.columns.iter_mut().find(|c| c.name == *name) else {
+                continue;
+            };
+            let Some(from) = &c.unit else {
+                continue;
+            };
+            if from.is_empty() {
+                continue;
+            }
+            match target {
+                AxisTarget::Leave => {}
+                AxisTarget::Unknown => c.unit = None,
+                AxisTarget::Unit(t) => {
+                    if cx.catalogue.convertible(from, t) {
+                        c.unit = Some(t.clone());
+                    }
+                }
+            }
         }
     }
     shape
+}
+
+/// The unit an axis without a unit of its own takes, as `first_unit` in
+/// `eval::axes` finds it: the first unit of its columns in the order of
+/// its roles; columns without a unit are passed over.
+fn first_unit(shape: &Shape, names: &[Option<&str>]) -> AxisTarget {
+    for name in names {
+        let Some(name) = name else {
+            return AxisTarget::Unknown;
+        };
+        let Some(column) = shape.column(name) else {
+            // An attribute, whose unit is only in the data.
+            return AxisTarget::Unknown;
+        };
+        match &column.unit {
+            None => return AxisTarget::Unknown,
+            Some(u) if u.is_empty() => {}
+            Some(u) => return AxisTarget::Unit(u.clone()),
+        }
+    }
+    AxisTarget::Leave
 }
 
 /// True if two inputs of a match have the same columns: names, and units

@@ -67,6 +67,27 @@ describe('box plots', () => {
     expect(chart!.skipped).toEqual({ noValue: 1, missing: 0, offScale: 2 })
   })
 
+  it('set boxes of one category side by side, not on top of each other', () => {
+    const f = (run: string, device: string) =>
+      frame({ 'device.name': device, 'run.id': run }, ['y'], [[1], [2]])
+    const [chart] = buildCharts(
+      viz({ type: 'box', category: 'device.name', value: 'y' }),
+      frames(f('r1', 'a'), f('r2', 'a'), f('r3', 'b')),
+      ctx,
+    )
+    const all = series(chart!.option)
+    expect(all.map((s) => s.name)).toEqual(['', ''])
+    expect(
+      all.map((s) => (s.data as { name: string; value: number[] }[]).map((d) => [d.name, d.value[0]])),
+    ).toEqual([
+      [
+        ['device.name: a, run.id: r1', 0],
+        ['device.name: b, run.id: r3', 1],
+      ],
+      [['device.name: a, run.id: r2', 0]],
+    ])
+  })
+
   it('set the boxes of color groups side by side', () => {
     const f = (codec: string, device: string) =>
       frame({ 'device.name': device, 'param.codec': codec }, ['y'], [[1], [2]])

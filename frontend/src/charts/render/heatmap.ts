@@ -19,7 +19,7 @@ import {
   tooltipHtml,
 } from './labels'
 import type { Panel } from './layout'
-import { type PanelOption, columnUnit } from './line'
+import { type PanelOption, columnUnit, unitAt } from './line'
 import type { Heatmap } from './spec'
 
 /** The range of the colors, shared by the panels. */
@@ -119,7 +119,7 @@ export function heatmapOption(
               name: axes.value.name,
               value: pointText(
                 v ?? null,
-                axes.value.units[unit ?? -1] ?? axes.value.unit,
+                unitAt(axes.value, unit),
                 { n: null, noValue: null },
                 t,
               ),

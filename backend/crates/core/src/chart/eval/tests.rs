@@ -2630,6 +2630,25 @@ fn categories_and_tables_keep_their_values() {
     )
     .unwrap();
     assert_eq!(frames(&out)[1].attrs["param.size"].unit, "kB");
+    // The cells of a heatmap stand at categories of x and y.
+    let out = drawn(
+        json!({"type": "heatmap", "x": "param.size", "y": "device.name", "value": "y"}),
+        tree.clone(),
+    )
+    .unwrap();
+    assert_eq!(frames(&out)[0].attrs["param.size"].unit, "MB");
+    assert_eq!(frames(&out)[1].attrs["param.size"].unit, "kB");
+    // Unless the axis names a unit.
+    let out = drawn(
+        json!({"type": "heatmap", "x": "param.size", "y": "device.name", "value": "y",
+               "axes": {"x": {"unit": "kB"}}}),
+        tree.clone(),
+    )
+    .unwrap();
+    assert_eq!(
+        frames(&out)[0].attrs["param.size"].value.as_f64(),
+        Some(10_000.0)
+    );
     let out = drawn(
         json!({"type": "table", "columns": ["param.size", "y"]}),
         tree,

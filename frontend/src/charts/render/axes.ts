@@ -45,6 +45,8 @@ export type AxisInfo = {
  * The axis of role `name` over all frames of a chart. `shared` fixes the
  * range of number and time axes, for several panels; `category` makes a
  * category axis whatever the values are (bars, boxes, heatmap cells).
+ * `also` names the columns drawn on the axis besides `name` (bands and
+ * error bars), which the shared range includes.
  */
 export function axisInfo(
   frames: readonly ChartFrame[],
@@ -53,8 +55,15 @@ export function axisInfo(
     log,
     shared,
     category = false,
+    also = [],
     t,
-  }: { log: boolean; shared: boolean; category?: boolean; t: TFunction },
+  }: {
+    log: boolean
+    shared: boolean
+    category?: boolean
+    also?: readonly string[]
+    t: TFunction
+  },
 ): AxisInfo {
   const kind = category ? 'category' : axisKind(frames, name)
   const units = roleUnits(frames, name)
@@ -88,11 +97,15 @@ export function axisInfo(
         }
         continue
       }
-      const v = axisValue(kind, value)
-      if (v === null || typeof v !== 'number') continue
-      if (info.log && v <= 0) continue
-      min = Math.min(min, v)
-      max = Math.max(max, v)
+      for (const v of [
+        axisValue(kind, value),
+        ...also.map((other) => axisValue(kind, roleValue(frame, i, other).value)),
+      ]) {
+        if (v === null || typeof v !== 'number') continue
+        if (info.log && v <= 0) continue
+        min = Math.min(min, v)
+        max = Math.max(max, v)
+      }
     }
   }
   if (shared && kind !== 'category' && min <= max) {
@@ -186,7 +199,7 @@ export function echartsAxis(
   info: AxisInfo,
   colors: ChartColors,
   placement: 'x' | 'y',
-  /** Starts at zero, as bars must. */
+  /** Starts at zero, as bars must, also with a range shared by panels. */
   { zero = false }: { zero?: boolean } = {},
 ): AxisOption {
   const common = {
@@ -203,7 +216,10 @@ export function echartsAxis(
     splitLine: { lineStyle: { color: colors.divider } },
     axisLabel: { color: colors.secondaryText, hideOverlap: true },
   }
-  const range = { min: info.min, max: info.max }
+  const range =
+    zero && !info.log && info.min !== undefined && info.max !== undefined
+      ? { min: Math.min(0, info.min), max: Math.max(0, info.max) }
+      : { min: info.min, max: info.max }
   switch (info.kind) {
     case 'category':
       return { ...common, type: 'category', data: info.categoryLabels }

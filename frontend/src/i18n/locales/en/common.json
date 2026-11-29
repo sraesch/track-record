@@ -442,7 +442,8 @@
     "table": {
       "group": "Group",
       "pivotColumn": "{{value}}: {{column}}",
-      "differs": "{{name}} is {{value}} here and {{partnerValue}} in {{partner}}."
+      "differs": "{{name}} is {{value}} here and {{partnerValue}} in {{partner}}.",
+      "differsSeparator": " "
     },
     "value": {
       "percent": "{{value}} %",

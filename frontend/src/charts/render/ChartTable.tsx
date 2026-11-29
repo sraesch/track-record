@@ -76,7 +76,7 @@ function Cell({ cell }: { cell: TableCell }) {
         partnerValue: d.partnerValue,
       }),
     )
-    .join(' ')
+    .join(t('charts.table.differsSeparator'))
   return (
     <span className="tr-charts-differs">
       {text}

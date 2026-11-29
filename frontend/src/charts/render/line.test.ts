@@ -90,6 +90,39 @@ describe('line charts', () => {
     expect(html.match(/<b>/g)).toHaveLength(2)
   })
 
+  it('show a value without a unit without one, beside one with a unit', () => {
+    const withUnit = frame({ 'device.name': 'a' }, ['x:s', 'y'], [[1, 10]])
+    const without = frame({ 'device.name': 'b' }, ['x', 'y'], [[2, 20]])
+    const [chart] = buildCharts(
+      viz({ type: 'line', x: 'x', y: 'y' }),
+      frames(withUnit, without),
+      ctx,
+    )
+    const data = series(chart!.option).map((s) => (s.data as number[][])[0]![5])
+    expect(data).toEqual([0, -1])
+    const html = tooltip(chart!.option, [
+      { seriesId: 'band-low:1', seriesName: 'b', value: [2, 1] },
+      { seriesId: 'line:1', seriesName: 'b', value: [2, 20, null, null, 20, -1] },
+    ])
+    expect(html).toMatch(/^<div>2<\/div>/)
+  })
+
+  it('band the range that panels share around low and high', () => {
+    const f = (device: string, row: number[]) =>
+      group(
+        { 'device.name': device },
+        frames(frame({}, ['x', 'y', 'lo', 'hi'], [row])),
+      )
+    const charts = buildCharts(
+      viz({ type: 'line', x: 'x', y: 'y', low: 'lo', high: 'hi' }),
+      groups(f('a', [1, 10, 5, 35]), f('b', [2, 20, 15, 25])),
+      ctx,
+    )
+    for (const c of charts) {
+      expect(c.option.yAxis).toMatchObject({ min: 0, max: 40 })
+    }
+  })
+
   it('mark where a chosen attribute changes from one point to the next', () => {
     const f = trendFrame('pixel-8', [1, 2, 3])
     expect(changes(f, ['sut.id'])).toEqual([{ index: 2, names: ['sut.id'] }])

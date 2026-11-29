@@ -41,15 +41,28 @@ export function buildCharts(
   const panels = layoutPanels(tree, viz.levels, ctx)
   const frames = framesOf(tree)
   const shared = panels.length > 1
-  /** The axis of `role`, which names `name`, a column or an attribute. */
-  const axis = (role: string, name: string, category = false): AxisInfo =>
-    axisInfo(frames, name, { log: isLog(viz, role), shared, category, t })
+  /**
+   * The axis of `role`, which names `name`, a column or an attribute;
+   * `also` are the columns of bands and error bars drawn on it.
+   */
+  const axis = (
+    role: string,
+    name: string,
+    { category = false, also = [] }: { category?: boolean; also?: string[] } = {},
+  ): AxisInfo =>
+    axisInfo(frames, name, { log: isLog(viz, role), shared, category, also, t })
+  /** `low` and `high`, where both are set: bands and error bars. */
+  const bounds = (v: { low?: string; high?: string }) =>
+    v.low && v.high ? [v.low, v.high] : []
 
   let build: (panel: Panel) => PanelOption
   let label: string
   switch (viz.type) {
     case 'line': {
-      const axes = { x: axis('x', viz.x), y: axis('y', viz.y) }
+      const axes = {
+        x: axis('x', viz.x),
+        y: axis('y', viz.y, { also: bounds(viz) }),
+      }
       build = (p) => lineOption(p, viz, axes, ctx)
       label = t('charts.label.line', { y: axes.y.name, x: axes.x.name })
       break
@@ -62,8 +75,8 @@ export function buildCharts(
     }
     case 'bar': {
       const axes = {
-        category: axis('category', viz.category, true),
-        value: axis('value', viz.value),
+        category: axis('category', viz.category, { category: true }),
+        value: axis('value', viz.value, { also: bounds(viz) }),
       }
       build = (p) => barOption(p, viz, axes, ctx)
       label = t('charts.label.bar', {
@@ -74,7 +87,7 @@ export function buildCharts(
     }
     case 'box': {
       const axes = {
-        category: axis('category', viz.category, true),
+        category: axis('category', viz.category, { category: true }),
         value: axis('value', viz.value),
       }
       build = (p) => boxOption(p, viz, axes, ctx)
@@ -86,8 +99,8 @@ export function buildCharts(
     }
     case 'heatmap': {
       const axes = {
-        x: axis('x', viz.x, true),
-        y: axis('y', viz.y, true),
+        x: axis('x', viz.x, { category: true }),
+        y: axis('y', viz.y, { category: true }),
         value: axis('value', viz.value),
       }
       const range = colorRange(panels, viz, axes.value.log)

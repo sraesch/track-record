@@ -35,21 +35,31 @@ export function boxOption(
   { colors, t }: RenderContext,
 ): PanelOption {
   const skipped = noneSkipped()
-  // Boxes of different series stand side by side in a category. Only color
-  // groups make series of their own; without them, every frame is a box of
-  // one series, in its own color, centered in its category.
+  // Boxes of different series stand side by side in a category, as ECharts
+  // lays out boxplot series. A series is a color group (without color
+  // groups, all frames are one), split where several of its frames have
+  // the same category: the n-th box of a category goes into the n-th
+  // series of its group, so no box hides another.
   const groups = new Map<string, { name: string; color: string; data: BoxItem[] }>()
+  const group = (name: string, slot: number, colorIndex: number) => {
+    const key = JSON.stringify([name, slot])
+    let found = groups.get(key)
+    if (!found) {
+      found = { name, color: seriesColor(colors, colorIndex), data: [] }
+      groups.set(key, found)
+    }
+    return found
+  }
+  /** Boxes placed per color group and category. */
+  const placed = new Map<string, number>()
   for (const s of panel.series) {
     const frame = s.frame
     const values = frame.points.map((_, i) => columnValue(frame, i, viz.value))
     const stats = boxStats(values)
     skipped.noValue += stats.noValue
-    const key = panel.byColor ? s.name : ''
-    let group = groups.get(key)
-    if (!group) {
-      group = { name: key, color: seriesColor(colors, s.colorIndex), data: [] }
-      groups.set(key, group)
-    }
+    const name = panel.byColor ? s.name : ''
+    // Every color group has a series, also without boxes.
+    group(name, 0, s.colorIndex)
     // A box belongs to the category of its frame: of its first point.
     const category = place(axes.category, frame, 0, viz.category)
     if (!stats.box) continue
@@ -62,8 +72,11 @@ export function boxOption(
       skipped.offScale += stats.n
       continue
     }
+    const at = JSON.stringify([name, category.at])
+    const slot = placed.get(at) ?? 0
+    placed.set(at, slot + 1)
     const color = seriesColor(colors, s.colorIndex)
-    group.data.push({
+    group(name, slot, s.colorIndex).data.push({
       name: s.name,
       unit: columnUnit(frame, viz.value),
       value: [category.at, b.min, b.q1, b.median, b.q3, b.max, stats.n, stats.noValue],
