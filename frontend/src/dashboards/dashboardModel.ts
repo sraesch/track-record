@@ -213,3 +213,35 @@ export function savedPlacement(
   if (Object.keys(variables).length > 0) out.variables = variables
   return { placement: out }
 }
+
+/**
+ * The draft with new variable rows. Placements that take a renamed
+ * variable follow the new name; those that took a removed one go back to
+ * the automatic value.
+ */
+export function followRenames(
+  draft: EditorDraft,
+  rows: VarRow[],
+): EditorDraft {
+  const renamed = new Map<string, string | undefined>()
+  for (const before of draft.variables) {
+    const after = rows.find((r) => r.key === before.key)
+    if (after?.name !== before.name) renamed.set(before.name, after?.name)
+  }
+  if (renamed.size === 0) return { ...draft, variables: rows }
+  const placements = draft.placements.map((placement) => {
+    let changed = false
+    const variables: Record<string, unknown> = {}
+    for (const [name, value] of Object.entries(placement.variables ?? {})) {
+      if (isVarRef(value) && renamed.has(value.var)) {
+        changed = true
+        const to = renamed.get(value.var)
+        if (to !== undefined) variables[name] = { var: to }
+      } else {
+        variables[name] = value
+      }
+    }
+    return changed ? { ...placement, variables } : placement
+  })
+  return { ...draft, variables: rows, placements }
+}

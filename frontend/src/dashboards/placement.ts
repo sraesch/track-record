@@ -68,7 +68,7 @@ export function valueSources(
 export type PlacementValues = {
   /** The values the chart runs with; the others take its defaults. */
   values: Values
-  /** Chart variables whose dashboard variable has a value that does not fit. */
+  /** Dashboard variables this chart takes values from whose value does not fit. */
   invalid: string[]
 }
 
@@ -93,7 +93,9 @@ export function placementValues(
       continue
     }
     const from = source.dashboard
-    if (invalidDashboardValues.includes(from)) invalid.push(name)
+    if (invalidDashboardValues.includes(from)) {
+      if (!invalid.includes(from)) invalid.push(from)
+    }
     else if (from in dashboardValues) values[name] = dashboardValues[from]
     else {
       const declared = dashboardVariables.find((v) => v.name === from)
@@ -110,6 +112,43 @@ export function readingOrder<T extends { layout: Layout }>(
   return [...items].sort(
     (a, b) => a.layout.y - b.layout.y || a.layout.x - b.layout.x,
   )
+}
+
+/**
+ * The layouts as the grid draws them (ADR 0023): each chart moved up as
+ * far as it goes without overlapping the charts above it, in reading
+ * order (ties keep their order), as react-grid-layout's vertical
+ * compaction does. Saving this keeps what the editor showed.
+ */
+export function compactLayouts<T extends { layout: Layout }>(
+  items: readonly T[],
+): T[] {
+  const placed: Layout[] = []
+  const moved = new Map<T, Layout>()
+  for (const item of readingOrder(items)) {
+    const layout = clampLayout(item.layout)
+    let y = layout.y
+    while (y > 0 && !placed.some((p) => overlaps(p, { ...layout, y: y - 1 }))) {
+      y--
+    }
+    for (;;) {
+      const blocker = placed.find((p) => overlaps(p, { ...layout, y }))
+      if (!blocker) break
+      y = blocker.y + blocker.h
+    }
+    const next = { ...layout, y }
+    placed.push(next)
+    moved.set(item, next)
+  }
+  return items.map((item) => {
+    const layout = moved.get(item)!
+    const same =
+      layout.x === item.layout.x &&
+      layout.y === item.layout.y &&
+      layout.w === item.layout.w &&
+      layout.h === item.layout.h
+    return same ? item : { ...item, layout }
+  })
 }
 
 function overlaps(a: Layout, b: Layout): boolean {

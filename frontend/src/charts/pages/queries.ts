@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query'
 import { api, expectOk, unwrap } from '../../api/client'
 import type { components } from '../../api/schema'
+import { chartRunKeys } from '../run/useChartRun'
 
 type Schemas = components['schemas']
 export type Chart = Schemas['Chart']
@@ -17,8 +18,9 @@ export type UpdateChart = Schemas['UpdateChart']
 export type Spec = Chart['spec']
 
 // Everything about charts starts with `chartKeys.all`: a save refreshes
-// the list, the chart, its history and its runs. Dashboards show the
-// titles of their charts, so they are refreshed too.
+// the list, the chart and its history; the new revision runs it again
+// (chartRunKeys). Dashboards show the titles of their charts, so they are
+// refreshed too.
 export const chartKeys = {
   all: ['charts'] as const,
   list: ['charts', 'list'] as const,
@@ -147,7 +149,7 @@ export function useDeleteChart() {
     onSuccess: (_, id) => {
       // Gone: it is not loaded again while its page closes.
       queryClient.removeQueries({ queryKey: chartKeys.one(id) })
-      queryClient.removeQueries({ queryKey: ['charts', 'run', id] })
+      queryClient.removeQueries({ queryKey: chartRunKeys.ofChart(id) })
       return refresh()
     },
   })

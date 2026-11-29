@@ -13,6 +13,7 @@ import {
   variablesOf,
 } from '../charts/variables/variables'
 import { Alert, Skeleton } from '../ui'
+import { builtinTitle } from './builtin'
 import {
   type DashboardVariable,
   type Placement,
@@ -59,7 +60,7 @@ export function PlacementCard({
 
   if ('builtin' in placement.chart) {
     return (
-      <Card title={placement.chart.builtin}>
+      <Card title={builtinTitle(t, placement.chart.builtin)}>
         <Alert tone="info" role="none">
           {t('dashboards.builtinLater')}
         </Alert>

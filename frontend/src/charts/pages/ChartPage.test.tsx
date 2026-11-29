@@ -52,6 +52,53 @@ describe('ChartPage', () => {
     await waitFor(() => expect(currentQuery(router)).toBe(''))
   })
 
+  it('shows how far a run is while it runs', async () => {
+    let finish = () => {}
+    mockApi({
+      [path]: () => load,
+      [run]: () => {
+        const encoder = new TextEncoder()
+        const line = (event: unknown) => encoder.encode(`${JSON.stringify(event)}\n`)
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(
+              line({ type: 'start', node: 'chart', partial: false, sources: [], total_samples: 4 }),
+            )
+            controller.enqueue(line({ type: 'progress', done: 2, total: 4 }))
+            finish = () => {
+              for (const event of chartRunEvents(trendTree, 4).slice(2)) {
+                controller.enqueue(line(event))
+              }
+              controller.close()
+            }
+          },
+        })
+        return new Response(body, { headers: { 'content-type': 'application/x-ndjson' } })
+      },
+    })
+    renderApp('/charts/1')
+    expect(await screen.findByText('Read 2 of 4 samples…')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Running the chart…' })).toHaveAttribute(
+      'aria-valuenow',
+      '50',
+    )
+    finish()
+    expect(await screen.findByTestId('chart')).toBeInTheDocument()
+    expect(screen.queryByText('Read 2 of 4 samples…')).not.toBeInTheDocument()
+  })
+
+  it('does not run with an empty value the chart needs', async () => {
+    const r = runs()
+    const spec = { ...trendSpec, variables: [{ name: 'branch', type: 'text' }] }
+    mockApi({ [path]: () => chart(1, 'Load time', { spec }), [run]: r.handler })
+    const user = userEvent.setup()
+    const router = renderApp('/charts/1')
+    await user.click(await screen.findByRole('button', { name: 'Apply' }))
+    expect(currentQuery(router)).toBe('')
+    expect(screen.getByText('Enter a value for branch to run the chart.')).toBeInTheDocument()
+    expect(r.bodies).toHaveLength(0)
+  })
+
   it('says why a chart cannot run and does not run it', async () => {
     const r = runs()
     mockApi({

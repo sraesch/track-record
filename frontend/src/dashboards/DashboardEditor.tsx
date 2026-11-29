@@ -1,8 +1,8 @@
 import { TextField } from '@graphite/react'
 import { Plus, Settings2, X } from 'lucide-react'
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
+import { useBlocker, useSearchParams } from 'react-router'
 import { ApiError } from '../api/client'
 import type { Chart, ChartSummary } from '../charts/pages/queries'
 import { useCharts } from '../charts/pages/queries'
@@ -15,12 +15,15 @@ import {
   type EditorDraft,
   type EditorPlacement,
   editorDraft,
+  followRenames,
   rowErrors,
   savedPlacement,
   savedVariables,
 } from './dashboardModel'
+import { builtinTitle } from './builtin'
 import { DashboardGrid } from './grid/DashboardGrid'
 import {
+  compactLayouts,
   defaultSize,
   nextFreeSlot,
   type Placement,
@@ -38,17 +41,32 @@ type Props = { dashboard: Dashboard; back: ReactNode }
 
 const gridKey = (uid: number) => `u${uid}`
 
+/** The draft with its placements as the grid draws them (ADR 0023). */
+function compacted(draft: EditorDraft): EditorDraft {
+  const placements = compactLayouts(draft.placements)
+  return placements.every((p, i) => p === draft.placements[i])
+    ? draft
+    : { ...draft, placements }
+}
+
 /**
  * Edits a dashboard (FR-25, ADR 0023): its title, its variables and the
  * charts it places. Charts are moved and resized on the grid, or with the
  * fields of the selected chart, which also says where each of its
  * variables takes its value from. Saving adds a revision (FR-26).
+ *
+ * The editor works on the dashboard as it was when editing started: a
+ * newer revision saved meanwhile does not replace what is being edited,
+ * and the save is rejected (`dashboard_changed`) instead.
  */
-export function DashboardEditor({ dashboard, back }: Props) {
+export function DashboardEditor({ dashboard: current, back }: Props) {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const initial = useMemo(() => editorDraft(dashboard), [dashboard])
-  const [draft, setDraft] = useState<EditorDraft>(initial)
+  const [dashboard] = useState(current)
+  const [initial] = useState(() => compacted(editorDraft(dashboard)))
+  const [draft, setDraftState] = useState<EditorDraft>(initial)
+  const setDraft = (update: (d: EditorDraft) => EditorDraft) =>
+    setDraftState((d) => compacted(update(d)))
   const [selected, setSelected] = useState<number | undefined>(
     initial.placements[0]?.uid,
   )
@@ -87,7 +105,18 @@ export function DashboardEditor({ dashboard, back }: Props) {
     Object.keys(placementErrors).length > 0
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
 
+  // Leaving with changes asks first: the back link, the side menu and the
+  // browser's Back. Cancel and Save leave on purpose.
+  const leaving = useRef(false)
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty &&
+      !leaving.current &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        new URLSearchParams(nextLocation.search).get(editParam) !== '1'),
+  )
   const close = () => {
+    leaving.current = true
     const next = new URLSearchParams(searchParams)
     next.delete(editParam)
     setSearchParams(next, { replace: true })
@@ -95,8 +124,8 @@ export function DashboardEditor({ dashboard, back }: Props) {
   const submit = () => {
     setTried(true)
     if (hasErrors || !variables) return
-    // The saved revision replaces this editor (its key) before callbacks
-    // of `mutate` would run, so the promise ends the editing.
+    // Leaving edit mode unmounts this editor, which would drop the
+    // callbacks of `mutate`; the promise ends the editing.
     save
       .mutateAsync({
         id: dashboard.id,
@@ -143,7 +172,9 @@ export function DashboardEditor({ dashboard, back }: Props) {
   }
 
   const titleOf = (placement: Placement) => {
-    if ('builtin' in placement.chart) return placement.chart.builtin
+    if ('builtin' in placement.chart) {
+      return builtinTitle(t, placement.chart.builtin)
+    }
     return (
       chartOf(placement)?.title ??
       allCharts.data?.find((c) => c.id === placedId(placement.chart))?.title ??
@@ -257,7 +288,7 @@ export function DashboardEditor({ dashboard, back }: Props) {
         <Section title={t('variables.title')}>
           <VariablesEditor
             rows={draft.variables}
-            onChange={(rows) => setDraft((d) => ({ ...d, variables: rows }))}
+            onChange={(rows) => setDraft((d) => followRenames(d, rows))}
             errors={variableErrors}
             showErrors={tried}
           />
@@ -345,14 +376,18 @@ export function DashboardEditor({ dashboard, back }: Props) {
         </Section>
       </Stack>
       <ConfirmDialog
-        open={discarding}
+        open={discarding || blocker.state === 'blocked'}
         title={t('dashboards.discardTitle')}
         confirmLabel={t('dashboards.discard')}
         destructive
-        onClose={() => setDiscarding(false)}
+        onClose={() => {
+          setDiscarding(false)
+          if (blocker.state === 'blocked') blocker.reset()
+        }}
         onConfirm={() => {
           setDiscarding(false)
-          close()
+          if (blocker.state === 'blocked') blocker.proceed()
+          else close()
         }}
       >
         <p className="ui-text">{t('dashboards.discardText')}</p>

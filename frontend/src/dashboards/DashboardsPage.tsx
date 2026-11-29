@@ -54,11 +54,12 @@ export function DashboardsPage() {
   }>()
   const create = useCreateDashboard()
   const [copying, setCopying] = useState<number>()
+  const [copyError, setCopyError] = useState<Error>()
 
   /** Saves a copy of a dashboard and opens it. */
   const duplicate = async (id: number) => {
     setCopying(id)
-    create.reset()
+    setCopyError(undefined)
     try {
       const source = await queryClient.fetchQuery({
         queryKey: dashboardKeys.one(id),
@@ -71,9 +72,10 @@ export function DashboardsPage() {
         placements: source.placements,
       })
       navigate(dashboardHref(copy.id))
-    } catch {
-      // The error shows above the list (create.error), or the dashboard
-      // was deleted meanwhile, which the refreshed list shows.
+    } catch (error) {
+      setCopyError(error as Error)
+      // It may have been deleted meanwhile.
+      void dashboards.refetch()
     } finally {
       setCopying(undefined)
     }
@@ -104,9 +106,9 @@ export function DashboardsPage() {
       <div className="tr-chart-list-progress">
         {dashboards.isFetching && <ProgressBar />}
       </div>
-      {create.isError && !creating.open && (
+      {copyError && (
         <Alert tone="error">
-          {t('dashboards.duplicateFailed', { message: create.error.message })}
+          {t('dashboards.duplicateFailed', { message: copyError.message })}
         </Alert>
       )}
 

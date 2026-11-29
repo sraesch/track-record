@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Variable } from '../charts/variables/variables'
 import {
   clampLayout,
+  compactLayouts,
   type DashboardVariable,
   nextFreeSlot,
   type Placement,
@@ -81,5 +82,31 @@ describe('layout', () => {
       { id: 'a', layout: { x: 0, y: 0, w: 6, h: 4 } },
     ]
     expect(readingOrder(items).map((i) => i.id)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('compactLayouts', () => {
+  const at = (id: string, x: number, y: number, w = 6, h = 4) => ({
+    id,
+    layout: { x, y, w, h },
+  })
+  const layouts = (items: { id: string; layout: object }[]) =>
+    Object.fromEntries(items.map((i) => [i.id, i.layout]))
+
+  it('moves charts up into free rows and below the ones they overlap', () => {
+    expect(
+      layouts(compactLayouts([at('a', 0, 3), at('b', 6, 10), at('c', 0, 2)])),
+    ).toEqual({
+      c: { x: 0, y: 0, w: 6, h: 4 },
+      a: { x: 0, y: 4, w: 6, h: 4 },
+      b: { x: 6, y: 0, w: 6, h: 4 },
+    })
+  })
+
+  it('keeps the items of a compact layout as they are', () => {
+    const items = [at('a', 0, 0), at('b', 6, 0)]
+    const out = compactLayouts(items)
+    expect(out[0]).toBe(items[0])
+    expect(out[1]).toBe(items[1])
   })
 })

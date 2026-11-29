@@ -95,7 +95,7 @@ function Running({ progress }: { progress: ChartProgress | undefined }) {
         label={t('chartRun.running')}
         value={known ? progress.done / progress.total : undefined}
       />
-      <p className="ui-text ui-secondary" aria-live="polite">
+      <p className="ui-text ui-secondary">
         {known
           ? t('chartRun.progress', {
               done: progress.done,

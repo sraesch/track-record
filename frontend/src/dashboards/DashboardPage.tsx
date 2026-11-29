@@ -73,9 +73,9 @@ export function DashboardPage() {
     )
   }
   return editing ? (
-    // A new revision starts the editor afresh.
+    // The editor keeps the revision it started from until it is left.
     <DashboardEditor
-      key={dashboard.data.revision}
+      key={dashboard.data.id}
       dashboard={dashboard.data}
       back={back}
     />

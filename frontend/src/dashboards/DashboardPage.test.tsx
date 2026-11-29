@@ -150,7 +150,8 @@ describe('DashboardPage', () => {
     expect(currentQuery(router)).toBe('v.branch=dev&edit=1')
     await screen.findByRole('heading', { name: 'Edit Nightly' })
 
-    // Remove Frame rate, add it again, and place it below with the fields.
+    // Remove Frame rate, add it again, and move it with the fields: into
+    // the first column, where it goes below Load time, and taller.
     await user.click(
       await screen.findByRole('button', { name: 'Remove Frame rate from the dashboard' }),
     )
@@ -158,9 +159,14 @@ describe('DashboardPage', () => {
     await user.click(await screen.findByRole('option', { name: 'Frame rate' }))
     await user.click(screen.getByRole('button', { name: 'Add' }))
     const panel = screen.getByRole('complementary', { name: 'Settings of Frame rate' })
-    const row = within(panel).getByLabelText('Row')
-    await user.clear(row)
-    await user.type(row, '4')
+    const column = within(panel).getByLabelText('Column')
+    await user.clear(column)
+    await user.type(column, '0')
+    // The grid moved it below Load time; the field says so.
+    await waitFor(() => expect(within(panel).getByLabelText('Row')).toHaveValue(4))
+    const height = within(panel).getByLabelText('Height')
+    await user.clear(height)
+    await user.type(height, '8')
 
     // Give its branch a fixed value.
     await user.click(within(panel).getByRole('combobox', { name: 'Value of branch' }))
@@ -180,7 +186,7 @@ describe('DashboardPage', () => {
         { chart: { id: 1 }, layout: { x: 0, y: 0, w: 6, h: 4 } },
         {
           chart: { id: 2 },
-          layout: { x: 6, y: 4, w: 6, h: 5 },
+          layout: { x: 0, y: 4, w: 6, h: 8 },
           variables: { branch: 'beta' },
         },
       ],
@@ -227,5 +233,82 @@ describe('DashboardPage', () => {
       await screen.findByText('Use letters, digits, _ and - only.'),
     ).toBeInTheDocument()
     expect(saved).toHaveLength(0)
+  })
+})
+
+describe('DashboardPage history and leaving', () => {
+  it('restores an old revision of a dashboard', async () => {
+    const c = charts()
+    const restored: unknown[] = []
+    mockApi({
+      [path]: () => nightly,
+      ...c.handlers,
+      '/ui/api/v1/dashboards/5/revisions': () => [
+        { revision: 3, title: 'Nightly', description: '', variables: [], placements: [], created_at: '2026-11-21T08:00:00Z' },
+        { revision: 2, title: 'Nightly draft', description: '', variables: [], placements: [], created_at: '2026-11-20T08:00:00Z' },
+      ],
+      '/ui/api/v1/dashboards/5/restore': async (_, request) => {
+        restored.push(await request.json())
+        return problem(422, 'reference_not_found', 'chart 9 does not exist')
+      },
+    })
+    const user = userEvent.setup()
+    renderApp('/dashboards/5')
+    await user.click(await screen.findByRole('button', { name: 'History' }))
+    const dialog = screen.getByRole('dialog', { name: 'History of Nightly' })
+    await user.click(await within(dialog).findByRole('button', { name: /Revision 2/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Restore revision 2' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Restore' }))
+    expect(
+      await within(dialog).findByText(/places a chart that has been deleted since/),
+    ).toBeInTheDocument()
+    expect(restored).toEqual([{ revision: 2, based_on: 3 }])
+  })
+
+  it('asks before leaving the editor with changes', async () => {
+    const c = charts()
+    mockApi({ [path]: () => nightly, ...c.handlers })
+    const user = userEvent.setup()
+    const router = renderApp('/dashboards/5?edit=1')
+    const title = await screen.findByRole('textbox', { name: /^Title/ })
+    await enterText(user, title, ' (new)')
+    // The side menu's link.
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole(
+        'link',
+        { name: 'Dashboards' },
+      ),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Discard your changes?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(router.state.location.pathname).toBe('/dashboards/5')
+    expect(screen.getByRole('textbox', { name: /^Title/ })).toHaveValue('Nightly (new)')
+  })
+})
+
+describe('DashboardsPage duplicate', () => {
+  it('saves a copy with the variables and placements and opens it', async () => {
+    const posted: unknown[] = []
+    mockApi({
+      '/ui/api/v1/dashboards': async (_, request) => {
+        if (request.method !== 'POST') return [summary(nightly)]
+        posted.push(await request.json())
+        return created(dashboard(7, 'Copy of Nightly'))
+      },
+      [path]: () => nightly,
+      '/ui/api/v1/dashboards/7': () => dashboard(7, 'Copy of Nightly'),
+    })
+    const user = userEvent.setup()
+    const router = renderApp('/dashboards')
+    await user.click(await screen.findByRole('button', { name: 'Duplicate Nightly' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboards/7'))
+    expect(posted).toEqual([
+      {
+        title: 'Copy of Nightly',
+        description: '',
+        variables: nightly.variables,
+        placements: nightly.placements,
+      },
+    ])
   })
 })

@@ -1,7 +1,7 @@
 import { lazy, type ReactNode, Suspense } from 'react'
 import { ErrorBoundary } from '../../pages/ErrorBoundary'
 import { breakpoints, Skeleton, useMediaQuery } from '../../ui'
-import { type Layout, readingOrder } from '../placement'
+import { compactLayouts, type Layout, readingOrder } from '../placement'
 import './grid.css'
 
 // react-grid-layout is loaded with the first dashboard, as its own chunk
@@ -30,7 +30,7 @@ export function DashboardGrid(props: GridProps) {
   const wide = useMediaQuery(`(min-width: ${breakpoints.md}px)`)
   const stacked = (
     <div className="tr-dashboard-stack">
-      {readingOrder(props.items).map((item) => (
+      {readingOrder(compactLayouts(props.items)).map((item) => (
         <div key={item.key} className="tr-dashboard-cell">
           {item.content}
         </div>

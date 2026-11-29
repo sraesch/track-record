@@ -28,6 +28,9 @@ import {
   type RunFilterField,
   runFilterField,
   runFilterFields,
+  type runStatuses,
+  type runTriggers,
+  type validities,
 } from './runFilterFields'
 import { type Draft, toRfc3339, type Variable } from './variables'
 
@@ -341,7 +344,7 @@ function FilterFieldInput({
         label={label}
         value={items}
         onChange={onChange}
-        options={field.options.map((o) => ({ value: o, label: o }))}
+        options={field.options.map((o) => ({ value: o, label: optionLabel(t, field.name, o) }))}
         className="ui-grow"
       />
     )
@@ -352,7 +355,7 @@ function FilterFieldInput({
         label={label}
         value={text}
         onChange={onChange}
-        options={field.options.map((o) => ({ value: o, label: o }))}
+        options={field.options.map((o) => ({ value: o, label: optionLabel(t, field.name, o) }))}
         className="ui-grow"
       />
     )
@@ -399,4 +402,18 @@ function FilterFieldInput({
       className="ui-grow"
     />
   )
+}
+
+/** The label of a value of an enumeration of the run filter. */
+function optionLabel(t: TFunction, field: string, value: string): string {
+  switch (field) {
+    case 'status':
+      return t(`runs.status.${value as (typeof runStatuses)[number]}`)
+    case 'triggered_by':
+      return t(`runs.trigger.${value as (typeof runTriggers)[number]}`)
+    case 'validity':
+      return t(`runs.validity.${value as (typeof validities)[number]}`)
+    default:
+      return value
+  }
 }

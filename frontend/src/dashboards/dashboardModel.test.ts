@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Variable } from '../charts/variables/variables'
 import {
   type EditorPlacement,
+  followRenames,
   mappingOf,
   rowErrors,
   savedPlacement,
@@ -91,6 +92,30 @@ describe('placement mappings', () => {
     // Without values, the placement has no variables at all.
     expect(savedPlacement(base, [n])).toEqual({
       placement: { chart: { id: 1 }, layout: base.layout },
+    })
+  })
+})
+
+describe('followRenames', () => {
+  it('follows renamed variables and drops removed ones', () => {
+    const draft = {
+      title: 'd',
+      description: '',
+      variables: [row(0, { name: 'branch' }), row(1, { name: 'device' })],
+      placements: [
+        {
+          uid: 0,
+          chart: { id: 1 },
+          layout: { x: 0, y: 0, w: 6, h: 4 },
+          variables: { a: { var: 'branch' }, b: { var: 'device' }, c: 3 },
+          drafts: {},
+        },
+      ],
+    }
+    const next = followRenames(draft, [row(0, { name: 'sut_branch' })])
+    expect(next.placements[0]!.variables).toEqual({
+      a: { var: 'sut_branch' },
+      c: 3,
     })
   })
 })

@@ -1,6 +1,6 @@
 import { TextField } from '@graphite/react'
 import { Trash2 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Chart } from '../charts/pages/queries'
 import { varErrorText } from '../charts/variables/errors'
@@ -15,7 +15,7 @@ import {
   valueDraft,
   type VarRow,
 } from './dashboardModel'
-import { clampLayout, type Layout } from './placement'
+import { clampLayout, gridColumns, type Layout } from './placement'
 
 type Props = {
   placement: EditorPlacement
@@ -55,26 +55,31 @@ export function PlacementPanel({
     () => (chart ? variablesOf(chart.spec) : []),
     [chart],
   )
-  const setLayout = (field: keyof Layout, text: string) =>
+  const setLayout = (field: keyof Layout, value: number) =>
     onChange({
       ...placement,
-      layout: clampLayout({ ...placement.layout, [field]: Number(text) }),
+      layout: clampLayout({ ...placement.layout, [field]: value }),
     })
+  const { x, w } = placement.layout
 
   return (
     <div className="tr-dashboard-panel">
       <fieldset className="tr-dashboard-layout">
         <legend className="g-label">{t('dashboards.placement.layout')}</legend>
         {(['x', 'y', 'w', 'h'] as const).map((field) => (
-          <TextField
+          <LayoutField
             key={field}
             label={t(`dashboards.placement.${field}`)}
-            type="number"
+            value={placement.layout[field]}
             min={field === 'w' || field === 'h' ? 1 : 0}
-            max={field === 'x' || field === 'w' ? 12 : undefined}
-            value={String(placement.layout[field])}
-            onChange={(event) => setLayout(field, event.target.value)}
-            numeric
+            max={
+              field === 'x'
+                ? gridColumns - w
+                : field === 'w'
+                  ? gridColumns - x
+                  : undefined
+            }
+            onChange={(value) => setLayout(field, value)}
           />
         ))}
       </fieldset>
@@ -138,5 +143,48 @@ export function PlacementPanel({
         </Button>
       </div>
     </div>
+  )
+}
+
+type LayoutFieldProps = {
+  label: string
+  value: number
+  min: number
+  max?: number
+  onChange: (value: number) => void
+}
+
+/**
+ * A cell count of the layout. What is typed applies as soon as it is a
+ * whole number in range, so the grid follows; anything else is put back
+ * when the field loses the focus.
+ */
+function LayoutField({ label, value, min, max, onChange }: LayoutFieldProps) {
+  const [text, setText] = useState(String(value))
+  const [shown, setShown] = useState(value)
+  // The layout changed elsewhere (dragging, compaction): show it.
+  if (value !== shown) {
+    setShown(value)
+    setText(String(value))
+  }
+  const inRange = (n: number) =>
+    Number.isInteger(n) && n >= min && (max === undefined || n <= max)
+  return (
+    <TextField
+      label={label}
+      type="number"
+      inputMode="numeric"
+      min={min}
+      max={max}
+      value={text}
+      onChange={(event) => {
+        const next = event.target.value
+        setText(next)
+        const n = Number(next)
+        if (next.trim() !== '' && inRange(n)) onChange(n)
+      }}
+      onBlur={() => setText(String(value))}
+      numeric
+    />
   )
 }

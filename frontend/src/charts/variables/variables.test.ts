@@ -98,6 +98,15 @@ describe('parseDraft', () => {
     expect(parseDraft(runs, { suite: ' ', tag: [] })).toEqual({ value: {} })
   })
 
+  it('reads numbers as JSON writes them and keeps spaces in texts', () => {
+    expect(parseDraft(v('n', 'number'), '0x10')).toMatchObject({ error: { kind: 'number' } })
+    expect(parseDraft(v('n', 'number'), ' 2')).toMatchObject({ error: { kind: 'number' } })
+    expect(parseDraft(v('n', 'number'), '-1.5e3')).toEqual({ value: -1500 })
+    expect(parseDraft(v('runs', 'run_filter'), { sut_branch: ' x ' })).toEqual({
+      value: { sut_branch: ' x ' },
+    })
+  })
+
   it('needs a metric expression', () => {
     expect(parseDraft(v('m', 'metric'), ' ')).toEqual({ error: { kind: 'empty' } })
   })

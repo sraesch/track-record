@@ -1,11 +1,35 @@
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { hashKey, useQuery } from '@tanstack/react-query'
+import { useSyncExternalStore } from 'react'
 import type { Values } from '../variables/variables'
 import { type ChartProgress, chartRunPath, runChart } from './stream'
 
-/** Keys of chart runs; under `charts`, so a change to a chart runs it again. */
-export const chartRunKey = (id: number, revision: number, values: Values) =>
-  ['charts', 'run', id, revision, values] as const
+/**
+ * Keys of chart runs. They have their own root: the revision in the key
+ * runs a chart again after a change, so saving a chart does not have to
+ * refetch the runs of its old revision.
+ */
+export const chartRunKeys = {
+  all: ['chart-runs'] as const,
+  ofChart: (id: number) => ['chart-runs', id] as const,
+  one: (id: number, revision: number, values: Values) =>
+    ['chart-runs', id, revision, values] as const,
+}
+
+// The progress of the runs under way, by query key. Every view of a run
+// reads it here: two placements of one chart with the same values share
+// one run and both show how far it is.
+const progress = new Map<string, ChartProgress | undefined>()
+const listeners = new Set<() => void>()
+
+function setProgress(key: string, value: ChartProgress | undefined) {
+  progress.set(key, value)
+  for (const listener of listeners) listener()
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
 
 type Options = {
   id: number
@@ -22,16 +46,21 @@ type Options = {
  * run on the server: the request is aborted.
  */
 export function useChartRun({ id, revision, values, enabled }: Options) {
-  const [progress, setProgress] = useState<ChartProgress>()
+  const queryKey = chartRunKeys.one(id, revision, values)
+  const key = hashKey(queryKey)
   const run = useQuery({
-    queryKey: chartRunKey(id, revision, values),
-    queryFn: ({ signal }) => {
-      setProgress(undefined)
-      return runChart(
-        chartRunPath(id),
-        { variables: values },
-        { signal, onProgress: setProgress },
-      )
+    queryKey,
+    queryFn: async ({ signal }) => {
+      setProgress(key, undefined)
+      try {
+        return await runChart(
+          chartRunPath(id),
+          { variables: values },
+          { signal, onProgress: (p) => setProgress(key, p) },
+        )
+      } finally {
+        progress.delete(key)
+      }
     },
     enabled,
     // A run can take long; it is not repeated on its own when it fails or
@@ -39,5 +68,6 @@ export function useChartRun({ id, revision, values, enabled }: Options) {
     retry: false,
     refetchOnWindowFocus: false,
   })
-  return { run, progress }
+  const current = useSyncExternalStore(subscribe, () => progress.get(key))
+  return { run, progress: current }
 }

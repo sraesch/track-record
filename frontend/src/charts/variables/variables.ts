@@ -55,6 +55,9 @@ export function variablesOf(spec: { variables?: unknown }): Variable[] {
   )
 }
 
+// A JSON number: no hex, no spaces, no Infinity.
+const jsonNumber = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/
+
 // RFC 3339 with seconds, as the server parses it.
 const rfc3339 =
   /^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/
@@ -72,7 +75,7 @@ function parseScalar(type: VariableType, text: string): Parsed {
   switch (type) {
     case 'number': {
       const n = Number(text)
-      return text.trim() === '' || !Number.isFinite(n)
+      return !jsonNumber.test(text) || !Number.isFinite(n)
         ? { error: { kind: 'number', value: text } }
         : { value: n }
     }
@@ -125,24 +128,26 @@ function parseFilter(draft: Record<string, string | string[]>): Parsed {
   for (const [name, raw] of Object.entries(draft)) {
     const field = runFilterField(name)
     if (!field) return { error: { kind: 'field', field: name } }
-    const items = (Array.isArray(raw) ? raw : [raw])
-      .map((item) => item.trim())
-      .filter((item) => item !== '')
+    // Texts keep their spaces (the server compares them as they are);
+    // numbers and times are read without them.
+    const items = (Array.isArray(raw) ? raw : [raw]).filter(
+      (item) => item.trim() !== '',
+    )
     // An empty field filters nothing: it is left out.
     if (items.length === 0) continue
     const values: unknown[] = []
     for (const item of items) {
       if (field.type === 'number') {
-        const n = Number(item)
+        const n = Number(item.trim())
         if (!Number.isInteger(n) || n < (field.min ?? -Infinity)) {
           return { error: { kind: 'integer', field: name, value: item } }
         }
         values.push(n)
       } else if (field.type === 'time') {
-        if (!rfc3339.test(item)) {
+        if (!rfc3339.test(item.trim())) {
           return { error: { kind: 'time', value: item } }
         }
-        values.push(item)
+        values.push(item.trim())
       } else {
         if (field.options && !field.options.includes(item)) {
           return { error: { kind: 'option', field: name, value: item } }
@@ -194,6 +199,19 @@ export function draftOf(variable: Variable, value: unknown): Draft {
     return isObject(value) ? filterDraft(value) : {}
   }
   return one(value)
+}
+
+/**
+ * True for a draft nothing was entered into. A yes-or-no is never empty:
+ * unticked is a value.
+ */
+export function isEmptyDraft(variable: Variable, draft: Draft): boolean {
+  if (variable.type === 'boolean' && !variable.list) return false
+  if (Array.isArray(draft)) return draft.length === 0
+  if (typeof draft === 'string') return draft.trim() === ''
+  return Object.values(draft).every((value) =>
+    Array.isArray(value) ? value.length === 0 : value.trim() === '',
+  )
 }
 
 /** The empty draft of a variable without a value or default. */

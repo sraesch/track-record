@@ -6,7 +6,7 @@ import ReactGridLayout, {
   verticalCompactor,
 } from 'react-grid-layout'
 import 'react-grid-layout/css/styles.css'
-import { gridColumns, type Layout } from '../placement'
+import { gridColumns, type Layout, readingOrder } from '../placement'
 import type { GridProps } from './DashboardGrid'
 
 /** Height of a grid row and the gap between cells, in pixels. */
@@ -50,7 +50,8 @@ export function GridLayout({ items, editable, onLayout }: GridProps) {
           onDragStop={done}
           onResizeStop={done}
         >
-          {items.map((item) => (
+          {/* In reading order, so the tab order follows what is seen. */}
+          {readingOrder(items).map((item) => (
             <div key={item.key} className="tr-dashboard-cell">
               {item.content}
             </div>

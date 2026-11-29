@@ -9,6 +9,7 @@ import {
   type Draft,
   draftOf,
   emptyDraft,
+  isEmptyDraft,
   parseDraft,
   prefix,
   urlDraft,
@@ -34,15 +35,15 @@ type Props = {
 export function VariableForm({ variables, label }: Props) {
   const [searchParams] = useSearchParams()
   // The form starts again from the URL whenever its values change there
-  // (Apply, Back, a link).
-  const own = useMemo(() => {
+  // (Apply, Back, a link), and when the variables change (a new revision).
+  const key = useMemo(() => {
     const params = new URLSearchParams()
-    for (const [key, value] of searchParams) {
-      if (key.startsWith(prefix)) params.append(key, value)
+    for (const [name, value] of searchParams) {
+      if (name.startsWith(prefix)) params.append(name, value)
     }
-    return params.toString()
-  }, [searchParams])
-  return <Form key={own} variables={variables} label={label} />
+    return `${params.toString()} ${JSON.stringify(variables)}`
+  }, [searchParams, variables])
+  return <Form key={key} variables={variables} label={label} />
 }
 
 function initialDraft(variable: Variable, params: URLSearchParams): Draft {
@@ -67,7 +68,11 @@ function Form({ variables, label }: Props) {
   const errors = useMemo(() => {
     const out: Record<string, VarError> = {}
     for (const variable of variables) {
-      const parsed = parseDraft(variable, drafts[variable.name] ?? '')
+      const draft = drafts[variable.name] ?? ''
+      if (variable.default === undefined && isEmptyDraft(variable, draft)) {
+        continue
+      }
+      const parsed = parseDraft(variable, draft)
       if ('error' in parsed) out[variable.name] = parsed.error
     }
     return out
@@ -81,7 +86,13 @@ function Form({ variables, label }: Props) {
     if (Object.keys(errors).length > 0) return
     const values: Values = {}
     for (const variable of variables) {
-      const parsed = parseDraft(variable, drafts[variable.name] ?? '')
+      const draft = drafts[variable.name] ?? ''
+      // A variable without a default that is left empty gets no value: the
+      // chart then asks for one instead of running with an empty one.
+      if (variable.default === undefined && isEmptyDraft(variable, draft)) {
+        continue
+      }
+      const parsed = parseDraft(variable, draft)
       if ('value' in parsed) values[variable.name] = parsed.value
     }
     setSearchParams(withValues(searchParams, variables, values))

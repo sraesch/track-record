@@ -43,15 +43,20 @@ Options:
   is 6 × 5 cells (about 460 px high, room for a chart) at the first free
   place.
 - Charts are **compacted upwards** (`verticalCompactor`), when shown and
-  while editing, so there are no holes. A move or resize updates the
-  layout of all placements when it ends; the saved layout is what the
-  editor showed.
+  while editing, so there are no holes. The editor keeps its placements
+  compacted the same way (`compactLayouts` in `placement.ts`), also after
+  a change in the fields, so the saved layout is what the editor showed;
+  a move or resize takes the layout of all placements when it ends.
 - While editing, a chart is moved by its title bar and resized at its
   lower right corner. The **fields of the selected placement** (column,
   row, width, height) do the same with the keyboard; they are the
   accessible way, not a fallback.
 - **Below 900 px** (`breakpoints.md`) the charts are shown one below the
-  other in reading order (by row, then column), without the library.
+  other in reading order (by row, then column) of the compacted layout,
+  without the library. On the grid, too, the charts are in reading order
+  in the page, so the tab order follows what is seen.
+- The fields apply what is typed once it is a whole number in range;
+  anything else is put back when the field loses the focus.
 - **Only `src/dashboards/grid/GridLayout.tsx` imports the library.** It is
   loaded lazily by `DashboardGrid` with the first dashboard, as its own
   chunk (`grid` in `vite.config.ts`), like ECharts. If the chunk cannot be
