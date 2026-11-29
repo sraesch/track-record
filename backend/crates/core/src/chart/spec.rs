@@ -16,7 +16,9 @@ use serde_json::{Map, Value};
 use super::FORMAT;
 use super::filter;
 use super::problem::Problem;
-use super::variables::{Expect, Setting, VarType, Variable, Visit};
+use super::variables::{
+    AttrList, Entry, EntrySlot, Expect, OptSlot, Setting, VarType, Variable, Visit,
+};
 use crate::series::Interp;
 
 /// A chart: its variables and the nodes of its graph.
@@ -221,9 +223,9 @@ settings! {
     /// Splits the frames of every innermost group by a key.
     pub struct GroupNode {
         /// Attributes and families.
-        pub by: Setting<Vec<String>>,
+        pub by: Setting<AttrList>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        pub except: Option<Setting<Vec<String>>>,
+        pub except: Option<Setting<AttrList>>,
     }
 }
 
@@ -320,8 +322,9 @@ settings! {
         pub from: Option<Setting<f64>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub to: Option<Setting<f64>>,
-        #[serde(default, skip_serializing_if = "is_default")]
-        pub interp: Interp,
+        /// `linear` by default.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub interp: Option<Setting<Interp>>,
     }
 }
 
@@ -339,9 +342,9 @@ settings! {
     /// that have the same key.
     pub struct MatchNode {
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        pub except: Option<Setting<Vec<String>>>,
+        pub except: Option<Setting<AttrList>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        pub only: Option<Setting<Vec<String>>>,
+        pub only: Option<Setting<AttrList>>,
         #[serde(default, skip_serializing_if = "is_default")]
         pub unmatched: Unmatched,
     }
@@ -586,7 +589,7 @@ settings! {
         /// Attributes whose changes from one point to the next are marked
         /// (FR-18).
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        pub marks: Option<Setting<Vec<String>>>,
+        pub marks: Option<Setting<AttrList>>,
         /// Show the annotations of the runs, test cases and time range.
         #[serde(default, skip_serializing_if = "Not::not")]
         pub annotations: bool,
@@ -663,14 +666,14 @@ settings! {
     /// One row per point.
     pub struct TableChart {
         /// Columns and attributes, in order.
-        pub columns: Setting<Vec<String>>,
+        pub columns: Setting<AttrList>,
         /// An attribute whose values become columns (a pivot).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub across: Option<Setting<String>>,
         /// Attributes marked where they differ from the same attribute of a
         /// matched partner (`sut.id` and `b.sut.id`, FR-16).
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        pub differs: Option<Setting<Vec<String>>>,
+        pub differs: Option<Setting<AttrList>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub levels: Option<Vec<LevelRole>>,
     }
@@ -692,7 +695,7 @@ pub struct Visualization<'a> {
     /// Roles with one column or attribute.
     pub roles: Vec<(&'static str, &'a Setting<String>, RoleKind)>,
     /// Roles with a list of them.
-    pub lists: Vec<(&'static str, &'a Setting<Vec<String>>, RoleKind)>,
+    pub lists: Vec<(&'static str, &'a Setting<AttrList>, RoleKind)>,
     pub levels: Option<&'a [LevelRole]>,
     pub axes: Option<&'a Axes>,
 }
@@ -718,8 +721,34 @@ fn opt<T: Serialize + DeserializeOwned>(
     expect: Expect,
     s: &mut Option<Setting<T>>,
 ) {
+    if s.is_some() {
+        f(path, expect, &mut OptSlot(s));
+    }
+}
+
+/// A list of attributes: the whole list can be a variable, and so can each
+/// entry (`by[1]`).
+fn list(f: &mut Visit, path: &str, s: &mut Setting<AttrList>) {
+    f(path, ATTRS, s);
+    entries(f, path, s);
+}
+
+fn opt_list(f: &mut Visit, path: &str, s: &mut Option<Setting<AttrList>>) {
+    if s.is_some() {
+        f(path, ATTRS, &mut OptSlot(s));
+    }
     if let Some(s) = s {
-        f(path, expect, s);
+        entries(f, path, s);
+    }
+}
+
+fn entries(f: &mut Visit, path: &str, s: &mut Setting<AttrList>) {
+    if let Setting::Value(list) = s {
+        for (i, e) in list.0.iter_mut().enumerate() {
+            if matches!(e, Entry::Var(_)) {
+                f(&format!("{path}[{i}]"), ATTRS, &mut EntrySlot(e));
+            }
+        }
     }
 }
 
@@ -884,28 +913,28 @@ impl NodeKind {
                 );
             }
             NodeKind::Filter(s) => {
+                // A condition needs its value (but `exists`, which takes
+                // none): an optional variable cannot stand for it.
                 for (i, c) in s.conditions.iter_mut().enumerate() {
-                    opt(
-                        f,
-                        &format!("conditions[{i}].value"),
-                        Expect::Value,
-                        &mut c.value,
-                    );
+                    if let Some(value) = &mut c.value {
+                        f(&format!("conditions[{i}].value"), Expect::Value, value);
+                    }
                 }
             }
             NodeKind::Group(s) => {
-                f("by", ATTRS, &mut s.by);
-                opt(f, "except", ATTRS, &mut s.except);
+                list(f, "by", &mut s.by);
+                opt_list(f, "except", &mut s.except);
             }
             NodeKind::SelectLatest(s) => opt(f, "runs", NUMBER, &mut s.runs),
             NodeKind::Resample(s) => {
                 opt(f, "points", NUMBER, &mut s.points);
                 opt(f, "from", NUMBER, &mut s.from);
                 opt(f, "to", NUMBER, &mut s.to);
+                opt(f, "interp", TEXT, &mut s.interp);
             }
             NodeKind::Match(s) => {
-                opt(f, "except", ATTRS, &mut s.except);
-                opt(f, "only", ATTRS, &mut s.only);
+                opt_list(f, "except", &mut s.except);
+                opt_list(f, "only", &mut s.only);
             }
             NodeKind::Reduce(s) => {
                 opt(f, "column", ATTR, &mut s.column);
@@ -917,7 +946,7 @@ impl NodeKind {
                 f("y", ATTR, &mut c.y);
                 opt(f, "low", ATTR, &mut c.low);
                 opt(f, "high", ATTR, &mut c.high);
-                opt(f, "marks", ATTRS, &mut c.marks);
+                opt_list(f, "marks", &mut c.marks);
                 visit_axes(f, &mut c.axes);
             }
             NodeKind::Scatter(c) => {
@@ -949,9 +978,9 @@ impl NodeKind {
                 visit_axes(f, &mut c.axes);
             }
             NodeKind::Table(c) => {
-                f("columns", ATTRS, &mut c.columns);
+                list(f, "columns", &mut c.columns);
                 opt(f, "across", ATTR, &mut c.across);
-                opt(f, "differs", ATTRS, &mut c.differs);
+                opt_list(f, "differs", &mut c.differs);
             }
             NodeKind::Derive(_)
             | NodeKind::Flatten(_)
@@ -1326,7 +1355,7 @@ impl NodeKind {
             }
             NodeKind::Group(n) => {
                 if let Setting::Value(by) = &n.by
-                    && by.is_empty()
+                    && by.names().is_ok_and(|n| n.is_empty())
                 {
                     push(&mut out, "by", "group needs at least one attribute".into());
                 }
@@ -1448,7 +1477,7 @@ impl NodeKind {
             },
             NodeKind::Table(c) => {
                 if let Setting::Value(columns) = &c.columns
-                    && columns.is_empty()
+                    && columns.names().is_ok_and(|n| n.is_empty())
                 {
                     push(
                         &mut out,

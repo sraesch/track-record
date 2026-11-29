@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveVisualization, visualizationOf } from './spec'
+import { computedColumns, resolveVisualization, visualizationOf } from './spec'
 
 describe('visualizationOf', () => {
   it('finds the node of a chart type', () => {
@@ -53,9 +53,47 @@ describe('resolveVisualization', () => {
     expect(viz).toMatchObject({ levels: ['color'], differs: [] })
   })
 
+  it('splices variables into lists and leaves out optional ones', () => {
+    const viz = resolveVisualization(
+      {
+        id: 'chart',
+        type: 'table',
+        columns: [{ var: 'along' }, { var: 'exclude' }, 'a.mean'],
+        across: { var: 'across' },
+        differs: ['sut.id', { var: 'exclude' }],
+      },
+      { along: ['param.codec', 'param.size'] },
+      [
+        { name: 'along', default: ['run.id'] },
+        { name: 'exclude', optional: true },
+        { name: 'across', optional: true },
+      ],
+    )
+    expect(viz).toMatchObject({
+      columns: ['param.codec', 'param.size', 'a.mean'],
+      differs: ['sut.id'],
+    })
+    expect(viz).not.toHaveProperty('across')
+  })
+
   it('rejects a variable without a value', () => {
     expect(() =>
       resolveVisualization({ id: 'c', type: 'value', value: { var: 'v' } }),
     ).toThrow('"v"')
+  })
+})
+
+describe('computedColumns', () => {
+  it('names the columns of combine expressions', () => {
+    expect(
+      computedColumns({
+        nodes: [
+          { id: 'c', type: 'combine', expressions: [{ name: 'difference' }, { name: 'ratio' }] },
+          { id: 'b', type: 'combine', functions: ['mean'] },
+          { id: 'chart', type: 'table' },
+        ],
+      }),
+    ).toEqual(['difference', 'ratio'])
+    expect(computedColumns({})).toEqual([])
   })
 })

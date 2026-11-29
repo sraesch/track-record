@@ -68,7 +68,7 @@ Attributes are the dimensions of the domain model, under fixed names:
 | `run` | `run.id`, `run.started_at`, `run.ended_at`, `run.status`, `run.trigger`, `run.valid`, `run.tags`, `suite.name`, `suite.version`, `sut.id`, `sut.commit`, `sut.branch`, `sut.build_config`, `sut.tag`, `environment.id` |
 | `case` | `scenario.name`, `scenario.version`, `asset.<name>`, `param.<name>` |
 | `device` | `device.name`, `device.details` |
-| `sample` | `case_execution.id`, `sample.id`, `sample.repetition`, `sample.warmup` |
+| `sample` | `case_execution.id`, `test_case.id`, `sample.id`, `sample.repetition`, `sample.warmup` |
 | `source` | `source` (the id of the source node), `metric` (its expression) |
 | derived | `attr.<name>`, added by a derive node |
 
@@ -239,7 +239,10 @@ and attributes to **roles**:
   inside a run filter. The type must fit the setting. A variable replaces a
   value; it cannot add or remove nodes.
 - A run gets the values of the variables. A missing value falls back to the
-  default; without a default the run is rejected.
+  default; without a default the run is rejected, unless the variable is
+  **optional**: the settings it stands for are then left out, as if the
+  spec did not have them (a source's `unit`, a resample's `from`). Only
+  settings that can be left out take an optional variable.
 - A **dashboard** has variables of its own and passes them to its charts:
   by default to the variables of the same name, or as the placement of the
   chart says.
@@ -333,13 +336,18 @@ The settings that the sections above leave open, as
   decides) and a column on two axes with different units. `log` is left to the frontend, which names every unit
   an axis still has and keeps values that a log scale cannot show (0 and
   below) apart from no value.
-- **Variables** are `{"name", "type", "list", "default"}`. A variable stands
-  for a whole setting or for one field of a run filter, not for an element
-  of a list or for the structure of a node (inputs, conditions, functions,
-  expressions). These settings can take one: the metric, filter, filter
-  fields, units and `include_warmup` of a source; condition values; keys
-  (`by`, `except`, `only`); `runs`, `points`, `from`, `to`, `confidence`;
-  `column`; and the roles, role lists and axis units of visualizations.
+- **Variables** are `{"name", "type", "list", "default", "optional"}`. An
+  optional variable has no default. A variable stands for a whole setting
+  or for one field of a run filter, not for the structure of a node
+  (inputs, conditions, functions, expressions). These settings can take
+  one: the metric, filter, filter fields, units and `include_warmup` of a
+  source; condition values; keys (`by`, `except`, `only`); `runs`,
+  `points`, `from`, `to`, `interp`, `confidence`; `column`; and the roles,
+  role lists and axis units of visualizations. In a list of attributes
+  (`by`, `except`, `only`, `marks`, `columns`, `differs`), an entry can
+  also be a variable of type list of attributes; it stands for its items:
+  `["case", "device.name"]` except `["run", {"var": "along"}]`. Other
+  lists take no variables as entries.
 - **Validation** infers for every node its group levels, its columns with
   their units, and the attributes its frames and points can have. A setting
   that is a variable is checked with its default; without one, what depends
@@ -541,6 +549,51 @@ The settings that the sections above leave open, as
 - Tests hold them to that. Until the analysis endpoints are removed, each
   built-in chart and its endpoint run on the same data and must return the
   same numbers.
+- How they are built (`track-record-core::chart::builtin`, variables in
+  `docs/rest/charts.md`):
+  - **`trends`**: one line per case and client device of the filter, one
+    point per run in time order, with the statistics of the trend view
+    (`a.mean`, `a.ci_low`, …, `a.n`, `a.n_no_value`). A filter node on the
+    same source picks the reference run (`reference_run`, a list that may
+    be empty); a match with `unmatched: keep` relates each line to it, so
+    without a reference the relative values have no value. The line marks
+    `sut.id`, `environment.id` and `device.details` and shows the
+    annotations. `x` is a variable: `sut.commit` gives the trend over SUT
+    versions.
+  - **`compare`**: rows grouped by `case` and `device.name` without the
+    compared attributes (`along`) and the parameters taken out of the key
+    (`exclude`), one frame per compared value, one point per run. The
+    reference is a second source with its own run filter (`reference`: the
+    filter and the compared value); its latest run per row is matched to
+    every point. Its rows keep the compared attributes in their key, so a
+    reference with several compared values fails the match instead of
+    mixing them into one mean. The table marks `sut.id` and `environment.id` that
+    differ from the reference's.
+  - **`series`**: per case, device and run a grid (`points`, `from`, `to`,
+    `interp`), then the median with a band from p25 to p75 per value of
+    `split`: `["run.id"]` for the aggregate, `["sample.id"]` for the
+    overlay.
+- Where they differ from the views they replace:
+  - The trend is not anchored on one test case and device: it draws a
+    line for each in the filter, and another scenario version is another
+    line. Over SUT versions, the points stay in time order on a category
+    axis of versions in the order of their first run. A reference run
+    outside the trend gives no value instead of an error. Each case and
+    device gets its own panel, since their values may differ by orders of
+    magnitude.
+  - The comparison takes the reference as a run filter and reads its
+    samples a second time. It has no `values`: the filter selects them.
+    The table is long (a row per value and run), not pivoted, and every
+    run of a cell has its difference to the reference, the reference
+    itself 0; the old view had one for the latest run only. A row without
+    a reference has no difference, shown as not computable. A parameter
+    taken out of the matching key (`exclude`) is a column only where a run
+    has one value of it; the old view listed its values per run.
+  - Percentiles are fixed: 5, 25, 75 and 95 (trend, comparison) and 25,
+    50 and 75 (series); functions cannot be variables.
+  - The overlay is always resampled onto a grid per run, case and device;
+    `max_series` and `max_points` give way to the point budget and the
+    downsampling of lines.
 
 ### Storage and history
 
@@ -604,8 +657,8 @@ On the machine port (`/api/v1`, any token scope) and on the UI port:
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /charts`, `GET /charts/{id}` | List the charts, built-in ones included; one chart with its spec and revision |
-| `POST /charts/{id}/run` | Run a saved chart with values for its variables |
+| `GET /charts`, `GET /charts/{id}` | List the charts, built-in ones first; one chart with its spec and revision (a built-in has none) |
+| `POST /charts/{id}/run` | Run a saved or built-in chart with values for its variables |
 | `POST /charts/run` | Run a spec that is not saved |
 | `POST /charts/validate` | Check a spec: problems and the columns of each node |
 | `GET /dashboards`, `GET /dashboards/{id}` | List the dashboards; one dashboard |
@@ -614,8 +667,13 @@ Only on the UI port (NFR-2): `POST /charts`, `PUT /charts/{id}`,
 `DELETE /charts/{id}`, `GET /charts/{id}/revisions`,
 `POST /charts/{id}/restore`, and the same for `/dashboards`.
 
+`{id}` is the id of a saved chart or the name of a built-in one
+(`trends`, `compare`, `series`). A built-in chart has no revisions
+(404); changing, restoring or deleting it is rejected (409,
+`builtin_chart`).
+
 - **MCP** gets the read tools `list_charts`, `get_chart`, `run_chart` (a
-  saved chart or a spec), `validate_chart`, `list_dashboards` and
+  saved or built-in chart, or a spec), `validate_chart`, `list_dashboards` and
   `get_dashboard`, for every scope. `run_chart` collects the stream into
   one result, as `compare` does today. There are no tools to save.
 - **Replaced:** `/analysis/aggregates`, `/analysis/trend`,

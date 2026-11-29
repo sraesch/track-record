@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { ChartOption, LineSeriesOption } from '../echarts'
 import { niceRange, noneSkipped } from './axes'
 import { buildCharts } from './build'
-import { changes } from './line'
+import { annotationMarks, changes, counts } from './line'
+import { layoutPanels } from './layout'
+import { axisInfo } from './axes'
 import { ctx, frame, frames, group, groups, trendFrame, viz } from './testData'
 
 
@@ -90,6 +92,68 @@ describe('line charts', () => {
     expect(html).toContain('b&lt;i&gt;')
     expect(html).toContain('<i>m</i>a: ')
     expect(html.match(/<b>/g)).toHaveLength(2)
+  })
+
+  it('read the counts of a match input for its columns', () => {
+    const f = frame(
+      {},
+      ['a.mean:ms', 'a.n', 'a.n_no_value', 'n'],
+      [[1500, 3, 1, 9]],
+    )
+    expect(counts(f, 0, 'a.mean')).toEqual({ n: 3, noValue: 1 })
+    // A column of its own reads the frame's counts.
+    expect(counts(f, 0, 'mean')).toEqual({ n: 9, noValue: null })
+    // One computed from the first input reads that input's.
+    const relative = frame({}, ['relative', 'a.n', 'a.n_no_value'], [[1.2, 3, 1]])
+    expect(counts(relative, 0, 'relative')).toEqual({ n: 3, noValue: 1 })
+  })
+
+  it('show a computed value without a value as not computable', () => {
+    const [chart] = buildCharts(
+      { ...viz({ type: 'line', x: 'run.started_at', y: 'relative' }), computed: ['relative'] },
+      frames(
+        frame({}, ['relative', 'a.n', 'a.n_no_value'], [[null, 3, 0]], [
+          { 'run.started_at': '2026-11-01T10:00:00Z' },
+        ]),
+      ),
+      ctx,
+    )
+    const html = tooltip(chart!.option, [
+      { seriesId: 'line:0', seriesName: '', value: [day(1), null, 3, 0, null, -1] },
+    ])
+    expect(html).toContain('not computable')
+  })
+
+  it('mark the annotations of runs and times on the line', () => {
+    const line = viz({ type: 'line', x: 'run.started_at', y: 'mean' })
+    const tree = frames(trendFrame('pixel-8', [1500, 1400, 1300]))
+    const annotation = (fields: Record<string, unknown>) =>
+      ({
+        id: String(Math.random()),
+        body: 'note',
+        created_at: '2026-11-05T00:00:00Z',
+        updated_at: '2026-11-05T00:00:00Z',
+        run_id: null,
+        test_case_id: null,
+        occurred_at: null,
+        ...fields,
+      }) as never
+    const notes = [
+      annotation({ run_id: 'r2', body: 'driver {x}' }),
+      annotation({ occurred_at: '2026-11-03T12:00:00Z' }),
+      annotation({ test_case_id: 4 }),
+      annotation({ run_id: 'elsewhere' }),
+    ]
+    const [panel] = layoutPanels(tree, line.levels, ctx)
+    const x = axisInfo(tree.frames!, 'run.started_at', { log: false, shared: false, t: ctx.t })
+    const marks = annotationMarks(panel!, line, x, notes)
+    expect(marks.map((m) => m.at)).toEqual([day(2), Date.UTC(2026, 10, 3, 12)])
+
+    const [chart] = buildCharts(line, tree, { ...ctx, annotations: notes })
+    const drawn = series(chart!.option).find((s) => s.id === 'annotations')!
+    expect(drawn.data).toEqual([])
+    const label = (drawn.markLine!.data![0] as { label: { formatter: () => string } }).label
+    expect(label.formatter()).toBe('driver {x}')
   })
 
   it('show a value without a unit without one, beside one with a unit', () => {

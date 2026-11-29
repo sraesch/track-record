@@ -1,4 +1,11 @@
-//! Saved charts (FR-26, ADR 0022, "Storage and history", "Interfaces").
+//! Saved and built-in charts (FR-26, FR-27, ADR 0022, "Storage and
+//! history", "Interfaces").
+//!
+//! A chart is addressed by a [`ChartKey`]: the id of a saved chart, or the
+//! name of a built-in one (`trends`, `compare`, `series`). Built-in charts
+//! ship with the server ([`builtin`]); they are listed first, run like
+//! saved ones, and cannot be changed, restored or deleted (409,
+//! `builtin_chart`); they have no revisions.
 //!
 //! A chart is a row without content of its own; its definitions are
 //! revisions, and the latest one is the current definition. Every save adds
@@ -33,6 +40,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::{PgConnection, PgPool};
+use track_record_core::chart::builtin::{self, Builtin};
 use track_record_core::chart::expressions::{MetricUses, Rename};
 use track_record_core::chart::{Graph, Problem, Spec};
 use utoipa::ToSchema;
@@ -45,10 +53,68 @@ use crate::error::{ApiError, ApiResult};
 use crate::service::dashboards::{self, DashboardRef};
 use crate::service::table::ExportFormat;
 
-/// The names of the built-in charts. They ship with
-/// [#36](https://github.com/sraesch/track-record/issues/36); until then a
-/// dashboard cannot place one.
-pub const BUILTIN_CHARTS: &[&str] = &[];
+/// How a chart is addressed: the id of a saved chart, or the name of a
+/// built-in one. In a path, digits are an id and anything else a name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, schemars::JsonSchema)]
+#[serde(untagged)]
+pub enum ChartKey {
+    /// A saved chart.
+    Id(i64),
+    /// A built-in chart: `trends`, `compare` or `series`.
+    Builtin(String),
+}
+
+impl ChartKey {
+    /// Reads a key from a path: digits are an id, a known name a built-in
+    /// chart. Anything else names no chart (404).
+    pub fn parse(text: &str) -> ApiResult<ChartKey> {
+        if !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()) {
+            return text
+                .parse()
+                .map(ChartKey::Id)
+                .map_err(|_| ApiError::not_found(format!("chart {text} not found")));
+        }
+        named(text).map(|b| ChartKey::Builtin(b.name.to_owned()))
+    }
+
+    /// The same key checked as [`parse`](Self::parse) checks a path, for
+    /// keys that arrive as JSON (MCP).
+    pub fn checked(self) -> ApiResult<ChartKey> {
+        match self {
+            ChartKey::Id(_) => Ok(self),
+            ChartKey::Builtin(name) => ChartKey::parse(&name),
+        }
+    }
+}
+
+/// The built-in chart `name`; another name names no chart (404).
+fn named(name: &str) -> ApiResult<&'static Builtin> {
+    builtin::get(name).ok_or_else(|| {
+        ApiError::not_found(format!(
+            "chart {name:?} not found; the built-in charts are {}",
+            builtin::names().collect::<Vec<_>>().join(", ")
+        ))
+    })
+}
+
+impl From<i64> for ChartKey {
+    fn from(id: i64) -> Self {
+        ChartKey::Id(id)
+    }
+}
+
+/// A built-in chart cannot be changed: 409 `builtin_chart`.
+fn read_only(b: &Builtin) -> ApiError {
+    ApiError::new(
+        StatusCode::CONFLICT,
+        "builtin_chart",
+        format!(
+            "the built-in chart {} cannot be changed, restored or deleted; duplicate it as an own \
+             chart instead",
+            b.name
+        ),
+    )
+}
 
 /// A saved chart named by another object.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
@@ -58,17 +124,42 @@ pub struct ChartRef {
     pub title: String,
 }
 
-/// A saved chart in a list: its current revision without the spec.
+/// A chart in a list: the current revision of a saved chart without the
+/// spec, or a built-in chart. A saved chart has `id`, `revision` and its
+/// times; a built-in one has `builtin` and none of them.
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct ChartSummary {
-    pub id: i64,
+    /// The id of a saved chart.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<i64>,
+    /// The name of a built-in chart (FR-27), which addresses it:
+    /// `/charts/trends`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub builtin: Option<String>,
     /// Number of the current revision; a change names it as `based_on`.
-    pub revision: i32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i32>,
     pub title: String,
     pub description: String,
-    pub created_at: DateTime<Utc>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<DateTime<Utc>>,
     /// When the current revision was saved.
-    pub updated_at: DateTime<Utc>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<DateTime<Utc>>,
+}
+
+impl ChartSummary {
+    fn of_builtin(b: &Builtin) -> Self {
+        ChartSummary {
+            id: None,
+            builtin: Some(b.name.to_owned()),
+            revision: None,
+            title: b.title.to_owned(),
+            description: b.description.to_owned(),
+            created_at: None,
+            updated_at: None,
+        }
+    }
 }
 
 /// A saved chart: its current revision, whether it can run, and the
@@ -188,16 +279,18 @@ type SummaryRow = (i64, i32, String, String, DateTime<Utc>, DateTime<Utc>);
 
 fn summary((id, revision, title, description, created_at, updated_at): SummaryRow) -> ChartSummary {
     ChartSummary {
-        id,
-        revision,
+        id: Some(id),
+        builtin: None,
+        revision: Some(revision),
         title,
         description,
-        created_at,
-        updated_at,
+        created_at: Some(created_at),
+        updated_at: Some(updated_at),
     }
 }
 
-/// All saved charts, sorted by title.
+/// The built-in charts in their order, then the saved charts sorted by
+/// title.
 pub async fn list(pool: &PgPool) -> ApiResult<Vec<ChartSummary>> {
     let rows: Vec<SummaryRow> = sqlx::query_as(
         "SELECT c.id, r.revision, r.title, r.description, c.created_at, r.created_at \
@@ -206,7 +299,11 @@ pub async fn list(pool: &PgPool) -> ApiResult<Vec<ChartSummary>> {
     )
     .fetch_all(pool)
     .await?;
-    Ok(rows.into_iter().map(summary).collect())
+    Ok(builtin::BUILTINS
+        .iter()
+        .map(ChartSummary::of_builtin)
+        .chain(rows.into_iter().map(summary))
+        .collect())
 }
 
 /// The current revision of a chart and its spec, without the checks.
@@ -235,16 +332,35 @@ async fn current(conn: &mut PgConnection, id: i64) -> ApiResult<(ChartSummary, V
 }
 
 /// A chart with its spec, the dashboards that place it and its problems.
-async fn get_with(conn: &mut PgConnection, id: i64) -> ApiResult<Chart> {
-    let (summary, spec) = current(conn, id).await?;
-    let dashboards: Vec<(i64, String)> = sqlx::query_as(
-        "SELECT d.dashboard_id, d.title FROM dashboard_chart u \
-         JOIN current_dashboard_revision d ON d.dashboard_id = u.dashboard_id \
-         WHERE u.chart_id = $1 ORDER BY lower(d.title), d.dashboard_id",
-    )
-    .bind(id)
-    .fetch_all(&mut *conn)
-    .await?;
+async fn get_with(conn: &mut PgConnection, key: &ChartKey) -> ApiResult<Chart> {
+    let (summary, spec, dashboards): (_, _, Vec<(i64, String)>) = match key {
+        ChartKey::Id(id) => {
+            let (summary, spec) = current(conn, *id).await?;
+            let dashboards = sqlx::query_as(
+                "SELECT d.dashboard_id, d.title FROM dashboard_chart u \
+                 JOIN current_dashboard_revision d ON d.dashboard_id = u.dashboard_id \
+                 WHERE u.chart_id = $1 ORDER BY lower(d.title), d.dashboard_id",
+            )
+            .bind(id)
+            .fetch_all(&mut *conn)
+            .await?;
+            (summary, spec, dashboards)
+        }
+        ChartKey::Builtin(name) => {
+            let b = named(name)?;
+            // `dashboard_chart` records saved charts only.
+            let dashboards = sqlx::query_as(
+                "SELECT dashboard_id, title FROM current_dashboard_revision \
+                 WHERE placements @> jsonb_build_array(jsonb_build_object('chart', \
+                       jsonb_build_object('builtin', $1::text))) \
+                 ORDER BY lower(title), dashboard_id",
+            )
+            .bind(b.name)
+            .fetch_all(&mut *conn)
+            .await?;
+            (ChartSummary::of_builtin(b), b.json(), dashboards)
+        }
+    };
     let validation = validate::validate_on(conn, &ValidateChart { spec: spec.clone() }).await?;
     Ok(Chart {
         summary,
@@ -258,12 +374,20 @@ async fn get_with(conn: &mut PgConnection, id: i64) -> ApiResult<Chart> {
     })
 }
 
-pub async fn get(pool: &PgPool, id: i64) -> ApiResult<Chart> {
-    get_with(&mut *pool.acquire().await?, id).await
+pub async fn get(pool: &PgPool, key: &ChartKey) -> ApiResult<Chart> {
+    get_with(&mut *pool.acquire().await?, key).await
 }
 
-/// The revisions of a chart, newest first.
-pub async fn revisions(pool: &PgPool, id: i64) -> ApiResult<Vec<ChartRevision>> {
+/// The revisions of a chart, newest first. A built-in chart has none.
+pub async fn revisions(pool: &PgPool, key: &ChartKey) -> ApiResult<Vec<ChartRevision>> {
+    let id = match key {
+        ChartKey::Id(id) => *id,
+        ChartKey::Builtin(name) => {
+            return Err(ApiError::not_found(format!(
+                "the built-in chart {name} has no revisions"
+            )));
+        }
+    };
     let rows: Vec<(i32, String, String, Value, DateTime<Utc>)> = sqlx::query_as(
         "SELECT revision, title, description, spec, created_at FROM chart_revision \
          WHERE chart_id = $1 ORDER BY revision DESC",
@@ -288,15 +412,29 @@ pub async fn revisions(pool: &PgPool, id: i64) -> ApiResult<Vec<ChartRevision>> 
         .collect())
 }
 
-/// Runs the current revision of a chart.
+/// Runs the current revision of a saved chart, or a built-in chart.
 pub async fn run(
     pool: &PgPool,
     limits: Limits,
-    id: i64,
+    key: &ChartKey,
     req: RunSavedChart,
 ) -> ApiResult<RunOutput> {
-    let (_, spec) = current(&mut *pool.acquire().await?, id).await?;
+    let spec = match key {
+        ChartKey::Id(id) => current(&mut *pool.acquire().await?, *id).await?.1,
+        ChartKey::Builtin(name) => named(name)?.json(),
+    };
     run::run(pool, limits, req.with_spec(spec)).await
+}
+
+/// The id of a saved chart; a built-in one cannot be changed.
+fn saved_id(key: &ChartKey) -> ApiResult<i64> {
+    match key {
+        ChartKey::Id(id) => Ok(*id),
+        ChartKey::Builtin(name) => Err(match named(name) {
+            Ok(b) => read_only(b),
+            Err(e) => e,
+        }),
+    }
 }
 
 // Saving --------------------------------------------------------------------------
@@ -381,7 +519,7 @@ async fn save(
     let mut tx = pool.begin().await?;
     lock_for_save(&mut tx).await?;
     let id = save_revision(&mut tx, id, based_on, title, description, spec).await?;
-    let chart = get_with(&mut tx, id).await?;
+    let chart = get_with(&mut tx, &ChartKey::Id(id)).await?;
     tx.commit().await?;
     Ok(chart)
 }
@@ -390,7 +528,8 @@ pub async fn create(pool: &PgPool, req: &CreateChart) -> ApiResult<Chart> {
     save(pool, None, None, &req.title, &req.description, &req.spec).await
 }
 
-pub async fn update(pool: &PgPool, id: i64, req: &UpdateChart) -> ApiResult<Chart> {
+pub async fn update(pool: &PgPool, key: &ChartKey, req: &UpdateChart) -> ApiResult<Chart> {
+    let id = saved_id(key)?;
     save(
         pool,
         Some(id),
@@ -403,7 +542,8 @@ pub async fn update(pool: &PgPool, id: i64, req: &UpdateChart) -> ApiResult<Char
 }
 
 /// Saves the content of an old revision as a new revision.
-pub async fn restore(pool: &PgPool, id: i64, req: &RestoreRevision) -> ApiResult<Chart> {
+pub async fn restore(pool: &PgPool, key: &ChartKey, req: &RestoreRevision) -> ApiResult<Chart> {
+    let id = saved_id(key)?;
     let old: Option<(String, String, Value)> = sqlx::query_as(
         "SELECT title, description, spec FROM chart_revision WHERE chart_id = $1 AND revision = $2",
     )
@@ -435,7 +575,8 @@ pub async fn restore(pool: &PgPool, id: i64, req: &RestoreRevision) -> ApiResult
 
 /// Deletes a chart with its revisions. Not while the current revision of a
 /// dashboard places it (409, `chart_in_use`).
-pub async fn delete(pool: &PgPool, id: i64) -> ApiResult<()> {
+pub async fn delete(pool: &PgPool, key: &ChartKey) -> ApiResult<()> {
+    let id = saved_id(key)?;
     let mut tx = pool.begin().await?;
     lock_for_save(&mut tx).await?;
     let deleted: bool = sqlx::query_scalar("SELECT delete_chart($1)")

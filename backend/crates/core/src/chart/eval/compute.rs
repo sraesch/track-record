@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use super::derive::grown;
 use super::structure::cmp_attrs;
-use super::{Result, bound, map_frames, map_innermost, merge_innermost, prune};
+use super::{Result, bound, bound_names, map_frames, map_innermost, merge_innermost, prune};
 use crate::chart::attributes::{self, Family, MatchKey};
 use crate::chart::frame::{
     Attr, AttrValue, Attributes, Column, Frame, Group, Tree, common_attributes,
@@ -24,7 +24,7 @@ use crate::chart::spec::{
 use crate::dsl::check::{Checked, Env, SeriesUnits, Signature, check};
 use crate::dsl::eval::{EvalError, Inputs, Value, eval};
 use crate::dsl::{Diagnostic, Expr, parse_columns};
-use crate::series::{self, Series};
+use crate::series::{self, Interp, Series};
 use crate::stats::{self, Summary};
 use crate::units::UnitCatalogue;
 
@@ -290,6 +290,10 @@ pub fn resample(
         Some(s) => Some(*bound(id, "to", s)?),
         None => None,
     };
+    let interp = match &n.interp {
+        Some(s) => *bound(id, "interp", s)?,
+        None => Interp::default(),
+    };
     let mut total = 0usize;
     map_frames(tree, &mut |mut frames| {
         // x of each frame in the unit of the first, and its points that
@@ -366,7 +370,7 @@ pub fn resample(
                         .iter()
                         .map(|&i| column[i].unwrap_or(f64::NAN))
                         .collect();
-                    Series::new(x.clone(), y).resample(&grid, n.interp)
+                    Series::new(x.clone(), y).resample(&grid, interp)
                 })
                 .collect();
             f.values = values;
@@ -455,16 +459,16 @@ pub fn match_frames(
     limit: usize,
 ) -> Result<Tree> {
     let except = match &n.except {
-        Some(s) => Some(bound(id, "except", s)?.as_slice()),
+        Some(s) => Some(bound_names(id, "except", s)?),
         None => None,
     };
     let only = match &n.only {
-        Some(s) => Some(bound(id, "only", s)?.as_slice()),
+        Some(s) => Some(bound_names(id, "only", s)?),
         None => None,
     };
-    let key = match (only, except) {
+    let key = match (&only, &except) {
         (Some(only), _) => MatchKey::Only(only),
-        (None, except) => MatchKey::Except(except.unwrap_or(&[])),
+        (None, except) => MatchKey::Except(except.as_deref().unwrap_or(&[])),
     };
     let mut inputs = inputs.into_iter();
     let (a, tree) = inputs

@@ -23,7 +23,7 @@ use super::spec::{
     CombineNode, DEFAULT_LEVELS, DeriveNode, Expression, FlattenLevels, Function, MatchNode,
     NodeKind, On, ReduceNode, RoleKind, SortTarget, SourceNode, Spec, is_identifier,
 };
-use super::variables::{Setting, check_variables};
+use super::variables::{AttrList, Setting, check_variables};
 use crate::dsl::check::{Env, Kind};
 use crate::dsl::{self, Diagnostic};
 use crate::units::UnitCatalogue;
@@ -214,9 +214,9 @@ impl Cx<'_> {
         }
     }
 
-    fn key_list(&mut self, shape: &Shape, setting: &str, names: Option<&Setting<Vec<String>>>) {
+    fn key_list(&mut self, shape: &Shape, setting: &str, names: Option<&Setting<AttrList>>) {
         if let Some(Setting::Value(names)) = names {
-            for (i, name) in names.iter().enumerate() {
+            for (i, name) in names.known() {
                 self.key_entry(shape, &format!("{setting}[{i}]"), name);
             }
         }
@@ -358,8 +358,8 @@ fn infer(
         NodeKind::Group(n) => {
             cx.key_list(input, "by", Some(&n.by));
             cx.key_list(input, "except", n.except.as_ref());
-            let list = |s: Option<&Setting<Vec<String>>>| match s {
-                Some(Setting::Value(v)) => v.clone(),
+            let list = |s: Option<&Setting<AttrList>>| match s {
+                Some(Setting::Value(v)) => v.known().map(|(_, n)| n.to_owned()).collect(),
                 _ => Vec::new(),
             };
             let mut shape = input.clone();
@@ -1063,7 +1063,7 @@ fn visualization(cx: &mut Cx, kind: &NodeKind, input: &Shape) {
     }
     for (name, setting, kind) in &viz.lists {
         if let Setting::Value(list) = setting {
-            for (i, v) in list.iter().enumerate() {
+            for (i, v) in list.known() {
                 let at = format!("{name}[{i}]");
                 cx.role(input, &at, v, *kind);
                 if *name == "differs" && !has_partner(input, v) {

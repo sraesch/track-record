@@ -47,7 +47,8 @@ use track_record_core::chart::{Spec, VarType, Variable};
 use utoipa::ToSchema;
 
 use crate::error::{ApiError, ApiResult};
-use crate::service::charts::saved::{self, BUILTIN_CHARTS, ChartRef, Users, check_title};
+use crate::service::charts::saved::{self, ChartRef, Users, check_title};
+use track_record_core::chart::builtin;
 
 /// A dashboard named by another object.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
@@ -110,6 +111,7 @@ impl DashboardVariable {
             ty: self.ty.into(),
             list: self.list,
             default: self.default.clone(),
+            optional: false,
         }
     }
 }
@@ -420,10 +422,12 @@ fn check(title: &str, variables: &[DashboardVariable], placements: &[Placement])
             )));
         }
         if let PlacedChart::Builtin(name) = &p.chart
-            && !BUILTIN_CHARTS.contains(&name.as_str())
+            && builtin::get(name).is_none()
         {
             return Err(ApiError::invalid(format!(
-                "placements[{i}].chart: there is no built-in chart {name:?}"
+                "placements[{i}].chart: there is no built-in chart {name:?}; the built-in \
+                 charts are {}",
+                builtin::names().collect::<Vec<_>>().join(", ")
             )));
         }
     }
@@ -442,21 +446,26 @@ fn problems(
         .collect();
     let mut out = Vec::new();
     for (i, p) in placements.iter().enumerate() {
-        let PlacedChart::Id(id) = p.chart else {
-            continue;
-        };
         let mut problem = |setting: String, message: String| {
             out.push(DashboardProblem { setting, message });
         };
-        let Some((_, spec)) = specs.get(&id) else {
-            problem(
-                format!("placements[{i}].chart"),
-                format!("chart {id} does not exist"),
-            );
-            continue;
-        };
-        let Some(spec) = spec else {
-            continue;
+        let spec = match &p.chart {
+            PlacedChart::Id(id) => match specs.get(id) {
+                None => {
+                    problem(
+                        format!("placements[{i}].chart"),
+                        format!("chart {id} does not exist"),
+                    );
+                    continue;
+                }
+                Some((_, None)) => continue,
+                Some((_, Some(spec))) => spec,
+            },
+            // A save checks the name.
+            PlacedChart::Builtin(name) => match builtin::get(name) {
+                Some(b) => b.spec(),
+                None => continue,
+            },
         };
         for (name, value) in &p.variables {
             let setting = format!("placements[{i}].variables.{name}");
@@ -504,7 +513,7 @@ fn problems(
                     ),
                 ),
                 Some(_) => {}
-                None if cv.default.is_none() => problem(
+                None if cv.default.is_none() && !cv.optional => problem(
                     setting,
                     format!(
                         "the chart's variable {:?} has no default; give it a value or add a \
@@ -723,15 +732,15 @@ async fn current(conn: &mut PgConnection) -> ApiResult<Vec<Current>> {
         .collect())
 }
 
-/// The type of the variable `name` of the placed chart, for a literal
-/// value of a placement. A variable the chart does not have, and a chart
-/// that does not exist, give none. Built-in charts give none until they
-/// exist ([#36](https://github.com/sraesch/track-record/issues/36)).
+/// The type of the variable `name` of the placed chart, saved or built-in,
+/// for a literal value of a placement. A variable the chart does not have,
+/// and a chart that does not exist, give none.
 fn value_type(chart: &PlacedChart, name: &str, specs: &HashMap<i64, Spec>) -> Option<VarType> {
-    match chart {
-        PlacedChart::Id(id) => specs.get(id)?.variable(name).map(|v| v.ty),
-        PlacedChart::Builtin(_) => None,
-    }
+    let spec = match chart {
+        PlacedChart::Id(id) => specs.get(id)?,
+        PlacedChart::Builtin(b) => builtin::get(b)?.spec(),
+    };
+    spec.variable(name).map(|v| v.ty)
 }
 
 /// What the defaults of the variables and the literal placement values

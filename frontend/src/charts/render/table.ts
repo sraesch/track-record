@@ -66,12 +66,17 @@ function cell(
   t: TFunction,
   /** The column has several units: each cell shows its own. */
   ownUnit = false,
+  /** Columns computed against a partner: no value is not computable. */
+  computed: readonly string[] = [],
 ): TableCell {
   const { value, unit } = roleValue(frame, i, name)
   const column = roleSource(frame, name).kind === 'column'
   if (value === null) {
+    const text = computed.includes(name)
+      ? t('charts.notComputable')
+      : t('charts.noValue')
     return column
-      ? { text: t('charts.noValue'), numeric: true, noValue: true, differences: [] }
+      ? { text, numeric: true, noValue: true, differences: [] }
       : emptyCell(t)
   }
   const numeric = typeof value === 'number'
@@ -129,7 +134,9 @@ function tableOf(
   t: TFunction,
 ): TableModel {
   const across = viz.across
-  const listed = viz.columns.filter((c) => c !== across)
+  // A column listed twice (a variable that names one listed already, as
+  // `along` of the comparison may) is shown once.
+  const listed = [...new Set(viz.columns)].filter((c) => c !== across)
   // A column in one unit has it in its header; in several, each cell
   // shows its own.
   const unitsOf = new Map(
@@ -164,7 +171,7 @@ function tableOf(
       for (let i = 0; i < s.frame.points.length; i++) {
         const cells = [
           ...(hasColor ? [{ ...emptyCell(t), text: s.name }] : []),
-          ...listed.map((name) => cell(s.frame, i, name, t, own(name))),
+          ...listed.map((name) => cell(s.frame, i, name, t, own(name), viz.computed)),
         ]
         mark(cells, differences(s.frame, i, viz.differs, t), groupHeader.length)
         rows.push({ key: `${f}:${i}`, cells })
@@ -198,7 +205,7 @@ function tableOf(
       }
       const keyCells = [
         ...(hasColor ? [{ ...emptyCell(t), text: s.name }] : []),
-        ...keys.map((name) => cell(s.frame, i, name, t)),
+        ...keys.map((name) => cell(s.frame, i, name, t, false, viz.computed)),
       ]
       const rowKey = JSON.stringify([
         hasColor ? s.name : '',
@@ -215,7 +222,7 @@ function tableOf(
         same.push(row)
         rows.push(row)
       }
-      const cells = data.map((name) => cell(s.frame, i, name, t, own(name)))
+      const cells = data.map((name) => cell(s.frame, i, name, t, own(name), viz.computed))
       mark(cells, differences(s.frame, i, viz.differs, t), 0)
       row.data.set(ak, cells)
     }

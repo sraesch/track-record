@@ -7,6 +7,7 @@ import {
 import { ApiError, api, expectOk, unwrap } from '../../api/client'
 import type { components } from '../../api/schema'
 import { chartRunKeys } from '../run/useChartRun'
+import type { ChartKey } from './chartModel'
 
 type Schemas = components['schemas']
 export type Chart = Schemas['Chart']
@@ -24,14 +25,14 @@ export type Spec = Chart['spec']
 export const chartKeys = {
   all: ['charts'] as const,
   list: ['charts', 'list'] as const,
-  one: (id: number) => ['charts', 'one', id] as const,
+  one: (key: ChartKey) => ['charts', 'one', key] as const,
   revisions: (id: number) => ['charts', 'revisions', id] as const,
   validate: (spec: Spec) => ['charts', 'validate', spec] as const,
 }
 
 const dashboardKeys = ['dashboards'] as const
 
-/** The saved charts, sorted by title (FR-26). */
+/** The built-in charts, then the saved ones sorted by title (FR-26, FR-27). */
 export function useCharts() {
   return useQuery({
     queryKey: chartKeys.list,
@@ -41,26 +42,26 @@ export function useCharts() {
 }
 
 /** One chart with its spec, whether it can run and the dashboards using it. */
-export function useChart(id: number | undefined) {
+export function useChart(key: ChartKey | undefined) {
   return useQuery({
-    queryKey: chartKeys.one(id ?? 0),
+    queryKey: chartKeys.one(key ?? 0),
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET('/ui/api/v1/charts/{chart_id}', {
-          params: { path: { chart_id: id ?? 0 } },
+          params: { path: { chart_id: String(key ?? 0) } },
           signal,
         }),
       ),
-    // A path without a valid id names no chart.
-    enabled: id !== undefined,
+    // A path without a valid key names no chart.
+    enabled: key !== undefined,
   })
 }
 
 /** Loads a chart once, e.g. to duplicate it. */
-export async function fetchChart(id: number) {
+export async function fetchChart(key: ChartKey) {
   return unwrap(
     await api.GET('/ui/api/v1/charts/{chart_id}', {
-      params: { path: { chart_id: id } },
+      params: { path: { chart_id: String(key) } },
     }),
   )
 }
@@ -72,7 +73,7 @@ export function useChartRevisions(id: number, enabled: boolean) {
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET('/ui/api/v1/charts/{chart_id}/revisions', {
-          params: { path: { chart_id: id } },
+          params: { path: { chart_id: String(id) } },
           signal,
         }),
       ),
@@ -144,7 +145,7 @@ export function useUpdateChart() {
     mutationFn: async ({ id, body }: { id: number; body: UpdateChart }) =>
       unwrap(
         await api.PUT('/ui/api/v1/charts/{chart_id}', {
-          params: { path: { chart_id: id } },
+          params: { path: { chart_id: String(id) } },
           body,
         }),
       ),
@@ -161,7 +162,7 @@ export function useDeleteChart() {
     mutationFn: async (id: number) =>
       expectOk(
         await api.DELETE('/ui/api/v1/charts/{chart_id}', {
-          params: { path: { chart_id: id } },
+          params: { path: { chart_id: String(id) } },
         }),
       ),
     onSuccess: (_, id) => {
@@ -189,7 +190,7 @@ export function useRestoreChart() {
     }) =>
       unwrap(
         await api.POST('/ui/api/v1/charts/{chart_id}/restore', {
-          params: { path: { chart_id: id } },
+          params: { path: { chart_id: String(id) } },
           body: { revision, based_on: basedOn },
         }),
       ),

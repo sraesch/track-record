@@ -555,6 +555,7 @@ impl SampleAttributes {
             "case_execution.id".into(),
             text(&s.case_execution_id.to_string()),
         );
+        a.insert("test_case.id".into(), number(s.test_case_id));
         a.insert("sample.id".into(), text(&s.sample_id.to_string()));
         a.insert("sample.repetition".into(), number(s.repetition));
         a.insert(

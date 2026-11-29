@@ -42,7 +42,7 @@ use crate::service::annotations::{self, AnnotationQuery, CreateAnnotation, Updat
 use crate::service::catalog::{self, TestCaseQuery};
 use crate::service::charts::model::{ChartEvent, RunChart, ValidateChart};
 use crate::service::charts::run::{self as chart_run, RunOutput};
-use crate::service::charts::saved::{self as charts, RunSavedChart};
+use crate::service::charts::saved::{self as charts, ChartKey, RunSavedChart};
 use crate::service::charts::validate as chart_validate;
 use crate::service::dashboards;
 use crate::service::derived::{self, EvaluateRequest, ValidateExpression};
@@ -57,9 +57,11 @@ the list_* catalogue tools, then use aggregates, trend and compare for analysis.
 Metrics in analysis tools are DSL expressions: an uploaded metric name (`load_time`), \
 a derived metric (`derived.throughput`) or an expression; check one with \
 validate_derived_metric. Invalid runs and warmup samples are excluded by default. \
-Devices and parameter values are reported after aliases. Saved charts (list_charts, \
+Devices and parameter values are reported after aliases. Charts (list_charts, \
 get_chart) are graphs of nodes from sources to a visualization (format 1 of ADR 0022); \
-run one, or a spec of your own, with run_chart and check a spec with validate_chart. \
+the built-in charts trends, compare and series are the trend, comparison and series \
+views; run one, or a spec of your own, with run_chart and check a spec with \
+validate_chart. \
 Dashboards arrange charts and pass their variables to them.";
 
 /// The tools of one request. Holds the shared routers and the app state;
@@ -203,7 +205,9 @@ pub struct AnnotationId {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ChartId {
-    pub chart_id: i64,
+    /// The id of a saved chart, or the name of a built-in one: `trends`,
+    /// `compare` or `series`.
+    pub chart_id: ChartKey,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -221,9 +225,10 @@ pub struct DashboardId {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RunChartTool {
-    /// A saved chart; its current revision runs.
+    /// A saved chart (its current revision runs), or the name of a
+    /// built-in one: `trends`, `compare` or `series`.
     #[serde(default)]
-    pub chart_id: Option<i64>,
+    pub chart_id: Option<ChartKey>,
     /// A spec that is not saved (format 1, ADR 0022).
     #[serde(default)]
     pub spec: Option<Value>,
@@ -245,8 +250,8 @@ pub struct RunChartTool {
 }
 
 /// Runs a chart and collects its stream into one result: the sources with
-/// their samples, then the node, `partial`, the tree and `excluded` of the
-/// result. MCP has no streamed tool results; the REST endpoints stream the
+/// their samples, then the node, `partial`, the tree, `excluded` and the
+/// `annotations` (of a line that shows them) of the result. MCP has no streamed tool results; the REST endpoints stream the
 /// same events (NFR-7).
 async fn collect_chart_run(state: &AppState, p: RunChartTool) -> Result<CallToolResult, ErrorData> {
     let run = RunSavedChart {
@@ -257,7 +262,10 @@ async fn collect_chart_run(state: &AppState, p: RunChartTool) -> Result<CallTool
         format: None,
     };
     let output = match (p.chart_id, p.spec) {
-        (Some(id), None) => charts::run(&state.pool, state.chart_limits, id, run).await,
+        (Some(key), None) => match key.checked() {
+            Ok(key) => charts::run(&state.pool, state.chart_limits, &key, run).await,
+            Err(err) => Err(err),
+        },
         (None, Some(spec)) => {
             let req: RunChart = run.with_spec(spec);
             chart_run::run(&state.pool, state.chart_limits, req).await
@@ -291,11 +299,16 @@ async fn collect_chart_run(state: &AppState, p: RunChartTool) -> Result<CallTool
                 partial,
                 tree,
                 excluded,
+                annotations,
             } => {
                 result["node"] = json!(node);
                 result["partial"] = json!(partial);
                 result["tree"] = serde_json::to_value(&tree).expect("the tree serializes");
                 result["excluded"] = serde_json::to_value(&excluded).expect("excluded serializes");
+                if let Some(annotations) = annotations {
+                    result["annotations"] =
+                        serde_json::to_value(&annotations).expect("annotations serialize");
+                }
             }
             ChartEvent::Done => return Ok(CallToolResult::structured(result)),
             ChartEvent::Error {
@@ -566,8 +579,10 @@ impl McpServer {
     }
 
     #[tool(
-        description = "Saved charts, sorted by title: id, current revision, title and \
-                       description. Built from a graph of nodes; see get_chart for the spec.",
+        description = "The charts: first the built-in ones (`builtin`: trends, compare, \
+                       series), then the saved ones sorted by title (`id`, current revision). \
+                       Each has a title and description and is built from a graph of nodes; \
+                       see get_chart for the spec and its variables.",
         annotations(read_only_hint = true)
     )]
     async fn list_charts(&self) -> Result<CallToolResult, ErrorData> {
@@ -575,21 +590,28 @@ impl McpServer {
     }
 
     #[tool(
-        description = "A saved chart: its current revision with the spec (format 1: \
-                       variables and nodes from sources to one visualization), whether it can \
-                       run with the current metrics, and the dashboards that place it.",
+        description = "A chart by id, or a built-in one by name (`trends`, `compare`, \
+                       `series`): its spec (format 1: variables and nodes from sources to one \
+                       visualization), whether it can run with the current metrics, and the \
+                       dashboards that place it.",
         annotations(read_only_hint = true)
     )]
     async fn get_chart(
         &self,
         Parameters(p): Parameters<ChartId>,
     ) -> Result<CallToolResult, ErrorData> {
-        respond(charts::get(&self.state.pool, p.chart_id).await)
+        let chart = match p.chart_id.checked() {
+            Ok(key) => charts::get(&self.state.pool, &key).await,
+            Err(err) => Err(err),
+        };
+        respond(chart)
     }
 
     #[tool(
-        description = "Run a saved chart (`chart_id`) or a spec (`spec`) with values for its \
-                       variables. Returns the samples each source selected and the tree that \
+        description = "Run a saved chart (`chart_id`: its id, or `trends`, `compare` or \
+                       `series` for a built-in one) or a spec (`spec`) with values for its \
+                       variables. The built-in charts never pool runs, keep scenario versions \
+                       apart and count samples without a value. Returns the samples each source selected and the tree that \
                        reaches the visualization (or the node `until` names): frames of points \
                        with their columns and attributes, in groups. `preview` reads only the \
                        latest run of each source. Own charts may pool runs or mix scenario \

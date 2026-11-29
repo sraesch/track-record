@@ -31,19 +31,20 @@ and a preview on a case execution), the chart pages (list with create,
 duplicate and delete, a chart with the values of its variables in the
 URL, run progress, export and history; specs are edited as JSON until the
 node editor exists), the dashboards (charts on a grid with variables
-passed to them, editing with drag and drop, history), the API tokens page (list, create
+passed to them, editing with drag and drop, history), the built-in charts
+on `/trends`, `/compare` and `/series`, the API tokens page (list, create
 with the secret shown once, revoke) and the About page (the app changelog,
-`frontend/APP_CHANGELOG.md`, as Markdown); the other views are placeholders.
+`frontend/APP_CHANGELOG.md`, as Markdown).
 The Helm chart ([deploy/helm/](deploy/helm/README.md)) deploys the whole
 stack from the published images. Add build, test and run commands here as they appear. Do not invent commands that don't exist in the repo.
 
 **Planned:** the rest of the chart and dashboard designer (FR-22 to FR-27,
 [ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md),
 [issue 23](https://github.com/sraesch/track-record/issues/23)): the node
-graph editor and the built-in charts are specified but not built. The
-built-in charts will replace the Compare, Trends and Series placeholders,
-and the chart endpoints the analysis endpoints and the MCP analysis tools.
-Until that switch, the analysis endpoints stay as they are.
+graph editor is specified but not built. The chart endpoints will replace
+the analysis endpoints and the MCP analysis tools; until that switch, the
+analysis endpoints stay as they are, and tests hold the built-in charts to
+their numbers (`tests/builtin_charts.rs`).
 
 ## Commands
 
@@ -124,6 +125,12 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   `eval::run` runs in `spawn_blocking` after the snapshot ends. The API
   types are in `charts::model`, because core types have no `ToSchema`.
   Validation gets metric units through `charts::env::ChartEnv`.
+- Built-in charts (`trends`, `compare`, `series`, FR-27) are JSON specs in
+  `track-record-core::chart::builtin`, addressed by name (`ChartKey` in
+  `service::charts::saved`): listed first, run like saved charts, never
+  changed (409 `builtin_chart`). Their tests in `chart::builtin` check the
+  rules by construction; `tests/builtin_charts.rs` checks them against the
+  analysis endpoints. A change to a spec must keep both passing.
 - Files of an export (CSV, NDJSON, Parquet) go through
   `service::table::TableWriter`, shared by analysis and chart export.
 - Saved charts and dashboards (`service::charts::saved`,

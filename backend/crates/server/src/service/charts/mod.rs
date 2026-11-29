@@ -14,6 +14,7 @@
 //! attributes, the point counts it checks and the series it loads all come
 //! from the same data, whatever is uploaded or invalidated meanwhile.
 
+pub mod annotations;
 pub mod env;
 pub mod export;
 pub mod model;

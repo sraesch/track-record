@@ -10,9 +10,15 @@ import {
   type KeyValue,
   sharedAttribute,
 } from './data'
+import type { Annotation } from '../run/stream'
 
 /** What every builder needs besides the data. */
-export type RenderContext = { colors: ChartColors; t: TFunction }
+export type RenderContext = {
+  colors: ChartColors
+  t: TFunction
+  /** For a line that shows them: the annotations it covers (FR-18). */
+  annotations?: readonly Annotation[]
+}
 
 /** A value with its unit, numbers rounded (`formatRounded`). */
 export function formatValue(
@@ -167,9 +173,13 @@ export function pointText(
   unit: string,
   counts: { n: number | null; noValue: number | null },
   t: TFunction,
+  /** The value is computed against a partner: no value is not computable. */
+  computed = false,
 ): string {
   const text =
-    value === null ? t('charts.noValue') : formatValue(value, unit, t)
+    value === null
+      ? t(computed ? 'charts.notComputable' : 'charts.noValue')
+      : formatValue(value, unit, t)
   if (counts.n === null && counts.noValue === null) return text
   return t('charts.withCounts', {
     value: text,

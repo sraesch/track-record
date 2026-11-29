@@ -6,6 +6,7 @@ import {
   type Values,
   type Variable,
 } from '../charts/variables/variables'
+import { type ChartKey, isBuiltinName, keyOf } from '../charts/pages/chartModel'
 
 type Schemas = components['schemas']
 export type Placement = Schemas['Placement']
@@ -41,6 +42,24 @@ export function isVarRef(value: unknown): value is VarRef {
 /** The id of a saved chart, or undefined for a built-in one. */
 export function placedId(chart: PlacedChart): number | undefined {
   return 'id' in chart ? chart.id : undefined
+}
+
+/**
+ * The key of the placed chart: the id of a saved one, the name of a
+ * built-in one; undefined for a name this app does not know.
+ */
+export function placedKey(chart: PlacedChart): ChartKey | undefined {
+  if ('id' in chart) return chart.id
+  return isBuiltinName(chart.builtin) ? chart.builtin : undefined
+}
+
+/** How a placement names a chart from the list. */
+export function placedChart(chart: {
+  id?: number | null
+  builtin?: string | null
+}): PlacedChart {
+  const key = keyOf(chart)
+  return typeof key === 'string' ? { builtin: key } : { id: key }
 }
 
 /**
@@ -329,11 +348,11 @@ export function clampLayout(layout: Layout): Layout {
 /** The key of the n-th placement on the grid. */
 export const placementKey = (index: number) => `p${index}`
 
-/** The ids of the saved charts that placements name, each once, in order. */
-export function placedIds(placements: readonly Placement[]): number[] {
-  const ids = placements.flatMap((p) => {
-    const id = placedId(p.chart)
-    return id === undefined ? [] : [id]
+/** The charts, saved or built-in, that placements name, each once, in order. */
+export function placedKeys(placements: readonly Placement[]): ChartKey[] {
+  const keys = placements.flatMap((p) => {
+    const key = placedKey(p.chart)
+    return key === undefined ? [] : [key]
   })
-  return [...new Set(ids)]
+  return [...new Set(keys)]
 }

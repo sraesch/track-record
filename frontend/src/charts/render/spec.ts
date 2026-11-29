@@ -9,6 +9,12 @@ export type Var = { var: string }
 /** A literal value or a variable. */
 export type Setting<T> = T | Var
 
+/**
+ * A list of attributes: the whole list can be a variable, and so can each
+ * entry, which stands for a list of names (`["run", {"var": "along"}]`).
+ */
+export type AttrList = Setting<(string | Var)[]>
+
 /** What a group level becomes, outermost first. */
 export type LevelRole = 'panel' | 'color'
 
@@ -30,7 +36,7 @@ export type LineNode = Common & {
   y: Setting<string>
   low?: Setting<string>
   high?: Setting<string>
-  marks?: Setting<string[]>
+  marks?: AttrList
   annotations?: boolean
 }
 export type ScatterNode = Common & {
@@ -63,9 +69,9 @@ export type ValueNode = Common & {
 }
 export type TableNode = Omit<Common, 'axes'> & {
   type: 'table'
-  columns: Setting<string[]>
+  columns: AttrList
   across?: Setting<string>
-  differs?: Setting<string[]>
+  differs?: AttrList
 }
 
 /** The last node of a graph, as the spec holds it. */
@@ -99,7 +105,15 @@ type Bound<T> = {
     | undefined
     ? U | Extract<T[K], undefined>
     : T[K]
-} & { levels: LevelRole[]; axes: Record<string, Axis> }
+} & {
+  levels: LevelRole[]
+  axes: Record<string, Axis>
+  /**
+   * Columns that combine expressions compute, e.g. a difference to a
+   * reference: no value there is not computable (FR-12a).
+   */
+  computed?: readonly string[]
+}
 
 export type Line = Bound<Omit<LineNode, 'marks'>> & { marks: string[] }
 export type Scatter = Bound<ScatterNode>
@@ -107,13 +121,16 @@ export type Bar = Bound<BarNode>
 export type Box = Bound<BoxNode>
 export type Heatmap = Bound<HeatmapNode>
 export type Value = Bound<ValueNode>
-export type Table = Bound<Omit<TableNode, 'differs'>> & { differs: string[] }
+export type Table = Bound<Omit<TableNode, 'columns' | 'differs'>> & {
+  columns: string[]
+  differs: string[]
+}
 
 /** A visualization with the values of its variables put in. */
 export type Visualization = Line | Scatter | Bar | Box | Heatmap | Value | Table
 
 /** A variable of a chart (ADR 0022, "Variables"). */
-export type Variable = { name: string; default?: unknown }
+export type Variable = { name: string; default?: unknown; optional?: boolean }
 
 function isVar(value: unknown): value is Var {
   return (
@@ -145,8 +162,9 @@ export function visualizationOf(spec: {
 /**
  * The settings of a visualization with every `{"var": name}` replaced by
  * the value of the variable, or its default, as the server binds a spec
- * for a run. A variable without either is an error: the server rejects
- * such a run before it starts.
+ * for a run. An optional variable without a value leaves its setting out
+ * (or, as an entry of a list, adds no names). A variable without either is
+ * an error: the server rejects such a run before it starts.
  */
 export function resolveVisualization(
   node: VisualizationNode,
@@ -154,10 +172,20 @@ export function resolveVisualization(
   variables: readonly Variable[] = [],
 ): Visualization {
   const bind = (value: unknown): unknown => {
-    if (!isVar(value)) return value
+    if (!isVar(value)) {
+      // Entries of a list of attributes stand for lists of names.
+      return Array.isArray(value)
+        ? value.flatMap((item) => {
+            if (!isVar(item)) return [item]
+            const names = bind(item)
+            return Array.isArray(names) ? names : []
+          })
+        : value
+    }
     if (Object.hasOwn(values, value.var)) return values[value.var]
     const declared = variables.find((v) => v.name === value.var)
     if (declared && declared.default !== undefined) return declared.default
+    if (declared?.optional) return undefined
     throw new Error(`variable ${JSON.stringify(value.var)} has no value`)
   }
   const out: Record<string, unknown> = {}
@@ -169,7 +197,8 @@ export function resolveVisualization(
       }
       out.axes = axes
     } else {
-      out[key] = bind(value)
+      const bound = bind(value)
+      if (bound !== undefined) out[key] = bound
     }
   }
   out.levels ??= [...defaultLevels]
@@ -177,6 +206,21 @@ export function resolveVisualization(
   if (node.type === 'line') out.marks ??= []
   if (node.type === 'table') out.differs ??= []
   return out as Visualization
+}
+
+/**
+ * The columns the combine expressions of a spec compute (`difference`,
+ * `ratio`): where they have no value, the difference is not computable.
+ */
+export function computedColumns(spec: { nodes?: unknown }): string[] {
+  const nodes = Array.isArray(spec.nodes) ? (spec.nodes as unknown[]) : []
+  return nodes.flatMap((node) => {
+    const n = node as { type?: unknown; expressions?: unknown }
+    if (n.type !== 'combine' || !Array.isArray(n.expressions)) return []
+    return (n.expressions as { name?: unknown }[]).flatMap((e) =>
+      typeof e.name === 'string' ? [e.name] : [],
+    )
+  })
 }
 
 /** True if the axis of `role` has a log scale. */

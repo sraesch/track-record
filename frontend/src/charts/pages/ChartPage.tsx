@@ -8,7 +8,13 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router'
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router'
 import { isNotFound } from '../../api/client'
 import { EmptyState } from '../../pages/EmptyState'
 import { ErrorAlert } from '../../pages/ErrorAlert'
@@ -26,7 +32,14 @@ import { DeleteChartDialog } from './ChartDialogs'
 import { useSpecDialog } from './useSpecDialog'
 import { ExportDialog } from './ExportDialog'
 import { dashboardHref } from '../../dashboards/paths'
-import { parseId } from './chartModel'
+import { builtinTitle } from '../../dashboards/builtin'
+import {
+  type BuiltinName,
+  type ChartKey,
+  isSaved,
+  keyOf,
+  parseKey,
+} from './chartModel'
 import { chartsPath } from './paths'
 import {
   type Chart,
@@ -40,12 +53,13 @@ import './chartPages.css'
  * One chart (FR-21: /charts/:id) with the values of its variables in the
  * URL (`?v.<name>=`), so a link shows the same view. It always shows the
  * current definition. While it runs, the page shows how far it is
- * (NFR-7).
+ * (NFR-7). A built-in chart has a page of its own (`/trends`).
  */
 export function ChartPage() {
   const { t } = useTranslation()
-  const id = parseId(useParams().chartId)
-  const chart = useChart(id)
+  const { search } = useLocation()
+  const key = parseKey(useParams().chartId)
+  if (typeof key === 'string') return <Navigate to={`/${key}${search}`} replace />
 
   const back = (
     <LinkButton
@@ -58,14 +72,40 @@ export function ChartPage() {
       {t('chartPages.back')}
     </LinkButton>
   )
+  return <LoadedChart chartKey={key} back={back} />
+}
 
-  if (id === undefined || !chart.data) {
+/**
+ * A built-in chart (FR-27) on its own page (`/trends`, `/compare`,
+ * `/series`), with the values of its variables in the URL. It cannot be
+ * changed; a duplicate is an own chart.
+ */
+export function BuiltinChartPage({ name }: { name: BuiltinName }) {
+  return <LoadedChart chartKey={name} />
+}
+
+/** Loads a chart and shows it, or why it cannot. */
+function LoadedChart({
+  chartKey,
+  back,
+}: {
+  chartKey: ChartKey | undefined
+  back?: React.ReactNode
+}) {
+  const { t } = useTranslation()
+  const chart = useChart(chartKey)
+  const title =
+    typeof chartKey === 'string'
+      ? builtinTitle(t, chartKey)
+      : t('chartPages.titleLoading')
+
+  if (chartKey === undefined || !chart.data) {
     return (
       <>
-        <PageHeader title={t('chartPages.titleLoading')} before={back} />
-        {id !== undefined && chart.isPending ? (
+        <PageHeader title={title} before={back} />
+        {chartKey !== undefined && chart.isPending ? (
           <ProgressBar />
-        ) : id === undefined || isNotFound(chart.error) ? (
+        ) : chartKey === undefined || isNotFound(chart.error) ? (
           <EmptyState>{t('chartPages.notFound')}</EmptyState>
         ) : (
           <ErrorAlert
@@ -102,19 +142,31 @@ function ChartDetail({
   notice,
 }: {
   chart: Chart
-  back: React.ReactNode
+  back?: React.ReactNode
   /** Shown first below the header, e.g. that refreshing failed. */
   notice?: React.ReactNode
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  // Only a saved chart can be changed and has a history.
+  const saved = isSaved(chart) ? chart : undefined
+  const key = keyOf(chart)
+  const title =
+    typeof key === 'string' ? builtinTitle(t, key) : chart.title
+  const description =
+    typeof key === 'string'
+      ? t(`pages.${key}.description`)
+      : chart.description || undefined
   const variables = useMemo(() => variablesOf(chart.spec), [chart.spec])
   const { values, invalid } = useUrlValues(variables)
   const invalidNames = useMemo(() => Object.keys(invalid), [invalid])
   const spec = useSpecDialog()
   const [dialog, setDialog] = useState<Dialog>()
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const revisions = useChartRevisions(chart.id, dialog === 'history')
+  const revisions = useChartRevisions(
+    saved?.id ?? 0,
+    saved !== undefined && dialog === 'history',
+  )
   const restore = useRestoreChart()
   const canRun =
     chart.valid &&
@@ -124,26 +176,35 @@ function ChartDetail({
   return (
     <>
       <PageHeader
-        title={chart.title}
-        description={chart.description || undefined}
+        title={title}
+        description={description}
         before={back}
         actions={
           <Stack row gap={1} wrap>
-            <Button
-              icon={Pencil}
-              onClick={() => spec.open({ kind: 'edit', chart })}
-            >
-              {t('chartPages.edit')}
-            </Button>
+            {saved && (
+              <Button
+                icon={Pencil}
+                onClick={() => spec.open({ kind: 'edit', chart: saved })}
+              >
+                {t('chartPages.edit')}
+              </Button>
+            )}
             <Button
               icon={Copy}
-              onClick={() => spec.open({ kind: 'duplicate', chart })}
+              onClick={() =>
+                spec.open({
+                  kind: 'duplicate',
+                  chart: { ...chart, title, description: description ?? '' },
+                })
+              }
             >
               {t('chartPages.duplicate')}
             </Button>
-            <Button icon={History} onClick={() => setDialog('history')}>
-              {t('history.action')}
-            </Button>
+            {saved && (
+              <Button icon={History} onClick={() => setDialog('history')}>
+                {t('history.action')}
+              </Button>
+            )}
             <Button
               icon={Download}
               disabled={!canRun}
@@ -151,16 +212,18 @@ function ChartDetail({
             >
               {t('chartPages.export.action')}
             </Button>
-            <Button
-              icon={Trash2}
-              variant="ghost"
-              onClick={() => {
-                setDialog('delete')
-                setDeleteOpen(true)
-              }}
-            >
-              {t('common.delete')}
-            </Button>
+            {saved && (
+              <Button
+                icon={Trash2}
+                variant="ghost"
+                onClick={() => {
+                  setDialog('delete')
+                  setDeleteOpen(true)
+                }}
+              >
+                {t('common.delete')}
+              </Button>
+            )}
           </Stack>
         }
       />
@@ -169,11 +232,18 @@ function ChartDetail({
         {notice}
         <Facts
           items={[
-            { label: t('chartPages.columns.revision'), value: chart.revision },
-            {
-              label: t('chartPages.columns.updated'),
-              value: <Time iso={chart.updated_at} />,
-            },
+            ...(saved
+              ? [
+                  {
+                    label: t('chartPages.columns.revision'),
+                    value: saved.revision,
+                  },
+                  {
+                    label: t('chartPages.columns.updated'),
+                    value: <Time iso={saved.updated_at ?? ''} />,
+                  },
+                ]
+              : [{ label: t('chartPages.kind'), value: t('chartPages.builtin') }]),
             {
               label: t('chartPages.dashboards'),
               value:
@@ -196,7 +266,7 @@ function ChartDetail({
           <Section title={t('variables.title')}>
             <VariableForm
               variables={variables}
-              label={t('variables.label', { title: chart.title })}
+              label={t('variables.label', { title })}
             />
           </Section>
         )}
@@ -208,32 +278,34 @@ function ChartDetail({
 
       {spec.dialog}
       <ExportDialog
-        chartId={chart.id}
-        title={chart.title}
+        chartId={key}
+        title={title}
         values={values}
         open={dialog === 'export'}
         onClose={() => setDialog(undefined)}
       />
-      <HistoryDialog
-        open={dialog === 'history'}
-        name={chart.title}
-        current={chart.revision}
-        revisions={revisions}
-        content={(revision) => (
-          <pre className="ui-pre">{JSON.stringify(revision.spec, null, 2)}</pre>
-        )}
-        restore={restore}
-        onRestore={(revision, onDone) =>
-          restore.mutate(
-            { id: chart.id, revision, basedOn: chart.revision },
-            { onSuccess: onDone },
-          )
-        }
-        onClose={() => setDialog(undefined)}
-      />
-      {dialog === 'delete' && (
+      {saved && (
+        <HistoryDialog
+          open={dialog === 'history'}
+          name={saved.title}
+          current={saved.revision}
+          revisions={revisions}
+          content={(revision) => (
+            <pre className="ui-pre">{JSON.stringify(revision.spec, null, 2)}</pre>
+          )}
+          restore={restore}
+          onRestore={(revision, onDone) =>
+            restore.mutate(
+              { id: saved.id, revision, basedOn: saved.revision },
+              { onSuccess: onDone },
+            )
+          }
+          onClose={() => setDialog(undefined)}
+        />
+      )}
+      {saved && dialog === 'delete' && (
         <DeleteChartDialog
-          chart={chart}
+          chart={saved}
           open={deleteOpen}
           onClose={() => setDeleteOpen(false)}
           onExited={() => setDialog(undefined)}

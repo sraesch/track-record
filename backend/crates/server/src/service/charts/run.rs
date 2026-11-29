@@ -18,9 +18,10 @@ use sqlx::{PgPool, Postgres, Transaction};
 use tokio::sync::mpsc;
 use track_record_core::chart::display;
 use track_record_core::chart::spec::LineChart;
-use track_record_core::chart::{self, Graph, NodeKind, Problem, Setting, Spec, Tree, eval};
+use track_record_core::chart::{self, Graph, NodeKind, Problem, Spec, Tree, eval};
 use track_record_core::units::UnitCatalogue;
 
+use super::annotations;
 use super::env::ChartEnv;
 use super::export;
 use super::model::{ChartEvent, RunChart, SourceSamples};
@@ -171,7 +172,7 @@ pub async fn run(pool: &PgPool, limits: Limits, req: RunChart) -> ApiResult<RunO
         None => {
             let (tx, rx) = mpsc::channel(64);
             let max_points = req.max_points.unwrap_or(DEFAULT_MAX_POINTS);
-            tokio::spawn(stream(prepared, max_points, tx));
+            tokio::spawn(stream(pool.clone(), prepared, max_points, tx));
             Ok(RunOutput::Events(rx))
         }
     }
@@ -286,7 +287,7 @@ async fn evaluate(
 }
 
 /// The NDJSON events of a run.
-async fn stream(prepared: Prepared, max_points: usize, tx: mpsc::Sender<ChartEvent>) {
+async fn stream(pool: PgPool, prepared: Prepared, max_points: usize, tx: mpsc::Sender<ChartEvent>) {
     let node = prepared.node();
     let partial = prepared.partial;
     let total = prepared.total_samples();
@@ -306,12 +307,9 @@ async fn stream(prepared: Prepared, max_points: usize, tx: mpsc::Sender<ChartEve
     if tx.send(start).await.is_err() {
         return;
     }
-    let line = match &prepared.spec.nodes[prepared.target].kind {
-        NodeKind::Line(LineChart {
-            y: Setting::Value(y),
-            ..
-        }) => Some(y.clone()),
-        _ => None,
+    let (line, annotations) = match &prepared.spec.nodes[prepared.target].kind {
+        NodeKind::Line(LineChart { y, annotations, .. }) => (y.value().cloned(), *annotations),
+        _ => (None, false),
     };
     let progress_tx = tx.clone();
     let result = evaluate(prepared, &mut |done| {
@@ -321,6 +319,17 @@ async fn stream(prepared: Prepared, max_points: usize, tx: mpsc::Sender<ChartEve
     .await;
     let event = match result {
         Ok((mut tree, excluded)) => {
+            let annotations = if annotations {
+                match annotations::covering(&pool, &tree).await {
+                    Ok(a) => Some(a),
+                    Err(e) => {
+                        let _ = tx.send(Failure::Api(e).event()).await;
+                        return;
+                    }
+                }
+            } else {
+                None
+            };
             if let Some(y) = &line {
                 for_each_frame(&mut tree, &mut |f| display::downsample(f, y, max_points));
             }
@@ -329,6 +338,7 @@ async fn stream(prepared: Prepared, max_points: usize, tx: mpsc::Sender<ChartEve
                 partial,
                 tree: (&tree).into(),
                 excluded,
+                annotations,
             }
         }
         Err(f) => {

@@ -121,7 +121,9 @@ export function PlacementPanel({
                     ? t('dashboards.placement.sameName')
                     : variable.default !== undefined
                       ? t('dashboards.placement.chartDefault')
-                      : t('dashboards.placement.noValue'),
+                      : variable.optional
+                        ? t('dashboards.placement.leftOut')
+                        : t('dashboards.placement.noValue'),
                 },
                 ...dashboardVariables.map((v) => ({
                   value: `var:${v.key}`,

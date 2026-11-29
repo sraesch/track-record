@@ -11,7 +11,7 @@ use crate::AppState;
 use crate::error::{ApiJson, ApiPath, ApiResult, Problem};
 use crate::service::charts::model::{ChartLine, ChartValidation, RunChart, ValidateChart};
 use crate::service::charts::run::{self, RunOutput};
-use crate::service::charts::saved::{self, Chart, ChartSummary, RunSavedChart};
+use crate::service::charts::saved::{self, Chart, ChartKey, ChartSummary, RunSavedChart};
 use crate::service::charts::validate;
 use crate::service::dashboards::{self, Dashboard, DashboardSummary};
 
@@ -79,21 +79,24 @@ pub async fn list_charts(State(state): State<AppState>) -> ApiResult<Json<Vec<Ch
 /// with the current metrics (`valid`, `problems`), and the dashboards that
 /// place it.
 #[utoipa::path(get, path = "/charts/{chart_id}", tag = "charts",
-    params(("chart_id" = i64, Path)),
+    params(("chart_id" = String, Path,
+        description = "The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series`")),
     responses((status = 200, body = Chart),
               (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn get_chart(
     State(state): State<AppState>,
-    ApiPath(id): ApiPath<i64>,
+    ApiPath(key): ApiPath<String>,
 ) -> ApiResult<Json<Chart>> {
-    Ok(Json(saved::get(&state.pool, id).await?))
+    let key = ChartKey::parse(&key)?;
+    Ok(Json(saved::get(&state.pool, &key).await?))
 }
 
 /// Run the current revision of a saved chart with values for its
 /// variables (FR-22, FR-23, FR-25). The response is the same as for
 /// `POST /charts/run`.
 #[utoipa::path(post, path = "/charts/{chart_id}/run", tag = "charts",
-    params(("chart_id" = i64, Path)),
+    params(("chart_id" = String, Path,
+        description = "The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series`")),
     request_body = RunSavedChart,
     responses((status = 200,
                description = "NDJSON stream of events; with `format`, the file of the data that \
@@ -107,11 +110,12 @@ pub async fn get_chart(
               (status = 422, content_type = "application/problem+json", body = Problem)))]
 pub async fn run_saved_chart(
     State(state): State<AppState>,
-    ApiPath(id): ApiPath<i64>,
+    ApiPath(key): ApiPath<String>,
     ApiJson(req): ApiJson<RunSavedChart>,
 ) -> ApiResult<Response> {
+    let key = ChartKey::parse(&key)?;
     Ok(respond(
-        saved::run(&state.pool, state.chart_limits, id, req).await?,
+        saved::run(&state.pool, state.chart_limits, &key, req).await?,
     ))
 }
 

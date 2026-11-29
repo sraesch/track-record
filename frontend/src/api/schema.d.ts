@@ -1271,6 +1271,11 @@ export interface components {
             type: "progress";
         } | {
             /**
+             * @description For a line with `annotations`: the annotations of the runs, test
+             *     cases and time range its points cover (FR-18).
+             */
+            annotations?: components["schemas"]["Annotation"][] | null;
+            /**
              * @description Samples left out per source because its metric does not apply
              *     to them.
              */
@@ -1358,24 +1363,36 @@ export interface components {
             };
             title: string;
         };
-        /** @description A saved chart in a list: its current revision without the spec. */
+        /**
+         * @description A chart in a list: the current revision of a saved chart without the
+         *     spec, or a built-in chart. A saved chart has `id`, `revision` and its
+         *     times; a built-in one has `builtin` and none of them.
+         */
         ChartSummary: {
+            /**
+             * @description The name of a built-in chart (FR-27), which addresses it:
+             *     `/charts/trends`.
+             */
+            builtin?: string | null;
             /** Format: date-time */
-            created_at: string;
+            created_at?: string | null;
             description: string;
-            /** Format: int64 */
-            id: number;
+            /**
+             * Format: int64
+             * @description The id of a saved chart.
+             */
+            id?: number | null;
             /**
              * Format: int32
              * @description Number of the current revision; a change names it as `based_on`.
              */
-            revision: number;
+            revision?: number | null;
             title: string;
             /**
              * Format: date-time
              * @description When the current revision was saved.
              */
-            updated_at: string;
+            updated_at?: string | null;
         };
         /** @description What a node returns: a list of frames, or of groups. */
         ChartTree: {
@@ -3212,7 +3229,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                chart_id: number;
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
             };
             cookie?: never;
         };
@@ -3241,7 +3259,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                chart_id: number;
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
             };
             cookie?: never;
         };
@@ -3292,7 +3311,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                chart_id: number;
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
             };
             cookie?: never;
         };
@@ -3328,7 +3348,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                chart_id: number;
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
             };
             cookie?: never;
         };
@@ -3370,7 +3391,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                chart_id: number;
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
             };
             cookie?: never;
         };
@@ -3399,7 +3421,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                chart_id: number;
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
             };
             cookie?: never;
         };

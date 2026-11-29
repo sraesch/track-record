@@ -5,13 +5,14 @@ import { useTranslation } from 'react-i18next'
 import { formatBytes } from '../../format'
 import { Alert, Button, Dialog, ProgressBar } from '../../ui'
 import { chartRunPath, type ExportFormat, exportChart } from '../run/stream'
+import type { ChartKey } from './chartModel'
 import type { Values } from '../variables/variables'
 import '../run/run.css'
 
 const formats: readonly ExportFormat[] = ['csv', 'json', 'parquet']
 
 type Props = {
-  chartId: number
+  chartId: ChartKey
   title: string
   values: Values
   open: boolean

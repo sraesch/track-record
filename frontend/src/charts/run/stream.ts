@@ -13,12 +13,15 @@ export type RunSavedChart = Schemas['RunSavedChart']
 export type ExportFormat = Schemas['ExportFormat']
 export type Excluded = Schemas['Excluded']
 export type ChartTree = Schemas['ChartTree']
+export type Annotation = Schemas['Annotation']
 
 /** What a finished run returns: the tree that reaches the visualization. */
 export type ChartResult = {
   tree: ChartTree
   excluded: Record<string, Excluded>
   partial: boolean
+  /** For a line that shows them: the annotations it covers (FR-18). */
+  annotations?: Annotation[]
 }
 
 /** How far a run is: samples of its sources read, of all it selected. */
@@ -39,8 +42,9 @@ export class ChartRunError extends Error {
   }
 }
 
-/** The path of the run of a saved chart on the UI port. */
-export const chartRunPath = (id: number) => `/ui/api/v1/charts/${id}/run`
+/** The path of the run of a saved or built-in chart on the UI port. */
+export const chartRunPath = (key: number | string) =>
+  `/ui/api/v1/charts/${key}/run`
 
 /**
  * Runs a read of the network; a failure other than an abort (the server
@@ -154,6 +158,7 @@ export async function runChart(
           tree: event.tree,
           excluded: event.excluded,
           partial: event.partial,
+          ...(event.annotations ? { annotations: event.annotations } : {}),
         }
         break
       case 'error':

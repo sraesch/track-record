@@ -117,4 +117,9 @@ describe('missingValues', () => {
     const vars = [v('a', 'text'), v('b', 'text', { default: 'x' }), v('c', 'number')]
     expect(missingValues(vars, { c: 1 })).toEqual(['a'])
   })
+
+  it('does not need a value for an optional variable', () => {
+    const vars = [v('unit', 'text', { optional: true }), v('m', 'metric')]
+    expect(missingValues(vars, {})).toEqual(['m'])
+  })
 })

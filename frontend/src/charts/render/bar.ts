@@ -66,7 +66,7 @@ export function barOption(
         skipped.offScale += 1
         drawn = null
       }
-      const n = counts(frame, i)
+      const n = counts(frame, i, viz.value)
       data.push([c.at, drawn, n.n, n.noValue, v])
       // Errors belong to a bar: none where it has none, and none that a
       // log scale cannot show.

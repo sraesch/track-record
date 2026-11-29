@@ -89,6 +89,7 @@ pub const FIXED: &[(&str, Family, AttrType)] = &[
     ("device.name", F::Device, T::Text),
     ("device.details", F::Device, T::Number),
     ("case_execution.id", F::Sample, T::Text),
+    ("test_case.id", F::Sample, T::Number),
     ("sample.id", F::Sample, T::Text),
     ("sample.repetition", F::Sample, T::Number),
     ("sample.warmup", F::Sample, T::Bool),

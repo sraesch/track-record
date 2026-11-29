@@ -495,11 +495,28 @@ async fn chart_tools_list_read_run_and_check_charts_with_every_scope() {
         let client = mcp(&app, scope).await;
 
         let list = call(&client, "list_charts", json!({})).await;
-        assert_eq!(list["items"][0]["id"], chart_id, "{scope:?}");
+        assert_eq!(list["items"][0]["builtin"], "trends", "{scope:?}");
+        assert_eq!(list["items"][3]["id"], chart_id, "{scope:?}");
         let got = call(&client, "get_chart", json!({"chart_id": chart_id})).await;
         assert_eq!(got, rest_chart);
         let err = call_err(&client, "get_chart", json!({"chart_id": 999})).await;
         assert_eq!(err["code"], "not_found");
+        // Built-in charts by name.
+        let got = call(&client, "get_chart", json!({"chart_id": "series"})).await;
+        assert_eq!(got["builtin"], "series");
+        let err = call_err(&client, "get_chart", json!({"chart_id": "nope"})).await;
+        assert_eq!(err["code"], "not_found");
+        let run = call(
+            &client,
+            "run_chart",
+            json!({"chart_id": "trends", "variables": {"metric": "load_time"}}),
+        )
+        .await;
+        assert_eq!(run["node"], "chart", "{run}");
+        assert_eq!(
+            run["tree"]["frames"][0]["points"].as_array().unwrap().len(),
+            2
+        );
 
         let list = call(&client, "list_dashboards", json!({})).await;
         assert_eq!(list["items"][0]["title"], "Overview");

@@ -2,7 +2,14 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { chartRunEvents, mockApi, ndjson, problem } from '../test/api'
-import { chart, dashboard, summary, trendSpec, trendTree } from '../test/charts'
+import {
+  builtinChart,
+  chart,
+  dashboard,
+  summary,
+  trendSpec,
+  trendTree,
+} from '../test/charts'
 import { enterText } from '../test/input'
 import { currentQuery, renderApp } from '../test/render'
 
@@ -43,6 +50,35 @@ function charts() {
 }
 
 describe('DashboardPage', () => {
+  it('runs a built-in chart it places, with the values it passes', async () => {
+    const bodies: unknown[] = []
+    mockApi({
+      '/ui/api/v1/dashboards/6': () =>
+        dashboard(6, 'Trends board', {
+          placements: [
+            {
+              chart: { builtin: 'trends' },
+              layout: { x: 0, y: 0, w: 6, h: 4 },
+              variables: { metric: 'load_time' },
+            },
+          ],
+        }),
+      '/ui/api/v1/charts/trends': () => builtinChart('trends'),
+      '/ui/api/v1/charts/trends/run': async (_, request) => {
+        bodies.push(await request.json())
+        return ndjson(chartRunEvents(trendTree))
+      },
+    })
+    renderApp('/dashboards/6')
+    expect(await screen.findByTestId('chart')).toBeInTheDocument()
+    expect(bodies).toEqual([{ variables: { metric: 'load_time' } }])
+    const cell = screen.getAllByTestId('grid-cell')[0]!
+    expect(within(cell).getByRole('link', { name: 'Trends' })).toHaveAttribute(
+      'href',
+      '/trends?v.metric=load_time',
+    )
+  })
+
   it('runs each chart with the values the dashboard passes to it', async () => {
     const c = charts()
     mockApi({ [path]: () => nightly, ...c.handlers })
@@ -172,6 +208,42 @@ describe('DashboardPage', () => {
     })
     await waitFor(() => expect(currentQuery(router)).toBe('v.branch=dev'))
     expect(await screen.findByRole('heading', { name: 'Nightly' })).toBeInTheDocument()
+  })
+
+  it('adds a built-in chart by its name', async () => {
+    const c = charts()
+    const saved: { placements: unknown[] }[] = []
+    mockApi({
+      [path]: async (_, request) => {
+        if (request.method !== 'PUT') return nightly
+        saved.push((await request.json()) as { placements: unknown[] })
+        return { ...nightly, revision: 4 }
+      },
+      ...c.handlers,
+      '/ui/api/v1/charts': () => [
+        { builtin: 'trends', title: 'Trends', description: '' },
+        { builtin: 'compare', title: 'Compare', description: '' },
+        { builtin: 'future', title: 'Future', description: '' },
+        summary(load),
+        summary(fps),
+      ],
+      '/ui/api/v1/charts/trends': () => builtinChart('trends'),
+      '/ui/api/v1/charts/trends/run': () => ndjson(chartRunEvents(trendTree)),
+    })
+    const user = userEvent.setup()
+    renderApp('/dashboards/5?edit=1')
+    await user.click(await screen.findByRole('combobox', { name: 'Chart to add' }))
+    // A built-in chart this app does not know is not offered.
+    expect(screen.queryByRole('option', { name: 'Future' })).toBeNull()
+    await user.click(await screen.findByRole('option', { name: 'Trends' }))
+    // Only the picked option is selected.
+    await user.click(screen.getByRole('combobox', { name: 'Chart to add' }))
+    expect(await screen.findAllByRole('option', { selected: true })).toHaveLength(1)
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]!.placements.at(-1)).toMatchObject({ chart: { builtin: 'trends' } })
   })
 
   it('moves a chart above another with the Row field', async () => {

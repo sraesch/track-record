@@ -4,6 +4,7 @@ import { type ReactNode, type Ref, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { isNotFound } from '../api/client'
+import { keyOf } from '../charts/pages/chartModel'
 import { chartHref } from '../charts/pages/paths'
 import type { Chart } from '../charts/pages/queries'
 import { ChartRunView } from '../charts/run/ChartRunView'
@@ -22,7 +23,7 @@ import {
 
 type Props = {
   placement: Placement
-  /** The saved chart it places; none for a built-in chart. */
+  /** The chart it places, saved or built-in; none for an unknown name. */
   chart: UseQueryResult<Chart> | undefined
   dashboardVariables: readonly DashboardVariable[]
   dashboardValues: Values
@@ -60,28 +61,24 @@ export function PlacementCard({
 
   const [body, chartHeight] = useFillHeight()
 
-  if ('builtin' in placement.chart) {
+  const placed = placement.chart
+  const fallbackTitle =
+    'builtin' in placed
+      ? builtinTitle(t, placed.builtin)
+      : t('dashboards.chartNumber', { id: placed.id })
+  const id = 'id' in placed ? placed.id : placed.builtin
+  if (chart?.isPending) {
     return (
-      <Card title={builtinTitle(t, placement.chart.builtin)}>
-        <Alert tone="info" role="none">
-          {t('dashboards.builtinLater')}
-        </Alert>
-      </Card>
-    )
-  }
-  const id = placement.chart.id
-  if (!chart || chart.isPending) {
-    return (
-      <Card title={t('dashboards.chartNumber', { id })}>
+      <Card title={fallbackTitle}>
         <Skeleton height={160} label={t('common.loading')} />
       </Card>
     )
   }
-  if (!data) {
+  if (!chart || !data) {
     return (
-      <Card title={t('dashboards.chartNumber', { id })}>
+      <Card title={fallbackTitle}>
         <Alert tone="warning">
-          {isNotFound(chart.error)
+          {!chart || isNotFound(chart.error)
             ? t('dashboards.chartGone', { id })
             : t('dashboards.chartFailed', {
                 message: chart.error?.message ?? '',
@@ -96,9 +93,9 @@ export function PlacementCard({
       title={
         <Link
           className="ui-link"
-          to={chartHref(data.id, valuesQuery(variables, values))}
+          to={chartHref(keyOf(data), valuesQuery(variables, values))}
         >
-          {data.title}
+          {'builtin' in placed ? fallbackTitle : data.title}
         </Link>
       }
     >

@@ -35,6 +35,7 @@ const fixed: Readonly<Record<string, AttrType>> = {
   'device.name': 'text',
   'device.details': 'number',
   'case_execution.id': 'text',
+  'test_case.id': 'number',
   'sample.id': 'text',
   'sample.repetition': 'number',
   'sample.warmup': 'bool',

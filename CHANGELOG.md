@@ -95,9 +95,34 @@ change that they can see.
   dashboard's variables to them and edit placements by drag and drop or
   with fields ([ADR 0023](docs/adr/0023-dashboard-grid.md),
   react-grid-layout).
+- Built-in charts `trends`, `compare` and `series` (FR-16, FR-18, FR-19,
+  FR-27, [#36](https://github.com/sraesch/track-record/issues/36)): specs
+  that ship with the server (`track-record-core::chart::builtin`), listed
+  first by `GET /charts` with `builtin` instead of `id`, read and run by
+  name (`/charts/trends`, `/charts/trends/run`, MCP `get_chart` and
+  `run_chart` with `chart_id: "trends"`) and placed on dashboards
+  (`{"builtin": "trends"}`). Changing, restoring or deleting one is a
+  `409 builtin_chart`, and they have no revisions. They never pool runs,
+  keep scenario versions apart and count samples without a value; tests
+  hold them to the numbers of the analysis endpoints. Their variables are
+  in `docs/rest/charts.md`. In the web UI, `/trends`, `/compare` and
+  `/series` show them.
+- Chart spec format 1 (FR-25, ADR 0022): a variable can be `optional`
+  (without a value, the settings it stands for are left out), an entry of
+  a list of attributes can be a variable that stands for its items
+  (`["run", {"var": "along"}]`), and the `interp` of a resample can be a
+  variable.
+- The result of a chart run whose line shows annotations has the
+  `annotations` of the runs, test cases and time range it covers (FR-18).
+- Chart frames have the attribute `test_case.id` (family `sample`), the
+  test case of the sample (FR-22).
 
 ### Changed
 
+- `ChartSummary` and `Chart` have `id`, `revision`, `created_at` and
+  `updated_at` only for saved charts; built-in charts have `builtin`
+  instead. The path parameter `chart_id` takes an id or the name of a
+  built-in chart (FR-27, [#36](https://github.com/sraesch/track-record/issues/36)).
 - Uploads reject a parameter whose name contains a backtick (`` ` ``) with
   `422 validation_failed` (FR-4): expressions quote names in backticks, so
   such a parameter could not be read in a chart's derive expression. An
