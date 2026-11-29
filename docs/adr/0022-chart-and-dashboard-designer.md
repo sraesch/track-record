@@ -239,7 +239,10 @@ and attributes to **roles**:
   inside a run filter. The type must fit the setting. A variable replaces a
   value; it cannot add or remove nodes.
 - A run gets the values of the variables. A missing value falls back to the
-  default; without a default the run is rejected.
+  default; without a default the run is rejected, unless the variable is
+  **optional**: the settings it stands for are then left out, as if the
+  spec did not have them (a source's `unit`, a resample's `from`). Only
+  settings that can be left out take an optional variable.
 - A **dashboard** has variables of its own and passes them to its charts:
   by default to the variables of the same name, or as the placement of the
   chart says.
@@ -333,12 +336,13 @@ The settings that the sections above leave open, as
   decides) and a column on two axes with different units. `log` is left to the frontend, which names every unit
   an axis still has and keeps values that a log scale cannot show (0 and
   below) apart from no value.
-- **Variables** are `{"name", "type", "list", "default"}`. A variable stands
+- **Variables** are `{"name", "type", "list", "default", "optional"}`. An
+  optional variable has no default. A variable stands
   for a whole setting or for one field of a run filter, not for an element
   of a list or for the structure of a node (inputs, conditions, functions,
   expressions). These settings can take one: the metric, filter, filter
   fields, units and `include_warmup` of a source; condition values; keys
-  (`by`, `except`, `only`); `runs`, `points`, `from`, `to`, `confidence`;
+  (`by`, `except`, `only`); `runs`, `points`, `from`, `to`, `interp`, `confidence`;
   `column`; and the roles, role lists and axis units of visualizations.
 - **Validation** infers for every node its group levels, its columns with
   their units, and the attributes its frames and points can have. A setting

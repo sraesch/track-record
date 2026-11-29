@@ -131,7 +131,7 @@ function Form({ variables, label }: Props) {
                   setDrafts((d) => ({ ...d, [variable.name]: draft }))
                 }}
                 error={tried && error ? varErrorText(t, error) : undefined}
-                required={variable.default === undefined}
+                required={variable.default === undefined && !variable.optional}
               />
             </div>
           )

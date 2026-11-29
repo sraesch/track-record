@@ -24,7 +24,7 @@ use crate::chart::spec::{
 use crate::dsl::check::{Checked, Env, SeriesUnits, Signature, check};
 use crate::dsl::eval::{EvalError, Inputs, Value, eval};
 use crate::dsl::{Diagnostic, Expr, parse_columns};
-use crate::series::{self, Series};
+use crate::series::{self, Interp, Series};
 use crate::stats::{self, Summary};
 use crate::units::UnitCatalogue;
 
@@ -290,6 +290,10 @@ pub fn resample(
         Some(s) => Some(*bound(id, "to", s)?),
         None => None,
     };
+    let interp = match &n.interp {
+        Some(s) => *bound(id, "interp", s)?,
+        None => Interp::default(),
+    };
     let mut total = 0usize;
     map_frames(tree, &mut |mut frames| {
         // x of each frame in the unit of the first, and its points that
@@ -366,7 +370,7 @@ pub fn resample(
                         .iter()
                         .map(|&i| column[i].unwrap_or(f64::NAN))
                         .collect();
-                    Series::new(x.clone(), y).resample(&grid, n.interp)
+                    Series::new(x.clone(), y).resample(&grid, interp)
                 })
                 .collect();
             f.values = values;

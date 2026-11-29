@@ -937,6 +937,76 @@ fn binding_needs_a_value_for_every_variable() {
 }
 
 #[test]
+fn an_optional_variable_without_a_value_leaves_its_settings_out() {
+    let value = json!({
+      "format": 1,
+      "variables": [{"name": "unit", "type": "text", "optional": true},
+                    {"name": "from", "type": "number", "optional": true},
+                    {"name": "interp", "type": "text", "default": "linear"}],
+      "nodes": [
+        {"id": "runs", "type": "source", "metric": "series.fps", "unit": {"var": "unit"}},
+        {"id": "grid", "type": "resample", "input": "runs", "points": 10,
+         "from": {"var": "from"}, "interp": {"var": "interp"}},
+        {"id": "chart", "type": "line", "input": "grid", "x": "x", "y": "y"}
+      ]
+    });
+    let spec = Spec::from_json(&value).unwrap();
+    assert_eq!(spec.to_json(), value);
+    let v = validation(value.clone());
+    assert!(v.problems.is_empty(), "{:#?}", v.problems);
+    assert_eq!(
+        cols(&v.shapes["runs"]),
+        [("x", Some("s")), ("y", Some("fps"))]
+    );
+
+    let bound = spec.bind(&values(json!({}))).unwrap();
+    assert_eq!(
+        bound.to_json()["nodes"][0],
+        json!({"id": "runs", "type": "source", "metric": "series.fps"})
+    );
+    assert_eq!(
+        bound.to_json()["nodes"][1],
+        json!({"id": "grid", "type": "resample", "input": "runs", "points": 10,
+               "interp": "linear"})
+    );
+    let bound = spec
+        .bind(&values(
+            json!({"unit": "Hz", "from": 0.5, "interp": "step"}),
+        ))
+        .unwrap();
+    assert_eq!(bound.to_json()["nodes"][0]["unit"], "Hz");
+    assert_eq!(bound.to_json()["nodes"][1]["from"], 0.5);
+    assert_eq!(bound.to_json()["nodes"][1]["interp"], "step");
+    let p = spec.bind(&values(json!({"interp": "cubic"}))).unwrap_err();
+    assert_problem(&p, Some("grid"), Some("interp"), "unknown variant");
+}
+
+#[test]
+fn an_optional_variable_stands_only_for_optional_settings() {
+    let p = problems(json!({
+      "format": 1,
+      "variables": [{"name": "metric", "type": "metric", "optional": true},
+                    {"name": "unit", "type": "text", "optional": true, "default": "s"}],
+      "nodes": [
+        {"id": "runs", "type": "source", "metric": {"var": "metric"}},
+        {"id": "chart", "type": "table", "input": "runs", "columns": ["y"]}
+      ]
+    }));
+    assert_problem(
+        &p,
+        Some("runs"),
+        Some("metric"),
+        "optional, but the setting needs",
+    );
+    assert_problem(
+        &p,
+        None,
+        Some("variables[1].default"),
+        "optional variable has no default",
+    );
+}
+
+#[test]
 fn a_bound_variable_must_fit_the_setting() {
     // Validation reports the mismatch; binding refuses it too.
     let value = json!({

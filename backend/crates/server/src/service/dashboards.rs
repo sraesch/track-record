@@ -110,6 +110,7 @@ impl DashboardVariable {
             ty: self.ty.into(),
             list: self.list,
             default: self.default.clone(),
+            optional: false,
         }
     }
 }
@@ -504,7 +505,7 @@ fn problems(
                     ),
                 ),
                 Some(_) => {}
-                None if cv.default.is_none() => problem(
+                None if cv.default.is_none() && !cv.optional => problem(
                     setting,
                     format!(
                         "the chart's variable {:?} has no default; give it a value or add a \

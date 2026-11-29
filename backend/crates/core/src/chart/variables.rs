@@ -171,6 +171,11 @@ pub struct Variable {
     pub list: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default: Option<Value>,
+    /// A run may leave the variable without a value; the optional settings
+    /// it stands for are then left out (a source's `unit`, a resample's
+    /// `from`). It has no default.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
 }
 
 impl Variable {
@@ -262,6 +267,13 @@ pub trait Slot {
     fn literal(&self) -> Option<Value>;
     /// Replaces the setting by `value`.
     fn bind(&mut self, value: &Value) -> Result<(), String>;
+    /// True if the setting can be left out, so that an optional variable
+    /// without a value can stand for it.
+    fn can_clear(&self) -> bool {
+        false
+    }
+    /// Leaves the setting out. Only called where [`can_clear`](Self::can_clear).
+    fn clear(&mut self) {}
 }
 
 impl<T: Serialize + DeserializeOwned> Slot for Setting<T> {
@@ -277,6 +289,33 @@ impl<T: Serialize + DeserializeOwned> Slot for Setting<T> {
         let v = T::deserialize(value.clone()).map_err(|e| e.to_string())?;
         *self = Setting::Value(v);
         Ok(())
+    }
+}
+
+/// An optional setting (`Option<Setting<T>>`): it can be left out.
+pub struct OptSlot<'a, T>(pub &'a mut Option<Setting<T>>);
+
+impl<T: Serialize + DeserializeOwned> Slot for OptSlot<'_, T> {
+    fn var(&self) -> Option<&str> {
+        self.0.as_ref().and_then(Setting::var)
+    }
+
+    fn literal(&self) -> Option<Value> {
+        self.0.as_ref().and_then(Slot::literal)
+    }
+
+    fn bind(&mut self, value: &Value) -> Result<(), String> {
+        let v = T::deserialize(value.clone()).map_err(|e| e.to_string())?;
+        *self.0 = Some(Setting::Value(v));
+        Ok(())
+    }
+
+    fn can_clear(&self) -> bool {
+        true
+    }
+
+    fn clear(&mut self) {
+        *self.0 = None;
     }
 }
 
@@ -305,6 +344,12 @@ pub fn check_variables(spec: &Spec) -> Vec<Problem> {
                 format!("another variable is called {:?}", v.name),
             ));
         }
+        if v.optional && v.default.is_some() {
+            problems.push(Problem::spec_setting(
+                format!("variables[{i}].default"),
+                "an optional variable has no default: without a value, it leaves its settings out",
+            ));
+        }
         if let Some(default) = &v.default
             && let Err(e) = fits(v.expect(), default)
         {
@@ -326,6 +371,9 @@ pub fn check_variables(spec: &Spec) -> Vec<Problem> {
                     )),
                     Some(v) if !expect.accepts(v.ty, v.list) => {
                         problems.push(Problem::setting(&node.id, path, mismatch(v, expect)));
+                    }
+                    Some(v) if v.optional && !slot.can_clear() => {
+                        problems.push(Problem::setting(&node.id, path, required(&name)));
                     }
                     // The type of a variable is wider than some settings
                     // (`number` for a count): the default must fit this one.
@@ -353,6 +401,10 @@ pub fn check_variables(spec: &Spec) -> Vec<Problem> {
         });
     }
     problems
+}
+
+fn required(name: &str) -> String {
+    format!("variable {name:?} is optional, but the setting needs a value")
 }
 
 fn mismatch(v: &Variable, expect: Expect) -> String {
@@ -405,6 +457,7 @@ impl Spec {
                         format!("the value of variable {:?} does not fit: {e}", v.name),
                     )),
                 },
+                None if v.optional => {}
                 None => problems.push(Problem::spec_setting(
                     format!("variables.{}", v.name),
                     format!("variable {:?} has no value and no default", v.name),
@@ -430,6 +483,14 @@ impl Spec {
                     problems.push(Problem::setting(&id, path, mismatch(v, expect)));
                     return;
                 }
+                if v.optional && !values.contains_key(&v.name) {
+                    if slot.can_clear() {
+                        slot.clear();
+                    } else {
+                        problems.push(Problem::setting(&id, path, required(&name)));
+                    }
+                    return;
+                }
                 // A variable without a fitting value was reported above.
                 if let Some(value) = resolved.get(name.as_str())
                     && let Err(e) = fits(expect, value).and_then(|()| slot.bind(value))
@@ -451,7 +512,8 @@ impl Spec {
     }
 
     /// The spec with the variables that have a fitting default replaced by
-    /// it; the others stay. Validation infers columns from this.
+    /// it, and the settings of optional variables left out; the others
+    /// stay. Validation infers columns from this.
     pub fn bind_defaults(&self) -> Spec {
         let mut spec = self.clone();
         for node in &mut spec.nodes {
@@ -459,7 +521,9 @@ impl Spec {
                 let Some(v) = slot.var().and_then(|name| self.variable(name)) else {
                     return;
                 };
-                if let Some(default) = &v.default
+                if v.optional && slot.can_clear() {
+                    slot.clear();
+                } else if let Some(default) = &v.default
                     && expect.accepts(v.ty, v.list)
                     && fits(expect, default).is_ok()
                 {

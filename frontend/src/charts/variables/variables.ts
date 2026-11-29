@@ -23,6 +23,8 @@ export type Variable = {
   type: VariableType
   list?: boolean
   default?: unknown
+  /** A run may leave it without a value; it has no default. */
+  optional?: boolean
 }
 
 /** Values of variables by name, as a run takes them. */
@@ -372,12 +374,18 @@ export function valuesQuery(variables: readonly Variable[], values: Values) {
   return query === '' ? '' : `?${query}`
 }
 
-/** The variables that have neither a value nor a default: a run needs them. */
+/**
+ * The variables that have neither a value nor a default and are not
+ * optional: a run needs them.
+ */
 export function missingValues(
   variables: readonly Variable[],
   values: Values,
 ): string[] {
   return variables
-    .filter((v) => !Object.hasOwn(values, v.name) && v.default === undefined)
+    .filter(
+      (v) =>
+        !Object.hasOwn(values, v.name) && v.default === undefined && !v.optional,
+    )
     .map((v) => v.name)
 }

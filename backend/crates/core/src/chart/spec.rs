@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 use super::FORMAT;
 use super::filter;
 use super::problem::Problem;
-use super::variables::{Expect, Setting, VarType, Variable, Visit};
+use super::variables::{Expect, OptSlot, Setting, VarType, Variable, Visit};
 use crate::series::Interp;
 
 /// A chart: its variables and the nodes of its graph.
@@ -320,8 +320,9 @@ settings! {
         pub from: Option<Setting<f64>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub to: Option<Setting<f64>>,
-        #[serde(default, skip_serializing_if = "is_default")]
-        pub interp: Interp,
+        /// `linear` by default.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub interp: Option<Setting<Interp>>,
     }
 }
 
@@ -718,8 +719,8 @@ fn opt<T: Serialize + DeserializeOwned>(
     expect: Expect,
     s: &mut Option<Setting<T>>,
 ) {
-    if let Some(s) = s {
-        f(path, expect, s);
+    if s.is_some() {
+        f(path, expect, &mut OptSlot(s));
     }
 }
 
@@ -902,6 +903,7 @@ impl NodeKind {
                 opt(f, "points", NUMBER, &mut s.points);
                 opt(f, "from", NUMBER, &mut s.from);
                 opt(f, "to", NUMBER, &mut s.to);
+                opt(f, "interp", TEXT, &mut s.interp);
             }
             NodeKind::Match(s) => {
                 opt(f, "except", ATTRS, &mut s.except);
