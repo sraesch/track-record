@@ -8,6 +8,11 @@
 @media (max-width: 1100px) {
   .tr-editor { grid-template-columns: minmax(0, 1fr); }
 }
+/* Beside the graph, the form scrolls on its own, so a long one does not
+   push the preview out of reach. */
+@media (min-width: 1101px) {
+  .tr-editor-side { position: sticky; top: var(--space-4); max-height: calc(100vh - 160px); overflow-y: auto; }
+}
 .tr-editor-main, .tr-editor-side { display: grid; gap: var(--space-3); min-width: 0; }
 .tr-editor-status { min-height: 20px; }
 
@@ -60,6 +65,8 @@
 .tr-editor-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .tr-editor-varor { display: flex; gap: var(--space-2); align-items: flex-start; }
 .tr-editor-varswitch { margin-top: 26px; white-space: nowrap; }
+.tr-editor-varor[data-inline] { align-items: center; }
+.tr-editor-varor[data-inline] .tr-editor-varswitch { margin-top: 0; }
 
 .tr-editor-tree { display: grid; gap: var(--space-2); }
 .tr-editor-frame { display: grid; gap: var(--space-1); padding: var(--space-2) 0; border-top: 1px solid var(--border-100); }

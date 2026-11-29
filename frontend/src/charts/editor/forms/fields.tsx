@@ -193,8 +193,9 @@ export function AttrListSetting({
   const add = (entry: string | Var) => {
     if (typeof entry === 'string') {
       const name = entry.trim()
-      if (name === '' || items.includes(name)) return
-      onChange([...items, name])
+      if (name === '') return
+      // A name already in the list is not added twice; the field is cleared.
+      if (!items.includes(name)) onChange([...items, name])
     } else {
       onChange([...items, entry])
     }

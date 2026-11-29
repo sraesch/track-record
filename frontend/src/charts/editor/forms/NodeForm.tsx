@@ -465,6 +465,7 @@ function Setting({
       onChange={onChange}
       empty={field.required ? emptyOf(kind.kind) : undefined}
       error={error}
+      inline={kind.kind === 'boolean'}
     >
       {literal}
     </VarOr>

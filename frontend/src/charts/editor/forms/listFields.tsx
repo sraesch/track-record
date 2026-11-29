@@ -11,7 +11,6 @@ import type { ChartProblem } from '../model/types'
 import { NameSetting, NumberSetting, TextSetting } from './fields'
 import { problemText, spanProblems, useFormContext } from './FormContext'
 import {
-  attributeOptions,
   columnOptions,
   formatLiteral,
   type FunctionSetting,
@@ -21,7 +20,7 @@ import {
 } from './options'
 import { VarOr } from './VarOr'
 import { AttrListSetting } from './fields'
-import { keyOptions } from './options'
+import { keyOptions, roleOptions } from './options'
 
 type ListProps = {
   label: string
@@ -48,7 +47,7 @@ export function ConditionsSetting({ label, value, onChange, path }: ListProps) {
   const { t } = useTranslation()
   const { problems, input } = useFormContext()
   const rows = rowsOf<Condition>(value)
-  const attributes = [...columnOptions(input), ...attributeOptions(input)]
+  const attributes = roleOptions(input, 'any')
   return (
     <fieldset className="tr-editor-list">
       <legend className="g-label">{label}</legend>
@@ -127,7 +126,7 @@ export function SortKeysSetting({ label, value, onChange, path }: ListProps) {
   const { t } = useTranslation()
   const { problems, input } = useFormContext()
   const rows = rowsOf<SortKey>(value)
-  const options = [...columnOptions(input), ...attributeOptions(input)]
+  const options = roleOptions(input, 'any')
   return (
     <fieldset className="tr-editor-list">
       <legend className="g-label">{label}</legend>

@@ -180,6 +180,10 @@ export function GraphCanvas({
         selectionKeyCode={null}
         nodesFocusable
         edgesFocusable={false}
+        // The page scrolls over the canvas; Cmd or Ctrl with the wheel,
+        // pinching and the controls zoom.
+        zoomOnScroll={false}
+        preventScrolling={false}
         fitView
         fitViewOptions={{ maxZoom: 1 }}
         minZoom={0.2}

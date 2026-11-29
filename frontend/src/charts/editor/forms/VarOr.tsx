@@ -18,6 +18,8 @@ type Props = {
   /** The field for a literal value. */
   children: ReactNode
   error?: string
+  /** The field is one line high (a checkbox): the switch sits beside it. */
+  inline?: boolean
 }
 
 /**
@@ -25,7 +27,7 @@ type Props = {
  * field for a value, or a choice of the chart's variables of a fitting
  * type, and a switch between them.
  */
-export function VarOr({ label, expect, value, onChange, empty, children, error }: Props) {
+export function VarOr({ label, expect, value, onChange, empty, children, error, inline }: Props) {
   const { t } = useTranslation()
   const { variables } = useFormContext()
   const bound = isVar(value)
@@ -37,7 +39,7 @@ export function VarOr({ label, expect, value, onChange, empty, children, error }
   if (bound && !names.includes(current)) names.unshift(current)
 
   return (
-    <div className="tr-editor-varor">
+    <div className="tr-editor-varor" data-inline={inline && !bound ? '' : undefined}>
       <div className="ui-grow">
         {bound ? (
           <Select<string>

@@ -38,10 +38,11 @@ export function roleOptions(
   shape: NodeShape | undefined,
   accept: 'column' | 'attribute' | 'any',
 ): string[] {
-  return [
+  // A name can be a column and an attribute (`x`, after a combine `b.mean`).
+  return unique([
     ...(accept !== 'attribute' ? columnOptions(shape) : []),
     ...(accept !== 'column' ? attributeOptions(shape) : []),
-  ]
+  ])
 }
 
 /** What a key offers: families, then attributes; for tables also columns. */

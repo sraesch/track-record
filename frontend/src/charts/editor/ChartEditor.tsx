@@ -60,7 +60,9 @@ export function ChartEditor({ base, initial, back }: Props) {
   const debounced = useDebouncedValue(state.spec, validationDelay)
   const validation = useChartValidation(debounced)
   const result = validation.data
-  const current = debounced === state.spec && !validation.isPlaceholderData && !validation.isFetching
+  // The result is for the spec as it is now (a refetch of the same spec, e.g.
+  // when the window gets the focus, keeps it).
+  const current = debounced === state.spec && !validation.isPlaceholderData
   // Problems of the last check are shown while the next one runs, so they
   // do not flicker with every key.
   const index = useMemo(
