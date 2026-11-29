@@ -38,6 +38,34 @@ export function chart(id: number, title: string, fields: Partial<Chart> = {}): C
   }
 }
 
+/** A built-in chart (FR-27): addressed by name, without id or revisions. */
+export function builtinChart(name: 'trends' | 'compare' | 'series'): Chart {
+  return {
+    builtin: name,
+    title: name,
+    description: 'shipped with the server',
+    spec: {
+      format: 1,
+      variables: [{ name: 'metric', type: 'metric' }],
+      nodes: [
+        { id: 'runs', type: 'source', metric: { var: 'metric' } },
+        { id: 'stats', type: 'reduce', input: 'runs', functions: ['mean'] },
+        {
+          id: 'chart',
+          type: 'line',
+          input: 'stats',
+          x: 'run.started_at',
+          y: 'mean',
+          annotations: true,
+        },
+      ],
+    },
+    valid: true,
+    problems: [],
+    dashboards: [],
+  }
+}
+
 /** What a run of the trend returns: one line per device. */
 export const trendTree = frames(trendFrame('phone', [1, 2]), trendFrame('tablet', [3, 4]))
 

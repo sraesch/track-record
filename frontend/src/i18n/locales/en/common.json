@@ -408,6 +408,13 @@
     "reload": "Reload",
     "empty": "The chart has no data.",
     "noValue": "no value",
+    "notComputable": "not computable",
+    "annotations": {
+      "title": "Annotations",
+      "run": "Run",
+      "testCase": "Test case",
+      "time": "Time"
+    },
     "keyPart": "{{name}}: {{value}}",
     "keySeparator": ", ",
     "labelSeparator": "; ",

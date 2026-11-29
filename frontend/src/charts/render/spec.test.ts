@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveVisualization, visualizationOf } from './spec'
+import { computedColumns, resolveVisualization, visualizationOf } from './spec'
 
 describe('visualizationOf', () => {
   it('finds the node of a chart type', () => {
@@ -80,5 +80,20 @@ describe('resolveVisualization', () => {
     expect(() =>
       resolveVisualization({ id: 'c', type: 'value', value: { var: 'v' } }),
     ).toThrow('"v"')
+  })
+})
+
+describe('computedColumns', () => {
+  it('names the columns of combine expressions', () => {
+    expect(
+      computedColumns({
+        nodes: [
+          { id: 'c', type: 'combine', expressions: [{ name: 'difference' }, { name: 'ratio' }] },
+          { id: 'b', type: 'combine', functions: ['mean'] },
+          { id: 'chart', type: 'table' },
+        ],
+      }),
+    ).toEqual(['difference', 'ratio'])
+    expect(computedColumns({})).toEqual([])
   })
 })

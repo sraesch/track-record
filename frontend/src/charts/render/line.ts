@@ -15,6 +15,7 @@ import {
 } from './axes'
 import {
   type ChartFrame,
+  axisValue,
   columnValue,
   pointAttribute,
   roleSource,
@@ -22,6 +23,7 @@ import {
 import { type RenderContext, pointText, tooltipHtml } from './labels'
 import type { Panel } from './layout'
 import type { Line } from './spec'
+import type { Annotation } from '../run/stream'
 
 /**
  * The option of one panel, and the points it could not draw: without a
@@ -52,13 +54,56 @@ export function unitAt(
   return axis.units[index] ?? ''
 }
 
-/** `n` and `n_no_value` of a point, where the frame has them (a reduce). */
-export function counts(frame: ChartFrame, i: number) {
+/**
+ * `n` and `n_no_value` of a point, where the frame has them (a reduce).
+ * For a column of a match input (`a.mean`), the counts of that input
+ * (`a.n`); else, or where it has none, the frame's own.
+ */
+export function counts(frame: ChartFrame, i: number, column?: string) {
   const has = (name: string) => frame.columns.some((c) => c.name === name)
+  const dot = column?.indexOf('.') ?? -1
+  const prefix = dot > 0 ? `${column!.slice(0, dot)}.` : ''
+  const name = (count: string) =>
+    prefix !== '' && has(prefix + count) ? prefix + count : count
+  const n = name('n')
+  const noValue = name('n_no_value')
   return {
-    n: has('n') ? columnValue(frame, i, 'n') : null,
-    noValue: has('n_no_value') ? columnValue(frame, i, 'n_no_value') : null,
+    n: has(n) ? columnValue(frame, i, n) : null,
+    noValue: has(noValue) ? columnValue(frame, i, noValue) : null,
   }
+}
+
+/**
+ * Where the annotations of a line are drawn: a run's at the first point of
+ * that run, one at a time on a time axis. Annotations of test cases have
+ * no place; the list under the chart shows every annotation.
+ */
+export function annotationMarks(
+  panel: Panel,
+  viz: Line,
+  x: AxisInfo,
+  annotations: readonly Annotation[],
+): { at: number; annotation: Annotation }[] {
+  const out: { at: number; annotation: Annotation }[] = []
+  for (const annotation of annotations) {
+    let at: number | null = null
+    if (annotation.run_id) {
+      for (const s of panel.series) {
+        for (let i = 0; at === null && i < s.frame.points.length; i++) {
+          if (pointAttribute(s.frame, i, 'run.id')?.value === annotation.run_id) {
+            const placed = place(x, s.frame, i, viz.x)
+            if (placed.at !== null) at = placed.at
+          }
+        }
+        if (at !== null) break
+      }
+    } else if (annotation.occurred_at && x.kind === 'time') {
+      const v = axisValue('time', annotation.occurred_at)
+      at = typeof v === 'number' ? v : null
+    }
+    if (at !== null) out.push({ at, annotation })
+  }
+  return out
 }
 
 /** The unit of column `name` in a frame. */
@@ -84,11 +129,17 @@ export function changes(
   return out
 }
 
+/** The first line of an annotation, cut to fit next to a mark. */
+function shorten(body: string, max = 40): string {
+  const first = body.split('\n', 1)[0] ?? ''
+  return first.length > max ? `${first.slice(0, max - 1)}…` : first
+}
+
 export function lineOption(
   panel: Panel,
   viz: Line,
   axes: LineAxes,
-  { colors, t }: RenderContext,
+  { colors, t, annotations }: RenderContext,
 ): PanelOption {
   const skipped = noneSkipped()
   const series: LineSeriesOption[] = []
@@ -119,7 +170,7 @@ export function lineOption(
         skipped.offScale += 1
         drawn = null
       }
-      const c = counts(frame, i)
+      const c = counts(frame, i, viz.y)
       data.push([x.at, drawn, c.n, c.noValue, y, axes.x.units.indexOf(x.unit)])
       if (viz.low && viz.high) {
         const lo = columnValue(frame, i, viz.low)
@@ -195,6 +246,30 @@ export function lineOption(
     }
   })
 
+  const noted = annotationMarks(panel, viz, axes.x, annotations ?? [])
+  if (noted.length > 0) {
+    // On a series of its own without points, so that the tooltip and the
+    // legend leave it out.
+    series.push({
+      type: 'line',
+      id: 'annotations',
+      data: [],
+      silent: true,
+      markLine: {
+        symbol: 'none',
+        silent: true,
+        lineStyle: { color: colors.secondaryText, type: 'dotted', width: 1 },
+        label: { color: colors.secondaryText, position: 'insideEndBottom' },
+        data: noted.map((m) => ({
+          xAxis: m.at,
+          // A function: a body may hold braces, which ECharts reads as a
+          // template in a text.
+          label: { formatter: () => shorten(m.annotation.body) },
+        })),
+      },
+    })
+  }
+
   const names = new Set(panel.series.map((s) => s.name))
   const base = baseOption(colors, names.size > 1 || [...names][0] !== '')
   return {
@@ -230,6 +305,7 @@ export function lineOption(
                   yUnits[index] ?? axes.y.unit,
                   { n: n ?? null, noValue: nNo ?? null },
                   t,
+                  viz.computed?.includes(viz.y) ?? false,
                 ),
               }
             })

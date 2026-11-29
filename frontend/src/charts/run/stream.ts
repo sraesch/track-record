@@ -13,12 +13,15 @@ export type RunSavedChart = Schemas['RunSavedChart']
 export type ExportFormat = Schemas['ExportFormat']
 export type Excluded = Schemas['Excluded']
 export type ChartTree = Schemas['ChartTree']
+export type Annotation = Schemas['Annotation']
 
 /** What a finished run returns: the tree that reaches the visualization. */
 export type ChartResult = {
   tree: ChartTree
   excluded: Record<string, Excluded>
   partial: boolean
+  /** For a line that shows them: the annotations it covers (FR-18). */
+  annotations?: Annotation[]
 }
 
 /** How far a run is: samples of its sources read, of all it selected. */
@@ -155,6 +158,7 @@ export async function runChart(
           tree: event.tree,
           excluded: event.excluded,
           partial: event.partial,
+          ...(event.annotations ? { annotations: event.annotations } : {}),
         }
         break
       case 'error':

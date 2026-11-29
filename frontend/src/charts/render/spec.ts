@@ -105,7 +105,15 @@ type Bound<T> = {
     | undefined
     ? U | Extract<T[K], undefined>
     : T[K]
-} & { levels: LevelRole[]; axes: Record<string, Axis> }
+} & {
+  levels: LevelRole[]
+  axes: Record<string, Axis>
+  /**
+   * Columns that combine expressions compute, e.g. a difference to a
+   * reference: no value there is not computable (FR-12a).
+   */
+  computed?: readonly string[]
+}
 
 export type Line = Bound<Omit<LineNode, 'marks'>> & { marks: string[] }
 export type Scatter = Bound<ScatterNode>
@@ -198,6 +206,21 @@ export function resolveVisualization(
   if (node.type === 'line') out.marks ??= []
   if (node.type === 'table') out.differs ??= []
   return out as Visualization
+}
+
+/**
+ * The columns the combine expressions of a spec compute (`difference`,
+ * `ratio`): where they have no value, the difference is not computable.
+ */
+export function computedColumns(spec: { nodes?: unknown }): string[] {
+  const nodes = Array.isArray(spec.nodes) ? (spec.nodes as unknown[]) : []
+  return nodes.flatMap((node) => {
+    const n = node as { type?: unknown; expressions?: unknown }
+    if (n.type !== 'combine' || !Array.isArray(n.expressions)) return []
+    return (n.expressions as { name?: unknown }[]).flatMap((e) =>
+      typeof e.name === 'string' ? [e.name] : [],
+    )
+  })
 }
 
 /** True if the axis of `role` has a log scale. */

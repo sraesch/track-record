@@ -1271,6 +1271,11 @@ export interface components {
             type: "progress";
         } | {
             /**
+             * @description For a line with `annotations`: the annotations of the runs, test
+             *     cases and time range its points cover (FR-18).
+             */
+            annotations?: components["schemas"]["Annotation"][] | null;
+            /**
              * @description Samples left out per source because its metric does not apply
              *     to them.
              */

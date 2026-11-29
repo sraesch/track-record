@@ -33,6 +33,29 @@ describe('tables', () => {
     expect(table!.rows[0]!.cells[1]!.exact).toBe('1,500')
   })
 
+  it('show a computed column without a value as not computable', () => {
+    const diff = frame(
+      { 'device.name': 'a' },
+      ['a.mean:ms', 'b.mean:ms', 'difference:ms'],
+      [
+        [1500, null, null],
+        [1500, 1400, 100],
+      ],
+    )
+    const [table] = tableModels(
+      {
+        ...viz({ type: 'table', columns: ['a.mean', 'b.mean', 'difference'] }),
+        computed: ['difference'],
+      },
+      frames(diff),
+      t,
+    )
+    expect(texts(table!.rows)).toEqual([
+      ['1,500', 'no value', 'not computable'],
+      ['1,500', '1,400', '100'],
+    ])
+  })
+
   it('pivot an attribute into columns in the order it appears', () => {
     const [table] = tableModels(
       viz({ type: 'table', columns: ['device.name', 'mean'], across: 'param.codec' }),

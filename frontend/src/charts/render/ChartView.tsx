@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../../pages/EmptyState'
+import { Time } from '../../pages/Time'
+import type { Annotation } from '../run/stream'
 import { Chart } from '../Chart'
 import { useChartColors } from '../colors'
 import { buildCharts, type Drawn } from './build'
@@ -32,13 +34,15 @@ type Props = {
    * panels keep their own height.
    */
   height?: number
+  /** For a line that shows them: the annotations it covers (FR-18). */
+  annotations?: readonly Annotation[]
 }
 
 /**
  * The result of a chart run as its visualization shows it (ADR 0022,
  * FR-24): one chart per panel, a table or single values.
  */
-export function ChartView({ viz, tree, height: fill }: Props) {
+export function ChartView({ viz, tree, height: fill, annotations }: Props) {
   const { t } = useTranslation()
   const empty = useMemo(() => framesOf(tree).length === 0, [tree])
   if (empty) return <EmptyState>{t('charts.empty')}</EmptyState>
@@ -52,24 +56,71 @@ export function ChartView({ viz, tree, height: fill }: Props) {
         <ValueTiles viz={viz} tree={tree} label={t('charts.label.value')} />
       )
     default:
-      return <Panels viz={viz} tree={tree} height={fill} />
+      return (
+        <>
+          <Panels
+            viz={viz}
+            tree={tree}
+            height={fill}
+            annotations={annotations}
+          />
+          {viz.type === 'line' && annotations && annotations.length > 0 && (
+            <AnnotationList annotations={annotations} />
+          )}
+        </>
+      )
   }
+}
+
+/**
+ * The annotations a line covers (FR-18): of its runs, its test cases and
+ * its time range. Runs and times are marked on the line as well.
+ */
+function AnnotationList({
+  annotations,
+}: {
+  annotations: readonly Annotation[]
+}) {
+  const { t } = useTranslation()
+  return (
+    <section className="tr-charts-annotations" aria-label={t('charts.annotations.title')}>
+      <h3 className="title-3 ui-heading">{t('charts.annotations.title')}</h3>
+      <ul>
+        {annotations.map((a) => (
+          <li key={a.id} className="tr-charts-annotation">
+            <span className="ui-secondary">
+              <Time iso={a.occurred_at ?? a.created_at} />
+              {' · '}
+              {a.run_id
+                ? t('charts.annotations.run')
+                : a.test_case_id !== null && a.test_case_id !== undefined
+                  ? t('charts.annotations.testCase')
+                  : t('charts.annotations.time')}
+            </span>{' '}
+            <span className="tr-charts-annotation-body">{a.body}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
 }
 
 function Panels({
   viz,
   tree,
   height: fill,
+  annotations,
 }: {
   viz: Drawn
   tree: ChartTree
   height?: number
+  annotations?: readonly Annotation[]
 }) {
   const { t } = useTranslation()
   const colors = useChartColors()
   const charts = useMemo(
-    () => buildCharts(viz, tree, { colors, t }),
-    [viz, tree, colors, t],
+    () => buildCharts(viz, tree, { colors, t, annotations }),
+    [viz, tree, colors, t, annotations],
   )
   const many = charts.length > 1
   return (

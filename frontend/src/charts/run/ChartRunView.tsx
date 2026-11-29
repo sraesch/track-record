@@ -4,7 +4,11 @@ import { ApiError } from '../../api/client'
 import type { components } from '../../api/schema'
 import { Alert, Button, ProgressBar, Stack, VisuallyHidden } from '../../ui'
 import { ChartView } from '../render/ChartView'
-import { resolveVisualization, visualizationOf } from '../render/spec'
+import {
+  computedColumns,
+  resolveVisualization,
+  visualizationOf,
+} from '../render/spec'
 import { missingValues, type Values, variablesOf } from '../variables/variables'
 import { ChartRunError, type ChartProgress } from './stream'
 import { useChartRun } from './useChartRun'
@@ -61,7 +65,10 @@ export function ChartRunView({
     const node = visualizationOf(chart.spec)
     if (!node) return undefined
     try {
-      return resolveVisualization(node, values, variables)
+      return {
+        ...resolveVisualization(node, values, variables),
+        computed: computedColumns(chart.spec),
+      }
     } catch {
       return undefined
     }
@@ -158,7 +165,12 @@ export function ChartRunView({
   return (
     <Stack gap={2}>
       {run.isFetching && <Running progress={progress} />}
-      <ChartView viz={viz} tree={run.data.tree} height={height} />
+      <ChartView
+        viz={viz}
+        tree={run.data.tree}
+        height={height}
+        annotations={run.data.annotations}
+      />
       <ExcludedNote excluded={run.data.excluded} />
     </Stack>
   )
