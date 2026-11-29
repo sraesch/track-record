@@ -970,6 +970,7 @@
     "missingValues_other": "Enter values for {{names}} above and Apply to run the chart.",
     "atNode": "At node {{node}}:",
     "cutOff": "The connection to the server ended before the chart was done. Try again.",
+    "badStream": "The server sent a run result that cannot be read.",
     "noVisualization": "The chart ran, but its visualization cannot be drawn with these values. Check the visualization node of the spec.",
     "excluded": "Source {{source}} left out samples: {{missing}} without the metric, {{errors}} whose values did not fit it.",
     "firstError": "First error: {{error}}",
@@ -1038,6 +1039,7 @@
       "malformed": "The spec cannot be saved",
       "invalid": "The spec can be saved, but the chart cannot run until these are fixed",
       "valid": "The spec is valid.",
+      "checkFailed": "The spec could not be checked: {{message}}. Saving checks it again.",
       "discardTitle": "Discard your changes?",
       "discardText": "What you changed in this dialog is lost.",
       "discard": "Discard"
@@ -1199,7 +1201,7 @@
     "restoreRevision": "Restore revision {{revision}}",
     "confirm": "Save revision {{revision}} again as revision {{next}}? The revisions in between stay in the history.",
     "restore": "Restore",
-    "changed": "Someone else saved a new revision in the meantime. Close the history and open it again to restore from the latest one.",
+    "changed": "Someone else saved a new revision in the meantime. The history now shows it; restore again to save from the latest one.",
     "chartGone": "This revision places a chart that has been deleted since, so it cannot be restored: {{message}}"
   }
 }

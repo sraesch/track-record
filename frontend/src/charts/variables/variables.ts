@@ -48,13 +48,20 @@ export const prefix = 'v.'
 /** The variables a chart spec declares; what is not one is left out. */
 export function variablesOf(spec: { variables?: unknown }): Variable[] {
   if (!Array.isArray(spec.variables)) return []
-  return (spec.variables as unknown[]).filter(
-    (v): v is Variable =>
-      typeof v === 'object' &&
-      v !== null &&
-      typeof (v as Variable).name === 'string' &&
-      typeof (v as Variable).type === 'string',
-  )
+  return (spec.variables as unknown[])
+    .filter(
+      (v): v is Variable =>
+        typeof v === 'object' &&
+        v !== null &&
+        typeof (v as Variable).name === 'string' &&
+        typeof (v as Variable).type === 'string',
+    )
+    .map((v) => {
+      // `"default": null` is no default, as the server reads it.
+      if (v.default !== null) return v
+      const { default: _, ...rest } = v
+      return rest
+    })
 }
 
 // A JSON number: no hex, no spaces, no Infinity.

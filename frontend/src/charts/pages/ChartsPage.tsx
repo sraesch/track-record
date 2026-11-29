@@ -120,6 +120,7 @@ export function ChartsPage() {
                       })}
                       tooltip={t('chartPages.duplicate')}
                       loading={spec.loading === chart.id}
+                      disabled={spec.loading !== undefined}
                       onClick={() => spec.duplicate(chart.id)}
                     />
                     <IconButton

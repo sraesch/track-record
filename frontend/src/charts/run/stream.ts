@@ -92,7 +92,14 @@ export async function readNdjson(
   const decoder = new TextDecoder()
   let rest = ''
   const emit = (line: string) => {
-    if (line.trim() !== '') onLine(JSON.parse(line))
+    if (line.trim() === '') return
+    let value: unknown
+    try {
+      value = JSON.parse(line)
+    } catch {
+      throw new Error(i18n.t('chartRun.badStream'))
+    }
+    onLine(value)
   }
   for (;;) {
     const { done, value } = await reader.read()

@@ -79,22 +79,33 @@ export function ChartPage() {
     )
   }
   return (
-    <>
-      {chart.isError && (
-        <ErrorAlert
-          message={t('chartPages.refreshFailed', { message: chart.error.message })}
-          onRetry={() => chart.refetch()}
-          style={{ marginBottom: 'var(--space-4)' }}
-        />
-      )}
-      <ChartDetail chart={chart.data} back={back} />
-    </>
+    <ChartDetail
+      chart={chart.data}
+      back={back}
+      notice={
+        chart.isError && (
+          <ErrorAlert
+            message={t('chartPages.refreshFailed', { message: chart.error.message })}
+            onRetry={() => chart.refetch()}
+          />
+        )
+      }
+    />
   )
 }
 
 type Dialog = 'history' | 'export' | 'delete'
 
-function ChartDetail({ chart, back }: { chart: Chart; back: React.ReactNode }) {
+function ChartDetail({
+  chart,
+  back,
+  notice,
+}: {
+  chart: Chart
+  back: React.ReactNode
+  /** Shown first below the header, e.g. that refreshing failed. */
+  notice?: React.ReactNode
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const variables = useMemo(() => variablesOf(chart.spec), [chart.spec])
@@ -155,6 +166,7 @@ function ChartDetail({ chart, back }: { chart: Chart; back: React.ReactNode }) {
       />
 
       <Stack gap={4}>
+        {notice}
         <Facts
           items={[
             { label: t('chartPages.columns.revision'), value: chart.revision },

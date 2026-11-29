@@ -87,6 +87,24 @@ describe('ChartPage', () => {
     expect(screen.queryByText('Read 2 of 4 samples…')).not.toBeInTheDocument()
   })
 
+  it('keeps an empty value of the URL when another one is applied', async () => {
+    const r = runs()
+    const spec = {
+      ...trendSpec,
+      variables: [...trendSpec.variables, { name: 'tags', type: 'text', list: true }],
+    }
+    mockApi({ [path]: () => chart(1, 'Load time', { spec }), [run]: r.handler })
+    const user = userEvent.setup()
+    const router = renderApp('/charts/1?v.tags=')
+    await screen.findByTestId('chart')
+    expect(r.bodies[0]).toEqual({ variables: { tags: [] } })
+    const field = screen.getByLabelText(/^branch/)
+    await user.clear(field)
+    await enterText(user, field, 'dev')
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+    await waitFor(() => expect(currentQuery(router)).toBe('v.branch=dev&v.tags='))
+  })
+
   it('does not run with an empty value the chart needs', async () => {
     const r = runs()
     const spec = { ...trendSpec, variables: [{ name: 'branch', type: 'text' }] }

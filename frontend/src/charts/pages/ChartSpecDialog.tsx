@@ -130,6 +130,11 @@ export function ChartSpecDialog({
 
   const submit = () => {
     if (!canSave || !('spec' in parsed)) return
+    // Saving a chart unchanged would only add a copy of its revision.
+    if (mode.kind === 'edit' && !dirty) {
+      onClose()
+      return
+    }
     const body = {
       title: title.trim(),
       description: description.trim(),
@@ -217,6 +222,11 @@ export function ChartSpecDialog({
           problems={current ? (checked?.problems ?? []) : []}
           show={'spec' in parsed && checked !== undefined}
         />
+        {'spec' in parsed && validation.isError && (
+          <Alert tone="warning">
+            {t('chartPages.spec.checkFailed', { message: validation.error.message })}
+          </Alert>
+        )}
         {save.isError && (
           <Alert tone="error">
             {save.error instanceof ApiError &&

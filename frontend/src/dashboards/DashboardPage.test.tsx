@@ -222,6 +222,7 @@ describe('DashboardPage', () => {
     const user = userEvent.setup()
     renderApp('/dashboards/5?edit=1')
     await screen.findByRole('heading', { name: 'Edit Nightly' })
+    await enterText(user, screen.getByRole('textbox', { name: /^Title/ }), ' runs')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(
       await screen.findByText(/Someone else saved this dashboard in the meantime/),

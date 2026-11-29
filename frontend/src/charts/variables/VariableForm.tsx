@@ -87,6 +87,9 @@ function Form({ variables, label }: Props) {
     key.startsWith(prefix),
   )
 
+  // Fields changed since the form was filled from the URL.
+  const [edited, setEdited] = useState<ReadonlySet<string>>(() => new Set())
+
   const apply = () => {
     setTried(true)
     if (Object.keys(errors).length > 0) return
@@ -94,8 +97,17 @@ function Form({ variables, label }: Props) {
     for (const variable of variables) {
       const draft = drafts[variable.name] ?? ''
       // A variable without a default that is left empty gets no value: the
-      // chart then asks for one instead of running with an empty one.
-      if (variable.default === undefined && isEmptyDraft(variable, draft)) {
+      // chart then asks for one instead of running with an empty one. An
+      // empty value the URL gave (e.g. `v.tags=`, the empty list) stays
+      // while its field is not edited.
+      const fromUrl =
+        !edited.has(variable.name) &&
+        urlDraft(variable, searchParams) !== undefined
+      if (
+        variable.default === undefined &&
+        !fromUrl &&
+        isEmptyDraft(variable, draft)
+      ) {
         continue
       }
       const parsed = parseDraft(variable, draft)
@@ -124,9 +136,10 @@ function Form({ variables, label }: Props) {
               <VariableInput
                 variable={variable}
                 draft={drafts[variable.name] ?? emptyDraft(variable)}
-                onChange={(draft) =>
+                onChange={(draft) => {
+                  setEdited((e) => new Set(e).add(variable.name))
                   setDrafts((d) => ({ ...d, [variable.name]: draft }))
-                }
+                }}
                 error={tried && error ? varErrorText(t, error) : undefined}
                 required={variable.default === undefined}
               />

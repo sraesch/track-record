@@ -80,18 +80,20 @@ export function DashboardPage() {
       back={back}
     />
   ) : (
-    <>
-      {dashboard.isError && (
-        <ErrorAlert
-          message={t('dashboards.refreshFailed', {
-            message: dashboard.error.message,
-          })}
-          onRetry={() => dashboard.refetch()}
-          style={{ marginBottom: 'var(--space-4)' }}
-        />
-      )}
-      <DashboardView dashboard={dashboard.data} back={back} />
-    </>
+    <DashboardView
+      dashboard={dashboard.data}
+      back={back}
+      notice={
+        dashboard.isError && (
+          <ErrorAlert
+            message={t('dashboards.refreshFailed', {
+              message: dashboard.error.message,
+            })}
+            onRetry={() => dashboard.refetch()}
+          />
+        )
+      }
+    />
   )
 }
 
@@ -100,9 +102,12 @@ type Dialog = 'history' | 'delete'
 function DashboardView({
   dashboard,
   back,
+  notice,
 }: {
   dashboard: Dashboard
   back: React.ReactNode
+  /** Shown first below the header, e.g. that refreshing failed. */
+  notice?: React.ReactNode
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -171,6 +176,7 @@ function DashboardView({
         }
       />
       <Stack gap={4}>
+        {notice}
         {dashboard.problems.length > 0 && (
           <Alert tone="warning" title={t('dashboards.problems')}>
             <ul className="tr-chart-run-problems">

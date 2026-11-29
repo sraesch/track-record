@@ -14,6 +14,9 @@ import {
   unwrap,
   type ValidateExpression,
 } from '../api/client'
+import { chartKeys } from '../charts/pages/queries'
+import { chartRunKeys } from '../charts/run/useChartRun'
+import { dashboardKeys } from '../dashboards/queries'
 import { sortDerived } from './derivedModel'
 
 // Everything about derived metrics starts with `derivedKeys.all`, so saving
@@ -26,6 +29,22 @@ export const derivedKeys = {
     ['derived-metrics', 'validate', request] as const,
   evaluate: (request: EvaluateRequest) =>
     ['derived-metrics', 'evaluate', request] as const,
+}
+
+/**
+ * After a derived metric was saved, renamed or deleted: the derived
+ * metrics, and the charts and dashboards that may use it. A rename saves a
+ * new revision of each of them; a save changes whether they are valid and
+ * what their runs return.
+ */
+function useRefreshDerived() {
+  const queryClient = useQueryClient()
+  return () =>
+    Promise.all(
+      [derivedKeys.all, chartKeys.all, dashboardKeys.all, chartRunKeys.all].map(
+        (queryKey) => queryClient.invalidateQueries({ queryKey }),
+      ),
+    )
 }
 
 /** All derived metrics, sorted by name (FR-17). */
@@ -115,7 +134,7 @@ export function useEvaluations(
  * derived metrics built on it.
  */
 export function useSaveDerivedMetric() {
-  const queryClient = useQueryClient()
+  const refresh = useRefreshDerived()
   return useMutation({
     mutationFn: async ({
       name,
@@ -130,8 +149,7 @@ export function useSaveDerivedMetric() {
           body,
         }),
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: derivedKeys.all }),
+    onSuccess: refresh,
   })
 }
 
@@ -140,7 +158,7 @@ export function useSaveDerivedMetric() {
  * derived metrics that use it to the new name.
  */
 export function useRenameDerivedMetric() {
-  const queryClient = useQueryClient()
+  const refresh = useRefreshDerived()
   return useMutation({
     mutationFn: async ({ name, newName }: { name: string; newName: string }) =>
       unwrap(
@@ -149,14 +167,13 @@ export function useRenameDerivedMetric() {
           body: { name: newName },
         }),
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: derivedKeys.all }),
+    onSuccess: refresh,
   })
 }
 
 /** Deletes a derived metric that no other derived metric uses. */
 export function useDeleteDerivedMetric() {
-  const queryClient = useQueryClient()
+  const refresh = useRefreshDerived()
   return useMutation({
     mutationFn: async (name: string) =>
       expectOk(
@@ -164,7 +181,6 @@ export function useDeleteDerivedMetric() {
           params: { path: { name } },
         }),
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: derivedKeys.all }),
+    onSuccess: refresh,
   })
 }

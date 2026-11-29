@@ -141,6 +141,11 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
   const submit = () => {
     setTried(true)
     if (hasErrors || !variables) return
+    // Saving it unchanged would only add a copy of its revision.
+    if (!dirty) {
+      close()
+      return
+    }
     // Leaving edit mode unmounts this editor, which would drop the
     // callbacks of `mutate`; the promise ends the editing.
     save
