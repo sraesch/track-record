@@ -15,7 +15,12 @@ import {
   valueDraft,
   type VarRow,
 } from './dashboardModel'
-import { clampLayout, gridColumns, type Layout } from './placement'
+import {
+  clampLayout,
+  gridColumns,
+  type Layout,
+  maxHeight,
+} from './placement'
 
 type Props = {
   placement: EditorPlacement
@@ -86,7 +91,9 @@ export function PlacementPanel({
                 ? gridColumns - w
                 : field === 'w'
                   ? gridColumns - x
-                  : undefined
+                  : field === 'h'
+                    ? maxHeight
+                    : undefined
             }
             onChange={(value) => setLayout(field, value)}
           />

@@ -94,6 +94,7 @@ describe('layout', () => {
   it('keeps a layout on the grid', () => {
     expect(clampLayout({ x: 10, y: -1, w: 20, h: 0 })).toEqual({ x: 0, y: 0, w: 12, h: 1 })
     expect(clampLayout({ x: 9, y: 2.4, w: 6, h: Number.NaN })).toEqual({ x: 6, y: 2, w: 6, h: 1 })
+    expect(clampLayout({ x: 0, y: 0, w: 6, h: 1e9 }).h).toBe(100)
   })
 
   it('orders placements by row, then column', () => {
@@ -208,6 +209,23 @@ describe('moveToRow', () => {
       'a10',
     ])
     expect(performance.now() - started).toBeLessThan(1000)
+  })
+
+  it('sends a chart below full-width charts with any row past them', () => {
+    const a = { id: 'a', layout: { x: 0, y: 0, w: 6, h: 5 } }
+    const b = { id: 'b', layout: { x: 6, y: 0, w: 6, h: 5 } }
+    const c = { id: 'c', layout: { x: 0, y: 5, w: 12, h: 8 } }
+    const d = { id: 'd', layout: { x: 0, y: 13, w: 12, h: 5 } }
+    const items = [a, b, c, d]
+    for (const y of [18, 99, 1e9]) {
+      expect(order(moveToRow(items, a, { ...a.layout, y }))).toEqual(['b0', 'c5', 'd13', 'a18'])
+    }
+    expect(order(moveToRow(items, a, { ...a.layout, y: 13 }))).toEqual([
+      'b0',
+      'c5',
+      'a13',
+      'd18',
+    ])
   })
 
   it('passes a full-width chart below charts side by side', () => {

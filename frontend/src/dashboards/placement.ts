@@ -16,6 +16,9 @@ export type DashboardVariable = Schemas['DashboardVariable']
 /** Columns of the dashboard grid. */
 export const gridColumns = 12
 
+/** The highest a chart can be, in rows (a few screens). */
+export const maxHeight = 100
+
 /** Size of a chart added to a dashboard, in grid cells. */
 export const defaultSize = { w: 6, h: 5 } as const
 
@@ -141,9 +144,23 @@ export function readingOrder<T extends { layout: Layout }>(
 export function compactLayouts<T extends { layout: Layout }>(
   items: readonly T[],
 ): T[] {
-  const placed: Layout[] = []
+  return compactAround(items, undefined)
+}
+
+/**
+ * The layouts compacted as `compactLayouts` does, with the item at
+ * `pinned` (if any) held where it is, as react-grid-layout holds the chart
+ * being dragged.
+ */
+function compactAround<T extends { layout: Layout }>(
+  items: readonly T[],
+  pinned: number | undefined,
+): T[] {
+  const held = pinned === undefined ? undefined : items[pinned]
+  const placed: Layout[] = held ? [held.layout] : []
   const moved = new Map<T, Layout>()
   for (const item of readingOrder(items)) {
+    if (item === held) continue
     const layout = clampLayout(item.layout)
     let y = layout.y
     while (y > 0 && !placed.some((p) => overlaps(p, { ...layout, y: y - 1 }))) {
@@ -159,7 +176,8 @@ export function compactLayouts<T extends { layout: Layout }>(
     moved.set(item, next)
   }
   return items.map((item) => {
-    const layout = moved.get(item)!
+    const layout = moved.get(item)
+    if (!layout) return item
     const same =
       layout.x === item.layout.x &&
       layout.y === item.layout.y &&
@@ -239,18 +257,29 @@ export function moveToRow<T extends { layout: Layout }>(
   ) {
     current = moveTo(current, moved, resized)
   }
-  // Past the bottom of the others every row gives the same result, so a
-  // huge row does not take long.
-  const bottom = current.reduce(
-    (max, item, i) =>
-      i === index ? max : Math.max(max, item.layout.y + item.layout.h),
-    0,
-  )
-  const target = Math.min(layout.y, bottom)
+  // The bottom of the others: past it every row gives the same result, so
+  // a huge row does not take long.
+  const bottomOf = (list: readonly T[]) =>
+    list.reduce(
+      (max, item, i) =>
+        i === index ? max : Math.max(max, item.layout.y + item.layout.h),
+      0,
+    )
   const compactedY = (list: readonly T[]) => compactLayouts(list)[index]!.layout.y
   for (let y = from.y + 1; ; y++) {
-    current = moveTo(current, current[index]!, { ...layout, y })
-    if (y >= target && (compactedY(current) > from.y || y >= bottom)) break
+    // As while dragging, the others are compacted around it at each row,
+    // so that the charts it pushes do not drift down ahead of it.
+    current = compactAround(
+      moveTo(current, current[index]!, { ...layout, y }),
+      index,
+    )
+    const bottom = bottomOf(current)
+    if (
+      y >= Math.min(layout.y, bottom) &&
+      (compactedY(current) > from.y || y >= bottom)
+    ) {
+      break
+    }
   }
   return [...current]
 }
@@ -281,7 +310,10 @@ export function nextFreeSlot(
   return { x: 0, y: bottom, w: width, h }
 }
 
-/** A layout kept within the grid: whole cells, at least one, 12 columns. */
+/**
+ * A layout kept within the grid: whole cells, at least one, 12 columns,
+ * at most `maxHeight` rows high.
+ */
 export function clampLayout(layout: Layout): Layout {
   const whole = (n: number, min: number) =>
     Number.isFinite(n) ? Math.max(min, Math.round(n)) : min
@@ -290,7 +322,7 @@ export function clampLayout(layout: Layout): Layout {
     x: Math.min(whole(layout.x, 0), gridColumns - w),
     y: whole(layout.y, 0),
     w,
-    h: whole(layout.h, 1),
+    h: Math.min(whole(layout.h, 1), maxHeight),
   }
 }
 
