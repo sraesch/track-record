@@ -12,6 +12,7 @@ use utoipa::openapi::{Ref, RefOr};
 use utoipa::{PartialSchema, ToSchema};
 
 use crate::service::analysis::Excluded;
+use crate::service::annotations::Annotation;
 use crate::service::table::ExportFormat;
 
 /// Runs a chart spec that is not saved (FR-22, FR-23).
@@ -410,6 +411,10 @@ pub enum ChartEvent {
         /// Samples left out per source because its metric does not apply
         /// to them.
         excluded: BTreeMap<String, Excluded>,
+        /// For a line with `annotations`: the annotations of the runs, test
+        /// cases and time range its points cover (FR-18).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        annotations: Option<Vec<Annotation>>,
     },
     Done,
     /// The run failed after it started. `node` and `setting` say where,

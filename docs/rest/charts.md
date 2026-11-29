@@ -84,7 +84,7 @@ a `type`:
 |---|---|---|
 | `start` | First | `node` (whose output the result is), `partial`, `sources` (`[{id, samples}]`), `total_samples` |
 | `progress` | While the sources load | `done`, `total` (samples over all sources) |
-| `result` | Once, on success | `node`, `partial`, `tree` (`ChartTree`), `excluded` (`Excluded` per source id) |
+| `result` | Once, on success | `node`, `partial`, `tree` (`ChartTree`), `excluded` (`Excluded` per source id), and for a `line` with `annotations: true` the `annotations` (`Annotation`[]) of the runs, test cases and time range its points cover |
 | `done` | Last, on success | |
 | `error` | Last, on failure | `code`, `detail`, and `node` and `setting` for an error of a node |
 

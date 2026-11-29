@@ -19,7 +19,9 @@
     {"id": "lines", "type": "group", "input": "runs", "by": ["case", "device.name"]},
     {"id": "per_run", "type": "group", "input": "lines", "by": ["run.id"]},
     {"id": "samples", "type": "concatenate", "input": "per_run"},
-    {"id": "stats", "type": "reduce", "input": "samples",
+    {"id": "in_time", "type": "sort", "input": "samples",
+     "by": [{"key": "run.started_at"}, {"key": "run.id"}]},
+    {"id": "stats", "type": "reduce", "input": "in_time",
      "functions": ["mean", "median", "stddev", "min", "max",
                    {"function": "percentile", "p": 5}, {"function": "percentile", "p": 25},
                    {"function": "percentile", "p": 75}, {"function": "percentile", "p": 95},
@@ -36,9 +38,9 @@
      "except": ["run", "sample", "device.details"], "unmatched": "keep"},
     {"id": "relative", "type": "combine", "input": "pairs",
      "expressions": [
-       {"name": "relative", "expression": "a.mean / b.mean"},
-       {"name": "relative_low", "expression": "a.ci_low / b.mean"},
-       {"name": "relative_high", "expression": "a.ci_high / b.mean"}
+       {"name": "relative", "expression": "a.mean / b.mean", "unit": ""},
+       {"name": "relative_low", "expression": "a.ci_low / b.mean", "unit": ""},
+       {"name": "relative_high", "expression": "a.ci_high / b.mean", "unit": ""}
      ]},
     {"id": "chart", "type": "line", "input": "relative",
      "x": {"var": "x"}, "y": {"var": "y"}, "low": {"var": "low"}, "high": {"var": "high"},

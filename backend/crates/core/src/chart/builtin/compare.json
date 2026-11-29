@@ -46,8 +46,8 @@
     {"id": "differences", "type": "combine", "input": "pairs",
      "expressions": [
        {"name": "difference", "expression": "a.mean - b.mean"},
-       {"name": "relative", "expression": "(a.mean - b.mean) / abs(b.mean)"},
-       {"name": "ratio", "expression": "a.mean / b.mean"}
+       {"name": "relative", "expression": "(a.mean - b.mean) / abs(b.mean)", "unit": ""},
+       {"name": "ratio", "expression": "a.mean / b.mean", "unit": ""}
      ]},
     {"id": "table", "type": "table", "input": "differences", "levels": ["color"],
      "columns": [{"var": "along"}, {"var": "exclude"}, "run.id", "run.started_at",

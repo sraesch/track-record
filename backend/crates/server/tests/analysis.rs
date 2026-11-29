@@ -11,56 +11,6 @@ use uuid::Uuid;
 
 use common::*;
 
-fn s(repetition: i64, load_time: f64, warmup: bool) -> Value {
-    let mut v = sample(repetition, load_time);
-    v["is_warmup"] = json!(warmup);
-    v
-}
-
-async fn new_run(api: &Api, app: &TestApp, started_at: &str, commit: &str) -> Uuid {
-    let id = Uuid::new_v4();
-    let mut body = run_body(started_at);
-    body["sut_version"]["commit"] = json!(commit);
-    let (status, b) = api.put(&app.m(&format!("/runs/{id}")), &body).await;
-    assert_eq!(status, StatusCode::CREATED, "{b}");
-    id
-}
-
-struct Ce<'a> {
-    device: &'a str,
-    os: &'a str,
-    pipeline: &'a str,
-    size_mb: i64,
-}
-
-impl Default for Ce<'_> {
-    fn default() -> Self {
-        Self {
-            device: "pixel-8",
-            os: "Android 15",
-            pipeline: "classic",
-            size_mb: 10,
-        }
-    }
-}
-
-async fn add_ce(api: &Api, app: &TestApp, run: Uuid, ce: Ce<'_>, samples: Value) -> Uuid {
-    let id = Uuid::new_v4();
-    let mut body = case_execution_body(ce.device, ce.size_mb, samples);
-    body["client_device"]["details"]["os"] = json!(ce.os);
-    body["test_case"]["parameters"]["pipeline"] = json!(ce.pipeline);
-    let (status, b) = api
-        .put(&app.m(&format!("/runs/{run}/case-executions/{id}")), &body)
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "{b}");
-    id
-}
-
-fn close(a: &Value, b: f64) -> bool {
-    a.as_f64()
-        .is_some_and(|a| (a - b).abs() < 1e-9 * b.abs().max(1.0))
-}
-
 #[tokio::test]
 async fn aggregates_exclude_warmup_and_invalid_runs() {
     let app = app!();

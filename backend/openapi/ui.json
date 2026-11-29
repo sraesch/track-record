@@ -3947,6 +3947,16 @@
               "type"
             ],
             "properties": {
+              "annotations": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/components/schemas/Annotation"
+                },
+                "description": "For a line with `annotations`: the annotations of the runs, test\ncases and time range its points cover (FR-18)."
+              },
               "excluded": {
                 "type": "object",
                 "description": "Samples left out per source because its metric does not apply\nto them.",
