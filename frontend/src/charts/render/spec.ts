@@ -155,7 +155,7 @@ export function resolveVisualization(
 ): Visualization {
   const bind = (value: unknown): unknown => {
     if (!isVar(value)) return value
-    if (value.var in values) return values[value.var]
+    if (Object.hasOwn(values, value.var)) return values[value.var]
     const declared = variables.find((v) => v.name === value.var)
     if (declared && declared.default !== undefined) return declared.default
     throw new Error(`variable ${JSON.stringify(value.var)} has no value`)

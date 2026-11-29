@@ -1,9 +1,11 @@
 import {
   ArrowLeftRight,
+  ChartColumnBig,
   ChartLine,
   ChartSpline,
   Gauge,
   KeyRound,
+  LayoutDashboard,
   ListChecks,
   type LucideIcon,
   Network,
@@ -28,6 +30,8 @@ type NavSection = {
 
 export type NavItemId =
   | 'runs'
+  | 'charts'
+  | 'dashboards'
   | 'compare'
   | 'trends'
   | 'series'
@@ -42,6 +46,8 @@ export const navSections: readonly NavSection[] = [
     id: 'analysis',
     items: [
       { id: 'runs', path: '/runs', icon: ListChecks },
+      { id: 'dashboards', path: '/dashboards', icon: LayoutDashboard },
+      { id: 'charts', path: '/charts', icon: ChartColumnBig },
       { id: 'compare', path: '/compare', icon: ArrowLeftRight },
       { id: 'trends', path: '/trends', icon: ChartLine },
       { id: 'series', path: '/series', icon: ChartSpline },

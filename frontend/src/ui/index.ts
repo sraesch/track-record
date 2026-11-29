@@ -13,7 +13,7 @@ export {
 } from './Button'
 export { Chip, ChipLink, type ChipTone } from './Chip'
 export { ColorModeProvider } from './ColorMode'
-export { Combobox, SuggestField, TagField } from './Combobox'
+export { Combobox, SuggestField, TagField, type TagFieldProps } from './Combobox'
 export { Dialog } from './Dialog'
 export { Disclosure } from './Disclosure'
 export {

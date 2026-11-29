@@ -638,6 +638,18 @@ Only on the UI port (NFR-2): `POST /charts`, `PUT /charts/{id}`,
   library gets its own ADR with the editor.
 - A graph that is not saved has no URL and cannot be shared (FR-21). A URL
   always shows the current definition of a chart.
+- **Values in the URL:** `v.<name>=<value>` (variable names have no dots);
+  a time in RFC 3339; a list repeats the parameter, and one empty parameter
+  is the empty list; a run filter has one parameter per field,
+  `v.<name>.<field>=…`, and `v.<name>=` alone is the empty filter; a list
+  of run filters has each as JSON. A value equal to the default is left
+  out. A dashboard passes values to its charts as the section "Storage and
+  history" says; the title of a placed chart links to the chart with the
+  values it gets there.
+- **Until the node editor exists** (#33), a chart is created and changed in
+  a dialog with its spec as JSON, checked by `POST /charts/validate` while
+  typing. The grid of the dashboard page is
+  [ADR 0023](0023-dashboard-grid.md).
 
 ## Consequences
 

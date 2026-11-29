@@ -1,5 +1,22 @@
 ## Unreleased
 
+### Charts and dashboards
+
+- **Charts** in the side menu lists the saved charts. Create one, duplicate
+  or delete it; until the graph editor arrives, a chart is written as JSON
+  and checked while you type.
+- Open a chart to see it. Its variables (a branch, a metric, a run filter,
+  …) are in a form above it, and their values go into the link, so the
+  link shows the same chart again. While a chart runs, you see how many
+  samples it has read. A chart that cannot run says why, for example after
+  a metric it uses was changed.
+- Export the data of a chart as CSV, JSON or Parquet.
+- **History:** every save of a chart or dashboard is kept. Look at an
+  earlier revision and restore it.
+- **Dashboards** put several charts on one page and pass their variables
+  to them. Edit a dashboard to add and remove charts, drag and resize
+  them, and choose which value each chart gets.
+
 ### Fixes
 
 - Derived metrics can combine metrics in your own units with spaces or

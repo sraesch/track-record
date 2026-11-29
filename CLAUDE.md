@@ -27,19 +27,23 @@ and annotations), the aliases page (add, change, remove and set again device
 and parameter aliases), the metrics page (one definition per metric with edit,
 rename and delete, unit catalogue, custom units), the derived metrics page (list,
 uses and users, editor that creates or changes a metric with live validation
-and a preview on a case execution) and the API tokens page (list, create
+and a preview on a case execution), the chart pages (list with create,
+duplicate and delete, a chart with the values of its variables in the
+URL, run progress, export and history; specs are edited as JSON until the
+node editor exists), the dashboards (charts on a grid with variables
+passed to them, editing with drag and drop, history), the API tokens page (list, create
 with the secret shown once, revoke) and the About page (the app changelog,
 `frontend/APP_CHANGELOG.md`, as Markdown); the other views are placeholders.
 The Helm chart ([deploy/helm/](deploy/helm/README.md)) deploys the whole
 stack from the published images. Add build, test and run commands here as they appear. Do not invent commands that don't exist in the repo.
 
-**Planned:** the chart and dashboard designer (FR-22 to FR-27,
+**Planned:** the rest of the chart and dashboard designer (FR-22 to FR-27,
 [ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md),
-[issue 23](https://github.com/sraesch/track-record/issues/23)). It is
-specified but not built. Its built-in charts will replace the Compare,
-Trends and Series placeholders, and its endpoints the analysis endpoints
-and the MCP analysis tools. Until that switch, the analysis endpoints stay
-as they are.
+[issue 23](https://github.com/sraesch/track-record/issues/23)): the node
+graph editor and the built-in charts are specified but not built. The
+built-in charts will replace the Compare, Trends and Series placeholders,
+and the chart endpoints the analysis endpoints and the MCP analysis tools.
+Until that switch, the analysis endpoints stay as they are.
 
 ## Commands
 
@@ -204,6 +208,20 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   table and single values. Axis units arrive converted by the server;
   the frontend only draws `log`. Keep the attribute types in `data.ts` in
   step with `track-record-core::chart::attributes`.
+- Saved charts run through `src/charts/run/` (ADR 0022): `runChart()`
+  reads the NDJSON stream with `fetch` (openapi-fetch cannot stream),
+  `useChartRun()` runs it in TanStack Query with its progress (NFR-7), and
+  `<ChartRunView>` draws it or says why it cannot run. Tests answer runs
+  with `ndjson(chartRunEvents(tree))` from `src/test/api.ts`.
+- Values of chart and dashboard variables live in the URL as `?v.<name>=`
+  (`src/charts/variables/variables.ts`, encoding in ADR 0022 "Web UI");
+  `<VariableForm>` writes them on Apply. Keep `runFilterFields.ts` in step
+  with `track-record-core::chart::filter::FIELDS`.
+- Dashboards (`src/dashboards/`) resolve the values of each placement in
+  `placement.ts` and run its chart. The grid is react-grid-layout
+  ([ADR 0023](docs/adr/0023-dashboard-grid.md)), imported only by
+  `grid/GridLayout.tsx` and loaded lazily; tests replace it with
+  `src/test/fakeGrid.tsx`.
 - DSL expressions are edited with CodeMirror 6
   ([ADR 0016](docs/adr/0016-expression-editor.md)) through
   `<ExpressionField>` (`src/dsl/`, lazily loaded `editor` chunk).
@@ -301,7 +319,7 @@ Testing Library. Routing (React Router) in ADR 0011; the Graphite design
 system, Lucide icons and bundled Geist fonts in ADR 0019 (replacing MUI); API types, client and TanStack Query in ADR 0012; Markdown
 rendering (react-markdown) for attachment previews in ADR 0013; charting
 library (Apache ECharts) in ADR 0015; expression editor (CodeMirror 6) in
-ADR 0016.
+ADR 0016; dashboard grid (react-grid-layout) in ADR 0023.
 
 Releases ([ADR 0020](docs/adr/0020-release-process.md)): `develop` is merged
 `--no-ff` into `main` and tagged `vX.Y.Z`; the version is set in the backend
@@ -317,7 +335,8 @@ The chart and dashboard designer is decided in
 [ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md): frames and their
 attributes, the nodes of a graph, the JSON spec, variables, the built-in
 charts, storage with a history, and the endpoints that replace the analysis
-endpoints. The library of its node editor is still open.
+endpoints. The library of its node editor is still open; the grid of
+dashboards is [ADR 0023](docs/adr/0023-dashboard-grid.md).
 
 Still open: cache strategy.
 Record design decisions as ADRs in `docs/adr/` (numbered `NNNN-title.md`), not
