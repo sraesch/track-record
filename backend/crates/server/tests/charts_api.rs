@@ -327,6 +327,40 @@ async fn lines_are_downsampled_for_display() {
     assert_eq!(column(frame, "x"), [json!(0.0), json!(1.0)]);
 }
 
+#[tokio::test]
+async fn an_axis_converts_the_values_in_the_result_and_the_export() {
+    let app = app!();
+    seed(&app).await;
+    let mut spec = trend();
+    spec["nodes"][6]["axes"] = json!({"y": {"unit": "ms", "log": true}});
+    let ui = app.ui_client();
+    let (status, events) = ndjson(&ui, &app.u("/charts/run"), &json!({"spec": spec})).await;
+    assert_eq!(status, StatusCode::OK, "{events:?}");
+    let line = &result(&events)["tree"]["frames"][0];
+    assert_eq!(column(line, "mean"), [json!(1375.0), json!(1375.0)]);
+    let mean = line["columns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "mean")
+        .unwrap();
+    assert_eq!(mean["unit"], "ms");
+    // Counts have no unit and stay as they are.
+    assert_eq!(column(line, "n"), [json!(2.0), json!(2.0)]);
+
+    let body = json!({"spec": spec, "format": "json"});
+    let response = ui
+        .raw(ui.client.post(app.u("/charts/run")).json(&body))
+        .await;
+    let rows: Vec<Value> = String::from_utf8(response.bytes().await.unwrap().to_vec())
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(rows[0]["mean"], 1375.0);
+    assert_eq!(rows[0]["unit(mean)"], "ms");
+}
+
 async fn export(app: &TestApp, format: &str) -> (String, String, Bytes) {
     let ui = app.ui_client();
     let body = json!({"spec": trend(), "format": format});

@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import type { BarSeriesOption, ChartOption, CustomSeriesOption } from '../echarts'
+import { barOffset } from './bar'
+import { buildCharts } from './build'
+import { ctx, frame, frames, group, groups, viz } from './testData'
+
+const series = (option: ChartOption) =>
+  [option.series ?? []].flat() as (BarSeriesOption | CustomSeriesOption)[]
+
+describe('bar charts', () => {
+  const f = (codec: string, rows: [string, number | null, number, number][]) =>
+    frame(
+      { 'param.codec': codec, metric: 'load_time' },
+      ['mean:ms', 'ci_low:ms', 'ci_high:ms'],
+      rows.map(([, m, lo, hi]) => [m, lo, hi]),
+      rows.map(([device]) => ({ 'device.name': device })),
+    )
+
+  it('draw a bar per point by category, with errors and colors', () => {
+    const tree = groups(
+      group({ 'param.codec': 'h264' }, frames(f('h264', [['a', 10, 9, 11], ['b', null, 1, 2]]))),
+      group({ 'param.codec': 'av1' }, frames(f('av1', [['b', 20, 18, 22]]))),
+    )
+    const [chart] = buildCharts(
+      viz({
+        type: 'bar',
+        category: 'device.name',
+        value: 'mean',
+        low: 'ci_low',
+        high: 'ci_high',
+        levels: ['color'],
+      }),
+      tree,
+      ctx,
+    )
+    const option = chart!.option
+    expect(option.xAxis).toMatchObject({ type: 'category', data: ['a', 'b'] })
+    // Bars start at zero.
+    expect(option.yAxis).toMatchObject({ name: 'mean of load_time (ms)', scale: false })
+    const [h264, h264Errors, av1] = series(option)
+    expect(h264).toMatchObject({
+      type: 'bar',
+      name: 'param.codec: h264',
+      color: '#c1',
+      data: [
+        [0, 10, null, null],
+        [1, null, null, null],
+      ],
+    })
+    // No value has no bar and no error bar.
+    expect(h264Errors).toMatchObject({ type: 'custom', data: [[0, 9, 11]] })
+    expect(av1).toMatchObject({ name: 'param.codec: av1', color: '#c2' })
+    expect(chart!.noValue).toBe(1)
+  })
+
+  it('place error bars at the center of their bar', () => {
+    expect(barOffset(100, 0, 1)).toBeCloseTo(0)
+    expect(barOffset(100, 0, 2)).toBeLessThan(0)
+    expect(barOffset(100, 1, 2)).toBeCloseTo(-barOffset(100, 0, 2))
+  })
+
+  it('make a number a category', () => {
+    const g = frame({}, ['y'], [[1], [2]], [{ 'param.w': 10 }, { 'param.w': '10' }])
+    const [chart] = buildCharts(
+      viz({ type: 'bar', category: 'param.w', value: 'y' }),
+      frames(g),
+      ctx,
+    )
+    // 10 and "10" are two categories that read the same.
+    expect(chart!.option.xAxis).toMatchObject({ type: 'category', data: ['10', '10'] })
+  })
+})

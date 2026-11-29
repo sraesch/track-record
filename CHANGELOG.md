@@ -59,6 +59,11 @@ change that they can see.
   the problems per node and setting, with positions inside expressions,
   and the columns, attributes and group levels of each node. See
   `docs/rest/charts.md`.
+- Axis units of charts (FR-13, FR-24,
+  [#34](https://github.com/sraesch/track-record/issues/34)): a chart run
+  returns the values of each axis of its visualization in one unit, the
+  unit set in `axes` or else the first one found, in the result and in the
+  export. Bands, error bars and `compare` follow their axis.
 
 ### Changed
 

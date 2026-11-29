@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import type { ChartOption, HeatmapSeriesOption } from '../echarts'
+import { buildCharts } from './build'
+import { ctx, frame, frames, group, groups, viz } from './testData'
+
+const series = (option: ChartOption) =>
+  [option.series ?? []].flat() as HeatmapSeriesOption[]
+
+describe('heatmaps', () => {
+  const f = (rows: [string, number, number | null][]) =>
+    frame(
+      {},
+      ['mean:ms'],
+      rows.map(([, , v]) => [v]),
+      rows.map(([device, w]) => ({ 'device.name': device, 'param.w': w })),
+    )
+
+  it('color a cell per point and set cells without a value apart', () => {
+    const [chart] = buildCharts(
+      viz({ type: 'heatmap', x: 'param.w', y: 'device.name', value: 'mean' }),
+      frames(f([['a', 10, 5], ['a', 20, 15], ['b', 10, null]])),
+      ctx,
+    )
+    const option = chart!.option
+    expect(option.xAxis).toMatchObject({ type: 'category', data: ['10', '20'] })
+    expect(option.yAxis).toMatchObject({ type: 'category', data: ['a', 'b'] })
+    const [cells, empty] = series(option)
+    expect(cells!.data).toEqual([[0, 0, 5, 5], [1, 0, 15, 15]])
+    expect(empty).toMatchObject({ id: 'no-value', data: [[0, 1, 0]], label: { formatter: 'no value' } })
+    expect(option.visualMap).toMatchObject([
+      { min: 5, max: 15, dimension: 2, seriesIndex: 0, text: ['15 ms', '5 ms'] },
+      // Every heatmap series needs a visual map: no value in one color.
+      { seriesIndex: 1, show: false },
+    ])
+    expect(chart!.noValue).toBe(1)
+  })
+
+  it('share the colors of the panels and color by the logarithm', () => {
+    const tree = groups(
+      group({ 'run.id': 'r1' }, frames(f([['a', 10, 10]]))),
+      group({ 'run.id': 'r2' }, frames(f([['a', 10, 1000]]))),
+    )
+    const charts = buildCharts(
+      viz({
+        type: 'heatmap',
+        x: 'param.w',
+        y: 'device.name',
+        value: 'mean',
+        axes: { value: { log: true } },
+      }),
+      tree,
+      ctx,
+    )
+    expect(charts).toHaveLength(2)
+    for (const c of charts) {
+      expect([c.option.visualMap].flat()[0]).toMatchObject({ min: 1, max: 3 })
+    }
+    expect(series(charts[1]!.option)[0]!.data).toEqual([[0, 0, 3, 1000]])
+  })
+})

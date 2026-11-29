@@ -315,6 +315,15 @@ The settings that the sections above leave open, as
   `axes` (`{"y": {"unit": "s", "log": true}}`). `line` marks changes with
   `marks` and shows annotations with `annotations`; `table` marks
   differences to matched partners with `differs`.
+- **Units of axes** are converted by the run, so that the picture, the
+  export and `run_chart` show the same numbers: the visualization node
+  converts the columns and numeric attributes of its roles to the unit of
+  the axis, or, without one, to the unit of the first frame that has one.
+  Bands and errors (`low`, `high`) follow `y` or `value`, and `compare`
+  follows `value`. Without an axis unit, a value that does not convert
+  keeps its unit, as an own chart may put anything on an axis; with one,
+  it fails the node. Categories and tables keep their values: `10 MB` and
+  `10 kB` stay two categories. `log` is left to the frontend.
 - **Variables** are `{"name", "type", "list", "default"}`. A variable stands
   for a whole setting or for one field of a run filter, not for an element
   of a list or for the structure of a node (inputs, conditions, functions,

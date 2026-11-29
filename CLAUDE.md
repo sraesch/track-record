@@ -182,6 +182,14 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   Series points come downsampled from the server (`max_points`) through
   TanStack Query (`useSeriesPoints`). Tests replace the canvas chart with
   `src/test/fakeChart.tsx`, which lists the lines.
+- The result of a chart run is drawn by `<ChartView>` (`src/charts/render/`,
+  ADR 0022): the visualization of the spec with its variables bound
+  (`resolveVisualization`), group levels as panels and colors
+  (`layoutPanels`), one pure option builder per type (`line.ts`,
+  `scatter.ts`, `bar.ts`, `box.ts`, `heatmap.ts`), and components for the
+  table and single values. Axis units arrive converted by the server;
+  the frontend only draws `log`. Keep the attribute types in `data.ts` in
+  step with `track-record-core::chart::attributes`.
 - DSL expressions are edited with CodeMirror 6
   ([ADR 0016](docs/adr/0016-expression-editor.md)) through
   `<ExpressionField>` (`src/dsl/`, lazily loaded `editor` chunk).

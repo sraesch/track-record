@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest'
+import { resolveVisualization, visualizationOf } from './spec'
+
+describe('visualizationOf', () => {
+  it('finds the node of a chart type', () => {
+    const spec = {
+      nodes: [
+        { id: 'runs', type: 'source', metric: 'load_time' },
+        { id: 'chart', type: 'line', input: 'runs', x: 'x', y: 'y' },
+      ],
+    }
+    expect(visualizationOf(spec)?.id).toBe('chart')
+    expect(visualizationOf({ nodes: [] })).toBeUndefined()
+    expect(visualizationOf({})).toBeUndefined()
+  })
+})
+
+describe('resolveVisualization', () => {
+  it('puts in values, then defaults, and fills what a spec leaves out', () => {
+    const viz = resolveVisualization(
+      {
+        id: 'chart',
+        type: 'line',
+        x: { var: 'x' },
+        y: { var: 'y' },
+        marks: { var: 'marks' },
+        axes: { y: { unit: { var: 'unit' }, log: true } },
+      },
+      { x: 'run.started_at' },
+      [
+        { name: 'y', default: 'mean' },
+        { name: 'marks', default: ['sut.id'] },
+      ],
+    )
+    expect(viz).toMatchObject({
+      type: 'line',
+      x: 'run.started_at',
+      y: 'mean',
+      marks: ['sut.id'],
+      levels: ['panel', 'color'],
+      // The server converts the unit; only the scale is drawn here.
+      axes: { y: { log: true } },
+    })
+  })
+
+  it('keeps the levels of the spec and fills the lists of a table', () => {
+    const viz = resolveVisualization({
+      id: 'chart',
+      type: 'table',
+      columns: ['run.id'],
+      levels: ['color'],
+    })
+    expect(viz).toMatchObject({ levels: ['color'], differs: [] })
+  })
+
+  it('rejects a variable without a value', () => {
+    expect(() =>
+      resolveVisualization({ id: 'c', type: 'value', value: { var: 'v' } }),
+    ).toThrow('"v"')
+  })
+})

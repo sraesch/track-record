@@ -1,0 +1,79 @@
+import { render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { ChartView } from './ChartView'
+import { frame, frames, group, groups, trendFrame, viz } from './testData'
+
+const lines = (chart: HTMLElement) =>
+  within(chart)
+    .getAllByRole('listitem')
+    .map((li) => li.textContent)
+
+describe('ChartView', () => {
+  it('draws a chart per panel with its lines and says what has no value', async () => {
+    const tree = groups(
+      group({ 'param.codec': 'h264' }, frames(trendFrame('a', [1, null, 3]), trendFrame('b', [1, 2, 3]))),
+      group({ 'param.codec': 'av1' }, frames(trendFrame('a', [1, 2, 3]))),
+    )
+    render(
+      <ChartView
+        viz={viz({ type: 'line', x: 'run.started_at', y: 'mean', levels: ['panel'] })}
+        tree={tree}
+      />,
+    )
+    const charts = await screen.findAllByTestId('chart')
+    expect(charts).toHaveLength(2)
+    expect(lines(charts[0]!)).toEqual([
+      'device.name: a: 3 points',
+      'device.name: b: 3 points',
+    ])
+    expect(lines(charts[1]!)).toEqual(['device.name: a: 3 points'])
+    expect(screen.getByText('param.codec: h264')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Line chart of mean of load_time (ms) over run.started_at; param.codec: av1; 1 series',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('1 point has no value: the line has a gap there.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows a table with no value and differences to the partner', () => {
+    const f = frame(
+      { 'device.name': 'a', 'sut.id': 2, 'b.sut.id': 1 },
+      ['mean:ms'],
+      [[null]],
+    )
+    render(
+      <ChartView
+        viz={viz({ type: 'table', columns: ['device.name', 'sut.id', 'mean'], differs: ['sut.id'] })}
+        tree={frames(f)}
+      />,
+    )
+    const table = screen.getByRole('table', { name: "Table of the chart's data" })
+    expect(within(table).getByText('no value')).toBeInTheDocument()
+    expect(within(table).getByText('ms')).toBeInTheDocument()
+    expect(
+      within(table).getByLabelText('sut.id is 2 here and 1 in b.sut.id.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows single values with their difference', () => {
+    render(
+      <ChartView
+        viz={viz({ type: 'value', value: 'a', compare: 'b' })}
+        tree={frames(frame({}, ['a:s', 'b:s'], [[1.2, 1]]))}
+      />,
+    )
+    const values = screen.getByRole('region', { name: 'Values of the chart' })
+    expect(within(values).getByText('1.2 s')).toBeInTheDocument()
+    expect(
+      within(values).getByText('+0.2 s (+20 %) against 1 s'),
+    ).toBeInTheDocument()
+  })
+
+  it('says when there is no data', () => {
+    render(<ChartView viz={viz({ type: 'scatter', x: 'x', y: 'y' })} tree={frames()} />)
+    expect(screen.getByText('The chart has no data.')).toBeInTheDocument()
+  })
+})

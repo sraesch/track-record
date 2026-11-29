@@ -2516,3 +2516,137 @@ fn a_group_without_points_takes_units_from_its_frames() {
         with_expressions(json!([{"name": "e", "expression": "a + param.w"}]), tree).unwrap_err();
     assert_eq!(err.setting.as_deref(), Some("expressions[0].expression"));
 }
+
+// axes of a visualization ----------------------------------------------------------------
+
+fn drawn(viz: Value, tree: Tree) -> Result<Tree> {
+    let ty = viz["type"].as_str().unwrap().to_owned();
+    let mut settings = viz;
+    settings.as_object_mut().unwrap().remove("type");
+    let kind = NodeKind::from_settings(&ty, settings).unwrap();
+    axes::convert("chart", &kind, tree, &catalogue())
+}
+
+#[test]
+fn an_axis_converts_its_column_and_the_bands_follow() {
+    let mut f = frame(&[], &[Some(1500.0), None]);
+    f.columns.push(Column::new("low", "ms"));
+    f.values.push(vec![Some(1000.0), None]);
+    f.columns.push(Column::new("high", "s"));
+    f.values.push(vec![Some(2.0), Some(3.0)]);
+    let out = drawn(
+        json!({"type": "line", "x": "run.started_at", "y": "y", "low": "low", "high": "high",
+               "axes": {"y": {"unit": "s", "log": true}}}),
+        Tree::Frames(vec![f]),
+    )
+    .unwrap();
+    let f = &frames(&out)[0];
+    assert_eq!(columns(f), [("y", "s"), ("low", "s"), ("high", "s")]);
+    // No value stays no value.
+    assert_eq!(col(f, "y"), [Some(1.5), None]);
+    assert_eq!(col(f, "low"), [Some(1.0), None]);
+    assert_eq!(col(f, "high"), [Some(2.0), Some(3.0)]);
+}
+
+#[test]
+fn an_axis_without_a_unit_takes_the_unit_of_the_first_frame() {
+    let ms = frame(&[], &[Some(500.0)]);
+    let mut s = frame(&[], &[Some(2.0)]);
+    s.columns[0].unit = "s".into();
+    let mut fps = frame(&[], &[Some(60.0)]);
+    fps.columns[0].unit = "fps".into();
+    let out = drawn(
+        json!({"type": "scatter", "x": "param.w", "y": "y"}),
+        Tree::Groups(vec![Group {
+            key: vec![],
+            tree: Tree::Frames(vec![ms, s, fps]),
+        }]),
+    )
+    .unwrap();
+    let fs = frames(&groups(&out)[0].tree);
+    assert_eq!(col(&fs[0], "y"), [Some(500.0)]);
+    assert_eq!(col(&fs[1], "y"), [Some(2000.0)]);
+    assert_eq!(columns(&fs[1]), [("y", "ms")]);
+    // An own chart may put anything on an axis: what does not convert stays.
+    assert_eq!(columns(&fs[2]), [("y", "fps")]);
+    assert_eq!(col(&fs[2], "y"), [Some(60.0)]);
+}
+
+#[test]
+fn an_axis_converts_numeric_attributes_of_frames_and_points() {
+    let mut a = frame(&[], &[Some(1.0), Some(2.0)]);
+    a.attrs
+        .insert("param.size".into(), Attr::with_unit(num(2), "MB"));
+    let mut own = Attributes::new();
+    own.insert("param.size".into(), Attr::with_unit(num(500), "kB"));
+    a.point_attrs = Some(vec![own, Attributes::new()]);
+    let mut b = frame(&[], &[Some(3.0)]);
+    b.attrs
+        .insert("param.size".into(), Attr::with_unit(text("big"), ""));
+    let out = drawn(
+        json!({"type": "scatter", "x": "param.size", "y": "y",
+               "axes": {"x": {"unit": "kB"}}}),
+        Tree::Frames(vec![a, b]),
+    )
+    .unwrap();
+    let fs = frames(&out);
+    assert_eq!(
+        fs[0].point_attr(0, "param.size").unwrap().value.as_f64(),
+        Some(500.0)
+    );
+    assert_eq!(
+        fs[0].point_attr(1, "param.size").unwrap().value.as_f64(),
+        Some(2000.0)
+    );
+    assert_eq!(fs[0].point_attr(1, "param.size").unwrap().unit, "kB");
+    // A text keeps its value.
+    assert_eq!(attr(&fs[1], "param.size"), Some(&text("big")));
+}
+
+#[test]
+fn a_unit_that_does_not_convert_fails_the_axis_that_names_it() {
+    let err = drawn(
+        json!({"type": "bar", "category": "device.name", "value": "y",
+               "axes": {"value": {"unit": "MB"}}}),
+        Tree::Frames(vec![frame(&[], &[Some(1.0)])]),
+    )
+    .unwrap_err();
+    assert_eq!(err.setting.as_deref(), Some("axes.value.unit"));
+    assert!(err.message.contains("\"ms\""), "{}", err.message);
+}
+
+#[test]
+fn categories_and_tables_keep_their_values() {
+    let mut f = frame(&[], &[Some(1500.0)]);
+    f.attrs
+        .insert("param.size".into(), Attr::with_unit(num(10), "MB"));
+    let mut g = frame(&[], &[Some(1.0)]);
+    g.attrs
+        .insert("param.size".into(), Attr::with_unit(num(10), "kB"));
+    let tree = Tree::Frames(vec![f, g]);
+    let out = drawn(
+        json!({"type": "bar", "category": "param.size", "value": "y"}),
+        tree.clone(),
+    )
+    .unwrap();
+    assert_eq!(frames(&out)[1].attrs["param.size"].unit, "kB");
+    let out = drawn(
+        json!({"type": "table", "columns": ["param.size", "y"]}),
+        tree,
+    )
+    .unwrap();
+    assert_eq!(frames(&out)[0].attrs["param.size"].unit, "MB");
+    assert_eq!(col(&frames(&out)[0], "y"), [Some(1500.0)]);
+}
+
+#[test]
+fn a_value_out_of_range_after_a_conversion_is_no_value() {
+    let mut f = frame(&[], &[Some(f64::MAX)]);
+    f.columns[0].unit = "Wh".into();
+    let out = drawn(
+        json!({"type": "value", "value": "y", "axes": {"value": {"unit": "J"}}}),
+        Tree::Frames(vec![f]),
+    )
+    .unwrap();
+    assert_eq!(col(&frames(&out)[0], "y"), [None]);
+}
