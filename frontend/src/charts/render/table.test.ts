@@ -56,6 +56,15 @@ describe('tables', () => {
     ])
   })
 
+  it('show a column listed twice once', () => {
+    const [table] = tableModels(
+      viz({ type: 'table', columns: ['device.name', 'mean', 'device.name'] }),
+      frames(f('a', 'h264', 1500)),
+      t,
+    )
+    expect(table!.headers.map((h) => h.name)).toEqual(['device.name', 'mean'])
+  })
+
   it('pivot an attribute into columns in the order it appears', () => {
     const [table] = tableModels(
       viz({ type: 'table', columns: ['device.name', 'mean'], across: 'param.codec' }),

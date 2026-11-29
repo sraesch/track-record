@@ -134,7 +134,9 @@ function tableOf(
   t: TFunction,
 ): TableModel {
   const across = viz.across
-  const listed = viz.columns.filter((c) => c !== across)
+  // A column listed twice (a variable that names one listed already, as
+  // `along` of the comparison may) is shown once.
+  const listed = [...new Set(viz.columns)].filter((c) => c !== across)
   // A column in one unit has it in its header; in several, each cell
   // shows its own.
   const unitsOf = new Map(
