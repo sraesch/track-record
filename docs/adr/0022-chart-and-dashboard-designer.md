@@ -565,7 +565,9 @@ The settings that the sections above leave open, as
     (`exclude`), one frame per compared value, one point per run. The
     reference is a second source with its own run filter (`reference`: the
     filter and the compared value); its latest run per row is matched to
-    every point. The table marks `sut.id` and `environment.id` that
+    every point. Its rows keep the compared attributes in their key, so a
+    reference with several compared values fails the match instead of
+    mixing them into one mean. The table marks `sut.id` and `environment.id` that
     differ from the reference's.
   - **`series`**: per case, device and run a grid (`points`, `from`, `to`,
     `interp`), then the median with a band from p25 to p75 per value of

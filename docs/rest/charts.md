@@ -71,7 +71,7 @@ Request body `RunChart`:
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `spec` | object | required | The spec |
-| `variables` | map name → value | `{}` | Values of the chart's variables. A missing value takes the variable's default; without a default the run is rejected |
+| `variables` | map name → value | `{}` | Values of the chart's variables. A missing value takes the variable's default; without a default the run is rejected, unless the variable is `optional`: the settings it stands for are then left out |
 | `until` | string | | Stops at this node and returns its output (a preview of a node). Problems of nodes it does not evaluate do not stop the run; without `until`, every node must be valid, also one the visualization does not read |
 | `preview` | boolean | `false` | Each source reads only the latest run that matches its filter |
 | `max_points` | integer | `2000` | Most points per line for display, at least 2. Only applies to a `line` whose `y` is a column. Each frame keeps the minimum and maximum of each bucket of its points. A gap in a bucket stays a gap, unless `max_points` is 2: then minimum and maximum take priority |
@@ -295,7 +295,7 @@ case, and every aggregate has `n` and `n_no_value`.
 | `unit` | text | the metric's | Unit of the values |
 | `include_warmup` | boolean | `false` | |
 | `x` | attribute | `run.started_at` | `sut.commit` (or another SUT attribute) for a trend over SUT versions |
-| `reference_run` | list of text | `[]` | A run id: `relative`, `relative_low` and `relative_high` are the values divided by its mean |
+| `reference_run` | list of text | `[]` | The reference run: a list with its id, or empty for none. `relative`, `relative_low` and `relative_high` are the values divided by its mean; without a reference they have no value |
 | `confidence` | number | `0.95` | Of `ci_low` and `ci_high` |
 | `y`, `low`, `high` | attribute | `a.mean`, `a.ci_low`, `a.ci_high` | What is drawn; `relative` and its band for normalized values |
 
@@ -314,7 +314,7 @@ one column per compared value, one point per run in time order.
 | `metric` | metric | | The metric expression |
 | `filter` | run filter | `{}` | The runs |
 | `along` | list of attributes | `["run.id"]` | What is compared: `["run.id"]`, `["device.name"]` or case parameters (`["param.codec"]`) |
-| `reference` | run filter | | The reference: the filter and the compared value, e.g. `{"run_id": [...]}`, `{"client_device": "pixel-8"}` or `{"param": ["codec=h264"]}`. Its latest run per row is the reference |
+| `reference` | run filter | | The reference: repeat the fields of `filter` and add the compared value, e.g. `{"run_id": [...]}`, `{"client_device": "pixel-8"}` or `{"param": ["codec=h264"]}`. Its latest run per row is the reference. It is read on its own, not within `filter`. A reference with several compared values in one row is an error of the node `pairs`, never a mix of them |
 | `exclude` | list of attributes | `[]` | Parameters taken out of the matching key (`["param.preset"]`) |
 | `unit`, `include_warmup`, `confidence` | | | As for `trends` |
 

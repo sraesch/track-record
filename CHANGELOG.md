@@ -121,7 +121,6 @@ change that they can see.
   `updated_at` only for saved charts; built-in charts have `builtin`
   instead. The path parameter `chart_id` takes an id or the name of a
   built-in chart (FR-27, [#36](https://github.com/sraesch/track-record/issues/36)).
-
 - Uploads reject a parameter whose name contains a backtick (`` ` ``) with
   `422 validation_failed` (FR-4): expressions quote names in backticks, so
   such a parameter could not be read in a chart's derive expression. An

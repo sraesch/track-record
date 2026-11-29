@@ -986,16 +986,26 @@ fn an_optional_variable_stands_only_for_optional_settings() {
     let p = problems(json!({
       "format": 1,
       "variables": [{"name": "metric", "type": "metric", "optional": true},
-                    {"name": "unit", "type": "text", "optional": true, "default": "s"}],
+                    {"name": "unit", "type": "text", "optional": true, "default": "s"},
+                    {"name": "run", "type": "text", "optional": true}],
       "nodes": [
         {"id": "runs", "type": "source", "metric": {"var": "metric"}},
-        {"id": "chart", "type": "table", "input": "runs", "columns": ["y"]}
+        {"id": "one", "type": "filter", "input": "runs",
+         "conditions": [{"attribute": "run.id", "op": "=", "value": {"var": "run"}}]},
+        {"id": "chart", "type": "table", "input": "one", "columns": ["y"]}
       ]
     }));
     assert_problem(
         &p,
         Some("runs"),
         Some("metric"),
+        "optional, but the setting needs",
+    );
+    // A condition needs its value.
+    assert_problem(
+        &p,
+        Some("one"),
+        Some("conditions[0].value"),
         "optional, but the setting needs",
     );
     assert_problem(

@@ -34,7 +34,7 @@
      "filter": {"var": "reference"}, "unit": {"var": "unit"},
      "include_warmup": {"var": "include_warmup"}},
     {"id": "ref_rows", "type": "group", "input": "reference", "by": ["case", "device.name"],
-     "except": [{"var": "along"}, {"var": "exclude"}]},
+     "except": [{"var": "exclude"}]},
     {"id": "ref_latest", "type": "select_latest", "input": "ref_rows"},
     {"id": "ref_cells", "type": "group", "input": "ref_latest",
      "by": ["run.id", "scenario.name", "scenario.version"]},

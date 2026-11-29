@@ -80,7 +80,6 @@ fn grouped_by_run(spec: &Spec, graph: &Graph, i: usize) -> bool {
         match &node.kind {
             NodeKind::Group(g) if literal_key(&g.by).iter().any(|n| n == "run.id") => true,
             NodeKind::Source(_) => false,
-            kind if merges(kind) => grouped_by_run(spec, graph, input),
             _ => grouped_by_run(spec, graph, input),
         }
     })
@@ -272,6 +271,38 @@ fn the_comparison_has_one_value_per_run_in_a_cell() {
     let av1 = by_codec("av1");
     assert_eq!(col(av1, "a.mean"), [Some(30.0)]);
     assert_eq!(col(av1, "ratio"), [Some(0.3)]);
+}
+
+#[test]
+fn a_reference_of_several_compared_values_is_an_error_not_a_mix() {
+    // The reference run has both codecs: its samples are never pooled
+    // into one reference mean; the match names the key instead.
+    let frames = vec![
+        scalar(sample_attrs("r1", 1, "pixel", "h264", 1), 10.0),
+        scalar(sample_attrs("r1", 1, "pixel", "av1", 2), 30.0),
+    ];
+    let spec = get("compare")
+        .unwrap()
+        .spec()
+        .bind(&values(
+            json!({"metric": "load_ms", "along": ["param.codec"],
+                             "reference": {"run_id": ["00000000-0000-0000-0000-000000000001"]}}),
+        ))
+        .unwrap();
+    let graph = Graph::new(&spec).unwrap();
+    let err = eval::run(
+        &spec,
+        &graph,
+        BTreeMap::from([
+            ("runs".to_owned(), Tree::Frames(frames.clone())),
+            ("reference".to_owned(), Tree::Frames(frames)),
+        ]),
+        None,
+        &catalogue(),
+        usize::MAX,
+    )
+    .unwrap_err();
+    assert_eq!(err.node.as_deref(), Some("pairs"), "{err}");
 }
 
 #[test]

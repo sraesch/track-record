@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { ChartSpecDialog, type SpecDialogMode } from './ChartSpecDialog'
+import { builtinTitle } from '../../dashboards/builtin'
 import { type ChartKey, keyOf } from './chartModel'
 import { chartHref } from './paths'
 import { type Chart, chartKeys, fetchChart } from './queries'
@@ -33,7 +34,18 @@ export function useSpecDialog() {
         queryKey: chartKeys.one(key),
         queryFn: () => fetchChart(key),
       })
-      open({ kind: 'duplicate', chart })
+      // A built-in chart is named in the language of the app.
+      open({
+        kind: 'duplicate',
+        chart:
+          typeof key === 'string'
+            ? {
+                ...chart,
+                title: builtinTitle(t, key),
+                description: t(`pages.${key}.description`),
+              }
+            : chart,
+      })
     } catch (error) {
       setLoadError(
         new Error(

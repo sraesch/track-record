@@ -19,7 +19,7 @@ import {
 import { builtinTitle } from '../../dashboards/builtin'
 import { DeleteChartDialog } from './ChartDialogs'
 import { useSpecDialog } from './useSpecDialog'
-import { type Saved, isSaved, keyOf, matchesSearch } from './chartModel'
+import { type Saved, isSaved, knownKey, matchesSearch } from './chartModel'
 import { chartHref } from './paths'
 import { type ChartSummary, useCharts } from './queries'
 import './chartPages.css'
@@ -38,17 +38,21 @@ export function ChartsPage() {
   const shown = useMemo(
     () =>
       (charts.data ?? [])
-        .map((chart) => {
-          const key = keyOf(chart)
+        .flatMap((chart) => {
+          const key = knownKey(chart)
+          // A built-in chart of a newer server has no page here yet.
+          if (key === undefined) return []
           // Built-in charts are named in the language of the app.
-          return typeof key === 'string'
-            ? {
-                chart,
-                key,
-                title: builtinTitle(t, key),
-                description: t(`pages.${key}.description`),
-              }
-            : { chart, key, title: chart.title, description: chart.description }
+          return [
+            typeof key === 'string'
+              ? {
+                  chart,
+                  key,
+                  title: builtinTitle(t, key),
+                  description: t(`pages.${key}.description`),
+                }
+              : { chart, key, title: chart.title, description: chart.description },
+          ]
         })
         .filter((row) => matchesSearch(row, search)),
     [charts.data, search, t],

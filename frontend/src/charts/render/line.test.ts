@@ -103,6 +103,9 @@ describe('line charts', () => {
     expect(counts(f, 0, 'a.mean')).toEqual({ n: 3, noValue: 1 })
     // A column of its own reads the frame's counts.
     expect(counts(f, 0, 'mean')).toEqual({ n: 9, noValue: null })
+    // One computed from the first input reads that input's.
+    const relative = frame({}, ['relative', 'a.n', 'a.n_no_value'], [[1.2, 3, 1]])
+    expect(counts(relative, 0, 'relative')).toEqual({ n: 3, noValue: 1 })
   })
 
   it('show a computed value without a value as not computable', () => {

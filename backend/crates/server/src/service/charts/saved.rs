@@ -74,13 +74,7 @@ impl ChartKey {
                 .map(ChartKey::Id)
                 .map_err(|_| ApiError::not_found(format!("chart {text} not found")));
         }
-        match builtin::get(text) {
-            Some(b) => Ok(ChartKey::Builtin(b.name.to_owned())),
-            None => Err(ApiError::not_found(format!(
-                "chart {text:?} not found; the built-in charts are {}",
-                builtin::names().collect::<Vec<_>>().join(", ")
-            ))),
-        }
+        named(text).map(|b| ChartKey::Builtin(b.name.to_owned()))
     }
 
     /// The same key checked as [`parse`](Self::parse) checks a path, for
@@ -91,14 +85,16 @@ impl ChartKey {
             ChartKey::Builtin(name) => ChartKey::parse(&name),
         }
     }
+}
 
-    /// The built-in chart, if the key names one.
-    fn builtin(&self) -> Option<&'static Builtin> {
-        match self {
-            ChartKey::Builtin(name) => builtin::get(name),
-            ChartKey::Id(_) => None,
-        }
-    }
+/// The built-in chart `name`; another name names no chart (404).
+fn named(name: &str) -> ApiResult<&'static Builtin> {
+    builtin::get(name).ok_or_else(|| {
+        ApiError::not_found(format!(
+            "chart {name:?} not found; the built-in charts are {}",
+            builtin::names().collect::<Vec<_>>().join(", ")
+        ))
+    })
 }
 
 impl From<i64> for ChartKey {
@@ -351,9 +347,7 @@ async fn get_with(conn: &mut PgConnection, key: &ChartKey) -> ApiResult<Chart> {
             (summary, spec, dashboards)
         }
         ChartKey::Builtin(name) => {
-            let b = key
-                .builtin()
-                .ok_or_else(|| ChartKey::parse(name).unwrap_err())?;
+            let b = named(name)?;
             // `dashboard_chart` records saved charts only.
             let dashboards = sqlx::query_as(
                 "SELECT dashboard_id, title FROM current_dashboard_revision \
@@ -427,10 +421,7 @@ pub async fn run(
 ) -> ApiResult<RunOutput> {
     let spec = match key {
         ChartKey::Id(id) => current(&mut *pool.acquire().await?, *id).await?.1,
-        ChartKey::Builtin(name) => key
-            .builtin()
-            .ok_or_else(|| ChartKey::parse(name).unwrap_err())?
-            .json(),
+        ChartKey::Builtin(name) => named(name)?.json(),
     };
     run::run(pool, limits, req.with_spec(spec)).await
 }
@@ -439,9 +430,9 @@ pub async fn run(
 fn saved_id(key: &ChartKey) -> ApiResult<i64> {
     match key {
         ChartKey::Id(id) => Ok(*id),
-        ChartKey::Builtin(name) => Err(match key.builtin() {
-            Some(b) => read_only(b),
-            None => ChartKey::parse(name).unwrap_err(),
+        ChartKey::Builtin(name) => Err(match named(name) {
+            Ok(b) => read_only(b),
+            Err(e) => e,
         }),
     }
 }

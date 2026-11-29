@@ -1128,6 +1128,7 @@
       "sameName": "The dashboard variable of the same name",
       "chartDefault": "The chart's default",
       "noValue": "None (the chart needs one)",
+      "leftOut": "None (optional: left out)",
       "fromVariable": "Dashboard variable {{name}}",
       "fixed": "A fixed value",
       "hasErrors": "Some values of this chart do not fit. Select it to fix them.",

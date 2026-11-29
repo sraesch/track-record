@@ -40,6 +40,7 @@ import { PlacementPanel } from './PlacementPanel'
 import { type Dashboard, usePlacedCharts, useUpdateDashboard } from './queries'
 import { VariablesEditor } from './VariablesEditor'
 import './dashboards.css'
+import { knownKey } from '../charts/pages/chartModel'
 
 type Props = { dashboard: Dashboard; back: ReactNode }
 
@@ -349,9 +350,13 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
                 placeholder={t('dashboards.addChartPlaceholder')}
                 value={adding}
                 onChange={setAdding}
-                options={allCharts.data ?? []}
-                getOptionLabel={(c) => c.title}
-                getOptionKey={(c) => String(c.id)}
+                options={(allCharts.data ?? []).filter(
+                  (c) => knownKey(c) !== undefined,
+                )}
+                getOptionLabel={(c) =>
+                  c.builtin ? builtinTitle(t, c.builtin) : c.title
+                }
+                getOptionKey={(c) => String(knownKey(c))}
                 loading={allCharts.isPending}
               />
               <Button type="submit" icon={Plus} size="sm" disabled={!adding}>

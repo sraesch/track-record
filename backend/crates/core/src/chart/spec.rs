@@ -913,13 +913,12 @@ impl NodeKind {
                 );
             }
             NodeKind::Filter(s) => {
+                // A condition needs its value (but `exists`, which takes
+                // none): an optional variable cannot stand for it.
                 for (i, c) in s.conditions.iter_mut().enumerate() {
-                    opt(
-                        f,
-                        &format!("conditions[{i}].value"),
-                        Expect::Value,
-                        &mut c.value,
-                    );
+                    if let Some(value) = &mut c.value {
+                        f(&format!("conditions[{i}].value"), Expect::Value, value);
+                    }
                 }
             }
             NodeKind::Group(s) => {

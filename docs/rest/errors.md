@@ -60,7 +60,7 @@ is the [export of a chart](charts.md#export).
 | `unauthorized` | 401 | `missing bearer API token`, or `invalid or revoked API token` |
 | `forbidden` | 403 | The token has the wrong scope |
 | `not_found` | 404 | No such run, case execution, sample, series, attachment, test case, environment, annotation or derived metric; or no such endpoint |
-| `invalid_path` | 400 | A path parameter is not a valid UUID or integer |
+| `invalid_path` | 400 | A path parameter is not a valid UUID or integer. A chart (`chart_id`) is an id or the name of a built-in chart; another text is `404 not_found` |
 | `invalid_query` | 400 | A query parameter has the wrong type or an unknown value, or is unknown |
 | `invalid_request_body` | 400, 415, 422 | 400: the body is not valid JSON. 415: `Content-Type` is not `application/json`. 422: the JSON does not match the schema (missing or unknown field, wrong type, unknown enum value) or the body is larger than the limit |
 | `bad_request` | 400 | An option is out of range or inconsistent, e.g. `limit must be between 1 and 500`, `invalid cursor`, `max_points must be at least 2`, `percentiles must be at most 20 values between 0 and 100`, `give either expression or name` |

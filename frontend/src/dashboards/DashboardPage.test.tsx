@@ -210,6 +210,42 @@ describe('DashboardPage', () => {
     expect(await screen.findByRole('heading', { name: 'Nightly' })).toBeInTheDocument()
   })
 
+  it('adds a built-in chart by its name', async () => {
+    const c = charts()
+    const saved: { placements: unknown[] }[] = []
+    mockApi({
+      [path]: async (_, request) => {
+        if (request.method !== 'PUT') return nightly
+        saved.push((await request.json()) as { placements: unknown[] })
+        return { ...nightly, revision: 4 }
+      },
+      ...c.handlers,
+      '/ui/api/v1/charts': () => [
+        { builtin: 'trends', title: 'Trends', description: '' },
+        { builtin: 'compare', title: 'Compare', description: '' },
+        { builtin: 'future', title: 'Future', description: '' },
+        summary(load),
+        summary(fps),
+      ],
+      '/ui/api/v1/charts/trends': () => builtinChart('trends'),
+      '/ui/api/v1/charts/trends/run': () => ndjson(chartRunEvents(trendTree)),
+    })
+    const user = userEvent.setup()
+    renderApp('/dashboards/5?edit=1')
+    await user.click(await screen.findByRole('combobox', { name: 'Chart to add' }))
+    // A built-in chart this app does not know is not offered.
+    expect(screen.queryByRole('option', { name: 'Future' })).toBeNull()
+    await user.click(await screen.findByRole('option', { name: 'Trends' }))
+    // Only the picked option is selected.
+    await user.click(screen.getByRole('combobox', { name: 'Chart to add' }))
+    expect(await screen.findAllByRole('option', { selected: true })).toHaveLength(1)
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]!.placements.at(-1)).toMatchObject({ chart: { builtin: 'trends' } })
+  })
+
   it('moves a chart above another with the Row field', async () => {
     const c = charts()
     const saved: { placements: unknown[] }[] = []

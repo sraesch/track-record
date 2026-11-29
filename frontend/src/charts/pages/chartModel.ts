@@ -39,11 +39,21 @@ export function parseKey(text: string | undefined): ChartKey | undefined {
 
 type Keyed = { id?: number | null; builtin?: string | null }
 
-/** The key of a chart from the server: its built-in name, else its id. */
-export function keyOf(chart: Keyed): ChartKey {
+/**
+ * The key of a chart from the server: its built-in name, else its id;
+ * undefined for a built-in chart this app does not know (a newer server).
+ */
+export function knownKey(chart: Keyed): ChartKey | undefined {
   if (isBuiltinName(chart.builtin)) return chart.builtin
-  if (typeof chart.id === 'number') return chart.id
-  throw new Error('a chart has an id or a built-in name')
+  if (chart.builtin !== undefined && chart.builtin !== null) return undefined
+  return typeof chart.id === 'number' ? chart.id : undefined
+}
+
+/** The key of a chart loaded by its key, which the app knows. */
+export function keyOf(chart: Keyed): ChartKey {
+  const key = knownKey(chart)
+  if (key === undefined) throw new Error('a chart has an id or a built-in name')
+  return key
 }
 
 /** A saved chart: it has an id and revisions, and can be changed. */

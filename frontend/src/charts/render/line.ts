@@ -57,16 +57,18 @@ export function unitAt(
 /**
  * `n` and `n_no_value` of a point, where the frame has them (a reduce).
  * For a column of a match input (`a.mean`), the counts of that input
- * (`a.n`); else, or where it has none, the frame's own.
+ * (`a.n`); else the frame's own, or those of the first input (`a`) for a
+ * column computed from it (`relative`).
  */
 export function counts(frame: ChartFrame, i: number, column?: string) {
   const has = (name: string) => frame.columns.some((c) => c.name === name)
   const dot = column?.indexOf('.') ?? -1
   const prefix = dot > 0 ? `${column!.slice(0, dot)}.` : ''
-  const name = (count: string) =>
-    prefix !== '' && has(prefix + count) ? prefix + count : count
-  const n = name('n')
-  const noValue = name('n_no_value')
+  // Both counts come from one place: the input's, the frame's or `a`'s.
+  const from =
+    [prefix, '', 'a.'].find((p) => has(`${p}n`) || has(`${p}n_no_value`)) ?? ''
+  const n = `${from}n`
+  const noValue = `${from}n_no_value`
   return {
     n: has(n) ? columnValue(frame, i, n) : null,
     noValue: has(noValue) ? columnValue(frame, i, noValue) : null,
