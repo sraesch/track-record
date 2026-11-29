@@ -16,6 +16,18 @@
 - **Dashboards** put several charts on one page and pass their variables
   to them. Edit a dashboard to add and remove charts, drag and resize
   them, and choose which value each chart gets.
+- **Trends**, **Compare** and **Series** in the side menu are built-in
+  charts. A trend follows a metric across runs, over time or over SUT
+  versions, marks where the SUT version, the shared environment or the
+  device details change and lists the annotations. A comparison shows a
+  metric side by side along runs, devices or parameters, one value per
+  run, with the differences to a reference and marks where another SUT
+  version or environment was used. The series view shows the median of
+  each run with a band, or every sample. They are listed first under
+  **Charts**; duplicate one to change it. Dashboards can show them too.
+- Where a difference cannot be computed because a value is missing, the
+  chart says "not computable", and tooltips show how many samples had a
+  value.
 
 ### Fixes
 

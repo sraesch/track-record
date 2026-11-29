@@ -549,6 +549,45 @@ The settings that the sections above leave open, as
 - Tests hold them to that. Until the analysis endpoints are removed, each
   built-in chart and its endpoint run on the same data and must return the
   same numbers.
+- How they are built (`track-record-core::chart::builtin`, variables in
+  `docs/rest/charts.md`):
+  - **`trends`**: one line per case and client device of the filter, one
+    point per run in time order, with the statistics of the trend view
+    (`a.mean`, `a.ci_low`, …, `a.n`, `a.n_no_value`). A filter node on the
+    same source picks the reference run (`reference_run`, a list that may
+    be empty); a match with `unmatched: keep` relates each line to it, so
+    without a reference the relative values have no value. The line marks
+    `sut.id`, `environment.id` and `device.details` and shows the
+    annotations. `x` is a variable: `sut.commit` gives the trend over SUT
+    versions.
+  - **`compare`**: rows grouped by `case` and `device.name` without the
+    compared attributes (`along`) and the parameters taken out of the key
+    (`exclude`), one frame per compared value, one point per run. The
+    reference is a second source with its own run filter (`reference`: the
+    filter and the compared value); its latest run per row is matched to
+    every point. The table marks `sut.id` and `environment.id` that
+    differ from the reference's.
+  - **`series`**: per case, device and run a grid (`points`, `from`, `to`,
+    `interp`), then the median with a band from p25 to p75 per value of
+    `split`: `["run.id"]` for the aggregate, `["sample.id"]` for the
+    overlay.
+- Where they differ from the views they replace:
+  - The trend is not anchored on one test case and device: it draws a
+    line for each in the filter, and another scenario version is another
+    line. Over SUT versions, the points stay in time order on a category
+    axis of versions in the order of their first run. A reference run
+    outside the trend gives no value instead of an error.
+  - The comparison takes the reference as a run filter and reads its
+    samples a second time. It has no `values`: the filter selects them.
+    The table is long (a row per value and run), not pivoted, and every
+    run of a cell has its difference to the reference, the reference
+    itself 0; the old view had one for the latest run only. A row without
+    a reference has no difference, shown as not computable.
+  - Percentiles are fixed: 5, 25, 75 and 95 (trend, comparison) and 25,
+    50 and 75 (series); functions cannot be variables.
+  - The overlay is always resampled onto a grid per run, case and device;
+    `max_series` and `max_points` give way to the point budget and the
+    downsampling of lines.
 
 ### Storage and history
 
