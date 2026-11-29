@@ -107,6 +107,7 @@ export function PlacementCard({
         values={values}
         invalid={invalid}
         height={chartHeight}
+        valuesFrom="dashboard"
       />
     </Card>
   )

@@ -101,7 +101,7 @@ describe('DashboardPage', () => {
     await screen.findByRole('heading', { name: 'Edit Nightly' })
 
     // Remove Frame rate, add it again, and move it with the fields: into
-    // the first column, where it goes below Load time, and taller.
+    // the first column, where Load time makes way for it, and taller.
     await user.click(
       await screen.findByRole('button', { name: 'Remove Frame rate from the dashboard' }),
     )
@@ -113,8 +113,7 @@ describe('DashboardPage', () => {
     await user.clear(column)
     await user.type(column, '0')
     await user.tab()
-    // The grid moved it below Load time; the field says so.
-    await waitFor(() => expect(within(panel).getByLabelText('Row')).toHaveValue(4))
+    expect(within(panel).getByLabelText('Row')).toHaveValue(0)
     const height = within(panel).getByLabelText('Height')
     await user.clear(height)
     await user.type(height, '8{Enter}')
@@ -134,16 +133,52 @@ describe('DashboardPage', () => {
       description: '',
       variables: [{ name: 'branch', type: 'text', default: 'main' }],
       placements: [
-        { chart: { id: 1 }, layout: { x: 0, y: 0, w: 6, h: 4 } },
+        { chart: { id: 1 }, layout: { x: 0, y: 8, w: 6, h: 4 } },
         {
           chart: { id: 2 },
-          layout: { x: 0, y: 4, w: 6, h: 8 },
+          layout: { x: 0, y: 0, w: 6, h: 8 },
           variables: { branch: 'beta' },
         },
       ],
     })
     await waitFor(() => expect(currentQuery(router)).toBe('v.branch=dev'))
     expect(await screen.findByRole('heading', { name: 'Nightly' })).toBeInTheDocument()
+  })
+
+  it('moves a chart above another with the Row field', async () => {
+    const c = charts()
+    const saved: { placements: unknown[] }[] = []
+    mockApi({
+      [path]: async (_, request) => {
+        if (request.method === 'PUT') saved.push(await request.json())
+        return dashboard(5, 'Stacked', {
+          revision: 3,
+          placements: [
+            { chart: { id: 1 }, layout: { x: 0, y: 0, w: 6, h: 5 } },
+            { chart: { id: 2 }, layout: { x: 0, y: 5, w: 6, h: 5 } },
+          ],
+        })
+      },
+      ...c.handlers,
+    })
+    const user = userEvent.setup()
+    renderApp('/dashboards/5?edit=1')
+    await user.click(
+      await screen.findByRole('button', { name: 'Settings of Frame rate' }),
+    )
+    const panel = screen.getByRole('complementary', { name: 'Settings of Frame rate' })
+    const row = within(panel).getByLabelText('Row')
+    await user.clear(row)
+    await user.type(row, '0{Enter}')
+    expect(row).toHaveValue(0)
+    const cells = screen.getAllByTestId('grid-cell')
+    expect(within(cells[0]!).getByText('Frame rate')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]!.placements).toEqual([
+      { chart: { id: 1 }, layout: { x: 0, y: 5, w: 6, h: 5 } },
+      { chart: { id: 2 }, layout: { x: 0, y: 0, w: 6, h: 5 } },
+    ])
   })
 
   it('says when someone else saved the dashboard meanwhile', async () => {

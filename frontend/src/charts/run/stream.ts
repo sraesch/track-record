@@ -42,6 +42,19 @@ export class ChartRunError extends Error {
 /** The path of the run of a saved chart on the UI port. */
 export const chartRunPath = (id: number) => `/ui/api/v1/charts/${id}/run`
 
+/**
+ * Runs a read of the network; a failure other than an abort (the server
+ * cannot be reached, the connection broke off) becomes an error in words.
+ */
+async function network<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    if (error instanceof TypeError) throw new Error(i18n.t('chartRun.network'))
+    throw error
+  }
+}
+
 /** Sends a POST with a JSON body to the UI port, as the API client does. */
 export function postJson(path: string, body: unknown, signal?: AbortSignal) {
   // A Request, as openapi-fetch sends: the global fetch gets one argument,
@@ -52,7 +65,7 @@ export function postJson(path: string, body: unknown, signal?: AbortSignal) {
     body: JSON.stringify(body),
     signal,
   })
-  return globalThis.fetch(request)
+  return network(() => globalThis.fetch(request))
 }
 
 /** Throws the problem details of a failed response as an ApiError. */
@@ -114,7 +127,7 @@ export async function runChart(
   let result: ChartResult | undefined
   let failed: ChartRunError | undefined
   let done = false
-  await readNdjson(response.body, (line) => {
+  await network(() => readNdjson(response.body!, (line) => {
     const event = line as ChartEvent
     switch (event.type) {
       case 'start':
@@ -137,7 +150,7 @@ export async function runChart(
         done = true
         break
     }
-  })
+  }))
   if (failed) throw failed
   // Neither `done` nor `error`: the server stopped in the middle.
   if (!done || !result) throw new Error(i18n.t('chartRun.cutOff'))
@@ -177,7 +190,7 @@ export async function exportChart(
   if (response.body) {
     const reader = response.body.getReader()
     for (;;) {
-      const { done, value } = await reader.read()
+      const { done, value } = await network(() => reader.read())
       if (done) break
       chunks.push(value)
       received += value.byteLength

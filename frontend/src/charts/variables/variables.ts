@@ -141,7 +141,11 @@ function parseFilter(draft: Record<string, string | string[]>): Parsed {
     for (const item of items) {
       if (field.type === 'number') {
         const n = Number(item.trim())
-        if (!Number.isInteger(n) || n < (field.min ?? -Infinity)) {
+        if (
+          !/^-?\d+$/.test(item.trim()) ||
+          !Number.isSafeInteger(n) ||
+          n < (field.min ?? -Infinity)
+        ) {
           return { error: { kind: 'integer', field: name, value: item } }
         }
         values.push(n)

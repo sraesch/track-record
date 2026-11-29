@@ -3,6 +3,7 @@ import type { Variable } from '../charts/variables/variables'
 import {
   clampLayout,
   compactLayouts,
+  moveTo,
   type DashboardVariable,
   nextFreeSlot,
   type Placement,
@@ -108,5 +109,23 @@ describe('compactLayouts', () => {
     const out = compactLayouts(items)
     expect(out[0]).toBe(items[0])
     expect(out[1]).toBe(items[1])
+  })
+})
+
+describe('moveTo', () => {
+  const a = { id: 'a', layout: { x: 0, y: 0, w: 6, h: 5 } }
+  const b = { id: 'b', layout: { x: 0, y: 5, w: 6, h: 5 } }
+  const order = (items: (typeof a)[]) =>
+    readingOrder(compactLayouts(items)).map((i) => `${i.id}${i.layout.y}`)
+
+  it('puts a chart above the one it moves onto, as dragging does', () => {
+    expect(order(moveTo([a, b], b, { ...b.layout, y: 0 }))).toEqual(['b0', 'a5'])
+    expect(order(moveTo([a, b], b, { ...b.layout, y: 2 }))).toEqual(['b0', 'a5'])
+  })
+
+  it('leaves charts out of the way where they are', () => {
+    const c = { id: 'c', layout: { x: 6, y: 0, w: 6, h: 5 } }
+    const moved = moveTo([a, c], a, { ...a.layout, y: 1 })
+    expect(moved[1]).toBe(c)
   })
 })

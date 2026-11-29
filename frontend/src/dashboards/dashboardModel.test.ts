@@ -81,6 +81,8 @@ describe('placement mappings', () => {
     const auto = setMapping(fixed, n, { kind: 'auto' })
     expect(mappingOf(auto, 'n', rows)).toEqual({ kind: 'auto' })
     expect(canonical(auto)).toBe(canonical(base))
+    // An empty run filter typed as a value is a change.
+    expect(canonical({ ...base, drafts: { f: {} } })).not.toBe(canonical(base))
   })
 
   it('parses typed values when the dashboard is saved', () => {

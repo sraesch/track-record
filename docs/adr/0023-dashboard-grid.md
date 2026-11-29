@@ -55,13 +55,15 @@ Options:
 - While editing, a chart is moved by its title bar and resized at its
   lower right corner. The **fields of the selected placement** (column,
   row, width, height) do the same with the keyboard; they are the
-  accessible way, not a fallback.
-- **Below 900 px** (`breakpoints.md`) the charts are shown one below the
+  accessible way, not a fallback. As with dragging, the charts in the way
+  move down below the one that was placed (`moveTo` in `placement.ts`).
+- **Below 900 px** (the `md` breakpoint of `src/ui/media.ts`) the charts are shown one below the
   other in reading order (by row, then column) of the compacted layout,
   without the library. On the grid, too, the charts are in reading order
   in the page, so the tab order follows what is seen.
-- The fields apply what is typed once it is a whole number in range;
-  anything else is put back when the field loses the focus.
+- The fields apply what is typed when they lose the focus or on Enter,
+  if it is a whole number in range; anything else is put back. They then
+  show where the chart ended up.
 - **Only `src/dashboards/grid/GridLayout.tsx` imports the library.** It is
   loaded lazily by `DashboardGrid` with the first dashboard, as its own
   chunk (`grid` in `vite.config.ts`), like ECharts. If the chunk cannot be

@@ -971,7 +971,10 @@
     "atNode": "At node {{node}}:",
     "cutOff": "The connection to the server ended before the chart was done. Try again.",
     "excluded": "Source {{source}} left out {{missing}} samples without the metric and {{errors}} whose values did not fit it.",
-    "firstError": "First error: {{error}}"
+    "firstError": "First error: {{error}}",
+    "missingFromDashboard_one": "The chart needs a value for {{names}}. Edit the dashboard to give it one, or add a dashboard variable of that name.",
+    "missingFromDashboard_other": "The chart needs values for {{names}}. Edit the dashboard to give it them, or add dashboard variables of those names.",
+    "network": "The server could not be reached, or the connection broke off. Try again."
   },
   "chartPages": {
     "create": "New chart",

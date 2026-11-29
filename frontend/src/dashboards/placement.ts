@@ -155,6 +155,38 @@ export function compactLayouts<T extends { layout: Layout }>(
   })
 }
 
+/**
+ * The items with one of them moved to `layout`, as a drag puts it there:
+ * the charts it now overlaps move down below it, and those they then
+ * overlap below them. Compacting afterwards keeps the moved chart where it
+ * went, also above a chart that was there before.
+ */
+export function moveTo<T extends { layout: Layout }>(
+  items: readonly T[],
+  moved: T,
+  layout: Layout,
+): T[] {
+  const placed: Layout[] = [layout]
+  const next = new Map<T, Layout>([[moved, layout]])
+  for (const item of readingOrder(items.filter((i) => i !== moved))) {
+    let y = item.layout.y
+    for (;;) {
+      const blocker = placed.find((p) => overlaps(p, { ...item.layout, y }))
+      if (!blocker) break
+      y = blocker.y + blocker.h
+    }
+    const out = { ...item.layout, y }
+    placed.push(out)
+    next.set(item, out)
+  }
+  return items.map((item) => {
+    const layout = next.get(item)!
+    return layout.y === item.layout.y && item !== moved
+      ? item
+      : { ...item, layout }
+  })
+}
+
 function overlaps(a: Layout, b: Layout): boolean {
   return (
     a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h

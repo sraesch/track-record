@@ -24,6 +24,11 @@ type Props = {
   invalid?: readonly string[]
   /** Height of the chart, e.g. to fill a cell of a dashboard. */
   height?: number
+  /**
+   * Where missing values come from: the form above the chart, or the
+   * settings of the dashboard that places it.
+   */
+  valuesFrom?: 'form' | 'dashboard'
 }
 
 /**
@@ -37,6 +42,7 @@ export function ChartRunView({
   values,
   invalid = [],
   height,
+  valuesFrom = 'form',
 }: Props) {
   const { t } = useTranslation()
   const variables = useMemo(() => variablesOf(chart.spec), [chart.spec])
@@ -84,10 +90,15 @@ export function ChartRunView({
   if (missing.length > 0) {
     return (
       <Alert tone="info" role={politeRole} title={t('chartRun.needsValues')}>
-        {t('chartRun.missingValues', {
-          count: missing.length,
-          names: missing.join(', '),
-        })}
+        {valuesFrom === 'form'
+          ? t('chartRun.missingValues', {
+              count: missing.length,
+              names: missing.join(', '),
+            })
+          : t('chartRun.missingFromDashboard', {
+              count: missing.length,
+              names: missing.join(', '),
+            })}
       </Alert>
     )
   }

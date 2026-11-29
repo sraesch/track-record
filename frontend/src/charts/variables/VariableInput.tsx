@@ -306,7 +306,7 @@ function RunFilterInput({ label, draft, onChange, error }: FilterProps) {
         />
       )}
       {error && (
-        <p className="ui-text tr-variables-error" role="alert">
+        <p className="ui-text tr-variables-error">
           {error}
         </p>
       )}

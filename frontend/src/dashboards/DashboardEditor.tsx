@@ -1,6 +1,6 @@
 import { TextField } from '@graphite/react'
 import { Plus, Settings2, X } from 'lucide-react'
-import { type ReactNode, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBlocker, useSearchParams } from 'react-router'
 import { ApiError } from '../api/client'
@@ -26,6 +26,7 @@ import { DashboardGrid } from './grid/DashboardGrid'
 import {
   compactLayouts,
   defaultSize,
+  moveTo,
   nextFreeSlot,
   type Placement,
   placedId,
@@ -110,6 +111,20 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
   // Leaving with changes asks first: the back link, the side menu and the
   // browser's Back. Cancel and Save leave on purpose.
   const leaving = useRef(false)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  // Reloading or closing the tab with changes asks too.
+  useEffect(() => {
+    if (!dirty) return
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [dirty])
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       dirty &&
@@ -139,15 +154,24 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
           placements: saved,
         },
       })
-      .then(close, () => {
+      // Not after the page was left meanwhile: that would rewrite the
+      // URL of another page.
+      .then(() => mounted.current && close(), () => {
         // The error shows above the form (save.error).
       })
   }
   const setPlacement = (next: EditorPlacement) =>
-    setDraft((d) => ({
-      ...d,
-      placements: d.placements.map((p) => (p.uid === next.uid ? next : p)),
-    }))
+    setDraft((d) => {
+      const before = d.placements.find((p) => p.uid === next.uid)
+      const placements = d.placements.map((p) => (p.uid === next.uid ? next : p))
+      // A new place from the fields moves the charts in the way, as
+      // dragging does.
+      const moved =
+        before && JSON.stringify(before.layout) !== JSON.stringify(next.layout)
+          ? moveTo(placements, next, next.layout)
+          : placements
+      return { ...d, placements: moved }
+    })
   const remove = (uid: number) => {
     setDraft((d) => ({
       ...d,

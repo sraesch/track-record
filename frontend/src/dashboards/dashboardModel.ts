@@ -251,7 +251,14 @@ export function savedPlacement(
   return { placement: out }
 }
 
-/** JSON with sorted keys and without empty objects, to compare drafts. */
+// The maps of a placement that mean the same empty or left out.
+const optionalMaps = new Set(['variables', 'refs', 'drafts'])
+
+/**
+ * JSON with sorted keys, to compare drafts. An empty `variables`, `refs`
+ * or `drafts` counts as left out; other empty objects (an empty run filter
+ * typed as a value) are values.
+ */
 export function canonical(value: unknown): string {
   const norm = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(norm)
@@ -260,9 +267,9 @@ export function canonical(value: unknown): string {
     for (const key of Object.keys(v).sort()) {
       const item = norm((v as Record<string, unknown>)[key])
       const empty =
+        optionalMaps.has(key) &&
         typeof item === 'object' &&
         item !== null &&
-        !Array.isArray(item) &&
         Object.keys(item).length === 0
       if (item !== undefined && !empty) out[key] = item
     }
