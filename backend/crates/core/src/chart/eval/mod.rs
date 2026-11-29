@@ -23,7 +23,7 @@ use super::frame::{Column, Frame, Group, Tree};
 use super::graph::Graph;
 use super::problem::Problem;
 use super::spec::{FlattenLevels, NodeKind, Spec};
-use super::variables::Setting;
+use super::variables::{AttrList, Setting};
 use crate::units::UnitCatalogue;
 
 pub type Result<T> = std::result::Result<T, Problem>;
@@ -246,6 +246,14 @@ fn evaluate(
         | NodeKind::Value(_)
         | NodeKind::Table(_) => axes::convert(id, kind, input, catalogue),
     }
+}
+
+/// The names of a bound list of attributes. A variable left in it is an
+/// error of the node.
+pub(crate) fn bound_names(id: &str, setting: &str, s: &Setting<AttrList>) -> Result<Vec<String>> {
+    bound(id, setting, s)?
+        .names()
+        .map_err(|name| Problem::setting(id, setting, format!("variable {name:?} has no value")))
 }
 
 /// The value of a bound setting. A variable left in a spec that was not

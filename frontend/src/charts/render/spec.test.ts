@@ -53,6 +53,29 @@ describe('resolveVisualization', () => {
     expect(viz).toMatchObject({ levels: ['color'], differs: [] })
   })
 
+  it('splices variables into lists and leaves out optional ones', () => {
+    const viz = resolveVisualization(
+      {
+        id: 'chart',
+        type: 'table',
+        columns: [{ var: 'along' }, { var: 'exclude' }, 'a.mean'],
+        across: { var: 'across' },
+        differs: ['sut.id', { var: 'exclude' }],
+      },
+      { along: ['param.codec', 'param.size'] },
+      [
+        { name: 'along', default: ['run.id'] },
+        { name: 'exclude', optional: true },
+        { name: 'across', optional: true },
+      ],
+    )
+    expect(viz).toMatchObject({
+      columns: ['param.codec', 'param.size', 'a.mean'],
+      differs: ['sut.id'],
+    })
+    expect(viz).not.toHaveProperty('across')
+  })
+
   it('rejects a variable without a value', () => {
     expect(() =>
       resolveVisualization({ id: 'c', type: 'value', value: { var: 'v' } }),

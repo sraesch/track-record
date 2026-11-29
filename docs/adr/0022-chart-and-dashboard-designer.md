@@ -337,13 +337,17 @@ The settings that the sections above leave open, as
   an axis still has and keeps values that a log scale cannot show (0 and
   below) apart from no value.
 - **Variables** are `{"name", "type", "list", "default", "optional"}`. An
-  optional variable has no default. A variable stands
-  for a whole setting or for one field of a run filter, not for an element
-  of a list or for the structure of a node (inputs, conditions, functions,
-  expressions). These settings can take one: the metric, filter, filter
-  fields, units and `include_warmup` of a source; condition values; keys
-  (`by`, `except`, `only`); `runs`, `points`, `from`, `to`, `interp`, `confidence`;
-  `column`; and the roles, role lists and axis units of visualizations.
+  optional variable has no default. A variable stands for a whole setting
+  or for one field of a run filter, not for the structure of a node
+  (inputs, conditions, functions, expressions). These settings can take
+  one: the metric, filter, filter fields, units and `include_warmup` of a
+  source; condition values; keys (`by`, `except`, `only`); `runs`,
+  `points`, `from`, `to`, `interp`, `confidence`; `column`; and the roles,
+  role lists and axis units of visualizations. In a list of attributes
+  (`by`, `except`, `only`, `marks`, `columns`, `differs`), an entry can
+  also be a variable of type list of attributes; it stands for its items:
+  `["case", "device.name"]` except `["run", {"var": "along"}]`. Other
+  lists take no variables as entries.
 - **Validation** infers for every node its group levels, its columns with
   their units, and the attributes its frames and points can have. A setting
   that is a variable is checked with its default; without one, what depends

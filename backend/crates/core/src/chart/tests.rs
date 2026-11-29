@@ -1007,6 +1007,61 @@ fn an_optional_variable_stands_only_for_optional_settings() {
 }
 
 #[test]
+fn a_variable_can_be_an_entry_of_a_list_of_attributes() {
+    let value = json!({
+      "format": 1,
+      "variables": [{"name": "along", "type": "attribute", "list": true, "default": ["device.name"]},
+                    {"name": "exclude", "type": "attribute", "list": true, "optional": true},
+                    {"name": "wrong", "type": "text", "default": "x"}],
+      "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "rows", "type": "group", "input": "runs", "by": ["case", "device.name"],
+         "except": [{"var": "along"}, {"var": "exclude"}]},
+        {"id": "chart", "type": "table", "input": "rows",
+         "columns": [{"var": "along"}, "y"]}
+      ]
+    });
+    let spec = Spec::from_json(&value).unwrap();
+    assert_eq!(spec.to_json(), value);
+    let v = validation(value.clone());
+    assert!(v.problems.is_empty(), "{:#?}", v.problems);
+
+    let bound = spec
+        .bind(&values(
+            json!({"along": ["param.codec"], "exclude": ["param.size"]}),
+        ))
+        .unwrap();
+    let nodes = &bound.to_json()["nodes"];
+    assert_eq!(nodes[1]["except"], json!(["param.codec", "param.size"]));
+    assert_eq!(nodes[2]["columns"], json!(["param.codec", "y"]));
+    // Without a value, the optional entry stands for no names.
+    let bound = spec.bind(&values(json!({}))).unwrap();
+    assert_eq!(
+        bound.to_json()["nodes"][1]["except"],
+        json!(["device.name"])
+    );
+
+    let mut wrong = value.clone();
+    wrong["nodes"][1]["by"] = json!(["case", {"var": "wrong"}]);
+    wrong["nodes"][2]["columns"] = json!([{"var": "nowhere"}]);
+    let p = problems(wrong);
+    assert_problem(&p, Some("rows"), Some("by[1]"), "takes a list of attribute");
+    assert_problem(
+        &p,
+        Some("chart"),
+        Some("columns[0]"),
+        "no variable \"nowhere\"",
+    );
+
+    let e = Spec::from_json(&json!({
+      "format": 1,
+      "nodes": [{"id": "g", "type": "group", "by": ["case", 5]}]
+    }))
+    .unwrap_err();
+    assert_problem(&e, Some("g"), None, "expected an attribute, or a variable");
+}
+
+#[test]
 fn a_bound_variable_must_fit_the_setting() {
     // Validation reports the mismatch; binding refuses it too.
     let value = json!({

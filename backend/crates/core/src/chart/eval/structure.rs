@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
-use super::{Result, bound, map_frames, map_innermost, merge_innermost, prune};
+use super::{Result, bound, bound_names, map_frames, map_innermost, merge_innermost, prune};
 use crate::chart::attributes::Key;
 use crate::chart::frame::{
     Attr, AttrValue, Attributes, Column, Frame, Group, Tree, cmp_missing_last, common_attributes,
@@ -143,12 +143,15 @@ fn time(json: &Value) -> Option<DateTime<Utc>> {
 /// frames without a value for an attribute last); the frames keep their
 /// order.
 pub fn group(id: &str, n: &GroupNode, tree: Tree) -> Result<Tree> {
-    let by = bound(id, "by", &n.by)?;
+    let by = bound_names(id, "by", &n.by)?;
     let except = match &n.except {
-        Some(s) => bound(id, "except", s)?.as_slice(),
-        None => &[],
+        Some(s) => bound_names(id, "except", s)?,
+        None => Vec::new(),
     };
-    let key = Key { by, except };
+    let key = Key {
+        by: &by,
+        except: &except,
+    };
     map_innermost(tree, &mut |frames| Ok(Tree::Groups(split(&key, frames))))
 }
 

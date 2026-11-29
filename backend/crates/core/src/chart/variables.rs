@@ -292,6 +292,133 @@ impl<T: Serialize + DeserializeOwned> Slot for Setting<T> {
     }
 }
 
+/// One entry of a list of attributes: a name, a variable that stands for
+/// a list of names, or such a variable once bound.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Entry {
+    Name(String),
+    Var(String),
+    Bound(Vec<String>),
+}
+
+/// A list of attributes (a key, the columns of a table). Its entries can
+/// be variables of type list of attributes, each of which stands for its
+/// items: `["run", {"var": "along"}]` (ADR 0022, "Format 1").
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct AttrList(pub Vec<Entry>);
+
+impl AttrList {
+    /// The names, or the first variable that is not bound.
+    pub fn names(&self) -> Result<Vec<String>, &str> {
+        let mut out = Vec::new();
+        for e in &self.0 {
+            match e {
+                Entry::Name(n) => out.push(n.clone()),
+                Entry::Bound(names) => out.extend(names.iter().cloned()),
+                Entry::Var(v) => return Err(v),
+            }
+        }
+        Ok(out)
+    }
+
+    /// The names that are known, with the index of their entry; unbound
+    /// variables are left out.
+    pub fn known(&self) -> impl Iterator<Item = (usize, &str)> {
+        self.0.iter().enumerate().flat_map(|(i, e)| {
+            let names: Vec<&str> = match e {
+                Entry::Name(n) => vec![n.as_str()],
+                Entry::Bound(names) => names.iter().map(String::as_str).collect(),
+                Entry::Var(_) => Vec::new(),
+            };
+            names.into_iter().map(move |n| (i, n))
+        })
+    }
+
+    /// True if an entry is a variable that is not bound.
+    pub fn has_vars(&self) -> bool {
+        self.0.iter().any(|e| matches!(e, Entry::Var(_)))
+    }
+}
+
+impl<S: Into<String>> FromIterator<S> for AttrList {
+    fn from_iter<I: IntoIterator<Item = S>>(iter: I) -> Self {
+        AttrList(iter.into_iter().map(|n| Entry::Name(n.into())).collect())
+    }
+}
+
+impl Serialize for AttrList {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeSeq;
+        let mut seq = s.serialize_seq(None)?;
+        for e in &self.0 {
+            match e {
+                Entry::Name(n) => seq.serialize_element(n)?,
+                Entry::Var(v) => seq.serialize_element(&Setting::<Value>::Var(v.clone()))?,
+                Entry::Bound(names) => {
+                    for n in names {
+                        seq.serialize_element(n)?;
+                    }
+                }
+            }
+        }
+        seq.end()
+    }
+}
+
+impl<'de> Deserialize<'de> for AttrList {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let Value::Array(items) = Value::deserialize(d)? else {
+            return Err(D::Error::custom(
+                "expected a list of attributes, or a variable",
+            ));
+        };
+        items
+            .iter()
+            .map(|item| match item {
+                Value::String(n) => Ok(Entry::Name(n.clone())),
+                v => as_var(v).map(|v| Entry::Var(v.to_owned())).ok_or_else(|| {
+                    D::Error::custom(
+                        "expected an attribute, or a variable {\"var\": …} that stands for a \
+                         list of them",
+                    )
+                }),
+            })
+            .collect::<Result<_, _>>()
+            .map(AttrList)
+    }
+}
+
+/// An entry of a list of attributes that is a variable: it stands for a
+/// list of names, and is left empty when an optional variable has none.
+pub struct EntrySlot<'a>(pub &'a mut Entry);
+
+impl Slot for EntrySlot<'_> {
+    fn var(&self) -> Option<&str> {
+        match &*self.0 {
+            Entry::Var(v) => Some(v),
+            _ => None,
+        }
+    }
+
+    fn literal(&self) -> Option<Value> {
+        None
+    }
+
+    fn bind(&mut self, value: &Value) -> Result<(), String> {
+        let names = Vec::<String>::deserialize(value).map_err(|e| e.to_string())?;
+        *self.0 = Entry::Bound(names);
+        Ok(())
+    }
+
+    fn can_clear(&self) -> bool {
+        true
+    }
+
+    fn clear(&mut self) {
+        *self.0 = Entry::Bound(Vec::new());
+    }
+}
+
 /// An optional setting (`Option<Setting<T>>`): it can be left out.
 pub struct OptSlot<'a, T>(pub &'a mut Option<Setting<T>>);
 

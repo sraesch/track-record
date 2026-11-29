@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use super::derive::grown;
 use super::structure::cmp_attrs;
-use super::{Result, bound, map_frames, map_innermost, merge_innermost, prune};
+use super::{Result, bound, bound_names, map_frames, map_innermost, merge_innermost, prune};
 use crate::chart::attributes::{self, Family, MatchKey};
 use crate::chart::frame::{
     Attr, AttrValue, Attributes, Column, Frame, Group, Tree, common_attributes,
@@ -459,16 +459,16 @@ pub fn match_frames(
     limit: usize,
 ) -> Result<Tree> {
     let except = match &n.except {
-        Some(s) => Some(bound(id, "except", s)?.as_slice()),
+        Some(s) => Some(bound_names(id, "except", s)?),
         None => None,
     };
     let only = match &n.only {
-        Some(s) => Some(bound(id, "only", s)?.as_slice()),
+        Some(s) => Some(bound_names(id, "only", s)?),
         None => None,
     };
-    let key = match (only, except) {
+    let key = match (&only, &except) {
         (Some(only), _) => MatchKey::Only(only),
-        (None, except) => MatchKey::Except(except.unwrap_or(&[])),
+        (None, except) => MatchKey::Except(except.as_deref().unwrap_or(&[])),
     };
     let mut inputs = inputs.into_iter();
     let (a, tree) = inputs
