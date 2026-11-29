@@ -36,7 +36,9 @@ export type Draft = string | string[] | Record<string, string | string[]>
 
 /** Why a draft is not a value; the form says it in words. */
 export type VarError =
-  | { kind: 'number' | 'boolean' | 'time' | 'empty' | 'json'; value?: string }
+  | { kind: 'number' | 'boolean' | 'empty' | 'json'; value?: string }
+  /** A time; `field` names the run filter field it is in. */
+  | { kind: 'time'; value?: string; field?: string }
   | { kind: 'field' | 'integer' | 'option' | 'uuid' | 'param'; field: string; value?: string }
 
 export type Parsed = { value: unknown } | { error: VarError }
@@ -145,7 +147,7 @@ function parseFilter(draft: Record<string, string | string[]>): Parsed {
         values.push(n)
       } else if (field.type === 'time') {
         if (!rfc3339.test(item.trim())) {
-          return { error: { kind: 'time', value: item } }
+          return { error: { kind: 'time', field: name, value: item } }
         }
         values.push(item.trim())
       } else {
@@ -169,7 +171,12 @@ function parseFilter(draft: Record<string, string | string[]>): Parsed {
 /** The value of a draft, or why it is none. */
 export function parseDraft(variable: Variable, draft: Draft): Parsed {
   if (variable.list) {
-    const items = Array.isArray(draft) ? draft : [String(draft)]
+    const all = Array.isArray(draft) ? draft : [String(draft)]
+    // Run filters are typed one per line; blank lines are not filters.
+    const items =
+      variable.type === 'run_filter'
+        ? all.filter((item) => item.trim() !== '')
+        : all
     const values: unknown[] = []
     for (const item of items) {
       const parsed = parseScalar(variable.type, item)
@@ -203,11 +210,13 @@ export function draftOf(variable: Variable, value: unknown): Draft {
 
 /**
  * True for a draft nothing was entered into. A yes-or-no is never empty:
- * unticked is a value.
+ * unticked is a value; neither is a run filter without conditions.
  */
 export function isEmptyDraft(variable: Variable, draft: Draft): boolean {
   if (variable.type === 'boolean' && !variable.list) return false
-  if (Array.isArray(draft)) return draft.length === 0
+  // An empty run filter takes every run: a value of its own.
+  if (variable.type === 'run_filter' && !variable.list) return false
+  if (Array.isArray(draft)) return draft.every((item) => item.trim() === '')
   if (typeof draft === 'string') return draft.trim() === ''
   return Object.values(draft).every((value) =>
     Array.isArray(value) ? value.length === 0 : value.trim() === '',
@@ -334,7 +343,7 @@ export function withValues(
     if (!key.startsWith(prefix)) next.append(key, value)
   }
   for (const variable of variables) {
-    if (!(variable.name in values)) continue
+    if (!Object.hasOwn(values, variable.name)) continue
     const value = values[variable.name]
     if (variable.default !== undefined && sameValue(value, variable.default)) {
       continue
@@ -358,6 +367,6 @@ export function missingValues(
   values: Values,
 ): string[] {
   return variables
-    .filter((v) => !(v.name in values) && v.default === undefined)
+    .filter((v) => !Object.hasOwn(values, v.name) && v.default === undefined)
     .map((v) => v.name)
 }

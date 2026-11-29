@@ -27,13 +27,18 @@ type Props = {
   viz: Visualization
   /** The tree of the run's result. */
   tree: ChartTree
+  /**
+   * Height of a chart alone, e.g. to fill a cell of a dashboard. Several
+   * panels keep their own height.
+   */
+  height?: number
 }
 
 /**
  * The result of a chart run as its visualization shows it (ADR 0022,
  * FR-24): one chart per panel, a table or single values.
  */
-export function ChartView({ viz, tree }: Props) {
+export function ChartView({ viz, tree, height: fill }: Props) {
   const { t } = useTranslation()
   const empty = useMemo(() => framesOf(tree).length === 0, [tree])
   if (empty) return <EmptyState>{t('charts.empty')}</EmptyState>
@@ -47,11 +52,19 @@ export function ChartView({ viz, tree }: Props) {
         <ValueTiles viz={viz} tree={tree} label={t('charts.label.value')} />
       )
     default:
-      return <Panels viz={viz} tree={tree} />
+      return <Panels viz={viz} tree={tree} height={fill} />
   }
 }
 
-function Panels({ viz, tree }: { viz: Drawn; tree: ChartTree }) {
+function Panels({
+  viz,
+  tree,
+  height: fill,
+}: {
+  viz: Drawn
+  tree: ChartTree
+  height?: number
+}) {
   const { t } = useTranslation()
   const colors = useChartColors()
   const charts = useMemo(
@@ -70,7 +83,7 @@ function Panels({ viz, tree }: { viz: Drawn; tree: ChartTree }) {
           )}
           <Chart
             option={chart.option}
-            height={many ? height.many : height.one}
+            height={many ? height.many : (fill ?? height.one)}
             label={chart.label}
           />
           {chart.skipped.noValue > 0 && (

@@ -45,7 +45,7 @@ import './chartPages.css'
 export function ChartPage() {
   const { t } = useTranslation()
   const id = parseId(useParams().chartId)
-  const chart = useChart(id ?? 0)
+  const chart = useChart(id)
 
   const back = (
     <LinkButton

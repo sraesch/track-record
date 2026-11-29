@@ -30,11 +30,16 @@ export type VarRow = {
 
 /**
  * A placement in the editor. `uid` stays while others are added or
- * removed. `drafts` holds the fixed values typed for chart variables; they
- * become values in `variables` when the dashboard is saved.
+ * removed. `refs` names the dashboard variables a chart variable takes by
+ * the row's `key`, so they follow renames and never jump to another
+ * variable; they become `{"var": name}` when the dashboard is saved.
+ * `variables` keeps the literal values and references to variables the
+ * dashboard does not have. `drafts` holds the fixed values typed for chart
+ * variables; they become values when the dashboard is saved.
  */
 export type EditorPlacement = Placement & {
   uid: number
+  refs: Record<string, number>
   drafts: Record<string, Draft>
 }
 
@@ -80,11 +85,18 @@ export function editorDraft(dashboard: Dashboard): EditorDraft {
     title: dashboard.title,
     description: dashboard.description,
     variables: dashboard.variables.map(varRow),
-    placements: dashboard.placements.map((p, uid) => ({
-      ...p,
-      uid,
-      drafts: {},
-    })),
+    placements: dashboard.placements.map((p, uid) => {
+      const variables: Record<string, unknown> = {}
+      const refs: Record<string, number> = {}
+      for (const [name, value] of Object.entries(p.variables ?? {})) {
+        const key = isVarRef(value)
+          ? dashboard.variables.findIndex((v) => v.name === value.var)
+          : -1
+        if (key >= 0) refs[name] = key
+        else variables[name] = value
+      }
+      return { chart: p.chart, layout: p.layout, variables, uid, refs, drafts: {} }
+    }),
   }
 }
 
@@ -129,15 +141,30 @@ export function savedVariables(
 /** How a placement gives a chart variable its value. */
 export type Mapping =
   | { kind: 'auto' }
-  | { kind: 'var'; name: string }
+  /** The dashboard variable of the row with this key. */
+  | { kind: 'var'; key: number }
+  /** A dashboard variable the dashboard does not have (any more). */
+  | { kind: 'missing'; name: string }
   | { kind: 'value' }
 
-export function mappingOf(placement: EditorPlacement, name: string): Mapping {
-  if (name in placement.drafts) return { kind: 'value' }
+const has = (record: object, key: string) => Object.hasOwn(record, key)
+
+export function mappingOf(
+  placement: EditorPlacement,
+  name: string,
+  rows: readonly VarRow[],
+): Mapping {
+  if (has(placement.drafts, name)) return { kind: 'value' }
+  if (has(placement.refs, name)) {
+    const key = placement.refs[name]!
+    return rows.some((r) => r.key === key) ? { kind: 'var', key } : { kind: 'auto' }
+  }
   const given = placement.variables ?? {}
-  if (!(name in given)) return { kind: 'auto' }
+  if (!has(given, name)) return { kind: 'auto' }
   const value = given[name]
-  return isVarRef(value) ? { kind: 'var', name: value.var } : { kind: 'value' }
+  return isVarRef(value)
+    ? { kind: 'missing', name: value.var }
+    : { kind: 'value' }
 }
 
 /** The draft of a fixed value: what was typed, else the saved value. */
@@ -145,10 +172,9 @@ export function valueDraft(
   placement: EditorPlacement,
   variable: Variable,
 ): Draft {
-  const typed = placement.drafts[variable.name]
-  if (typed !== undefined) return typed
+  if (has(placement.drafts, variable.name)) return placement.drafts[variable.name]!
   const given = placement.variables ?? {}
-  if (variable.name in given && !isVarRef(given[variable.name])) {
+  if (has(given, variable.name) && !isVarRef(given[variable.name])) {
     return draftOf(variable, given[variable.name])
   }
   return variable.default !== undefined
@@ -169,35 +195,46 @@ export function setMapping(
   mapping: Mapping,
 ): EditorPlacement {
   const name = variable.name
-  const variables = without(placement.variables ?? {}, name)
-  const drafts = without(placement.drafts, name)
+  const cleared = {
+    ...placement,
+    variables: without(placement.variables ?? {}, name),
+    refs: without(placement.refs, name),
+    drafts: without(placement.drafts, name),
+  }
   switch (mapping.kind) {
     case 'auto':
-      return { ...placement, variables, drafts }
+      return cleared
     case 'var':
+      return { ...cleared, refs: { ...cleared.refs, [name]: mapping.key } }
+    case 'missing':
       return {
-        ...placement,
-        variables: { ...variables, [name]: { var: mapping.name } },
-        drafts,
+        ...cleared,
+        variables: { ...cleared.variables, [name]: { var: mapping.name } },
       }
     case 'value':
       return {
-        ...placement,
-        variables,
-        drafts: { ...drafts, [name]: valueDraft(placement, variable) },
+        ...cleared,
+        drafts: { ...cleared.drafts, [name]: valueDraft(placement, variable) },
       }
   }
 }
 
 /**
- * The placement as the server saves it, with the typed values parsed for
- * the chart's variables, or the errors of those that do not fit.
+ * The placement as the server saves it, with references to dashboard
+ * variables by their current names and the typed values parsed for the
+ * chart's variables, or the errors of those that do not fit. A reference
+ * to a removed variable is left out: the value comes as without one.
  */
 export function savedPlacement(
   placement: EditorPlacement,
   chartVariables: readonly Variable[] | undefined,
+  rows: readonly VarRow[],
 ): { placement: Placement } | { errors: Record<string, VarError> } {
-  const variables = { ...(placement.variables ?? {}) }
+  const variables: Record<string, unknown> = { ...(placement.variables ?? {}) }
+  for (const [name, key] of Object.entries(placement.refs)) {
+    const row = rows.find((r) => r.key === key)
+    if (row) variables[name] = { var: row.name }
+  }
   const errors: Record<string, VarError> = {}
   for (const [name, draft] of Object.entries(placement.drafts)) {
     const variable = chartVariables?.find((v) => v.name === name)
@@ -214,34 +251,22 @@ export function savedPlacement(
   return { placement: out }
 }
 
-/**
- * The draft with new variable rows. Placements that take a renamed
- * variable follow the new name; those that took a removed one go back to
- * the automatic value.
- */
-export function followRenames(
-  draft: EditorDraft,
-  rows: VarRow[],
-): EditorDraft {
-  const renamed = new Map<string, string | undefined>()
-  for (const before of draft.variables) {
-    const after = rows.find((r) => r.key === before.key)
-    if (after?.name !== before.name) renamed.set(before.name, after?.name)
-  }
-  if (renamed.size === 0) return { ...draft, variables: rows }
-  const placements = draft.placements.map((placement) => {
-    let changed = false
-    const variables: Record<string, unknown> = {}
-    for (const [name, value] of Object.entries(placement.variables ?? {})) {
-      if (isVarRef(value) && renamed.has(value.var)) {
-        changed = true
-        const to = renamed.get(value.var)
-        if (to !== undefined) variables[name] = { var: to }
-      } else {
-        variables[name] = value
-      }
+/** JSON with sorted keys and without empty objects, to compare drafts. */
+export function canonical(value: unknown): string {
+  const norm = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(norm)
+    if (typeof v !== 'object' || v === null) return v
+    const out: Record<string, unknown> = {}
+    for (const key of Object.keys(v).sort()) {
+      const item = norm((v as Record<string, unknown>)[key])
+      const empty =
+        typeof item === 'object' &&
+        item !== null &&
+        !Array.isArray(item) &&
+        Object.keys(item).length === 0
+      if (item !== undefined && !empty) out[key] = item
     }
-    return changed ? { ...placement, variables } : placement
-  })
-  return { ...draft, variables: rows, placements }
+    return out
+  }
+  return JSON.stringify(norm(value))
 }

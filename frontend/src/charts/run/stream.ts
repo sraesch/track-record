@@ -160,18 +160,33 @@ export function fileNameOf(response: Response, format: ExportFormat) {
 
 /**
  * Exports the data that reaches the visualization of a chart as a file
- * (FR-20) and hands it to the browser to save. The server streams it; the
- * browser saves it once it has all of it.
+ * (FR-20) and hands it to the browser to save. The server streams it;
+ * `onBytes` follows how much has arrived (NFR-7), and the browser saves it
+ * once it has all of it.
  */
 export async function exportChart(
   path: string,
   variables: Record<string, unknown>,
   format: ExportFormat,
-  signal?: AbortSignal,
+  { signal, onBytes }: { signal?: AbortSignal; onBytes?: (bytes: number) => void } = {},
 ) {
   const response = await postJson(path, { variables, format }, signal)
   await throwIfFailed(response)
-  const blob = await response.blob()
+  const chunks: BlobPart[] = []
+  let received = 0
+  if (response.body) {
+    const reader = response.body.getReader()
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      chunks.push(value)
+      received += value.byteLength
+      onBytes?.(received)
+    }
+  }
+  const blob = new Blob(chunks, {
+    type: response.headers.get('content-type') ?? 'application/octet-stream',
+  })
   const url = URL.createObjectURL(blob)
   try {
     const link = document.createElement('a')

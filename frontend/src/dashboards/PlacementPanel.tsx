@@ -29,11 +29,20 @@ type Props = {
   errors?: Record<string, VarError>
 }
 
-const encode = (mapping: Mapping) =>
-  mapping.kind === 'var' ? `var:${mapping.name}` : mapping.kind
+function encode(mapping: Mapping): string {
+  switch (mapping.kind) {
+    case 'var':
+      return `var:${mapping.key}`
+    case 'missing':
+      return `missing:${mapping.name}`
+    default:
+      return mapping.kind
+  }
+}
 
 function decode(value: string): Mapping {
-  if (value.startsWith('var:')) return { kind: 'var', name: value.slice(4) }
+  if (value.startsWith('var:')) return { kind: 'var', key: Number(value.slice(4)) }
+  if (value.startsWith('missing:')) return { kind: 'missing', name: value.slice(8) }
   return value === 'value' ? { kind: 'value' } : { kind: 'auto' }
 }
 
@@ -90,7 +99,7 @@ export function PlacementPanel({
         </p>
       )}
       {variables.map((variable) => {
-        const mapping = mappingOf(placement, variable.name)
+        const mapping = mappingOf(placement, variable.name, dashboardVariables)
         const sameName = dashboardVariables.some((v) => v.name === variable.name)
         const error = errors[variable.name]
         return (
@@ -107,14 +116,22 @@ export function PlacementPanel({
                       ? t('dashboards.placement.chartDefault')
                       : t('dashboards.placement.noValue'),
                 },
-                ...dashboardVariables
-                  .filter((v) => v.name !== '')
-                  .map((v) => ({
-                    value: `var:${v.name}`,
-                    label: t('dashboards.placement.fromVariable', {
-                      name: v.name,
-                    }),
-                  })),
+                ...dashboardVariables.map((v) => ({
+                  value: `var:${v.key}`,
+                  label: t('dashboards.placement.fromVariable', {
+                    name: v.name,
+                  }),
+                })),
+                ...(mapping.kind === 'missing'
+                  ? [
+                      {
+                        value: encode(mapping),
+                        label: t('dashboards.placement.missingVariable', {
+                          name: mapping.name,
+                        }),
+                      },
+                    ]
+                  : []),
                 { value: 'value', label: t('dashboards.placement.fixed') },
               ]}
               onChange={(value) =>

@@ -14,8 +14,8 @@ import { Alert, Button, Combobox, IconButton, Stack, TextArea } from '../ui'
 import {
   type EditorDraft,
   type EditorPlacement,
+  canonical,
   editorDraft,
-  followRenames,
   rowErrors,
   savedPlacement,
   savedVariables,
@@ -94,6 +94,7 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
     const result = savedPlacement(
       placement,
       chart ? variablesOf(chart.spec) : undefined,
+      draft.variables,
     )
     if ('errors' in result) placementErrors[placement.uid] = result.errors
     else saved.push(result.placement)
@@ -103,7 +104,7 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
     draft.title.trim() === '' ||
     variables === undefined ||
     Object.keys(placementErrors).length > 0
-  const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
+  const dirty = canonical(draft) !== canonical(initial)
 
   // Leaving with changes asks first: the back link, the side menu and the
   // browser's Back. Cancel and Save leave on purpose.
@@ -164,7 +165,7 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
       ...d,
       placements: [
         ...d.placements,
-        { uid, chart: { id: chart.id }, layout, drafts: {} },
+        { uid, chart: { id: chart.id }, layout, refs: {}, drafts: {} },
       ],
     }))
     setSelected(uid)
@@ -288,7 +289,7 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
         <Section title={t('variables.title')}>
           <VariablesEditor
             rows={draft.variables}
-            onChange={(rows) => setDraft((d) => followRenames(d, rows))}
+            onChange={(rows) => setDraft((d) => ({ ...d, variables: rows }))}
             errors={variableErrors}
             showErrors={tried}
           />

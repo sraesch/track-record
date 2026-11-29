@@ -41,16 +41,18 @@ export function useCharts() {
 }
 
 /** One chart with its spec, whether it can run and the dashboards using it. */
-export function useChart(id: number) {
+export function useChart(id: number | undefined) {
   return useQuery({
-    queryKey: chartKeys.one(id),
+    queryKey: chartKeys.one(id ?? 0),
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET('/ui/api/v1/charts/{chart_id}', {
-          params: { path: { chart_id: id } },
+          params: { path: { chart_id: id ?? 0 } },
           signal,
         }),
       ),
+    // A path without a valid id names no chart.
+    enabled: id !== undefined,
   })
 }
 

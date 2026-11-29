@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { GripVertical } from 'lucide-react'
-import { type ReactNode, useMemo } from 'react'
+import { type ReactNode, type Ref, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { isNotFound } from '../api/client'
@@ -58,6 +58,8 @@ export function PlacementCard({
     [placement, variables, dashboardVariables, dashboardValues, invalidValues],
   )
 
+  const [body, chartHeight] = useFillHeight()
+
   if ('builtin' in placement.chart) {
     return (
       <Card title={builtinTitle(t, placement.chart.builtin)}>
@@ -90,6 +92,7 @@ export function PlacementCard({
   }
   return (
     <Card
+      bodyRef={body}
       title={
         <Link
           className="ui-link"
@@ -99,13 +102,59 @@ export function PlacementCard({
         </Link>
       }
     >
-      <ChartRunView chart={data} values={values} invalid={invalid} />
+      <ChartRunView
+        chart={data}
+        values={values}
+        invalid={invalid}
+        height={chartHeight}
+      />
     </Card>
   )
 }
 
+/** Room left in the body for notes under a chart (one line of text). */
+const notesHeight = 28
+/** A chart is never drawn smaller than this; the card scrolls instead. */
+const minChartHeight = 160
+
+/**
+ * A ref for the body of a card and the height a single chart gets in it,
+ * following the size of its cell on the grid (ADR 0023). Undefined where
+ * the card has no cell of its own size (stacked on a narrow screen, where
+ * it grows with its content) or nothing can be measured (tests): the
+ * chart's own height applies.
+ */
+function useFillHeight(): [Ref<HTMLDivElement>, number | undefined] {
+  const [node, setNode] = useState<HTMLDivElement | null>(null)
+  const [height, setHeight] = useState<number>()
+  useEffect(() => {
+    if (
+      !node ||
+      typeof ResizeObserver === 'undefined' ||
+      !node.closest('.react-grid-item')
+    ) {
+      return
+    }
+    const measure = () => {
+      const style = getComputedStyle(node)
+      const inner =
+        node.clientHeight -
+        parseFloat(style.paddingTop) -
+        parseFloat(style.paddingBottom)
+      setHeight(Math.max(minChartHeight, Math.floor(inner - notesHeight)))
+    }
+    // The observer reports the size once right away, then every change.
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [node])
+  return [setNode, height]
+}
+
 type CardProps = {
   title: ReactNode
+  /** The body, e.g. to measure the room a chart has. */
+  bodyRef?: Ref<HTMLDivElement>
   children?: ReactNode
   /** Controls next to the title, e.g. while the dashboard is edited. */
   actions?: ReactNode
@@ -115,7 +164,14 @@ type CardProps = {
 }
 
 /** The frame of a chart on a dashboard. */
-export function Card({ title, children, actions, handle, selected }: CardProps) {
+export function Card({
+  title,
+  children,
+  actions,
+  handle,
+  selected,
+  bodyRef,
+}: CardProps) {
   return (
     <article
       className="g-panel tr-dashboard-card"
@@ -128,7 +184,11 @@ export function Card({ title, children, actions, handle, selected }: CardProps) 
         <h2 className="g-panel-title ui-grow">{title}</h2>
         {actions}
       </header>
-      {children && <div className="tr-dashboard-card-body">{children}</div>}
+      {children && (
+        <div ref={bodyRef} className="tr-dashboard-card-body">
+          {children}
+        </div>
+      )}
     </article>
   )
 }

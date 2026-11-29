@@ -19,7 +19,7 @@ import {
   TextArea,
   VisuallyHidden,
 } from '../ui'
-import { dashboardHref } from './paths'
+import { dashboardHref, editParam } from './paths'
 import {
   type DashboardSummary,
   dashboardKeys,
@@ -230,7 +230,7 @@ function CreateDashboardDialog({
           { title: title.trim(), description: description.trim() },
           {
             onSuccess: (dashboard) =>
-              navigate(dashboardHref(dashboard.id, '?edit=1')),
+              navigate(dashboardHref(dashboard.id, `?${editParam}=1`)),
           },
         )
       }

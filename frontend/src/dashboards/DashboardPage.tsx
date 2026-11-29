@@ -37,7 +37,7 @@ import './dashboards.css'
 export function DashboardPage() {
   const { t } = useTranslation()
   const id = parseId(useParams().dashboardId)
-  const dashboard = useDashboard(id ?? 0)
+  const dashboard = useDashboard(id)
   const [searchParams] = useSearchParams()
   const editing = searchParams.get(editParam) === '1'
 

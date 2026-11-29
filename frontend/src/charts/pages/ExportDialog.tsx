@@ -1,10 +1,12 @@
 import { RadioGroup } from '@graphite/react'
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ConfirmDialog } from '../../pages/ConfirmDialog'
+import { formatBytes } from '../../format'
+import { Alert, Button, Dialog, ProgressBar } from '../../ui'
 import { chartRunPath, type ExportFormat, exportChart } from '../run/stream'
 import type { Values } from '../variables/variables'
+import '../run/run.css'
 
 const formats: readonly ExportFormat[] = ['csv', 'json', 'parquet']
 
@@ -19,25 +21,52 @@ type Props = {
 /**
  * Exports the data of a chart as a file (FR-20): one row per point that
  * reaches the visualization, with its attributes and columns, for the
- * values of the variables the page shows.
+ * values of the variables the page shows. While it downloads, the dialog
+ * shows how much has arrived (NFR-7); Cancel stops it.
  */
 export function ExportDialog({ chartId, title, values, open, onClose }: Props) {
   const { t } = useTranslation()
   const [format, setFormat] = useState<ExportFormat>('csv')
+  const [received, setReceived] = useState(0)
+  const controller = useRef<AbortController>(undefined)
   const download = useMutation({
-    mutationFn: (chosen: ExportFormat) =>
-      exportChart(chartRunPath(chartId), values, chosen),
+    mutationFn: (chosen: ExportFormat) => {
+      controller.current = new AbortController()
+      setReceived(0)
+      return exportChart(chartRunPath(chartId), values, chosen, {
+        signal: controller.current.signal,
+        onBytes: setReceived,
+      })
+    },
   })
+  // Leaving the page stops a download under way.
+  useEffect(() => () => controller.current?.abort(), [])
+
+  const cancel = () => {
+    controller.current?.abort()
+    onClose()
+  }
   return (
-    <ConfirmDialog
+    <Dialog
       open={open}
       title={t('chartPages.export.title', { title })}
-      confirmLabel={t('chartPages.export.download')}
-      pending={download.isPending}
-      error={download.error}
-      onClose={onClose}
+      size="md"
+      onClose={cancel}
       onExited={() => download.reset()}
-      onConfirm={() => download.mutate(format, { onSuccess: onClose })}
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!download.isPending) download.mutate(format, { onSuccess: onClose })
+      }}
+      actions={
+        <>
+          <Button variant="ghost" onClick={cancel}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" variant="primary" loading={download.isPending}>
+            {t('chartPages.export.download')}
+          </Button>
+        </>
+      }
     >
       <p className="ui-text">{t('chartPages.export.text')}</p>
       <RadioGroup<ExportFormat>
@@ -50,6 +79,17 @@ export function ExportDialog({ chartId, title, values, open, onClose }: Props) {
           label: t(`chartPages.export.formats.${value}`),
         }))}
       />
-    </ConfirmDialog>
+      {download.isPending && (
+        <div className="tr-chart-run-progress">
+          <ProgressBar label={t('chartPages.export.downloading')} />
+          <p className="ui-text ui-secondary">
+            {t('chartPages.export.received', { size: formatBytes(received) })}
+          </p>
+        </div>
+      )}
+      {download.isError && download.error.name !== 'AbortError' && (
+        <Alert tone="error">{download.error.message}</Alert>
+      )}
+    </Dialog>
   )
 }

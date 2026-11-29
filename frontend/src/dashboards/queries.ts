@@ -42,16 +42,18 @@ export async function fetchDashboard(id: number) {
 }
 
 /** One dashboard with its variables, placements and their problems. */
-export function useDashboard(id: number) {
+export function useDashboard(id: number | undefined) {
   return useQuery({
-    queryKey: dashboardKeys.one(id),
+    queryKey: dashboardKeys.one(id ?? 0),
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET('/ui/api/v1/dashboards/{dashboard_id}', {
-          params: { path: { dashboard_id: id } },
+          params: { path: { dashboard_id: id ?? 0 } },
           signal,
         }),
       ),
+    // A path without a valid id names no dashboard.
+    enabled: id !== undefined,
   })
 }
 

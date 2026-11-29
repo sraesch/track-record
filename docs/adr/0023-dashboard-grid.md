@@ -15,7 +15,10 @@ drag-and-drop library.
 What the grid has to do:
 
 - **Draw** the placements where they are, with charts that fill their cell
-  (ECharts redraws on resize, [ADR 0015](0015-charting-library.md)).
+  (ECharts redraws on resize, [ADR 0015](0015-charting-library.md)). A
+  single chart takes the height of its cell (measured with a
+  `ResizeObserver`); several panels keep their own height and the cell
+  scrolls.
 - **Edit:** drag a chart to another place, resize it, and push the others
   out of the way, as people know it from other dashboard tools.
 - **Keyboard and screen readers:** dragging is a pointer gesture; the same
@@ -44,9 +47,11 @@ Options:
   place.
 - Charts are **compacted upwards** (`verticalCompactor`), when shown and
   while editing, so there are no holes. The editor keeps its placements
-  compacted the same way (`compactLayouts` in `placement.ts`), also after
-  a change in the fields, so the saved layout is what the editor showed;
-  a move or resize takes the layout of all placements when it ends.
+  compacted (`compactLayouts` in `placement.ts`), also after a change in
+  the fields; react-grid-layout leaves such a layout as it is, so the
+  saved layout is what the editor showed. A move or resize takes the
+  layout of all placements when it ends. Only layouts that overlap, which
+  the API allows, may be ordered differently by the two.
 - While editing, a chart is moved by its title bar and resized at its
   lower right corner. The **fields of the selected placement** (column,
   row, width, height) do the same with the keyboard; they are the

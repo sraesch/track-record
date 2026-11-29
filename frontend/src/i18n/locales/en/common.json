@@ -1018,7 +1018,9 @@
         "csv": "CSV",
         "json": "JSON (one object per line)",
         "parquet": "Parquet"
-      }
+      },
+      "downloading": "Downloading the export",
+      "received": "Received {{size}}…"
     },
     "spec": {
       "createTitle": "New chart",
@@ -1112,7 +1114,8 @@
       "noValue": "None (the chart needs one)",
       "fromVariable": "Dashboard variable {{name}}",
       "fixed": "A fixed value",
-      "hasErrors": "Some values of this chart do not fit. Select it to fix them."
+      "hasErrors": "Some values of this chart do not fit. Select it to fix them.",
+      "missingVariable": "Dashboard variable {{name}} (the dashboard has none of that name)"
     }
   },
   "variables": {
@@ -1175,10 +1178,11 @@
       "empty": "Enter a value.",
       "json": "This is not a run filter as JSON.",
       "field": "A run filter has no field {{field}}.",
-      "integer": "{{field}}: \"{{value}}\" is not a whole number that fits.",
-      "option": "{{field}}: \"{{value}}\" is not one of the allowed values.",
-      "uuid": "{{field}}: \"{{value}}\" is not a run ID.",
-      "param": "{{field}}: \"{{value}}\" is not name=value."
+      "integer": "\"{{value}}\" is not a whole number that fits.",
+      "option": "\"{{value}}\" is not one of the allowed values.",
+      "uuid": "\"{{value}}\" is not a run ID.",
+      "param": "\"{{value}}\" is not name=value.",
+      "inField": "{{field}}: {{message}}"
     }
   },
   "history": {

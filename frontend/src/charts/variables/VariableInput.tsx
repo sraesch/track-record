@@ -32,6 +32,7 @@ import {
   type runTriggers,
   type validities,
 } from './runFilterFields'
+import { fieldLabel } from './errors'
 import { type Draft, toRfc3339, type Variable } from './variables'
 
 type Props = {
@@ -67,13 +68,8 @@ export function VariableInput({
       <TextArea
         label={label}
         value={items.join('\n')}
-        onChange={(event) =>
-          onChange(
-            event.target.value
-              .split('\n')
-              .filter((line) => line.trim() !== ''),
-          )
-        }
+        // Blank lines stay while typing; they are not filters.
+        onChange={(event) => onChange(event.target.value.split('\n'))}
         help={t('variables.filterListHelp')}
         error={error}
         rows={3}
@@ -314,13 +310,6 @@ function RunFilterInput({ label, draft, onChange, error }: FilterProps) {
       )}
     </fieldset>
   )
-}
-
-/** The label of a run filter field; the field's name for an unknown one. */
-function fieldLabel(t: TFunction, name: string): string {
-  return runFilterField(name)
-    ? t(`variables.filterFields.${name as RunFilterField['name']}`)
-    : name
 }
 
 function FilterFieldInput({

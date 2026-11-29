@@ -53,7 +53,7 @@ export function valueSources(
   const out: Record<string, ValueSource> = {}
   const given = placement.variables ?? {}
   for (const { name } of chartVariables) {
-    if (name in given) {
+    if (Object.hasOwn(given, name)) {
       const value = given[name]
       out[name] = isVarRef(value)
         ? { dashboard: value.var }
@@ -96,7 +96,9 @@ export function placementValues(
     if (invalidDashboardValues.includes(from)) {
       if (!invalid.includes(from)) invalid.push(from)
     }
-    else if (from in dashboardValues) values[name] = dashboardValues[from]
+    else if (Object.hasOwn(dashboardValues, from)) {
+      values[name] = dashboardValues[from]
+    }
     else {
       const declared = dashboardVariables.find((v) => v.name === from)
       if (declared?.default !== undefined) values[name] = declared.default
@@ -115,10 +117,12 @@ export function readingOrder<T extends { layout: Layout }>(
 }
 
 /**
- * The layouts as the grid draws them (ADR 0023): each chart moved up as
- * far as it goes without overlapping the charts above it, in reading
- * order (ties keep their order), as react-grid-layout's vertical
- * compaction does. Saving this keeps what the editor showed.
+ * The layouts compacted upwards (ADR 0023): each chart, in reading order
+ * (ties keep their order), moved up as far as it goes without overlapping
+ * the charts before it, or below the one it overlaps. Like
+ * react-grid-layout's vertical compaction, which leaves the result as it
+ * is, so the grid draws what the editor saves. For layouts that overlap
+ * (only possible through the API), the two can order charts differently.
  */
 export function compactLayouts<T extends { layout: Layout }>(
   items: readonly T[],

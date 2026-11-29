@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
 import type { components } from '../../api/schema'
-import { Alert, Button, ProgressBar, Stack } from '../../ui'
+import { Alert, Button, ProgressBar, Stack, VisuallyHidden } from '../../ui'
 import { ChartView } from '../render/ChartView'
 import { resolveVisualization, visualizationOf } from '../render/spec'
 import { missingValues, type Values, variablesOf } from '../variables/variables'
@@ -22,6 +22,8 @@ type Props = {
   values: Values
   /** Values in the URL that do not fit; the chart does not run with them. */
   invalid?: readonly string[]
+  /** Height of the chart, e.g. to fill a cell of a dashboard. */
+  height?: number
 }
 
 /**
@@ -30,7 +32,12 @@ type Props = {
  * spec (e.g. after a metric changed), values it lacks, or the error of
  * the run.
  */
-export function ChartRunView({ chart, values, invalid = [] }: Props) {
+export function ChartRunView({
+  chart,
+  values,
+  invalid = [],
+  height,
+}: Props) {
   const { t } = useTranslation()
   const variables = useMemo(() => variablesOf(chart.spec), [chart.spec])
   const missing = useMemo(
@@ -79,7 +86,7 @@ export function ChartRunView({ chart, values, invalid = [] }: Props) {
   return (
     <Stack gap={2}>
       {run.isFetching && <Running progress={progress} />}
-      <ChartView viz={viz} tree={run.data.tree} />
+      <ChartView viz={viz} tree={run.data.tree} height={height} />
       <ExcludedNote excluded={run.data.excluded} />
     </Stack>
   )
@@ -95,7 +102,11 @@ function Running({ progress }: { progress: ChartProgress | undefined }) {
         label={t('chartRun.running')}
         value={known ? progress.done / progress.total : undefined}
       />
-      <p className="ui-text ui-secondary">
+      {/* Said once when the run starts, not with every step. */}
+      <VisuallyHidden>
+        <span aria-live="polite">{t('chartRun.running')}</span>
+      </VisuallyHidden>
+      <p className="ui-text ui-secondary" aria-hidden>
         {known
           ? t('chartRun.progress', {
               done: progress.done,
