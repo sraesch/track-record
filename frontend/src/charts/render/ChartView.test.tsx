@@ -52,11 +52,27 @@ describe('ChartView', () => {
     )
     expect(await screen.findByTestId('chart')).toHaveTextContent(': 1 points')
     expect(
-      screen.getByText('1 point lacks a value on an axis and is not drawn.'),
+      screen.getByText(
+        '1 point has no value on an axis, or one the axis cannot show, and is not drawn.',
+      ),
     ).toBeInTheDocument()
     expect(
       screen.getByText(
         '1 point is 0 or below and cannot be shown on the log scale.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('says which boxes the log scale cannot show', async () => {
+    render(
+      <ChartView
+        viz={viz({ type: 'box', category: 'device.name', value: 'y', axes: { value: { log: true } } })}
+        tree={frames(frame({ 'device.name': 'a' }, ['y'], [[0], [2]]))}
+      />,
+    )
+    expect(
+      await screen.findByText(
+        '1 box has values of 0 or below and cannot be shown on the log scale.',
       ),
     ).toBeInTheDocument()
   })

@@ -89,4 +89,36 @@ describe('heatmaps', () => {
     }
     expect(series(charts[1]!.option)[0]!.data).toEqual([[0, 0, 3, 1000, 0]])
   })
+
+  it('leave points without a cell out of the colors panels share', () => {
+    const missing = frame({}, ['mean:ms'], [[1000]], [{ 'device.name': 'a' }])
+    const tree = groups(
+      group({ 'run.id': 'r1' }, frames(f([['a', 10, 10]]))),
+      group({ 'run.id': 'r2' }, frames(f([['a', 10, 20]]), missing)),
+    )
+    const charts = buildCharts(
+      viz({ type: 'heatmap', x: 'param.w', y: 'device.name', value: 'mean' }),
+      tree,
+      ctx,
+    )
+    for (const c of charts) {
+      expect([c.option.visualMap].flat()[0]).toMatchObject({ min: 10, max: 20 })
+    }
+    expect(charts[1]!.skipped).toMatchObject({ missing: 1 })
+  })
+
+  it('give the ends of the scale no unit where the values come in several', () => {
+    const other = frame(
+      {},
+      ['mean:frames'],
+      [[5]],
+      [{ 'device.name': 'b', 'param.w': 10 }],
+    )
+    const [chart] = buildCharts(
+      viz({ type: 'heatmap', x: 'param.w', y: 'device.name', value: 'mean' }),
+      frames(f([['a', 10, 15]]), other),
+      ctx,
+    )
+    expect([chart!.option.visualMap].flat()[0]).toMatchObject({ text: ['15', '5'] })
+  })
 })

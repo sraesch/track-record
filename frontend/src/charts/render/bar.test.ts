@@ -73,7 +73,7 @@ describe('bar charts', () => {
       [1, 5, null, null, 5],
     ])
     expect(errors!.data).toEqual([[1, 4, 6]])
-    expect(chart!.skipped).toEqual({ noValue: 0, missing: 0, offScale: 1 })
+    expect(chart!.skipped).toMatchObject({ noValue: 0, missing: 0, offScale: 1 })
   })
 
   it('start at zero and reach the error bars in a range panels share', () => {
@@ -95,6 +95,45 @@ describe('bar charts', () => {
     expect(charts).toHaveLength(2)
     for (const c of charts) {
       expect(c.option.yAxis).toMatchObject({ min: 0, max: 130 })
+    }
+  })
+
+  it('count error bars a log scale cannot show', () => {
+    const [chart] = buildCharts(
+      viz({
+        type: 'bar',
+        category: 'device.name',
+        value: 'mean',
+        low: 'ci_low',
+        high: 'ci_high',
+        axes: { value: { log: true } },
+      }),
+      frames(f('h264', [['a', 5, 0, 10], ['b', 5, 4, 6]])),
+      ctx,
+    )
+    const [, errors] = series(chart!.option)
+    expect(errors!.data).toEqual([[1, 4, 6]])
+    expect(chart!.skipped).toMatchObject({ offScale: 0, offScaleRange: 1 })
+  })
+
+  it('leave error bars of bars without a value out of a range panels share', () => {
+    const tree = groups(
+      group({ 'param.codec': 'h264' }, frames(f('h264', [['a', 100, 95, 105]]))),
+      group({ 'param.codec': 'av1' }, frames(f('av1', [['a', null, 1000, 5000]]))),
+    )
+    const charts = buildCharts(
+      viz({
+        type: 'bar',
+        category: 'device.name',
+        value: 'mean',
+        low: 'ci_low',
+        high: 'ci_high',
+      }),
+      tree,
+      ctx,
+    )
+    for (const c of charts) {
+      expect(c.option.yAxis).toMatchObject({ min: 0, max: 106 })
     }
   })
 

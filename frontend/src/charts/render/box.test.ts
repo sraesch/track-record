@@ -64,7 +64,23 @@ describe('box plots', () => {
       ctx,
     )
     expect(series(chart!.option)[0]!.data).toEqual([])
-    expect(chart!.skipped).toEqual({ noValue: 1, missing: 0, offScale: 2 })
+    expect(chart!.skipped).toMatchObject({ noValue: 1, offScale: 0, offScaleBox: 1 })
+  })
+
+  it('leave boxes a log scale cannot show out of a range panels share', () => {
+    const f = (run: string, ys: number[]) =>
+      group(
+        { 'run.id': run },
+        frames(frame({ 'device.name': 'a' }, ['y'], ys.map((y) => [y]))),
+      )
+    const charts = buildCharts(
+      viz({ type: 'box', category: 'device.name', value: 'y', axes: { value: { log: true } } }),
+      groups(f('r1', [2, 50]), f('r2', [0, 5000])),
+      ctx,
+    )
+    for (const c of charts) {
+      expect(c.option.yAxis).toMatchObject({ min: 1, max: 100 })
+    }
   })
 
   it('set boxes of one category side by side, not on top of each other', () => {

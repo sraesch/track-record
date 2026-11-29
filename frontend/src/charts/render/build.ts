@@ -2,10 +2,10 @@
 // from the group levels, axes from the roles, then the option of each
 // panel by the type of the visualization (ADR 0022, ADR 0015).
 import type { ChartOption } from '../echarts'
-import { type AxisInfo, type Skipped, axisInfo } from './axes'
+import { type AxisInfo, type Skipped, axisInfo, placed } from './axes'
 import { barOption } from './bar'
-import { boxOption } from './box'
-import { type ChartTree, framesOf } from './data'
+import { boxOption, frameBox } from './box'
+import { type ChartFrame, type ChartTree, framesOf } from './data'
 import { colorRange, heatmapOption } from './heatmap'
 import type { RenderContext } from './labels'
 import { type Panel, layoutPanels } from './layout'
@@ -43,14 +43,20 @@ export function buildCharts(
   const shared = panels.length > 1
   /**
    * The axis of `role`, which names `name`, a column or an attribute;
-   * `also` are the columns of bands and error bars drawn on it.
+   * `also` are the columns of bands and error bars drawn on it, `where`
+   * the points drawn (see `axisInfo`).
    */
   const axis = (
     role: string,
     name: string,
-    { category = false, also = [] }: { category?: boolean; also?: string[] } = {},
+    opts: {
+      category?: boolean
+      also?: string[]
+      alsoNeedsValue?: boolean
+      where?: (frame: ChartFrame, i: number) => boolean
+    } = {},
   ): AxisInfo =>
-    axisInfo(frames, name, { log: isLog(viz, role), shared, category, also, t })
+    axisInfo(frames, name, { log: isLog(viz, role), shared, ...opts, t })
   /** `low` and `high`, where both are set: bands and error bars. */
   const bounds = (v: { low?: string; high?: string }) =>
     v.low && v.high ? [v.low, v.high] : []
@@ -59,24 +65,33 @@ export function buildCharts(
   let label: string
   switch (viz.type) {
     case 'line': {
+      const x = axis('x', viz.x)
       const axes = {
-        x: axis('x', viz.x),
-        y: axis('y', viz.y, { also: bounds(viz) }),
+        x,
+        y: axis('y', viz.y, { also: bounds(viz), where: placed(x, viz.x) }),
       }
       build = (p) => lineOption(p, viz, axes, ctx)
       label = t('charts.label.line', { y: axes.y.name, x: axes.x.name })
       break
     }
     case 'scatter': {
-      const axes = { x: axis('x', viz.x), y: axis('y', viz.y) }
+      // A point is drawn where both x and y have a place: placing does
+      // not depend on the range, so the first x tells which y count.
+      const y = axis('y', viz.y, { where: placed(axis('x', viz.x), viz.x) })
+      const axes = { x: axis('x', viz.x, { where: placed(y, viz.y) }), y }
       build = (p) => scatterOption(p, viz, axes, ctx)
       label = t('charts.label.scatter', { y: axes.y.name, x: axes.x.name })
       break
     }
     case 'bar': {
+      const category = axis('category', viz.category, { category: true })
       const axes = {
-        category: axis('category', viz.category, { category: true }),
-        value: axis('value', viz.value, { also: bounds(viz) }),
+        category,
+        value: axis('value', viz.value, {
+          also: bounds(viz),
+          alsoNeedsValue: true,
+          where: placed(category, viz.category),
+        }),
       }
       build = (p) => barOption(p, viz, axes, ctx)
       label = t('charts.label.bar', {
@@ -86,9 +101,14 @@ export function buildCharts(
       break
     }
     case 'box': {
+      const category = axis('category', viz.category, { category: true })
+      const log = isLog(viz, 'value')
+      const shown = new Set(
+        frames.filter((f) => frameBox(f, viz, category, log).shown),
+      )
       const axes = {
-        category: axis('category', viz.category, { category: true }),
-        value: axis('value', viz.value),
+        category,
+        value: axis('value', viz.value, { where: (f) => shown.has(f) }),
       }
       build = (p) => boxOption(p, viz, axes, ctx)
       label = t('charts.label.box', {
@@ -103,7 +123,7 @@ export function buildCharts(
         y: axis('y', viz.y, { category: true }),
         value: axis('value', viz.value),
       }
-      const range = colorRange(panels, viz, axes.value.log)
+      const range = colorRange(panels, viz, axes)
       build = (p) => heatmapOption(p, viz, axes, range, ctx)
       label = t('charts.label.heatmap', {
         value: axes.value.name,

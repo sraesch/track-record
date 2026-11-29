@@ -13,12 +13,31 @@ import {
   place,
   seriesColor,
 } from './axes'
-import { columnValue } from './data'
+import { type ChartFrame, columnValue } from './data'
 import { type RenderContext, formatValue, tooltipHtml } from './labels'
 import type { Panel } from './layout'
 import { type PanelOption, columnUnit } from './line'
 import type { Box } from './spec'
 import { boxStats } from './stats'
+
+/**
+ * The box of a frame and its place: the category of the frame's first
+ * point. `shown` holds where the chart draws it: with values, a place and,
+ * on a log scale, no value of 0 or below.
+ */
+export function frameBox(
+  frame: ChartFrame,
+  viz: Box,
+  category: AxisInfo,
+  log: boolean,
+) {
+  const stats = boxStats(
+    frame.points.map((_, i) => columnValue(frame, i, viz.value)),
+  )
+  const at = place(category, frame, 0, viz.category)
+  const offScale = log && stats.box !== null && stats.box.min <= 0
+  return { stats, at, offScale, shown: stats.box !== null && at.at !== null && !offScale }
+}
 
 type BoxItem = {
   name: string
@@ -54,22 +73,24 @@ export function boxOption(
   const placed = new Map<string, number>()
   for (const s of panel.series) {
     const frame = s.frame
-    const values = frame.points.map((_, i) => columnValue(frame, i, viz.value))
-    const stats = boxStats(values)
+    const { stats, at: category, offScale } = frameBox(
+      frame,
+      viz,
+      axes.category,
+      axes.value.log,
+    )
     skipped.noValue += stats.noValue
     const name = panel.byColor ? s.name : ''
     // Every color group has a series, also without boxes.
     group(name, 0, s.colorIndex)
-    // A box belongs to the category of its frame: of its first point.
-    const category = place(axes.category, frame, 0, viz.category)
     if (!stats.box) continue
     if (category.at === null) {
       skipped[category.why] += stats.n
       continue
     }
     const b = stats.box
-    if (axes.value.log && b.min <= 0) {
-      skipped.offScale += stats.n
+    if (offScale) {
+      skipped.offScaleBox += 1
       continue
     }
     const at = JSON.stringify([name, category.at])

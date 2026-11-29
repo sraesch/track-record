@@ -56,7 +56,7 @@ describe('line charts', () => {
       [day(3), 1250, 3, 0, 1250, -1],
     ])
     expect(lines[0]!.connectNulls).toBe(false)
-    expect(chart!.skipped).toEqual({ noValue: 1, missing: 0, offScale: 0 })
+    expect(chart!.skipped).toMatchObject({ noValue: 1, missing: 0, offScale: 0 })
     expect(chart!.label).toBe(
       'Line chart of mean of load_time (ms) over run.started_at; 2 series',
     )
@@ -120,6 +120,36 @@ describe('line charts', () => {
     )
     for (const c of charts) {
       expect(c.option.yAxis).toMatchObject({ min: 0, max: 40 })
+    }
+  })
+
+  it('count band points a log scale cannot show', () => {
+    const [chart] = buildCharts(
+      viz({ type: 'line', x: 'x', y: 'y', low: 'lo', high: 'hi', axes: { y: { log: true } } }),
+      frames(frame({}, ['x', 'y', 'lo', 'hi'], [[1, 10, 5, 15], [2, 10, 0, 20]])),
+      ctx,
+    )
+    const low = series(chart!.option).find((s) => s.id === 'band-low:0')!
+    expect(low.data).toEqual([[1, 5], [2, null]])
+    expect(chart!.skipped).toMatchObject({ offScale: 0, offScaleRange: 1 })
+  })
+
+  it('leave points without a place on x out of a range panels share', () => {
+    const f = (device: string, rows: (number | null)[][], points: Record<string, number>[]) =>
+      group(
+        { 'device.name': device },
+        frames(frame({}, ['y'], rows, points)),
+      )
+    const charts = buildCharts(
+      viz({ type: 'line', x: 'param.w', y: 'y' }),
+      groups(
+        f('a', [[10], [10000]], [{ 'param.w': 1 }, {}]),
+        f('b', [[20]], [{ 'param.w': 2 }]),
+      ),
+      ctx,
+    )
+    for (const c of charts) {
+      expect(c.option.yAxis).toMatchObject({ min: 10, max: 20 })
     }
   })
 
@@ -197,7 +227,7 @@ describe('line charts', () => {
     const data = series(chart!.option)[0]!.data as unknown[][]
     // Not drawn, but the tooltip keeps the value: 0 is not no value.
     expect(data[1]).toEqual([2, null, null, null, 0, -1])
-    expect(chart!.skipped).toEqual({ noValue: 0, missing: 0, offScale: 1 })
+    expect(chart!.skipped).toMatchObject({ noValue: 0, missing: 0, offScale: 1 })
     const html = tooltip(chart!.option, [
       { seriesId: 'line:0', seriesName: '', value: data[1] },
     ])
@@ -215,7 +245,7 @@ describe('line charts', () => {
       ctx,
     )
     expect(series(chart!.option)[0]!.data).toHaveLength(1)
-    expect(chart!.skipped).toEqual({ noValue: 0, missing: 1, offScale: 0 })
+    expect(chart!.skipped).toMatchObject({ noValue: 0, missing: 1, offScale: 0 })
   })
 
   it('name every unit of an axis and show each value in its own', () => {

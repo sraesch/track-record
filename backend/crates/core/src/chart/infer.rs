@@ -1092,11 +1092,10 @@ fn visualization(cx: &mut Cx, kind: &NodeKind, input: &Shape) {
                 .filter(|n| is_axis(&roles, n))
                 .collect();
             let message = match roles.iter().find(|n| *n == role) {
-                Some(drawn) => format!(
-                    "{role} is drawn on the axis of {}: set axes.{} instead",
-                    main_role(&roles, drawn),
-                    main_role(&roles, drawn)
-                ),
+                Some(drawn) => {
+                    let main = main_role(&roles, drawn);
+                    format!("{role} is drawn on the axis of {main}: set axes.{main} instead")
+                }
                 None => format!("there is no axis {role}; the axes are {}", names.join(", ")),
             };
             cx.problem(&format!("axes.{role}"), message);

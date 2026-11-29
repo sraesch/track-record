@@ -46,7 +46,10 @@ export type AxisInfo = {
  * range of number and time axes, for several panels; `category` makes a
  * category axis whatever the values are (bars, boxes, heatmap cells).
  * `also` names the columns drawn on the axis besides `name` (bands and
- * error bars), which the shared range includes.
+ * error bars), which the shared range includes where all of them can be
+ * drawn; with `alsoNeedsValue`, only where `name` can be drawn too (error
+ * bars belong to a bar). `where` tells which points are drawn: only they
+ * count for the shared range.
  */
 export function axisInfo(
   frames: readonly ChartFrame[],
@@ -56,12 +59,16 @@ export function axisInfo(
     shared,
     category = false,
     also = [],
+    alsoNeedsValue = false,
+    where,
     t,
   }: {
     log: boolean
     shared: boolean
     category?: boolean
     also?: readonly string[]
+    alsoNeedsValue?: boolean
+    where?: (frame: ChartFrame, i: number) => boolean
     t: TFunction
   },
 ): AxisInfo {
@@ -81,6 +88,8 @@ export function axisInfo(
   const seen = info.index
   let min = Infinity
   let max = -Infinity
+  const onScale = (v: unknown): v is number =>
+    typeof v === 'number' && !(info.log && v <= 0)
   for (const frame of frames) {
     // A frame without points still has a category (a box without values).
     const n = kind === 'category' ? Math.max(frame.points.length, 1) : frame.points.length
@@ -97,14 +106,19 @@ export function axisInfo(
         }
         continue
       }
-      for (const v of [
-        axisValue(kind, value),
-        ...also.map((other) => axisValue(kind, roleValue(frame, i, other).value)),
-      ]) {
-        if (v === null || typeof v !== 'number') continue
-        if (info.log && v <= 0) continue
-        min = Math.min(min, v)
-        max = Math.max(max, v)
+      if (!shared || (where && !where(frame, i))) continue
+      const v = axisValue(kind, value)
+      const drawn = [v]
+      if (also.length > 0 && (!alsoNeedsValue || onScale(v))) {
+        const bounds = also.map((other) =>
+          axisValue(kind, roleValue(frame, i, other).value),
+        )
+        if (bounds.every(onScale)) drawn.push(...bounds)
+      }
+      for (const d of drawn) {
+        if (!onScale(d)) continue
+        min = Math.min(min, d)
+        max = Math.max(max, d)
       }
     }
   }
@@ -145,13 +159,19 @@ function categoryLabel(value: RoleValue, unit: string, t: TFunction): string {
 /** Why a point has no place on an axis. */
 export type Unplaced = 'noValue' | 'missing' | 'offScale'
 
-/** Points a chart could not draw, by reason. */
-export type Skipped = Record<Unplaced, number>
+/**
+ * Points a chart could not draw, by reason; and what a log scale cannot
+ * show besides points: boxes (`offScaleBox`) and bands or error bars
+ * (`offScaleRange`) that reach 0 or below.
+ */
+export type Skipped = Record<Unplaced | 'offScaleBox' | 'offScaleRange', number>
 
 export const noneSkipped = (): Skipped => ({
   noValue: 0,
   missing: 0,
   offScale: 0,
+  offScaleBox: 0,
+  offScaleRange: 0,
 })
 
 /**
@@ -182,6 +202,12 @@ export function place(
   if (info.log && v <= 0) return { at: null, why: 'offScale' }
   return { at: v, unit }
 }
+
+/** Whether the point has a place on the axis of `name`. */
+export const placed =
+  (info: AxisInfo, name: string) =>
+  (frame: ChartFrame, i: number): boolean =>
+    place(info, frame, i, name).at !== null
 
 /** A position as the tooltip shows it, in `unit` (by default the axis'). */
 export function formatPosition(

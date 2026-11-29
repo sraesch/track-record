@@ -88,6 +88,23 @@ function Panels({ viz, tree }: { viz: Drawn; tree: ChartTree }) {
               {t('charts.offScale', { count: chart.skipped.offScale })}
             </p>
           )}
+          {chart.skipped.offScaleBox > 0 && (
+            <p className="tr-charts-note">
+              {t('charts.offScaleBox', { count: chart.skipped.offScaleBox })}
+            </p>
+          )}
+          {chart.skipped.offScaleRange > 0 && viz.type === 'line' && (
+            <p className="tr-charts-note">
+              {t('charts.offScaleBand', { count: chart.skipped.offScaleRange })}
+            </p>
+          )}
+          {chart.skipped.offScaleRange > 0 && viz.type === 'bar' && (
+            <p className="tr-charts-note">
+              {t('charts.offScaleErrorBar', {
+                count: chart.skipped.offScaleRange,
+              })}
+            </p>
+          )}
         </figure>
       ))}
     </div>

@@ -2711,3 +2711,38 @@ fn one_column_on_two_axes_needs_one_unit() {
     .unwrap();
     assert_eq!(col(&frames(&out)[0], "y"), [Some(1.5)]);
 }
+
+#[test]
+fn a_group_key_out_of_range_after_a_conversion_is_no_value() {
+    let big = Attr::with_unit(
+        AttrValue::Number(serde_json::Number::from_f64(f64::MAX).unwrap()),
+        "Wh",
+    );
+    let mut f = frame(&[], &[Some(1.0)]);
+    f.attrs.insert("param.energy".into(), big.clone());
+    let tree = Tree::Groups(vec![Group {
+        key: vec![("param.energy".into(), Some(big))],
+        tree: Tree::Frames(vec![f]),
+    }]);
+    let out = drawn(
+        json!({"type": "scatter", "x": "param.energy", "y": "y",
+               "axes": {"x": {"unit": "J"}}}),
+        tree,
+    )
+    .unwrap();
+    assert_eq!(groups(&out)[0].key[0].1, None);
+}
+
+#[test]
+fn a_category_without_a_unit_follows_another_axis_of_its_column() {
+    // The category axis leaves its values as they are; the value axis
+    // converts the column, once, for both.
+    let out = drawn(
+        json!({"type": "bar", "category": "y", "value": "y",
+               "axes": {"value": {"unit": "s"}}}),
+        Tree::Frames(vec![frame(&[], &[Some(1500.0)])]),
+    )
+    .unwrap();
+    assert_eq!(col(&frames(&out)[0], "y"), [Some(1.5)]);
+    assert_eq!(frames(&out)[0].columns[0].unit, "s");
+}

@@ -666,6 +666,35 @@ fn a_column_on_two_axes_needs_one_unit() {
 }
 
 #[test]
+fn a_category_axis_without_a_unit_leaves_its_column_to_other_axes() {
+    // Categories keep their units, so a column that is also on an axis
+    // with a unit is converted once, to that unit, without a conflict.
+    for chart in [
+        json!({"id": "chart", "type": "bar", "input": "runs", "category": "y", "value": "y",
+               "axes": {"value": {"unit": "s"}}}),
+        json!({"id": "chart", "type": "box", "input": "runs", "category": "y", "value": "y",
+               "axes": {"value": {"unit": "s"}}}),
+        json!({"id": "chart", "type": "heatmap", "input": "runs", "x": "y", "y": "run.id",
+               "value": "y", "axes": {"value": {"unit": "s"}}}),
+    ] {
+        let v = validation(spec_with(json!([chart])));
+        assert!(v.problems.is_empty(), "{chart}: {:#?}", v.problems);
+        assert_eq!(cols(&v.shapes["chart"]), [("y", Some("s"))], "{chart}");
+    }
+    // A category axis with a unit of its own must agree.
+    let p = problems(spec_with(json!([
+        {"id": "chart", "type": "bar", "input": "runs", "category": "y", "value": "y",
+         "axes": {"category": {"unit": "ms"}, "value": {"unit": "s"}}}
+    ])));
+    assert_problem(
+        &p,
+        Some("chart"),
+        Some("axes.value.unit"),
+        "give them the same unit",
+    );
+}
+
+#[test]
 fn bands_and_compare_have_no_axis_of_their_own() {
     let p = problems(spec_with(json!([
         {"id": "chart", "type": "line", "input": "runs", "x": "run.started_at", "y": "y",

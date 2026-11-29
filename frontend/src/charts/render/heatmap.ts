@@ -145,9 +145,15 @@ export function heatmapOption(
         inRange: { color: [colors.surface, colors.lines[0]!] },
         textStyle: { color: colors.secondaryText },
         // The ends of the scale, high first.
+        // In the unit of the values; where they come in several, the
+        // axis name lists them, and the ends go without one.
         text: range
           ? [range.max, range.min].map((v) =>
-              formatValue(axes.value.log ? 10 ** v : v, axes.value.unit, t),
+              formatValue(
+                axes.value.log ? 10 ** v : v,
+                axes.value.units.length > 1 ? '' : axes.value.unit,
+                t,
+              ),
             )
           : undefined,
       },
@@ -168,15 +174,24 @@ export function heatmapOption(
   return { option, skipped }
 }
 
-/** The range of the colors over all panels; null without values. */
-export function colorRange(panels: readonly Panel[], viz: Heatmap, log: boolean) {
+/**
+ * The range of the colors over the cells of all panels; null without
+ * values. Points without a place on x or y have no cell and don't count.
+ */
+export function colorRange(
+  panels: readonly Panel[],
+  viz: Heatmap,
+  axes: { x: AxisInfo; y: AxisInfo; value: AxisInfo },
+) {
   let min = Infinity
   let max = -Infinity
   for (const panel of panels) {
     for (const s of panel.series) {
       for (let i = 0; i < s.frame.points.length; i++) {
+        if (place(axes.x, s.frame, i, viz.x).at === null) continue
+        if (place(axes.y, s.frame, i, viz.y).at === null) continue
         const v = columnValue(s.frame, i, viz.value)
-        const c = v === null ? null : colorValue(v, log)
+        const c = v === null ? null : colorValue(v, axes.value.log)
         if (c === null) continue
         min = Math.min(min, c)
         max = Math.max(max, c)

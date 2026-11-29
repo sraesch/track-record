@@ -124,7 +124,9 @@ export function lineOption(
       if (viz.low && viz.high) {
         const lo = columnValue(frame, i, viz.low)
         const hi = columnValue(frame, i, viz.high)
-        const ok = lo !== null && hi !== null && !(axes.y.log && lo <= 0)
+        const off = lo !== null && hi !== null && axes.y.log && lo <= 0
+        if (off) skipped.offScaleRange += 1
+        const ok = lo !== null && hi !== null && !off
         low.push([x.at, ok ? lo : null])
         spread.push([x.at, ok ? hi - lo : null])
       }

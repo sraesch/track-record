@@ -73,8 +73,9 @@ export function barOption(
       if (viz.low && viz.high && drawn !== null) {
         const lo = columnValue(frame, i, viz.low)
         const hi = columnValue(frame, i, viz.high)
-        if (lo !== null && hi !== null && !(axes.value.log && lo <= 0)) {
-          errors.push([c.at, lo, hi])
+        if (lo !== null && hi !== null) {
+          if (axes.value.log && lo <= 0) skipped.offScaleRange += 1
+          else errors.push([c.at, lo, hi])
         }
       }
     }
