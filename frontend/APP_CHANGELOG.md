@@ -6,8 +6,9 @@
   or delete it.
 - **Chart editor:** build a chart as a graph of nodes. Add a source, then
   the steps that group, filter, reduce, match or combine its data, and end
-  with a visualization. Each node has a form for its settings, and any
-  setting can take one of the chart's variables. Problems are shown at the
+  with a visualization. Each node has a form for its settings, and settings
+  such as a metric, a run filter, a key or a unit can take one of the
+  chart's variables. Problems are shown at the
   node and the setting they are about while you edit, and the selected
   node shows a preview of what it produces on the latest run of each
   source. Drag nodes and connections on the canvas, or do everything with

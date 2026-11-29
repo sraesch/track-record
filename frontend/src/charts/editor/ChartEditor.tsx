@@ -16,11 +16,20 @@ import { ProblemList } from '../run/ChartRunView'
 import type { Saved } from '../pages/chartModel'
 import { chartHref } from '../pages/paths'
 import { type Chart, useChartValidation, useCreateChart, useUpdateChart } from '../pages/queries'
-import { editorReducer, initialState, saved } from './editorState'
+import { editorReducer, initialState, nodesHeading, saved } from './editorState'
 import { NodeForm } from './forms/NodeForm'
 import { VariablesPanel } from './forms/VariablesPanel'
 import { GraphView } from './graph/GraphView'
-import { addNode, connect, findNode, moveNode, removeNode, setVariables } from './model/graph'
+import {
+  addNode,
+  connect,
+  findNode,
+  moveNode,
+  removeNode,
+  renameVariable,
+  setVariables,
+  withoutPositions,
+} from './model/graph'
 import { indexProblems, noProblems } from './model/problems'
 import type { EditorSpec, NodeType } from './model/types'
 import { NodeList } from './NodeList'
@@ -56,13 +65,17 @@ export function ChartEditor({ base, initial, back }: Props) {
   const dirty = saved(state) !== start
   const [jsonOpen, setJsonOpen] = useState<number>()
 
-  // Validation of the spec while it is edited.
-  const debounced = useDebouncedValue(state.spec, validationDelay)
+  // Validation of the spec while it is edited. Positions do not change
+  // what a chart computes: moving a node neither validates nor previews
+  // again.
+  const logicalKey = JSON.stringify(withoutPositions(state.spec))
+  const logical = useMemo(() => JSON.parse(logicalKey) as EditorSpec, [logicalKey])
+  const debounced = useDebouncedValue(logical, validationDelay)
   const validation = useChartValidation(debounced)
   const result = validation.data
   // The result is for the spec as it is now (a refetch of the same spec, e.g.
   // when the window gets the focus, keeps it).
-  const current = debounced === state.spec && !validation.isPlaceholderData
+  const current = debounced === logical && !validation.isPlaceholderData
   // Problems of the last check are shown while the next one runs, so they
   // do not flicker with every key.
   const index = useMemo(
@@ -138,6 +151,7 @@ export function ChartEditor({ base, initial, back }: Props) {
   }
   /** After a conflict: the work is kept as a chart of its own. */
   const saveAsNew = async () => {
+    if (titleMissing || notWellFormed || pending) return
     try {
       leave(
         await create.mutateAsync({
@@ -157,6 +171,11 @@ export function ChartEditor({ base, initial, back }: Props) {
     change(added.spec, added.id)
   }
   const remove = (id: string) => change(removeNode(state.spec, id), null)
+  /** Removed from its form: the focus goes to the list of nodes, not the page. */
+  const removeFromForm = (id: string) => {
+    remove(id)
+    requestAnimationFrame(() => document.getElementById(nodesHeading)?.focus())
+  }
   const selectedNode = state.selected ? findNode(state.spec, state.selected) : undefined
   const saveError = (base ? update : create).error ?? create.error
 
@@ -193,7 +212,12 @@ export function ChartEditor({ base, initial, back }: Props) {
           <Alert tone="error" title={t('chartEditor.conflict.title')}>
             <p className="ui-text">{t('chartEditor.conflict.text')}</p>
             <Stack row gap={1} wrap align="center">
-              <Button size="sm" onClick={saveAsNew} loading={create.isPending} disabled={titleMissing}>
+              <Button
+                size="sm"
+                onClick={saveAsNew}
+                loading={create.isPending}
+                disabled={titleMissing || notWellFormed}
+              >
                 {t('chartEditor.conflict.saveAsNew')}
               </Button>
               {base && (
@@ -206,6 +230,7 @@ export function ChartEditor({ base, initial, back }: Props) {
                 <CopyButton text={JSON.stringify(state.spec, null, 2)} label={t('chartEditor.conflict.copy')} />
               </span>
             </Stack>
+            {create.error && <p className="ui-text">{create.error.message}</p>}
           </Alert>
         ) : (
           saveError && <Alert tone="error">{saveError.message}</Alert>
@@ -252,15 +277,17 @@ export function ChartEditor({ base, initial, back }: Props) {
                   </Button>
                 </div>
                 <NodeForm
-                  // A new node starts a new form, so fields keep no text of another.
-                  key={selectedNode.id}
+                  // Another node starts a new form, so fields keep no text of
+                  // another. Keyed by its place, so a rename keeps the form
+                  // and the focus.
+                  key={state.spec.nodes.indexOf(selectedNode)}
                   spec={state.spec}
                   node={selectedNode}
                   shapes={result?.nodes ?? {}}
                   problems={index.byNode.get(selectedNode.id) ?? []}
                   names={names}
                   onChange={change}
-                  onRemove={() => remove(selectedNode.id)}
+                  onRemove={() => removeFromForm(selectedNode.id)}
                 />
               </>
             ) : (
@@ -284,6 +311,7 @@ export function ChartEditor({ base, initial, back }: Props) {
                 <VariablesPanel
                   variables={state.spec.variables ?? []}
                   onChange={(variables) => change(setVariables(state.spec, variables))}
+                  onRename={(name, next) => change(renameVariable(state.spec, name, next))}
                   problems={index.spec}
                 />
                 {index.spec.length > 0 && (

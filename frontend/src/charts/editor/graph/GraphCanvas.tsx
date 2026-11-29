@@ -15,7 +15,7 @@ import {
   ReactFlow,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { useMemo, useState } from 'react'
+import { type KeyboardEvent, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isVisualization, nodeTypeInfo } from '../model/catalogue'
 import { connectable, edgesOf } from '../model/graph'
@@ -130,14 +130,31 @@ export function GraphCanvas({
 
   const onNodesChange = (changes: NodeChangeset<ChartFlowNode>) => {
     setNodes((current) => changes.applyTo(current))
-    for (const change of changes.toArray()) {
+    const list = changes.toArray()
+    for (const change of list) {
       if (change.type === 'position' && change.position && !change.dragging) {
         onMove(change.id, change.position as Position)
-      } else if (change.type === 'select' && change.selected) {
-        onSelect(change.id)
-      } else if (change.type === 'remove') {
-        onRemove(change.id)
       }
+    }
+    // A click on another node unselects the old one and selects the new
+    // one in one batch; Escape on a node only unselects it.
+    const picked = list.find((c) => c.type === 'select' && c.selected)
+    if (picked) onSelect(picked.id)
+    else if (list.some((c) => c.type === 'select' && !c.selected && c.id === selected)) {
+      onSelect(undefined)
+    }
+  }
+
+  // Delete removes the focused node, and only while the focus is on the
+  // canvas: React Flow's own delete key listens on the whole page, where
+  // Backspace in a button of the forms would remove the selected node.
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Delete' && event.key !== 'Backspace') return
+    const node = (event.target as HTMLElement).closest('.react-flow__node')
+    const id = node?.getAttribute('data-id')
+    if (id) {
+      event.preventDefault()
+      onRemove(id)
     }
   }
 
@@ -156,7 +173,8 @@ export function GraphCanvas({
   }
 
   return (
-    <section className="tr-editor-canvas" aria-label={label}>
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys of the focused node inside
+    <section className="tr-editor-canvas" aria-label={label} onKeyDown={onKeyDown}>
       <ReactFlow<ChartFlowNode>
         nodes={nodes}
         edges={edges}
@@ -175,7 +193,7 @@ export function GraphCanvas({
         isValidConnection={(connection) =>
           connectable(spec, connection.source, connection.target)
         }
-        deleteKeyCode={['Delete', 'Backspace']}
+        deleteKeyCode={null}
         multiSelectionKeyCode={null}
         selectionKeyCode={null}
         nodesFocusable

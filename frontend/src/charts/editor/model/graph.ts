@@ -379,3 +379,50 @@ export function settingsOf(node: SpecNode): Record<string, unknown> {
     ),
   )
 }
+
+/** The spec without the positions of its nodes: what evaluation reads. */
+export function withoutPositions(spec: EditorSpec): EditorSpec {
+  return {
+    ...spec,
+    nodes: spec.nodes.map((node) => {
+      const out: SpecNode = { ...node }
+      delete out.position
+      return out
+    }),
+  }
+}
+
+const isVarOf = (value: unknown, name: string) =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.keys(value).length === 1 &&
+  (value as { var?: unknown }).var === name
+
+/**
+ * Renames a variable and every setting that it stands for (`{"var":
+ * name}`, also inside run filters and lists of attributes).
+ */
+export function renameVariable(spec: EditorSpec, name: string, next: string): EditorSpec {
+  const rewrite = (value: unknown): unknown => {
+    if (isVarOf(value, name)) return { var: next }
+    if (Array.isArray(value)) return value.map(rewrite)
+    if (typeof value === 'object' && value !== null) {
+      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, rewrite(v)]))
+    }
+    return value
+  }
+  return {
+    ...spec,
+    ...(spec.variables
+      ? { variables: spec.variables.map((v) => (v.name === name ? { ...v, name: next } : v)) }
+      : {}),
+    nodes: spec.nodes.map((node) => {
+      const out: SpecNode = { ...node }
+      for (const [key, value] of Object.entries(node)) {
+        if (!(envelopeKeys as readonly string[]).includes(key)) out[key] = rewrite(value)
+      }
+      return out
+    }),
+  }
+}

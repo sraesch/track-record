@@ -51,6 +51,7 @@ export function ConditionsSetting({ label, value, onChange, path }: ListProps) {
   return (
     <fieldset className="tr-editor-list">
       <legend className="g-label">{label}</legend>
+      <ListProblems problems={problems} path={path} />
       {rows.length === 0 && <p className="ui-text ui-secondary">{t('chartEditor.noConditions')}</p>}
       {rows.map((row, index) => {
         const at = `${path}[${index}]`
@@ -130,6 +131,7 @@ export function SortKeysSetting({ label, value, onChange, path }: ListProps) {
   return (
     <fieldset className="tr-editor-list">
       <legend className="g-label">{label}</legend>
+      <ListProblems problems={problems} path={path} />
       {rows.length === 0 && <p className="ui-text ui-secondary">{t('chartEditor.noSortKeys')}</p>}
       {rows.map((row, index) => {
         const n = index + 1
@@ -182,6 +184,7 @@ export function FunctionsSetting({
   return (
     <fieldset className="tr-editor-list">
       <legend className="g-label">{label}</legend>
+      <ListProblems problems={problems} path={path} />
       <p className="ui-text ui-secondary">{t('chartEditor.functionsHelp')}</p>
       {rows.map((row, index) => {
         const n = index + 1
@@ -309,6 +312,7 @@ export function CombineSetting({
       ) : (
         <fieldset className="tr-editor-list">
           <legend className="g-label">{t('chartEditor.combine.expressions')}</legend>
+          <ListProblems problems={problems} path="expressions" />
           {inputs.length === 0 && (
             <p className="ui-text ui-secondary">{t('chartEditor.combine.noMatch')}</p>
           )}
@@ -450,6 +454,15 @@ export function AxesSetting({
   return (
     <fieldset className="tr-editor-list">
       <legend className="g-label">{t('chartEditor.settings.axes')}</legend>
+      <ListProblems
+        problems={problems}
+        path="axes"
+        // Axes of roles the form does not show (e.g. `axes.low` from JSON).
+        also={problems.filter((p) => {
+          const role = /^axes\.([^.]+)/.exec(p.setting ?? '')?.[1]
+          return role !== undefined && !(roles as readonly string[]).includes(role)
+        })}
+      />
       {roles.map((role) => {
         const axis = axes[role] ?? {}
         const roleLabel = t(`chartEditor.settings.${role}`)
@@ -483,6 +496,24 @@ export function AxesSetting({
       })}
     </fieldset>
   )
+}
+
+/**
+ * Problems of a list itself (`by`: "sort needs at least one key"), which
+ * no row shows; `also` adds others no field shows.
+ */
+export function ListProblems({
+  problems,
+  path,
+  also = [],
+}: {
+  problems: readonly ChartProblem[]
+  path: string
+  also?: readonly ChartProblem[]
+}) {
+  const own = [...problems.filter((p) => p.setting === path), ...also]
+  if (own.length === 0) return null
+  return <p className="ui-text tr-editor-error">{problemText(own)}</p>
 }
 
 function AddRow({ label, onClick }: { label: string; onClick: () => void }) {

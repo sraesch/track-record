@@ -42,6 +42,7 @@ import {
   CombineSetting,
   ConditionsSetting,
   FunctionsSetting,
+  ListProblems,
   MatchKeySetting,
   SortKeysSetting,
 } from './listFields'
@@ -69,7 +70,13 @@ type Props = {
 export function NodeForm({ spec, node, shapes, problems, names, onChange, onRemove }: Props) {
   const { t } = useTranslation()
   const info = nodeTypeInfo(node.type)
-  const input = typeof node.input === 'string' ? shapes[node.input] : undefined
+  // What the fields offer comes from the input; a match keys by input a.
+  const input =
+    typeof node.input === 'string'
+      ? shapes[node.input]
+      : typeof node.inputs?.a === 'string'
+        ? shapes[node.inputs.a]
+        : undefined
   const context: FormContextValue = useMemo(
     () => ({ node: node.id, problems, input, variables: spec.variables ?? [], names }),
     [node.id, problems, input, spec.variables, names],
@@ -236,11 +243,17 @@ function MatchInputs({
   return (
     <fieldset className="tr-editor-list">
       <legend className="g-label">{t('chartEditor.inputs')}</legend>
+      <ListProblems problems={problems} path="inputs" />
       <p className="ui-text ui-secondary">{t('chartEditor.inputsHelp')}</p>
       {names.map((name) => (
         <div key={name} className="tr-editor-rowcard">
           {name === 'a' ? (
-            <TextField label={t('chartEditor.inputName')} value="a" disabled className="ui-mono-input" />
+            <TextField
+              label={t('chartEditor.inputName', { name: 'a' })}
+              value="a"
+              disabled
+              className="ui-mono-input"
+            />
           ) : (
             <InputNameField
               names={names}
@@ -312,7 +325,7 @@ function InputNameField({
   }
   return (
     <TextField
-      label={t('chartEditor.inputName')}
+      label={t('chartEditor.inputName', { name })}
       value={text}
       onChange={(event) => setText(event.target.value)}
       onBlur={commit}

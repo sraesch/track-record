@@ -33,6 +33,8 @@ const variableName = /^[A-Za-z0-9_-]+$/
 type Props = {
   variables: readonly Variable[]
   onChange: (variables: Variable[]) => void
+  /** Renames a variable with the settings it stands for. */
+  onRename: (name: string, next: string) => void
   /** Problems of the spec (`variables[0].default`). */
   problems: readonly ChartProblem[]
 }
@@ -42,7 +44,7 @@ type Props = {
  * not, and a default, or optional. Settings of nodes use them through the
  * switch next to each setting that takes one.
  */
-export function VariablesPanel({ variables, onChange, problems }: Props) {
+export function VariablesPanel({ variables, onChange, onRename, problems }: Props) {
   const { t } = useTranslation()
   const set = (index: number, variable: Variable) =>
     onChange(variables.map((v, i) => (i === index ? variable : v)))
@@ -60,9 +62,11 @@ export function VariablesPanel({ variables, onChange, problems }: Props) {
         <VariableRow
           // A new type starts a new default: the row is made again.
           key={`${index}:${variable.type}:${variable.list === true}`}
+          n={index + 1}
           variable={variable}
           names={variables.filter((_, i) => i !== index).map((v) => v.name)}
           onChange={(next) => set(index, next)}
+          onRename={(next) => onRename(variable.name, next)}
           onRemove={() => onChange(variables.filter((_, i) => i !== index))}
           error={problemText(problemsAt(problems, `variables[${index}]`))}
         />
@@ -76,47 +80,84 @@ export function VariablesPanel({ variables, onChange, problems }: Props) {
   )
 }
 
+const draftFor = (variable: Variable): Draft =>
+  variable.default === undefined ? emptyDraft(variable) : draftOf(variable, variable.default)
+
 function VariableRow({
+  n,
   variable,
   names,
   onChange,
+  onRename,
   onRemove,
   error,
 }: {
+  n: number
   variable: Variable
   names: readonly string[]
   onChange: (variable: Variable) => void
+  onRename: (next: string) => void
   onRemove: () => void
   error?: string
 }) {
   const { t } = useTranslation()
-  const [draft, setDraft] = useState<Draft>(() =>
-    variable.default === undefined ? emptyDraft(variable) : draftOf(variable, variable.default),
-  )
+  const [draft, setDraft] = useState<Draft>(() => draftFor(variable))
+  // A default set from elsewhere (another row in this place after a
+  // removal, JSON) replaces the text; one this row wrote keeps it.
+  const [seen, setSeen] = useState<unknown>(variable.default)
+  if (JSON.stringify(seen) !== JSON.stringify(variable.default)) {
+    setSeen(variable.default)
+    setDraft(draftFor(variable))
+  }
   const parsed = isEmptyDraft(variable, draft) ? undefined : parseDraft(variable, draft)
-  const nameProblem = !variableName.test(variable.name)
+
+  // The name is renamed when the field is left or on Enter, with the
+  // settings it stands for; a name that does not fit is not taken.
+  const [name, setName] = useState(variable.name)
+  const [seenName, setSeenName] = useState(variable.name)
+  if (seenName !== variable.name) {
+    setSeenName(variable.name)
+    setName(variable.name)
+  }
+  const nameProblem = !variableName.test(name)
     ? t('chartEditor.variables.nameInvalid')
-    : names.includes(variable.name)
+    : names.includes(name)
       ? t('chartEditor.variables.nameTaken')
       : undefined
+  const commitName = () => {
+    if (nameProblem === undefined && name !== variable.name) onRename(name)
+  }
 
   const withDefault = (next: Draft) => {
     setDraft(next)
     const { default: _, ...rest } = variable
     if (isEmptyDraft(variable, next)) {
+      setSeen(undefined)
       onChange(rest)
       return
     }
     const value = parseDraft(variable, next)
-    if ('value' in value) onChange({ ...rest, default: value.value })
+    if ('value' in value) {
+      setSeen(value.value)
+      onChange({ ...rest, default: value.value })
+    }
   }
 
   return (
     <div className="tr-editor-rowcard tr-editor-variable">
       <TextField
-        label={t('chartEditor.variables.name')}
-        value={variable.name}
-        onChange={(event) => onChange({ ...variable, name: event.target.value })}
+        label={t('chartEditor.variables.name', { n })}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        onBlur={commitName}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            commitName()
+          } else if (event.key === 'Escape') {
+            setName(variable.name)
+          }
+        }}
         error={nameProblem}
         className="ui-mono-input"
         spellCheck={false}

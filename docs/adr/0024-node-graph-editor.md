@@ -56,7 +56,8 @@ Options:
 - **React Flow** draws the graph of the chart editor.
 - **Only `src/charts/editor/graph/GraphCanvas.tsx` imports it.** The
   editor loads it lazily with the first graph, as its own chunk (`graph`
-  in `vite.config.ts`, with `@xyflow/*`, zustand and classcat), like
+  in `vite.config.ts`, with `@xyflow/*`, its `d3-*` packages, zustand,
+  classcat and react-compiler-runtime), like
   ECharts and the grid. If the chunk cannot be loaded, the editor works
   without the canvas: the node list and the forms do everything it does.
 - **The node list and the forms are the accessible way**, not a fallback:
@@ -64,7 +65,10 @@ Options:
   connected by choosing its input (or the inputs of a match) in its form,
   renamed and removed in its form. On the canvas, nodes are focusable,
   Enter selects one (and opens its form), the arrow keys move it, and
-  Delete removes it; edges are not focusable, since they are changed
+  Delete or Backspace removes it, only while the focus is on that node
+  (React Flow's own delete key listens on the whole page, so it is
+  switched off). The page scrolls over the canvas; the wheel zooms only
+  with Cmd or Ctrl. Edges are not focusable, since they are changed
   through the form of the node they lead to. Dragging from the output
   handle of one node to the input handle of another connects them, and a
   connection that would make a cycle or read a visualization is refused

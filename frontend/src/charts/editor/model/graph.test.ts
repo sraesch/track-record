@@ -11,6 +11,7 @@ import {
   nextInputName,
   removeNode,
   renameMatchInput,
+  renameVariable,
   renameNode,
   setInput,
   setSetting,
@@ -18,6 +19,7 @@ import {
   setVariables,
   toEditorSpec,
   upstream,
+  withoutPositions,
 } from './graph'
 import { emptySpec, type EditorSpec } from './types'
 
@@ -206,5 +208,27 @@ describe('settings', () => {
   it('leaves out an empty list of variables', () => {
     expect(setVariables(trend, [])).not.toHaveProperty('variables')
     expect(setVariables(trend, [{ name: 'v', type: 'text' }]).variables).toHaveLength(1)
+  })
+})
+
+describe('variables and positions', () => {
+  it('renames a variable with every setting it stands for', () => {
+    const spec: EditorSpec = {
+      format: 1,
+      variables: [{ name: 'b', type: 'text' }, { name: 'c', type: 'text' }],
+      nodes: [
+        { id: 'runs', type: 'source', metric: 'x', filter: { sut_branch: { var: 'b' } } },
+        { id: 'g', type: 'group', input: 'runs', by: ['run', { var: 'b' }, { var: 'c' }] },
+      ],
+    }
+    const next = renameVariable(spec, 'b', 'branch')
+    expect(next.variables?.map((v) => v.name)).toEqual(['branch', 'c'])
+    expect(next.nodes[0]?.filter).toEqual({ sut_branch: { var: 'branch' } })
+    expect(next.nodes[1]?.by).toEqual(['run', { var: 'branch' }, { var: 'c' }])
+  })
+
+  it('leaves out positions', () => {
+    expect(withoutPositions(trend).nodes[0]).not.toHaveProperty('position')
+    expect(trend.nodes[0]).toHaveProperty('position')
   })
 })

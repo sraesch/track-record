@@ -4,6 +4,9 @@ import { findNode } from './model/graph'
 import { withPositions } from './model/layout'
 import type { EditorSpec } from './model/types'
 
+/** Id of the heading of the node list; the focus goes there after a node is removed. */
+export const nodesHeading = 'tr-editor-nodes-title'
+
 export type EditorState = {
   title: string
   description: string

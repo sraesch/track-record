@@ -1082,7 +1082,7 @@
     "noInput": "None",
     "inputs": "Inputs",
     "inputsHelp": "Each frame of input a gets the frames of the other inputs with the same key.",
-    "inputName": "Name",
+    "inputName": "Name of input {{name}}",
     "inputNode": "Node of input {{name}}",
     "inputNameProblem": {
       "identifier": "A name starts with a letter or _ and has letters, digits and _.",
@@ -1283,7 +1283,7 @@
       "title": "Variables",
       "help": "Values a chart gets when it runs, e.g. a branch or a metric. Settings of nodes use them through their Variable switch.",
       "add": "Add variable",
-      "name": "Name",
+      "name": "Name of variable {{n}}",
       "nameInvalid": "Letters, digits, _ and - only.",
       "nameTaken": "Another variable has this name.",
       "type": "Type of {{name}}",

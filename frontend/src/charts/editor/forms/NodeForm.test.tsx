@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { mockApi } from '../../../test/api'
@@ -107,7 +107,7 @@ describe('node forms', () => {
     expect(await screen.findByText('stats → match (a)')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add input' }))
     expect(screen.getByText('runs → match (b)')).toBeInTheDocument()
-    const name = screen.getAllByLabelText('Name').at(-1) as HTMLElement
+    const name = screen.getByLabelText('Name of input b')
     await user.clear(name)
     await user.type(name, 'sut{Enter}')
     expect(screen.getByText(/This name is taken by attributes/)).toBeInTheDocument()
@@ -135,12 +135,74 @@ describe('node forms', () => {
     await user.type(id, 'runs')
     expect(screen.getByText('Another node has this id.')).toBeInTheDocument()
     await user.clear(id)
-    await user.type(id, 'means{Enter}')
+    await user.type(id, 'means')
+    // Leaving the field renames; the form stays, so the focus moves on.
+    await user.tab()
     expect(screen.getByText('means → chart')).toBeInTheDocument()
+    expect(screen.getByLabelText('Id')).toBe(id)
+    expect(document.activeElement).not.toBe(document.body)
 
     await user.click(screen.getByRole('button', { name: 'Remove means' }))
     expect(screen.queryByText(/means/)).not.toBeInTheDocument()
     expect(screen.queryByText('runs → means')).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Nodes' })),
+    )
+  })
+
+  it('shows the problems of a list that no row shows', async () => {
+    mockApi({
+      '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec }),
+      '/ui/api/v1/charts/validate': () => ({
+        well_formed: true,
+        valid: false,
+        problems: [{ node: 'sort', setting: 'by', message: 'sort needs at least one key' }],
+        nodes: shapes,
+      }),
+    })
+    const user = userEvent.setup()
+    renderApp('/charts/1/edit')
+    await select(user, 'stats')
+    await add(user, 'Arrange: Sort')
+    expect(await screen.findByText('sort needs at least one key')).toBeInTheDocument()
+  })
+
+  it('renames a variable with the settings it stands for', async () => {
+    const user = open()
+    await select(user, 'runs')
+    await user.click(await screen.findByRole('switch', { name: 'Use a variable for Metric' }))
+    await user.click(screen.getByRole('button', { name: 'Chart settings' }))
+    const name = screen.getByLabelText('Name of variable 1')
+    await user.clear(name)
+    // A name another variable has is not taken.
+    await user.type(name, 'along{Enter}')
+    expect(screen.getByText('Another variable has this name.')).toBeInTheDocument()
+    await user.clear(name)
+    await user.type(name, 'metric{Enter}')
+    const shown = await shownSpec(user)
+    expect(shown.variables[0]).toMatchObject({ name: 'metric' })
+    expect(shown.nodes[0]).toMatchObject({ metric: { var: 'metric' } })
+  })
+
+  it('shows the default of the right variable after one is removed', async () => {
+    const two = {
+      ...spec,
+      variables: [
+        { name: 'a', type: 'text', default: 'main' },
+        { name: 'b', type: 'text', default: 'dev' },
+      ],
+    }
+    mockApi({
+      '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec: two }),
+      '/ui/api/v1/charts/validate': () => ({ well_formed: true, valid: true, problems: [], nodes: shapes }),
+    })
+    const user = userEvent.setup()
+    renderApp('/charts/1/edit')
+    expect(await screen.findByLabelText('Default of a')).toHaveValue('main')
+    await user.click(screen.getByRole('button', { name: 'Remove variable a' }))
+    // `b` moves into the first row and shows its own default.
+    expect(screen.getByLabelText('Name of variable 1')).toHaveValue('b')
+    expect(screen.getByLabelText('Default of b')).toHaveValue('dev')
   })
 
   it('offers only nodes as input that make no cycle', async () => {
@@ -157,10 +219,9 @@ describe('node forms', () => {
   it('declares variables with a type and a default', async () => {
     const user = open()
     await user.click(await screen.findByRole('button', { name: 'Add variable' }))
-    const names = screen.getAllByLabelText('Name')
-    const name = names.at(-1) as HTMLElement
+    const name = screen.getByLabelText('Name of variable 3')
     await user.clear(name)
-    await user.type(name, 'branch')
+    await user.type(name, 'branch{Enter}')
     await enterText(user, screen.getByLabelText('Default of branch'), 'main')
     expect((await shownSpec(user)).variables.at(-1)).toEqual({
       name: 'branch',

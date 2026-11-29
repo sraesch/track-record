@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Chip, Select } from '../../ui'
 import { families, nodeTypeInfo, nodeTypes } from './model/catalogue'
+import { nodesHeading } from './editorState'
 import type { EditorSpec, NodeType } from './model/types'
 
 type Props = {
@@ -30,8 +31,8 @@ export function NodeList({ spec, selected, problemCounts, onSelect, onAdd }: Pro
       })),
   )
   return (
-    <section className="tr-editor-nodes" aria-labelledby="tr-editor-nodes-title">
-      <h2 id="tr-editor-nodes-title" className="title-3 ui-heading">
+    <section className="tr-editor-nodes" aria-labelledby={nodesHeading}>
+      <h2 id={nodesHeading} className="title-3 ui-heading" tabIndex={-1}>
         {t('chartEditor.nodes')}
       </h2>
       <Select<string>

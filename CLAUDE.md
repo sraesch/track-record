@@ -247,7 +247,9 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   Highlighting and completion use the tokenizer in `src/dsl/syntax.ts`;
   keep its function list in step with `track-record-core::dsl`. Its
   modes (`metric`, `attributes` for derive, `columns` for combine) follow
-  `dsl::parse`, `parse_attributes` and `parse_columns`. The server
+  `dsl::parse`, `parse_attributes` and `parse_columns`; keep
+  `scalarFunctions` and `attributePrefixes` in step with
+  `dsl::SCALAR_FUNCTIONS` and `chart::attributes`. The server
   validates while typing; its byte offsets go through `toProblems()`.
   Tests replace the editor with a text area (`src/test/fakeDslEditor.tsx`).
 - The image (`frontend/Dockerfile`) is nginx serving the build and proxying

@@ -82,7 +82,7 @@ export function Preview({ spec, node, checked }: Props) {
   } else if (!checked.wellFormed) {
     body = (
       <Alert tone="info" title={t('chartEditor.preview.notWellFormed')}>
-        <ProblemList problems={checked.index.spec} />
+        <ProblemList problems={[...checked.index.spec, ...[...checked.index.byNode.values()].flat()]} />
       </Alert>
     )
   } else if (blocksPreview(spec, checked.index, target.id)) {
