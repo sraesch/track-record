@@ -81,6 +81,16 @@ describe('tables', () => {
     expect(texts(table!.rows)).toEqual([['1.5 s'], ['60 fps'], ['2 s']])
   })
 
+  it('show units in the cells of a column with and without one', () => {
+    const [table] = tableModels(
+      viz({ type: 'table', columns: ['y'] }),
+      frames(frame({}, ['y:ms'], [[5]]), frame({}, ['y'], [[7]])),
+      t,
+    )
+    expect(table!.headers[0]!.unit).toBe('')
+    expect(texts(table!.rows)).toEqual([['5 ms'], ['7']])
+  })
+
   it('mark an attribute that differs from the matched partner', () => {
     const [table] = tableModels(
       viz({ type: 'table', columns: ['device.name', 'sut.id', 'mean'], differs: ['sut.id'] }),

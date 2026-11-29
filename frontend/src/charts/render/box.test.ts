@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { BoxplotSeriesOption, ChartOption } from '../echarts'
+import { noneSkipped } from './axes'
 import { buildCharts } from './build'
 import { boxStats, percentileSorted } from './stats'
 import { ctx, frame, frames, group, groups, viz } from './testData'
 
+
+const none = noneSkipped()
 const series = (option: ChartOption) =>
   [option.series ?? []].flat() as BoxplotSeriesOption[]
 
@@ -64,7 +67,7 @@ describe('box plots', () => {
       ctx,
     )
     expect(series(chart!.option)[0]!.data).toEqual([])
-    expect(chart!.skipped).toMatchObject({ noValue: 1, offScale: 0, offScaleBox: 1 })
+    expect(chart!.skipped).toEqual({ ...none, noValue: 1, offScaleBox: 1 })
   })
 
   it('leave boxes a log scale cannot show out of a range panels share', () => {

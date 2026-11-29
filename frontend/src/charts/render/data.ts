@@ -196,18 +196,21 @@ export function categoryKey(value: RoleValue, unit: string): string {
   return JSON.stringify(unit ? [value, unit] : [value])
 }
 
-/** The distinct units of role `name` in the frames, in order. */
+/**
+ * The distinct units of role `name` in the frames, in order; '' stands for
+ * values without a unit, so that a role with and without one has several.
+ */
 export function roleUnits(frames: readonly ChartFrame[], name: string): string[] {
   const units = new Set<string>()
   for (const frame of frames) {
     const source = roleSource(frame, name)
     if (source.kind === 'column') {
-      if (source.unit) units.add(source.unit)
+      units.add(source.unit)
       continue
     }
     for (let i = 0; i < Math.max(frame.points.length, 1); i++) {
       const unit = pointAttribute(frame, i, name)?.unit
-      if (unit) units.add(unit)
+      if (unit !== undefined) units.add(unit)
     }
   }
   return [...units]

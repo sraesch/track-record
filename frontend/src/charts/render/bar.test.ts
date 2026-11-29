@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { BarSeriesOption, ChartOption, CustomSeriesOption } from '../echarts'
 import { barOffset } from './bar'
+import { noneSkipped } from './axes'
 import { buildCharts } from './build'
 import { ctx, frame, frames, group, groups, viz } from './testData'
 
+
+const none = noneSkipped()
 const series = (option: ChartOption) =>
   [option.series ?? []].flat() as (BarSeriesOption | CustomSeriesOption)[]
 
@@ -73,7 +76,7 @@ describe('bar charts', () => {
       [1, 5, null, null, 5],
     ])
     expect(errors!.data).toEqual([[1, 4, 6]])
-    expect(chart!.skipped).toMatchObject({ noValue: 0, missing: 0, offScale: 1 })
+    expect(chart!.skipped).toEqual({ ...none, noValue: 0, missing: 0, offScale: 1 })
   })
 
   it('start at zero and reach the error bars in a range panels share', () => {
@@ -113,7 +116,7 @@ describe('bar charts', () => {
     )
     const [, errors] = series(chart!.option)
     expect(errors!.data).toEqual([[1, 4, 6]])
-    expect(chart!.skipped).toMatchObject({ offScale: 0, offScaleRange: 1 })
+    expect(chart!.skipped).toEqual({ ...none, offScaleRange: 1 })
   })
 
   it('leave error bars of bars without a value out of a range panels share', () => {

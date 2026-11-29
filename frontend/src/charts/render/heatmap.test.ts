@@ -61,10 +61,25 @@ describe('heatmaps', () => {
       ctx,
     )
     const [cells] = series(chart!.option)
-    expect(cells!.data).toEqual([[0, 0, 5, 5, 0], [0, 1, 7, 7, -1]])
+    expect(cells!.data).toEqual([[0, 0, 5, 5, 0], [0, 1, 7, 7, 1]])
     const tip = [chart!.option.tooltip].flat()[0] as { formatter: (p: unknown) => string }
-    const html = tip.formatter({ value: [0, 1, 7, 7, -1] })
+    const html = tip.formatter({ value: [0, 1, 7, 7, 1] })
     expect(html).toContain('<b>7</b>')
+    // Values with and without a unit: the scale's ends go without one.
+    expect([chart!.option.visualMap].flat()[0]).toMatchObject({ text: ['7', '5'] })
+  })
+
+  it('give cells of one value the full color and say the value', () => {
+    const [chart] = buildCharts(
+      viz({ type: 'heatmap', x: 'param.w', y: 'device.name', value: 'mean' }),
+      frames(f([['a', 10, 5], ['b', 10, 5]])),
+      ctx,
+    )
+    expect([chart!.option.visualMap].flat()[0]).toMatchObject({
+      min: 4,
+      max: 5,
+      text: ['5 ms', '5 ms'],
+    })
   })
 
   it('share the colors of the panels and color by the logarithm', () => {

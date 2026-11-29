@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChartOption, ScatterSeriesOption } from '../echarts'
 import { buildCharts } from './build'
-import { ctx, frame, frames, viz } from './testData'
+import { ctx, frame, frames, group, groups, viz } from './testData'
 
 const series = (option: ChartOption) =>
   [option.series ?? []].flat() as ScatterSeriesOption[]
@@ -38,5 +38,24 @@ describe('scatter plots', () => {
     expect(chart!.label).toBe(
       'Scatter plot of load_time (s) against param.size (MB); 2 series',
     )
+  })
+
+  it('share a range of only the dots drawn on both axes', () => {
+    const f = (device: string, rows: (number | null)[][]) =>
+      group({ 'device.name': device }, frames(frame({}, ['x', 'y'], rows)))
+    const charts = buildCharts(
+      viz({ type: 'scatter', x: 'x', y: 'y', axes: { y: { log: true } } }),
+      groups(
+        // y = 0 has no place on the log scale: its x of 1000 is not drawn.
+        f('a', [[10, 10], [1000, 0]]),
+        // x without a value: its y of 5000 is not drawn.
+        f('b', [[20, 20], [null, 5000]]),
+      ),
+      ctx,
+    )
+    for (const c of charts) {
+      expect(c.option.xAxis).toMatchObject({ min: 10, max: 20 })
+      expect(c.option.yAxis).toMatchObject({ min: 10, max: 100 })
+    }
   })
 })

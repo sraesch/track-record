@@ -28,7 +28,8 @@ export type AxisInfo = {
   name: string
   /** The first unit of the values; `units` has all of them. */
   unit: string
-  /** The units of the values, in the order they appear. */
+  /** The units of the values, in the order they appear; '' for values
+   * without one. */
   units: string[]
   /** Category keys in the order of first appearance. */
   categories: string[]
@@ -74,11 +75,12 @@ export function axisInfo(
 ): AxisInfo {
   const kind = category ? 'category' : axisKind(frames, name)
   const units = roleUnits(frames, name)
-  const unit = units[0] ?? ''
+  const named = units.filter(Boolean)
+  const unit = named[0] ?? ''
   const info: AxisInfo = {
     kind,
     log: log && kind === 'value',
-    name: axisName(frames, name, units.join(t('charts.keySeparator')), t),
+    name: axisName(frames, name, named.join(t('charts.keySeparator')), t),
     unit,
     units,
     categories: [],

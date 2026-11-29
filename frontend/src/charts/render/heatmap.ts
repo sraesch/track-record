@@ -22,8 +22,12 @@ import type { Panel } from './layout'
 import { type PanelOption, columnUnit, unitAt } from './line'
 import type { Heatmap } from './spec'
 
-/** The range of the colors, shared by the panels. */
-export type ColorRange = { min: number; max: number }
+/**
+ * The range of the colors, shared by the panels: the scale from `min` to
+ * `max`, and the lowest and highest color value of the cells, which the
+ * legend shows.
+ */
+export type ColorRange = { min: number; max: number; ends: [number, number] }
 
 /** The color value of a cell: on a log axis, the logarithm. */
 export function colorValue(value: number, log: boolean): number | null {
@@ -148,7 +152,7 @@ export function heatmapOption(
         // In the unit of the values; where they come in several, the
         // axis name lists them, and the ends go without one.
         text: range
-          ? [range.max, range.min].map((v) =>
+          ? [range.ends[1], range.ends[0]].map((v) =>
               formatValue(
                 axes.value.log ? 10 ** v : v,
                 axes.value.units.length > 1 ? '' : axes.value.unit,
@@ -182,7 +186,7 @@ export function colorRange(
   panels: readonly Panel[],
   viz: Heatmap,
   axes: { x: AxisInfo; y: AxisInfo; value: AxisInfo },
-) {
+): ColorRange | null {
   let min = Infinity
   let max = -Infinity
   for (const panel of panels) {
@@ -198,5 +202,8 @@ export function colorRange(
       }
     }
   }
-  return min <= max ? { min, max: max === min ? min + 1 : max } : null
+  if (min > max) return null
+  // Cells of one value get the full color, not that of the background:
+  // the scale reaches below it, and the legend still says the value.
+  return { min: min === max ? min - 1 : min, max, ends: [min, max] }
 }
