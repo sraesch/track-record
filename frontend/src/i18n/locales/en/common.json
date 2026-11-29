@@ -1014,9 +1014,7 @@
     "duplicate": "Duplicate",
     "duplicateNamed": "Duplicate {{title}}",
     "deleteNamed": "Delete {{title}}",
-    "duplicateFailed": "The chart could not be loaded to duplicate it: {{message}}",
     "copyOf": "Copy of {{title}}",
-    "changed": "Someone else saved this chart in the meantime. Close the dialog to see the latest revision, then make your change again.",
     "dashboards": "Used by",
     "noDashboards": "No dashboard",
     "result": "Chart",
@@ -1040,20 +1038,14 @@
       "received": "Received {{size}}…"
     },
     "spec": {
-      "createTitle": "New chart",
-      "editTitle": "Edit {{title}}",
-      "duplicateTitle": "Duplicate {{title}}",
       "label": "Spec (JSON)",
-      "help": "The graph of the chart in format 1. A chart with problems can be saved, but it runs only once they are fixed.",
       "notJson": "This is not JSON: {{message}}",
-      "notObject": "The spec is a JSON object.",
       "checking": "Checking the spec…",
       "malformed": "The spec cannot be saved",
       "invalid": "The spec can be saved, but the chart cannot run until these are fixed",
       "valid": "The spec is valid.",
       "checkFailed": "The spec could not be checked: {{message}}. Saving checks it again.",
       "discardTitle": "Discard your changes?",
-      "discardText": "What you changed in this dialog is lost.",
       "discard": "Discard"
     }
   },

@@ -69,6 +69,9 @@ frontend/
                         test cases
   src/charts/           Charts (ECharts, ADR 0015): lazily loaded <Chart>,
                         colors from Graphite's chart tokens
+  src/charts/editor/    Chart editor (FR-23, ADR 0024): pure spec model
+                        (model/), node forms (forms/), the React Flow
+                        canvas (graph/, lazily loaded) and the preview
   src/attachments/      Attachment previews (dialog and own page): images,
                         Markdown, JSON, text
   src/format.ts         Dates, durations and commits for display
@@ -80,6 +83,7 @@ frontend/
   src/test/render.tsx   renderApp(path): the whole app on a memory router
   src/test/fakeChart.tsx  Stands in for the canvas chart (jsdom has none)
   src/test/fakeDslEditor.tsx  Stands in for CodeMirror (a text area)
+  src/test/fakeGraph.tsx  Stands in for the editor's React Flow canvas
   tools/openapi/        Generator for src/api/schema.d.ts (own package, TypeScript 5)
   vite.config.ts        Vite and Vitest config, dev proxy to the backend
   test.sh               lint, type check, tests and build (what CI runs)

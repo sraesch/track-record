@@ -3,8 +3,17 @@
 ### Charts and dashboards
 
 - **Charts** in the side menu lists the saved charts. Create one, duplicate
-  or delete it; until the graph editor arrives, a chart is written as JSON
-  and checked while you type.
+  or delete it.
+- **Chart editor:** build a chart as a graph of nodes. Add a source, then
+  the steps that group, filter, reduce, match or combine its data, and end
+  with a visualization. Each node has a form for its settings, and any
+  setting can take one of the chart's variables. Problems are shown at the
+  node and the setting they are about while you edit, and the selected
+  node shows a preview of what it produces on the latest run of each
+  source. Drag nodes and connections on the canvas, or do everything with
+  the keyboard in the list of nodes and the forms. If someone else saved
+  the chart meanwhile, your changes stay and can be saved as a new chart.
+  The spec can still be edited as JSON.
 - Open a chart to see it. Its variables (a branch, a metric, a run filter,
   …) are in a form above it, and their values go into the link, so the
   link shows the same chart again. While a chart runs, you see how many
