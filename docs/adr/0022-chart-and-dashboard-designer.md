@@ -315,6 +315,24 @@ The settings that the sections above leave open, as
   `axes` (`{"y": {"unit": "s", "log": true}}`). `line` marks changes with
   `marks` and shows annotations with `annotations`; `table` marks
   differences to matched partners with `differs`.
+- **Units of axes** are converted by the run, so that the picture, the
+  export and `run_chart` show the same numbers: the visualization node
+  converts the columns and numeric attributes of its roles to the unit of
+  the axis, or, without one, to the unit of the first frame that has one.
+  Bands and errors (`low`, `high`) follow `y` or `value`, and `compare`
+  follows `value`. Without an axis unit, a value that does not convert
+  keeps its unit, as an own chart may put anything on an axis; with one,
+  it fails the node. Group keys follow, so a panel says what its points
+  show. A column or attribute on two axes must get one unit from both.
+  Categories (`category` of a bar or box, `x` and `y` of a heatmap) and
+  tables keep their values unless the axis names a unit: `10 MB` and
+  `10 kB` stay two categories. Only these roles and `x`, `y` and `value`
+  have axes; `low`, `high` and `compare` take the settings of the axis
+  they are drawn on. Validation reports the columns of the visualization
+  in the units of its axes (unknown where a variable or an attribute
+  decides) and a column on two axes with different units. `log` is left to the frontend, which names every unit
+  an axis still has and keeps values that a log scale cannot show (0 and
+  below) apart from no value.
 - **Variables** are `{"name", "type", "list", "default"}`. A variable stands
   for a whole setting or for one field of a run filter, not for an element
   of a list or for the structure of a node (inputs, conditions, functions,

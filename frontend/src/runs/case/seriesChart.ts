@@ -1,6 +1,6 @@
 import type { SampleDetail } from '../../api/client'
 import type { ChartColors } from '../../charts/colors'
-import type { ChartOption, ChartSeriesOption } from '../../charts/echarts'
+import type { ChartOption, LineSeriesOption } from '../../charts/echarts'
 import { byRepetition } from './samples'
 
 /**
@@ -59,7 +59,7 @@ export function seriesChartOption({
     axisLabel: { color: colors.secondaryText, formatter: formatTick },
     nameTextStyle: { color: colors.secondaryText },
   }
-  const series = lines.map((line): ChartSeriesOption => {
+  const series = lines.map((line): LineSeriesOption => {
     const color = colors.lines[line.colorIndex % colors.lines.length]
     const style = line.warmup
       ? 'dashed'

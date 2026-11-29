@@ -397,7 +397,66 @@
   },
   "charts": {
     "failed": "The chart could not be loaded. Reload the page to try again.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "empty": "The chart has no data.",
+    "noValue": "no value",
+    "keyPart": "{{name}}: {{value}}",
+    "keySeparator": ", ",
+    "labelSeparator": "; ",
+    "frameNumber": "#{{number}}",
+    "columnOf": "{{column}} of {{metric}}",
+    "withUnit": "{{name}} ({{unit}})",
+    "withCounts": "{{value}} (n = {{n}}, no value: {{noValue}})",
+    "changed": "{{names}} changed",
+    "seriesCount_one": "{{count}} series",
+    "seriesCount_other": "{{count}} series",
+    "noValueGaps_one": "{{count}} point has no value: the line has a gap there.",
+    "noValueGaps_other": "{{count}} points have no value: the lines have gaps there.",
+    "noValueNotDrawn_one": "{{count}} point has no value and is not drawn.",
+    "noValueNotDrawn_other": "{{count}} points have no value and are not drawn.",
+    "noValueCells_one": "{{count}} cell has no value.",
+    "noValueCells_other": "{{count}} cells have no value.",
+    "missing_one": "{{count}} point has no value on an axis, or one the axis cannot show, and is not drawn.",
+    "missing_other": "{{count}} points have no value on an axis, or one the axis cannot show, and are not drawn.",
+    "offScale_one": "{{count}} point is 0 or below and cannot be shown on the log scale.",
+    "offScale_other": "{{count}} points are 0 or below and cannot be shown on the log scale.",
+    "offScaleBox_one": "{{count}} box has values of 0 or below and cannot be shown on the log scale.",
+    "offScaleBox_other": "{{count}} boxes have values of 0 or below and cannot be shown on the log scale.",
+    "offScaleBand_one": "{{count}} point's band reaches 0 or below: the band has a gap there on the log scale.",
+    "offScaleBand_other": "{{count}} points' bands reach 0 or below: the bands have gaps there on the log scale.",
+    "offScaleErrorBar_one": "{{count}} error bar reaches 0 or below and cannot be shown on the log scale.",
+    "offScaleErrorBar_other": "{{count}} error bars reach 0 or below and cannot be shown on the log scale.",
+    "offScaleCell": "not on the log scale",
+    "label": {
+      "line": "Line chart of {{y}} over {{x}}",
+      "scatter": "Scatter plot of {{y}} against {{x}}",
+      "bar": "Bar chart of {{value}} per {{category}}",
+      "box": "Box plot of {{value}} per {{category}}",
+      "heatmap": "Heatmap of {{value}} over {{x}} and {{y}}",
+      "table": "Table of the chart's data",
+      "value": "Values of the chart"
+    },
+    "box": {
+      "max": "Maximum",
+      "q3": "Upper quartile",
+      "median": "Median",
+      "q1": "Lower quartile",
+      "min": "Minimum",
+      "n": "n",
+      "noValue": "No value"
+    },
+    "table": {
+      "group": "Group",
+      "pivotColumn": "{{value}}: {{column}}",
+      "differs": "{{name}} is {{value}} here and {{partnerValue}} in {{partner}}.",
+      "differsSeparator": " "
+    },
+    "value": {
+      "percent": "{{value}} %",
+      "difference": "{{absolute}} ({{relative}}) against {{compare}}",
+      "differenceAbsolute": "{{absolute}} against {{compare}}",
+      "notComputable": "Not computable against {{compare}}"
+    }
   },
   "attachments": {
     "info": "{{type}} · {{size}}",

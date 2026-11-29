@@ -9,6 +9,7 @@
 //! a run of a valid spec fails only where the data does not fit, e.g.
 //! frames with different columns in a concatenate.
 
+pub mod axes;
 pub mod compute;
 pub mod derive;
 pub mod structure;
@@ -236,14 +237,14 @@ fn evaluate(
         NodeKind::Reduce(n) => compute::reduce(id, n, input, catalogue),
         NodeKind::Combine(n) => compute::combine(id, n, input, None, catalogue),
         NodeKind::Match(_) => unreachable!("matched above"),
-        // The visualization draws what reaches it.
+        // The visualization draws what reaches it, each axis in one unit.
         NodeKind::Line(_)
         | NodeKind::Scatter(_)
         | NodeKind::Bar(_)
         | NodeKind::Box(_)
         | NodeKind::Heatmap(_)
         | NodeKind::Value(_)
-        | NodeKind::Table(_) => Ok(input),
+        | NodeKind::Table(_) => axes::convert(id, kind, input, catalogue),
     }
 }
 
