@@ -70,6 +70,11 @@ export type PlacementValues = {
   values: Values
   /** Dashboard variables this chart takes values from whose value does not fit. */
   invalid: string[]
+  /**
+   * Chart variables fed by a variable of the dashboard that has no value
+   * yet (none in the URL, no default), with the name of that variable.
+   */
+  unset: Record<string, string>
 }
 
 /**
@@ -86,6 +91,7 @@ export function placementValues(
 ): PlacementValues {
   const values: Values = {}
   const invalid: string[] = []
+  const unset: Record<string, string> = {}
   const sources = valueSources(placement, chartVariables, dashboardVariables)
   for (const [name, source] of Object.entries(sources)) {
     if ('literal' in source) {
@@ -102,9 +108,10 @@ export function placementValues(
     else {
       const declared = dashboardVariables.find((v) => v.name === from)
       if (declared?.default !== undefined) values[name] = declared.default
+      else if (declared) unset[name] = from
     }
   }
-  return { values, invalid }
+  return { values, invalid, unset }
 }
 
 /** Placements in reading order: by row, then by column. */
@@ -159,17 +166,28 @@ export function compactLayouts<T extends { layout: Layout }>(
  * The items with one of them moved to `layout`, as a drag puts it there:
  * the charts it now overlaps move down below it, and those they then
  * overlap below them. Compacting afterwards keeps the moved chart where it
- * went, also above a chart that was there before.
+ * went, also above a chart that was there before. A chart moved down
+ * swaps with the one it lands on, as react-grid-layout does: that one goes
+ * up above it if there is room.
  */
 export function moveTo<T extends { layout: Layout }>(
   items: readonly T[],
   moved: T,
   layout: Layout,
 ): T[] {
+  const others = readingOrder(items.filter((i) => i !== moved))
+  const down = layout.y > moved.layout.y
   const placed: Layout[] = [layout]
   const next = new Map<T, Layout>([[moved, layout]])
-  for (const item of readingOrder(items.filter((i) => i !== moved))) {
+  for (const item of others) {
     let y = item.layout.y
+    if (down && overlaps(layout, item.layout)) {
+      const above = { ...item.layout, y: Math.max(layout.y - item.layout.h, 0) }
+      const free =
+        !placed.some((p) => overlaps(p, above)) &&
+        !others.some((o) => o !== item && !next.has(o) && overlaps(o.layout, above))
+      if (free) y = above.y
+    }
     for (;;) {
       const blocker = placed.find((p) => overlaps(p, { ...item.layout, y }))
       if (!blocker) break

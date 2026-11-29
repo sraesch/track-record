@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 import { Checkbox, TextField } from '@graphite/react'
 import { X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useAssetNames,
@@ -250,6 +250,7 @@ type FilterProps = {
  */
 function RunFilterInput({ label, draft, onChange, error }: FilterProps) {
   const { t } = useTranslation()
+  const errorId = useId()
   const used = Object.keys(draft)
   const free = runFilterFields.filter((f) => !used.includes(f.name))
   const set = (name: string, value: string | string[]) =>
@@ -260,7 +261,10 @@ function RunFilterInput({ label, draft, onChange, error }: FilterProps) {
     onChange(next)
   }
   return (
-    <fieldset className="tr-variables-filter">
+    <fieldset
+      className="tr-variables-filter"
+      aria-describedby={error ? errorId : undefined}
+    >
       <legend className="g-label">{label}</legend>
       {used.length === 0 && (
         <p className="ui-text ui-secondary">{t('variables.filterEmpty')}</p>
@@ -306,7 +310,7 @@ function RunFilterInput({ label, draft, onChange, error }: FilterProps) {
         />
       )}
       {error && (
-        <p className="ui-text tr-variables-error">
+        <p id={errorId} className="ui-text tr-variables-error">
           {error}
         </p>
       )}

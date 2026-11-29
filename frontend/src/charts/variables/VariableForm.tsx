@@ -63,8 +63,14 @@ function Form({ variables, label }: Props) {
       variables.map((v) => [v.name, initialDraft(v, searchParams)]),
     ),
   )
-  // Errors show once Apply was tried, then follow the typing.
-  const [tried, setTried] = useState(false)
+  // Errors show once Apply was tried, then follow the typing; values in
+  // the URL that do not fit show theirs at once.
+  const [tried, setTried] = useState(() =>
+    variables.some((v) => {
+      const draft = urlDraft(v, searchParams)
+      return draft !== undefined && 'error' in parseDraft(v, draft)
+    }),
+  )
   const errors = useMemo(() => {
     const out: Record<string, VarError> = {}
     for (const variable of variables) {
@@ -95,7 +101,9 @@ function Form({ variables, label }: Props) {
       const parsed = parseDraft(variable, draft)
       if ('value' in parsed) values[variable.name] = parsed.value
     }
-    setSearchParams(withValues(searchParams, variables, values))
+    const next = withValues(searchParams, variables, values)
+    // The same values again add no entry to the history.
+    if (next.toString() !== searchParams.toString()) setSearchParams(next)
   }
 
   return (

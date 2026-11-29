@@ -25,10 +25,12 @@ type Props = {
   /** Height of the chart, e.g. to fill a cell of a dashboard. */
   height?: number
   /**
-   * Where missing values come from: the form above the chart, or the
-   * settings of the dashboard that places it.
+   * Set when a dashboard places the chart: the chart variables that take a
+   * dashboard variable without a value yet, with its name. Values missing
+   * for others come from the settings of the dashboard. Without it, missing
+   * values come from the form above the chart.
    */
-  valuesFrom?: 'form' | 'dashboard'
+  dashboard?: { unset: Readonly<Record<string, string>> }
 }
 
 /**
@@ -42,7 +44,7 @@ export function ChartRunView({
   values,
   invalid = [],
   height,
-  valuesFrom = 'form',
+  dashboard,
 }: Props) {
   const { t } = useTranslation()
   const variables = useMemo(() => variablesOf(chart.spec), [chart.spec])
@@ -88,24 +90,46 @@ export function ChartRunView({
     )
   }
   if (missing.length > 0) {
+    // Values to enter in the form above: of the chart, or of the dashboard
+    // variables that feed it.
+    const enter = dashboard
+      ? [...new Set(missing.flatMap((name) => dashboard.unset[name] ?? []))]
+      : missing
+    const unfed = dashboard
+      ? missing.filter((name) => dashboard.unset[name] === undefined)
+      : []
     return (
       <Alert tone="info" role={politeRole} title={t('chartRun.needsValues')}>
-        {valuesFrom === 'form'
-          ? t('chartRun.missingValues', {
-              count: missing.length,
-              names: missing.join(', '),
-            })
-          : t('chartRun.missingFromDashboard', {
-              count: missing.length,
-              names: missing.join(', '),
+        {enter.length > 0 && (
+          <p className="ui-text">
+            {t('chartRun.missingValues', {
+              count: enter.length,
+              names: enter.join(', '),
             })}
+          </p>
+        )}
+        {unfed.length > 0 && (
+          <p className="ui-text">
+            {t('chartRun.missingFromDashboard', {
+              count: unfed.length,
+              names: unfed.join(', '),
+            })}
+          </p>
+        )}
       </Alert>
     )
   }
   if (run.isError) {
     return <RunFailed error={run.error} onRetry={() => run.refetch()} />
   }
-  if (!run.data || !viz) return <Running progress={progress} />
+  if (!run.data) return <Running progress={progress} />
+  if (!viz) {
+    return (
+      <Alert tone="warning" title={t('chartRun.cannotRun')}>
+        {t('chartRun.noVisualization')}
+      </Alert>
+    )
+  }
   return (
     <Stack gap={2}>
       {run.isFetching && <Running progress={progress} />}

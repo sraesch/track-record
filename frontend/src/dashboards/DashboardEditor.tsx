@@ -213,6 +213,7 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
     layout: placement.layout,
     content: (
       <Card
+        level={3}
         handle
         selected={placement.uid === selected}
         title={titleOf(placement)}

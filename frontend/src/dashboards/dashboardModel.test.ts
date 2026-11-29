@@ -85,6 +85,12 @@ describe('placement mappings', () => {
     expect(canonical({ ...base, drafts: { f: {} } })).not.toBe(canonical(base))
   })
 
+  it('takes a saved reference to a variable added since as that variable', () => {
+    const saved = { ...base, variables: { n: { var: 'count' } } }
+    expect(mappingOf(saved, 'n', rows)).toEqual({ kind: 'var', key: 0 })
+    expect(mappingOf(saved, 'n', [])).toEqual({ kind: 'missing', name: 'count' })
+  })
+
   it('parses typed values when the dashboard is saved', () => {
     const typed = { ...base, drafts: { n: '5' } }
     expect(savedPlacement(typed, [n], rows)).toEqual({

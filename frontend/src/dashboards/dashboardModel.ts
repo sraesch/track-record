@@ -162,9 +162,10 @@ export function mappingOf(
   const given = placement.variables ?? {}
   if (!has(given, name)) return { kind: 'auto' }
   const value = given[name]
-  return isVarRef(value)
-    ? { kind: 'missing', name: value.var }
-    : { kind: 'value' }
+  if (!isVarRef(value)) return { kind: 'value' }
+  // A variable of that name may have been added since.
+  const row = rows.find((r) => r.name === value.var)
+  return row ? { kind: 'var', key: row.key } : { kind: 'missing', name: value.var }
 }
 
 /** The draft of a fixed value: what was typed, else the saved value. */

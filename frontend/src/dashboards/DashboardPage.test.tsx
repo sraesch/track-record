@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { chartRunEvents, mockApi, ndjson, problem } from '../test/api'
-import { chart, dashboard, summary, trendTree } from '../test/charts'
+import { chart, dashboard, summary, trendSpec, trendTree } from '../test/charts'
 import { enterText } from '../test/input'
 import { currentQuery, renderApp } from '../test/render'
 
@@ -62,6 +62,35 @@ describe('DashboardPage', () => {
       'href',
       '/charts/2?v.branch=release',
     )
+  })
+
+  it('says which values a placed chart still needs and where they go', async () => {
+    const needy = chart(1, 'Load time', {
+      spec: {
+        ...trendSpec,
+        variables: [
+          { name: 'branch', type: 'text' },
+          { name: 'device', type: 'text' },
+        ],
+      },
+    })
+    mockApi({
+      [path]: () =>
+        dashboard(5, 'Nightly', {
+          variables: [{ name: 'branch', type: 'text' }],
+          placements: [{ chart: { id: 1 }, layout: { x: 0, y: 0, w: 6, h: 4 } }],
+        }),
+      '/ui/api/v1/charts/1': () => needy,
+    })
+    renderApp('/dashboards/5')
+    expect(
+      await screen.findByText('Enter a value for branch above and Apply to run the chart.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'The chart needs a value for device. Edit the dashboard to give it one, or add a dashboard variable of that name.',
+      ),
+    ).toBeInTheDocument()
   })
 
   it('says which placed chart no longer exists', async () => {

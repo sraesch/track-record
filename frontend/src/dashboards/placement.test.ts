@@ -36,6 +36,7 @@ describe('placementValues', () => {
       // branch: the dashboard default; metric: left to the chart's default
       values: { branch: 'main', device: 'phone', n: 3 },
       invalid: [],
+      unset: {},
     })
   })
 
@@ -47,14 +48,25 @@ describe('placementValues', () => {
     }
     expect(
       placementValues(placement, chartVars, dashboardVars, { branch: 'dev' }),
-    ).toEqual({ values: { branch: 'dev' }, invalid: [] })
+    ).toEqual({ values: { branch: 'dev' }, invalid: [], unset: { device: 'dev' } })
+  })
+
+  it('does not count a variable the dashboard lacks as one without a value', () => {
+    const placement: Placement = {
+      chart: { id: 1 },
+      layout,
+      variables: { device: { var: 'gone' } },
+    }
+    expect(
+      placementValues(placement, chartVars, [], {}).unset,
+    ).toEqual({})
   })
 
   it('marks chart variables whose dashboard value does not fit', () => {
     const placement: Placement = { chart: { id: 1 }, layout }
     expect(
       placementValues(placement, chartVars, dashboardVars, {}, ['branch']),
-    ).toEqual({ values: {}, invalid: ['branch'] })
+    ).toEqual({ values: {}, invalid: ['branch'], unset: {} })
   })
 })
 
@@ -121,6 +133,22 @@ describe('moveTo', () => {
   it('puts a chart above the one it moves onto, as dragging does', () => {
     expect(order(moveTo([a, b], b, { ...b.layout, y: 0 }))).toEqual(['b0', 'a5'])
     expect(order(moveTo([a, b], b, { ...b.layout, y: 2 }))).toEqual(['b0', 'a5'])
+  })
+
+  it('puts a chart below the one it moves down onto, as dragging does', () => {
+    for (const y of [5, 6, 9, 10]) {
+      expect(order(moveTo([a, b], a, { ...a.layout, y }))).toEqual(['b0', 'a5'])
+    }
+  })
+
+  it('pushes the chart moved onto down when there is no room above', () => {
+    const c = { id: 'c', layout: { x: 0, y: 10, w: 6, h: 5 } }
+    // a moves onto c; b fills the room above c, so c goes below a.
+    expect(order(moveTo([a, b, c], a, { ...a.layout, y: 12 }))).toEqual([
+      'b0',
+      'a5',
+      'c10',
+    ])
   })
 
   it('leaves charts out of the way where they are', () => {

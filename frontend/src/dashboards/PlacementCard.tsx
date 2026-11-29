@@ -46,7 +46,7 @@ export function PlacementCard({
     () => (data ? variablesOf(data.spec) : []),
     [data],
   )
-  const { values, invalid } = useMemo(
+  const { values, invalid, unset } = useMemo(
     () =>
       placementValues(
         placement,
@@ -107,7 +107,7 @@ export function PlacementCard({
         values={values}
         invalid={invalid}
         height={chartHeight}
-        valuesFrom="dashboard"
+        dashboard={{ unset }}
       />
     </Card>
   )
@@ -162,6 +162,8 @@ type CardProps = {
   /** While editing: the title is the handle that moves the chart. */
   handle?: boolean
   selected?: boolean
+  /** Level of the title: 3 inside a section of the editor. */
+  level?: 2 | 3
 }
 
 /** The frame of a chart on a dashboard. */
@@ -172,7 +174,9 @@ export function Card({
   handle,
   selected,
   bodyRef,
+  level = 2,
 }: CardProps) {
+  const Heading = level === 3 ? 'h3' : 'h2'
   return (
     <article
       className="g-panel tr-dashboard-card"
@@ -182,7 +186,7 @@ export function Card({
         className={`g-panel-head tr-dashboard-card-head${handle ? ' tr-dashboard-handle' : ''}`}
       >
         {handle && <GripVertical size={14} aria-hidden className="ui-muted" />}
-        <h2 className="g-panel-title ui-grow">{title}</h2>
+        <Heading className="g-panel-title ui-grow">{title}</Heading>
         {actions}
       </header>
       {children && (

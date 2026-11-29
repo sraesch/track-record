@@ -56,7 +56,9 @@ Options:
   lower right corner. The **fields of the selected placement** (column,
   row, width, height) do the same with the keyboard; they are the
   accessible way, not a fallback. As with dragging, the charts in the way
-  move down below the one that was placed (`moveTo` in `placement.ts`).
+  move down below the one that was placed; a chart moved down swaps with
+  the one it lands on if that one fits above it (`moveTo` in
+  `placement.ts`).
 - **Below 900 px** (the `md` breakpoint of `src/ui/media.ts`) the charts are shown one below the
   other in reading order (by row, then column) of the compacted layout,
   without the library. On the grid, too, the charts are in reading order

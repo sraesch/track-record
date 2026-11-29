@@ -1,6 +1,7 @@
 import { TextField } from '@graphite/react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useBlocker } from 'react-router'
 import { ApiError } from '../../api/client'
 import { ConfirmDialog } from '../../pages/ConfirmDialog'
 import { useDebouncedValue } from '../../pages/useDebouncedValue'
@@ -106,6 +107,23 @@ export function ChartSpecDialog({
     title !== initial.title ||
     description !== initial.description ||
     text !== initial.spec
+  // Leaving the page with changes asks first, as closing the dialog does:
+  // the browser's Back, reloading or closing the tab. Saving leaves on
+  // purpose.
+  const guarded = open && dirty
+  const leaving = useRef(false)
+  useEffect(() => {
+    if (!guarded) return
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [guarded])
+  const blocker = useBlocker(() => guarded && !leaving.current)
+  const saved = (chart: Chart) => {
+    leaving.current = true
+    onSaved(chart)
+  }
+
   const notWellFormed = current && checked?.well_formed === false
   const canSave =
     title.trim() !== '' && 'spec' in parsed && !notWellFormed && !save.isPending
@@ -120,10 +138,10 @@ export function ChartSpecDialog({
     if (mode.kind === 'edit') {
       update.mutate(
         { id: mode.chart.id, body: { ...body, based_on: mode.chart.revision } },
-        { onSuccess: onSaved },
+        { onSuccess: saved },
       )
     } else {
-      create.mutate(body, { onSuccess: onSaved })
+      create.mutate(body, { onSuccess: saved })
     }
   }
   const close = () => (dirty ? setDiscarding(true) : onClose())
@@ -209,13 +227,20 @@ export function ChartSpecDialog({
         )}
       </Dialog>
       <ConfirmDialog
-        open={discarding}
+        open={discarding || blocker.state === 'blocked'}
         title={t('chartPages.spec.discardTitle')}
         confirmLabel={t('chartPages.spec.discard')}
         destructive
-        onClose={() => setDiscarding(false)}
+        onClose={() => {
+          setDiscarding(false)
+          if (blocker.state === 'blocked') blocker.reset()
+        }}
         onConfirm={() => {
           setDiscarding(false)
+          if (blocker.state === 'blocked') {
+            leaving.current = true
+            blocker.proceed()
+          }
           onClose()
         }}
       >
