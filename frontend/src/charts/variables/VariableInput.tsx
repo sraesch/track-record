@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 import { Checkbox, TextField } from '@graphite/react'
 import { X } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useAssetNames,
@@ -21,6 +21,7 @@ import {
   Select,
   SuggestField,
   TagField,
+  type TagFieldProps,
   TextArea,
 } from '../../ui'
 import {
@@ -81,7 +82,7 @@ export function VariableInput({
   }
   if (variable.list) {
     return (
-      <TagField
+      <ListInput
         label={label}
         values={items}
         onChange={onChange}
@@ -244,7 +245,8 @@ type FilterProps = {
 
 /**
  * A run filter: the fields it sets, one input each, and a field to add
- * another. Fields the app does not know (from a newer server) are kept.
+ * another. A field the app does not know is shown so that it can be
+ * removed; the filter does not apply until it is.
  */
 function RunFilterInput({ label, draft, onChange, error }: FilterProps) {
   const { t } = useTranslation()
@@ -351,7 +353,7 @@ function FilterFieldInput({
   }
   if (field.list) {
     return (
-      <TagField
+      <ListInput
         label={label}
         values={items}
         onChange={onChange}
@@ -405,4 +407,35 @@ function optionLabel(t: TFunction, field: string, value: string): string {
     default:
       return value
   }
+}
+
+/**
+ * Several values as chips. Text typed but not yet added with Enter is
+ * added when the field loses the focus, so Apply or Save, which take the
+ * focus, do not lose it.
+ */
+function ListInput({
+  values,
+  onChange,
+  ...field
+}: Omit<TagFieldProps, 'inputValue' | 'onInputChange'>) {
+  const [text, setText] = useState('')
+  const commit = () => {
+    const added = text.trim()
+    if (added === '') return
+    if (!values.includes(added)) onChange([...values, added])
+    setText('')
+  }
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- focus leaving the field, not a control of its own
+    <div className={field.className} onBlur={commit}>
+      <TagField
+        {...field}
+        values={values}
+        onChange={onChange}
+        inputValue={text}
+        onInputChange={setText}
+      />
+    </div>
+  )
 }

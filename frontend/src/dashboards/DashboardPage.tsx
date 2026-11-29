@@ -135,10 +135,12 @@ function DashboardView({
     }
   })
 
+  // Editing replaces the entry of the view, and leaving it replaces it
+  // again: Back then goes to where the dashboard was opened from.
   const edit = () => {
     const next = new URLSearchParams(searchParams)
     next.set(editParam, '1')
-    setSearchParams(next)
+    setSearchParams(next, { replace: true })
   }
 
   return (

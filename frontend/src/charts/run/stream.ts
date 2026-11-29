@@ -196,7 +196,8 @@ export async function exportChart(
     link.click()
     link.remove()
   } finally {
-    // The click has started the download; the URL is no longer needed.
-    setTimeout(() => URL.revokeObjectURL(url), 0)
+    // Some browsers read the file after the click returns; give them time
+    // before the URL goes.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
   }
 }

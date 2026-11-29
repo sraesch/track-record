@@ -73,8 +73,9 @@ Options:
 
 ## Consequences
 
-- A new dependency with three small ones of its own (react-draggable,
-  react-resizable, fast-equals), loaded only on dashboards.
+- A new dependency with small ones of its own (react-draggable,
+  react-resizable, fast-equals, resize-observer-polyfill, and clsx and
+  prop-types with theirs), loaded only on dashboards.
 - The layout the server stores is the compacted one once a dashboard is
   saved from the editor. A layout written through the API with holes is
   shown without them.

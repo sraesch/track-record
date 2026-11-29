@@ -11,6 +11,7 @@ import {
   setMapping,
   type VarRow,
   varRow,
+  withRows,
 } from './dashboardModel'
 
 const row = (key: number, change: Partial<VarRow>): VarRow => ({
@@ -141,6 +142,32 @@ describe('references to dashboard variables', () => {
         layout: placement.layout,
         variables: { c: { var: 'gone' }, d: 3 },
       },
+    })
+  })
+})
+
+describe('withRows', () => {
+  it('drops references to removed rows, so a new row with their key gets none', () => {
+    const draft = {
+      title: 'd',
+      description: '',
+      variables: [row(0, { name: 'branch' }), row(1, { name: 'other' })],
+      placements: [
+        {
+          uid: 0,
+          chart: { id: 1 },
+          layout: { x: 0, y: 0, w: 6, h: 4 },
+          refs: { a: 0, b: 1 },
+          drafts: {},
+        },
+      ],
+    }
+    const removed = withRows(draft, [draft.variables[0]!])
+    expect(removed.placements[0]!.refs).toEqual({ a: 0 })
+    // The next row added reuses key 1 and takes nobody's place.
+    const added = withRows(removed, [draft.variables[0]!, row(1, { name: 'unrelated' })])
+    expect(savedPlacement(added.placements[0]!, [], added.variables)).toMatchObject({
+      placement: { variables: { a: { var: 'branch' } } },
     })
   })
 })

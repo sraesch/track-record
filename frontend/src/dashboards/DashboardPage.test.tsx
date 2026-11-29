@@ -112,11 +112,12 @@ describe('DashboardPage', () => {
     const column = within(panel).getByLabelText('Column')
     await user.clear(column)
     await user.type(column, '0')
+    await user.tab()
     // The grid moved it below Load time; the field says so.
     await waitFor(() => expect(within(panel).getByLabelText('Row')).toHaveValue(4))
     const height = within(panel).getByLabelText('Height')
     await user.clear(height)
-    await user.type(height, '8')
+    await user.type(height, '8{Enter}')
 
     // Give its branch a fixed value.
     await user.click(within(panel).getByRole('combobox', { name: 'Value of branch' }))

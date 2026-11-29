@@ -17,12 +17,12 @@ export const chartRunKeys = {
 
 // The progress of the runs under way, by query key. Every view of a run
 // reads it here: two placements of one chart with the same values share
-// one run and both show how far it is.
-const progress = new Map<string, ChartProgress | undefined>()
+// one run and both show how far it is. Each run owns its entry: an older run of the same key that is cancelled
+// by a newer one ends without touching the newer one's progress.
+const progress = new Map<string, { run: object; value?: ChartProgress }>()
 const listeners = new Set<() => void>()
 
-function setProgress(key: string, value: ChartProgress | undefined) {
-  progress.set(key, value)
+function notify() {
   for (const listener of listeners) listener()
 }
 
@@ -51,15 +51,27 @@ export function useChartRun({ id, revision, values, enabled }: Options) {
   const run = useQuery({
     queryKey,
     queryFn: async ({ signal }) => {
-      setProgress(key, undefined)
+      const entry: { run: object; value?: ChartProgress } = { run: {} }
+      progress.set(key, entry)
+      notify()
       try {
         return await runChart(
           chartRunPath(id),
           { variables: values },
-          { signal, onProgress: (p) => setProgress(key, p) },
+          {
+            signal,
+            onProgress: (value) => {
+              if (progress.get(key)?.run !== entry.run) return
+              progress.set(key, { ...entry, value })
+              notify()
+            },
+          },
         )
       } finally {
-        progress.delete(key)
+        if (progress.get(key)?.run === entry.run) {
+          progress.delete(key)
+          notify()
+        }
       }
     },
     enabled,
@@ -68,6 +80,9 @@ export function useChartRun({ id, revision, values, enabled }: Options) {
     retry: false,
     refetchOnWindowFocus: false,
   })
-  const current = useSyncExternalStore(subscribe, () => progress.get(key))
+  const current = useSyncExternalStore(
+    subscribe,
+    () => progress.get(key)?.value,
+  )
   return { run, progress: current }
 }

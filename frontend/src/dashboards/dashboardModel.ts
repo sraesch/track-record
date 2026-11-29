@@ -270,3 +270,20 @@ export function canonical(value: unknown): string {
   }
   return JSON.stringify(norm(value))
 }
+
+/**
+ * The draft with new variable rows. References to the rows that are gone
+ * are dropped, so a row added later with the same key does not inherit
+ * them: those chart variables go back to their automatic value.
+ */
+export function withRows(draft: EditorDraft, rows: VarRow[]): EditorDraft {
+  const keys = new Set(rows.map((r) => r.key))
+  const placements = draft.placements.map((placement) => {
+    const gone = Object.entries(placement.refs).filter(([, key]) => !keys.has(key))
+    if (gone.length === 0) return placement
+    const refs = { ...placement.refs }
+    for (const [name] of gone) delete refs[name]
+    return { ...placement, refs }
+  })
+  return { ...draft, variables: rows, placements }
+}

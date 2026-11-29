@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { api, expectOk, unwrap } from '../../api/client'
+import { ApiError, api, expectOk, unwrap } from '../../api/client'
 import type { components } from '../../api/schema'
 import { chartRunKeys } from '../run/useChartRun'
 
@@ -99,6 +99,20 @@ export function useChartValidation(spec: Spec | undefined) {
   })
 }
 
+/**
+ * After a save based on an old revision (409, `chart_changed`), loads the
+ * chart and its history again, so the next try is based on the latest.
+ */
+function useRefreshOnConflict() {
+  const queryClient = useQueryClient()
+  return (error: Error, id: number) => {
+    if (error instanceof ApiError && error.code === 'chart_changed') {
+      void queryClient.invalidateQueries({ queryKey: chartKeys.one(id) })
+      void queryClient.invalidateQueries({ queryKey: chartKeys.revisions(id) })
+    }
+  }
+}
+
 function useRefreshCharts() {
   const queryClient = useQueryClient()
   return () =>
@@ -125,6 +139,7 @@ export function useCreateChart() {
  */
 export function useUpdateChart() {
   const refresh = useRefreshCharts()
+  const onConflict = useRefreshOnConflict()
   return useMutation({
     mutationFn: async ({ id, body }: { id: number; body: UpdateChart }) =>
       unwrap(
@@ -134,6 +149,7 @@ export function useUpdateChart() {
         }),
       ),
     onSuccess: refresh,
+    onError: (error, { id }) => onConflict(error, id),
   })
 }
 
@@ -160,6 +176,7 @@ export function useDeleteChart() {
 /** Saves an old revision of a chart as a new one; the history only grows. */
 export function useRestoreChart() {
   const refresh = useRefreshCharts()
+  const onConflict = useRefreshOnConflict()
   return useMutation({
     mutationFn: async ({
       id,
@@ -177,5 +194,6 @@ export function useRestoreChart() {
         }),
       ),
     onSuccess: refresh,
+    onError: (error, { id }) => onConflict(error, id),
   })
 }

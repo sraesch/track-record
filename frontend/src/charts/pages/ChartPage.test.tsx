@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { chartRunEvents, mockApi, ndjson, problem } from '../../test/api'
 import { chart, trendSpec, trendTree } from '../../test/charts'
 import { enterText } from '../../test/input'
@@ -95,7 +95,7 @@ describe('ChartPage', () => {
     const router = renderApp('/charts/1')
     await user.click(await screen.findByRole('button', { name: 'Apply' }))
     expect(currentQuery(router)).toBe('')
-    expect(screen.getByText('Enter a value for branch to run the chart.')).toBeInTheDocument()
+    expect(screen.getByText('Enter a value for branch above and Apply to run the chart.')).toBeInTheDocument()
     expect(r.bodies).toHaveLength(0)
   })
 
@@ -122,7 +122,7 @@ describe('ChartPage', () => {
     mockApi({ [path]: () => chart(1, 'Load time', { spec }), [run]: r.handler })
     renderApp('/charts/1')
     expect(
-      await screen.findByText('Enter a value for branch to run the chart.'),
+      await screen.findByText('Enter a value for branch above and Apply to run the chart.'),
     ).toBeInTheDocument()
     expect(r.bodies).toHaveLength(0)
   })
@@ -182,8 +182,13 @@ describe('ChartPage', () => {
       },
     })
     // jsdom has no object URLs and does not download.
+    const { createObjectURL, revokeObjectURL } = URL
     URL.createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:chart')
     URL.revokeObjectURL = vi.fn<(url: string) => void>()
+    onTestFinished(() => {
+      URL.createObjectURL = createObjectURL
+      URL.revokeObjectURL = revokeObjectURL
+    })
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => {})
@@ -199,41 +204,63 @@ describe('ChartPage', () => {
     click.mockRestore()
   })
 
-  it('restores an old revision and says when the chart changed meanwhile', async () => {
+  it('restores an old revision, and after a conflict bases the retry on the latest', async () => {
     const restored: unknown[] = []
-    let conflict = false
+    // Someone saved revision 3 before the first try.
+    let latest = 2
     mockApi({
-      [path]: () => load,
+      [path]: () => chart(1, 'Load time', { revision: latest }),
       [run]: () => ndjson(chartRunEvents(trendTree)),
       '/ui/api/v1/charts/1/revisions': () => [
         { revision: 2, title: 'Load time', description: '', spec: trendSpec, created_at: '2026-11-21T08:00:00Z' },
         { revision: 1, title: 'Old title', description: 'first', spec: { format: 1, nodes: [] }, created_at: '2026-11-20T08:00:00Z' },
       ],
       '/ui/api/v1/charts/1/restore': async (_, request) => {
-        restored.push(await request.json())
-        return conflict
+        const body = (await request.json()) as { based_on: number }
+        restored.push(body)
+        return body.based_on < 3
           ? problem(409, 'chart_changed', 'chart 1 was changed')
-          : chart(1, 'Old title', { revision: 3 })
+          : chart(1, 'Old title', { revision: 4 })
       },
     })
     const user = userEvent.setup()
     renderApp('/charts/1')
     await user.click(await screen.findByRole('button', { name: 'History' }))
-    const dialog = screen.getByRole('dialog', { name: 'History of Load time' })
+    let dialog = screen.getByRole('dialog', { name: 'History of Load time' })
     await user.click(await within(dialog).findByRole('button', { name: /Revision 1/ }))
     expect(within(dialog).getByRole('heading', { name: 'Old title' })).toBeInTheDocument()
 
-    conflict = true
+    latest = 3
     await user.click(within(dialog).getByRole('button', { name: 'Restore revision 1' }))
     await user.click(within(dialog).getByRole('button', { name: 'Restore' }))
     expect(
       await within(dialog).findByText(/Someone else saved a new revision/),
     ).toBeInTheDocument()
 
-    conflict = false
+    // As the message says: close the history and open it again.
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'History' }))
+    dialog = screen.getByRole('dialog', { name: 'History of Load time' })
+    await user.click(await within(dialog).findByRole('button', { name: /Revision 1/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Restore revision 1' }))
     await user.click(within(dialog).getByRole('button', { name: 'Restore' }))
     await waitFor(() => expect(restored).toHaveLength(2))
-    expect(restored[1]).toEqual({ revision: 1, based_on: 2 })
+    expect(restored).toEqual([
+      { revision: 1, based_on: 2 },
+      { revision: 1, based_on: 3 },
+    ])
+  })
+
+  it('applies text typed into a list without Enter', async () => {
+    const r = runs()
+    const spec = { ...trendSpec, variables: [{ name: 'tags', type: 'text', list: true }] }
+    mockApi({ [path]: () => chart(1, 'Load time', { spec }), [run]: r.handler })
+    const user = userEvent.setup()
+    const router = renderApp('/charts/1')
+    await user.type(await screen.findByLabelText(/^tags/), 'nightly')
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+    await waitFor(() => expect(currentQuery(router)).toBe('v.tags=nightly'))
+    await waitFor(() => expect(r.bodies).toEqual([{ variables: { tags: ['nightly'] } }]))
   })
 
   it('shows that a chart does not exist', async () => {

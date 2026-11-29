@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { api, expectOk, unwrap } from '../api/client'
+import { ApiError, api, expectOk, unwrap } from '../api/client'
 import type { components } from '../api/schema'
 import { chartKeys, fetchChart } from '../charts/pages/queries'
 
@@ -82,6 +82,21 @@ export function useDashboardRevisions(id: number, enabled: boolean) {
   })
 }
 
+/**
+ * After a save based on an old revision (409, `dashboard_changed`), loads
+ * the dashboard and its history again, so the next try is based on the
+ * latest.
+ */
+function useRefreshOnConflict() {
+  const queryClient = useQueryClient()
+  return (error: Error, id: number) => {
+    if (error instanceof ApiError && error.code === 'dashboard_changed') {
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.one(id) })
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.revisions(id) })
+    }
+  }
+}
+
 function useRefresh() {
   const queryClient = useQueryClient()
   return () =>
@@ -107,6 +122,7 @@ export function useCreateDashboard() {
  */
 export function useUpdateDashboard() {
   const refresh = useRefresh()
+  const onConflict = useRefreshOnConflict()
   return useMutation({
     mutationFn: async ({ id, body }: { id: number; body: UpdateDashboard }) =>
       unwrap(
@@ -116,6 +132,7 @@ export function useUpdateDashboard() {
         }),
       ),
     onSuccess: refresh,
+    onError: (error, { id }) => onConflict(error, id),
   })
 }
 
@@ -143,6 +160,7 @@ export function useDeleteDashboard() {
  */
 export function useRestoreDashboard() {
   const refresh = useRefresh()
+  const onConflict = useRefreshOnConflict()
   return useMutation({
     mutationFn: async ({
       id,
@@ -160,5 +178,6 @@ export function useRestoreDashboard() {
         }),
       ),
     onSuccess: refresh,
+    onError: (error, { id }) => onConflict(error, id),
   })
 }

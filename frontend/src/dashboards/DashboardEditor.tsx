@@ -19,6 +19,7 @@ import {
   rowErrors,
   savedPlacement,
   savedVariables,
+  withRows,
 } from './dashboardModel'
 import { builtinTitle } from './builtin'
 import { DashboardGrid } from './grid/DashboardGrid'
@@ -289,7 +290,7 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
         <Section title={t('variables.title')}>
           <VariablesEditor
             rows={draft.variables}
-            onChange={(rows) => setDraft((d) => ({ ...d, variables: rows }))}
+            onChange={(rows) => setDraft((d) => withRows(d, rows))}
             errors={variableErrors}
             showErrors={tried}
           />

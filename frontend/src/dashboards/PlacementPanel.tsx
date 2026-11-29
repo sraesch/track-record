@@ -172,20 +172,30 @@ type LayoutFieldProps = {
 }
 
 /**
- * A cell count of the layout. What is typed applies as soon as it is a
- * whole number in range, so the grid follows; anything else is put back
- * when the field loses the focus.
+ * A cell count of the layout. What is typed applies when the field loses
+ * the focus or on Enter, if it is a whole number in range; the field then
+ * shows where the chart is, which compaction may have changed. Anything
+ * else is put back.
  */
 function LayoutField({ label, value, min, max, onChange }: LayoutFieldProps) {
   const [text, setText] = useState(String(value))
   const [shown, setShown] = useState(value)
-  // The layout changed elsewhere (dragging, compaction): show it.
+  // The layout changed elsewhere (dragging, compaction, a commit): show it.
   if (value !== shown) {
     setShown(value)
     setText(String(value))
   }
-  const inRange = (n: number) =>
-    Number.isInteger(n) && n >= min && (max === undefined || n <= max)
+  const commit = () => {
+    const n = Number(text)
+    const ok =
+      text.trim() !== '' &&
+      Number.isInteger(n) &&
+      n >= min &&
+      (max === undefined || n <= max)
+    if (ok && n !== value) onChange(n)
+    // Show the layout as it is after the change (NaN never equals it).
+    setShown(Number.NaN)
+  }
   return (
     <TextField
       label={label}
@@ -194,13 +204,14 @@ function LayoutField({ label, value, min, max, onChange }: LayoutFieldProps) {
       min={min}
       max={max}
       value={text}
-      onChange={(event) => {
-        const next = event.target.value
-        setText(next)
-        const n = Number(next)
-        if (next.trim() !== '' && inRange(n)) onChange(n)
+      onChange={(event) => setText(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          commit()
+        }
       }}
-      onBlur={() => setText(String(value))}
       numeric
     />
   )

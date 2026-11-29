@@ -61,6 +61,18 @@ export function ChartRunView({
     }
   }, [chart.spec, values, variables])
 
+  // Mounted all the time, so that screen readers announce the change.
+  const running = canRun && run.isFetching
+  return (
+    <>
+      <VisuallyHidden>
+        <span aria-live="polite">{running ? t('chartRun.running') : ''}</span>
+      </VisuallyHidden>
+      {content()}
+    </>
+  )
+
+  function content() {
   if (!chart.valid) return <Problems problems={chart.problems} />
   if (invalid.length > 0) {
     return (
@@ -90,6 +102,7 @@ export function ChartRunView({
       <ExcludedNote excluded={run.data.excluded} />
     </Stack>
   )
+  }
 }
 
 /** The progress of a run: samples read of all its sources selected. */
@@ -102,11 +115,7 @@ function Running({ progress }: { progress: ChartProgress | undefined }) {
         label={t('chartRun.running')}
         value={known ? progress.done / progress.total : undefined}
       />
-      {/* Said once when the run starts, not with every step. */}
-      <VisuallyHidden>
-        <span aria-live="polite">{t('chartRun.running')}</span>
-      </VisuallyHidden>
-      <p className="ui-text ui-secondary" aria-hidden>
+      <p className="ui-text ui-secondary">
         {known
           ? t('chartRun.progress', {
               done: progress.done,
