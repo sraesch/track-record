@@ -10,22 +10,25 @@ import { Time } from '../../pages/Time'
 import {
   Alert,
   Button,
+  Chip,
   IconButton,
   ProgressBar,
   Table,
   VisuallyHidden,
 } from '../../ui'
+import { builtinTitle } from '../../dashboards/builtin'
 import { DeleteChartDialog } from './ChartDialogs'
 import { useSpecDialog } from './useSpecDialog'
-import { matchesSearch } from './chartModel'
+import { type Saved, isSaved, keyOf, matchesSearch } from './chartModel'
 import { chartHref } from './paths'
 import { type ChartSummary, useCharts } from './queries'
 import './chartPages.css'
 
 /**
- * The saved charts (FR-26), shared by everyone with access. A chart is
- * created, duplicated and deleted here and shown on its own page. The
- * search is in the URL (FR-21).
+ * The charts: the built-in ones (FR-27) first, then the saved ones
+ * (FR-26), shared by everyone with access. A chart is created, duplicated
+ * and deleted here and shown on its own page; a built-in one can only be
+ * duplicated. The search is in the URL (FR-21).
  */
 export function ChartsPage() {
   const { t } = useTranslation()
@@ -33,12 +36,26 @@ export function ChartsPage() {
   const search = searchParams.get('q') ?? ''
   const charts = useCharts()
   const shown = useMemo(
-    () => (charts.data ?? []).filter((c) => matchesSearch(c, search)),
-    [charts.data, search],
+    () =>
+      (charts.data ?? [])
+        .map((chart) => {
+          const key = keyOf(chart)
+          // Built-in charts are named in the language of the app.
+          return typeof key === 'string'
+            ? {
+                chart,
+                key,
+                title: builtinTitle(t, key),
+                description: t(`pages.${key}.description`),
+              }
+            : { chart, key, title: chart.title, description: chart.description }
+        })
+        .filter((row) => matchesSearch(row, search)),
+    [charts.data, search, t],
   )
   const spec = useSpecDialog()
   const [deleting, setDeleting] = useState<{
-    chart: ChartSummary
+    chart: Saved<ChartSummary>
     open: boolean
   }>()
 
@@ -97,39 +114,41 @@ export function ChartsPage() {
               </tr>
             </thead>
             <tbody>
-              {shown.map((chart) => (
-                <tr key={chart.id}>
+              {shown.map(({ chart, key, title, description }) => (
+                <tr key={key}>
                   <td className="ui-wrap-cell">
-                    <Link className="ui-link" to={chartHref(chart.id)}>
-                      {chart.title}
+                    <Link className="ui-link" to={chartHref(key)}>
+                      {title}
                     </Link>
+                    {typeof key === 'string' && (
+                      <>
+                        {' '}
+                        <Chip tone="info">{t('chartPages.builtin')}</Chip>
+                      </>
+                    )}
                   </td>
-                  <td className="ui-wrap-cell ui-secondary">
-                    {chart.description}
-                  </td>
+                  <td className="ui-wrap-cell ui-secondary">{description}</td>
                   <td className="g-r">{chart.revision}</td>
-                  <td>
-                    <Time iso={chart.updated_at} />
-                  </td>
+                  <td>{chart.updated_at && <Time iso={chart.updated_at} />}</td>
                   <td className="g-r ui-nowrap">
                     <IconButton
                       size="sm"
                       icon={Copy}
-                      label={t('chartPages.duplicateNamed', {
-                        title: chart.title,
-                      })}
+                      label={t('chartPages.duplicateNamed', { title })}
                       tooltip={t('chartPages.duplicate')}
-                      loading={spec.loading === chart.id}
+                      loading={spec.loading === key}
                       disabled={spec.loading !== undefined}
-                      onClick={() => spec.duplicate(chart.id)}
+                      onClick={() => spec.duplicate(key)}
                     />
-                    <IconButton
-                      size="sm"
-                      icon={Trash2}
-                      label={t('chartPages.deleteNamed', { title: chart.title })}
-                      tooltip={t('common.delete')}
-                      onClick={() => setDeleting({ chart, open: true })}
-                    />
+                    {isSaved(chart) && (
+                      <IconButton
+                        size="sm"
+                        icon={Trash2}
+                        label={t('chartPages.deleteNamed', { title })}
+                        tooltip={t('common.delete')}
+                        onClick={() => setDeleting({ chart, open: true })}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}

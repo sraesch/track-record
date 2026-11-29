@@ -16,6 +16,7 @@ import {
 } from './queries'
 import { templateSpec } from './chartModel'
 import './chartPages.css'
+import type { Saved } from './chartModel'
 
 /** Pause in typing after which the spec is checked. */
 const validationDelay = 400
@@ -23,7 +24,7 @@ const validationDelay = 400
 /** What the dialog does: create a chart, change one or save a copy. */
 export type SpecDialogMode =
   | { kind: 'create' }
-  | { kind: 'edit'; chart: Chart }
+  | { kind: 'edit'; chart: Saved<Chart> }
   | { kind: 'duplicate'; chart: Chart }
 
 type Props = {

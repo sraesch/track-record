@@ -112,7 +112,8 @@ are listed so a client sharing code with the UI knows them:
 `breaks_derived_metrics`, `malformed_chart` (a chart save with a spec that
 is not well-formed), `chart_changed` and `dashboard_changed` (409: a save
 based on a revision that is no longer the latest), `chart_in_use` (409: a
-dashboard places the chart).
+dashboard places the chart), `builtin_chart` (409: a built-in chart cannot
+be changed, restored or deleted).
 
 ## Retrying
 

@@ -3,13 +3,14 @@
 A chart is a graph of nodes that prepares frames and ends in one
 visualization (FR-22, [ADR 0022](../adr/0022-chart-and-dashboard-designer.md)).
 These endpoints run a chart spec and check one, list, read and run saved
-charts, and list and read dashboards (FR-26, FR-27). They need a token of
+and [built-in](#built-in-charts) charts, and list and read dashboards
+(FR-26, FR-27). They need a token of
 **any scope** and also exist on the UI port.
 
 Charts and dashboards are **saved only in the web UI** (NFR-2): creating,
 changing, restoring and deleting them is not routed on the machine port.
 The MCP server has the same read tools: `list_charts`, `get_chart`,
-`run_chart` (a saved chart or a spec), `validate_chart`, `list_dashboards`
+`run_chart` (a saved or built-in chart, or a spec), `validate_chart`, `list_dashboards`
 and `get_dashboard`.
 
 ## The spec
@@ -270,6 +271,73 @@ curl -s -X POST "$TR_URL/api/v1/charts/validate" \
 |---|---|---|
 | `422` | `invalid_request_body` | No `spec`, or an unknown field |
 
+## Built-in charts
+
+Three charts ship with the server and are addressed by their names
+instead of an id (FR-27): `trends` (FR-18), `compare` (FR-16) and
+`series` (FR-19). They are listed first, read and run like saved charts
+(`GET /api/v1/charts/trends`, `POST /api/v1/charts/trends/run`), and
+cannot be changed, restored or deleted (`409 builtin_chart` on the UI
+port); they have no revisions. A copy saved as an own chart can be
+changed. Their variables are the fields of the analysis views they
+replace; `GET` returns the spec with them.
+
+They keep the rules of the analysis views by how they are built: samples
+of different runs are never pooled, a changed scenario version is another
+case, and every aggregate has `n` and `n_no_value`.
+
+**`trends`:** one line per case and client device, one point per run.
+
+| Variable | Type | Default | Meaning |
+|---|---|---|---|
+| `metric` | metric | | The metric expression |
+| `filter` | run filter | `{}` | The runs; narrow it with `scenario`, `param` and `client_device` |
+| `unit` | text | the metric's | Unit of the values |
+| `include_warmup` | boolean | `false` | |
+| `x` | attribute | `run.started_at` | `sut.commit` (or another SUT attribute) for a trend over SUT versions |
+| `reference_run` | list of text | `[]` | A run id: `relative`, `relative_low` and `relative_high` are the values divided by its mean |
+| `confidence` | number | `0.95` | Of `ci_low` and `ci_high` |
+| `y`, `low`, `high` | attribute | `a.mean`, `a.ci_low`, `a.ci_high` | What is drawn; `relative` and its band for normalized values |
+
+Each point has the columns `a.n`, `a.n_no_value`, `a.mean`, `a.median`,
+`a.stddev`, `a.min`, `a.max`, `a.p5`, `a.p25`, `a.p75`, `a.p95`,
+`a.ci_low`, `a.ci_high`, `b.mean` (the reference) and the relative values.
+The line marks changes of `sut.id`, `environment.id` and `device.details`,
+and the result carries the `annotations` of the runs, test cases and time
+range it shows.
+
+**`compare`:** one row per case and client device (the matching key),
+one column per compared value, one point per run in time order.
+
+| Variable | Type | Default | Meaning |
+|---|---|---|---|
+| `metric` | metric | | The metric expression |
+| `filter` | run filter | `{}` | The runs |
+| `along` | list of attributes | `["run.id"]` | What is compared: `["run.id"]`, `["device.name"]` or case parameters (`["param.codec"]`) |
+| `reference` | run filter | | The reference: the filter and the compared value, e.g. `{"run_id": [...]}`, `{"client_device": "pixel-8"}` or `{"param": ["codec=h264"]}`. Its latest run per row is the reference |
+| `exclude` | list of attributes | `[]` | Parameters taken out of the matching key (`["param.preset"]`) |
+| `unit`, `include_warmup`, `confidence` | | | As for `trends` |
+
+Each point has the statistics of `trends` (`a.*`), the reference mean
+`b.mean`, and `difference`, `relative` and `ratio` against it. A difference
+against no value, or without a reference, has no value. The table marks
+where `sut.id` or `environment.id` differs from the reference's.
+
+**`series`:** the series of a metric resampled on a grid per run, case and
+client device.
+
+| Variable | Type | Default | Meaning |
+|---|---|---|---|
+| `metric` | metric | | A series expression |
+| `filter` | run filter | `{}` | The runs |
+| `points` | number | `200` | Points of the grid |
+| `from`, `to` | number | the range of the series | The grid, in `x_unit` |
+| `interp` | text | `linear` | `linear` or `step` |
+| `split` | list of attributes | `["run.id"]` | `["run.id"]`: the median with a band from the 25th to the 75th percentile per run; `["sample.id"]`: one line per sample |
+| `unit`, `x_unit`, `include_warmup` | | | Units of y and x, and warmup samples |
+
+Each point has `x`, `p50`, `p25`, `p75`, `n` and `n_no_value`.
+
 ## Saved charts
 
 A saved chart has **revisions**: every save in the web UI adds one, and the
@@ -299,11 +367,13 @@ blocked by dashboards as by charts.
 GET /api/v1/charts
 ```
 
-The saved charts, sorted by title. Response `ChartSummary`[]:
+The built-in charts, then the saved charts sorted by title. Response
+`ChartSummary`[]:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `id` | integer | Chart id |
+| `id` | integer | Chart id of a saved chart |
+| `builtin` | string | Name of a built-in chart, instead of `id`, `revision` and the times |
 | `revision` | integer | Number of the current revision, from 1 |
 | `title` | string | |
 | `description` | string | |
@@ -316,6 +386,7 @@ The saved charts, sorted by title. Response `ChartSummary`[]:
 GET /api/v1/charts/{chart_id}
 ```
 
+`chart_id` is the id of a saved chart or the name of a built-in one.
 Response `Chart`: the fields of `ChartSummary` and
 
 | Field | Type | Meaning |
@@ -354,7 +425,8 @@ curl -s "$TR_URL/api/v1/charts/3" -H "Authorization: Bearer $TR_TOKEN"
 POST /api/v1/charts/{chart_id}/run
 ```
 
-Runs the current revision of a chart. The request body is that of
+Runs the current revision of a saved chart, or a built-in chart by its
+name. The request body is that of
 [run a chart](#run-a-chart) without `spec`: `variables`, `until`,
 `preview`, `max_points` and `format`, all optional. The response and its
 errors are the same, plus `404 not_found` for an unknown chart.

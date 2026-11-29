@@ -29,8 +29,10 @@ import {
   moveToRow,
   nextFreeSlot,
   type Placement,
+  placedChart,
   placedId,
-  placedIds,
+  placedKey,
+  placedKeys,
 } from './placement'
 import { editParam } from './paths'
 import { Card } from './PlacementCard'
@@ -78,11 +80,11 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
   const save = useUpdateDashboard()
   const allCharts = useCharts()
 
-  const ids = useMemo(() => placedIds(draft.placements), [draft.placements])
-  const charts = usePlacedCharts(ids)
+  const keys = useMemo(() => placedKeys(draft.placements), [draft.placements])
+  const charts = usePlacedCharts(keys)
   const chartOf = (placement: Placement): Chart | undefined => {
-    const id = placedId(placement.chart)
-    return id === undefined ? undefined : charts[ids.indexOf(id)]?.data
+    const key = placedKey(placement.chart)
+    return key === undefined ? undefined : charts[keys.indexOf(key)]?.data
   }
 
   const variableErrors = useMemo(
@@ -201,7 +203,7 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
       ...d,
       placements: [
         ...d.placements,
-        { uid, chart: { id: chart.id }, layout, refs: {}, drafts: {} },
+        { uid, chart: placedChart(chart), layout, refs: {}, drafts: {} },
       ],
     }))
     setSelected(uid)

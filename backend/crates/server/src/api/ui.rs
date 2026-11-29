@@ -12,7 +12,7 @@ use crate::AppState;
 use crate::error::{ApiJson, ApiPath, ApiResult, Problem};
 use crate::service::catalog::{self, Alias, SetAlias};
 use crate::service::charts::saved::{
-    self, Chart, ChartRevision, CreateChart, RestoreRevision, UpdateChart,
+    self, Chart, ChartKey, ChartRevision, CreateChart, RestoreRevision, UpdateChart,
 };
 use crate::service::dashboards::{
     self, CreateDashboard, Dashboard, DashboardRevision, UpdateDashboard,
@@ -269,7 +269,8 @@ pub async fn create_chart(
 /// Save a new revision of a chart. `based_on` names the revision the change
 /// started from; a save on one that is no longer the latest is rejected.
 #[utoipa::path(put, path = "/charts/{chart_id}", tag = "ui",
-    params(("chart_id" = i64, Path)),
+    params(("chart_id" = String, Path,
+        description = "The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series`")),
     request_body = UpdateChart,
     responses((status = 200, body = Chart),
               (status = 404, content_type = "application/problem+json", body = Problem),
@@ -280,45 +281,51 @@ pub async fn create_chart(
                content_type = "application/problem+json", body = Problem)))]
 pub async fn update_chart(
     State(state): State<AppState>,
-    ApiPath(id): ApiPath<i64>,
+    ApiPath(key): ApiPath<String>,
     ApiJson(req): ApiJson<UpdateChart>,
 ) -> ApiResult<Json<Chart>> {
-    Ok(Json(saved::update(&state.pool, id, &req).await?))
+    let key = ChartKey::parse(&key)?;
+    Ok(Json(saved::update(&state.pool, &key, &req).await?))
 }
 
 /// Delete a chart with all its revisions. Not possible while the current
 /// revision of a dashboard places it. Cannot be undone; results are not
 /// affected.
 #[utoipa::path(delete, path = "/charts/{chart_id}", tag = "ui",
-    params(("chart_id" = i64, Path)),
+    params(("chart_id" = String, Path,
+        description = "The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series`")),
     responses((status = 204),
               (status = 404, content_type = "application/problem+json", body = Problem),
               (status = 409, description = "A dashboard places the chart (`chart_in_use`)",
                content_type = "application/problem+json", body = Problem)))]
 pub async fn delete_chart(
     State(state): State<AppState>,
-    ApiPath(id): ApiPath<i64>,
+    ApiPath(key): ApiPath<String>,
 ) -> ApiResult<StatusCode> {
-    saved::delete(&state.pool, id).await?;
+    let key = ChartKey::parse(&key)?;
+    saved::delete(&state.pool, &key).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
 /// The revisions of a chart, newest first.
 #[utoipa::path(get, path = "/charts/{chart_id}/revisions", tag = "ui",
-    params(("chart_id" = i64, Path)),
+    params(("chart_id" = String, Path,
+        description = "The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series`")),
     responses((status = 200, body = Vec<ChartRevision>),
               (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn chart_revisions(
     State(state): State<AppState>,
-    ApiPath(id): ApiPath<i64>,
+    ApiPath(key): ApiPath<String>,
 ) -> ApiResult<Json<Vec<ChartRevision>>> {
-    Ok(Json(saved::revisions(&state.pool, id).await?))
+    let key = ChartKey::parse(&key)?;
+    Ok(Json(saved::revisions(&state.pool, &key).await?))
 }
 
 /// Restore an old revision of a chart: its content is saved as a new
 /// revision, so the history only grows.
 #[utoipa::path(post, path = "/charts/{chart_id}/restore", tag = "ui",
-    params(("chart_id" = i64, Path)),
+    params(("chart_id" = String, Path,
+        description = "The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series`")),
     request_body = RestoreRevision,
     responses((status = 200, body = Chart),
               (status = 404, content_type = "application/problem+json", body = Problem),
@@ -327,10 +334,11 @@ pub async fn chart_revisions(
                content_type = "application/problem+json", body = Problem)))]
 pub async fn restore_chart(
     State(state): State<AppState>,
-    ApiPath(id): ApiPath<i64>,
+    ApiPath(key): ApiPath<String>,
     ApiJson(req): ApiJson<RestoreRevision>,
 ) -> ApiResult<Json<Chart>> {
-    Ok(Json(saved::restore(&state.pool, id, &req).await?))
+    let key = ChartKey::parse(&key)?;
+    Ok(Json(saved::restore(&state.pool, &key, &req).await?))
 }
 
 /// Save a new dashboard (FR-27). How its placements fit their charts is

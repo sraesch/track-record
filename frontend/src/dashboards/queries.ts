@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query'
 import { ApiError, api, expectOk, unwrap } from '../api/client'
 import type { components } from '../api/schema'
+import type { ChartKey } from '../charts/pages/chartModel'
 import { chartKeys, fetchChart } from '../charts/pages/queries'
 
 type Schemas = components['schemas']
@@ -57,12 +58,12 @@ export function useDashboard(id: number | undefined) {
   })
 }
 
-/** The saved charts a dashboard places, each loaded once, in `ids` order. */
-export function usePlacedCharts(ids: readonly number[]) {
+/** The charts a dashboard places, each loaded once, in `keys` order. */
+export function usePlacedCharts(keys: readonly ChartKey[]) {
   return useQueries({
-    queries: ids.map((id) => ({
-      queryKey: chartKeys.one(id),
-      queryFn: () => fetchChart(id),
+    queries: keys.map((key) => ({
+      queryKey: chartKeys.one(key),
+      queryFn: () => fetchChart(key),
     })),
   })
 }

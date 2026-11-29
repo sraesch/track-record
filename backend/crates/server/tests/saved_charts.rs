@@ -159,7 +159,7 @@ async fn charts_are_saved_with_a_history() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(problem["detail"].as_str().unwrap().contains("revision 9"));
 
-    // Listed by title, without the spec.
+    // Listed by title after the built-in charts, without the spec.
     create_chart(&app, "a first chart", trend("load_time")).await;
     let (_, list) = ui.get(&app.u("/charts")).await;
     let titles: Vec<_> = list
@@ -168,9 +168,12 @@ async fn charts_are_saved_with_a_history() {
         .iter()
         .map(|c| c["title"].as_str().unwrap())
         .collect();
-    assert_eq!(titles, ["a first chart", "Load time"]);
-    assert_eq!(list[1]["revision"], 3);
-    assert!(list[1].get("spec").is_none());
+    assert_eq!(
+        titles,
+        ["Trends", "Compare", "Series", "a first chart", "Load time"]
+    );
+    assert_eq!(list[4]["revision"], 3);
+    assert!(list[4].get("spec").is_none());
 
     // Unknown charts.
     for (status, problem) in [
@@ -243,7 +246,7 @@ async fn saved_charts_are_read_and_run_on_both_ports_with_every_scope() {
 
         let (status, list) = api.get(&at("/charts")).await;
         assert_eq!(status, StatusCode::OK, "{list}");
-        assert_eq!(list[0]["id"], chart_id);
+        assert_eq!(list[3]["id"], chart_id);
         let (status, got) = api.get(&at(&format!("/charts/{chart_id}"))).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(got["spec"], trend("load_time"));
@@ -497,7 +500,7 @@ async fn dashboards_place_charts_and_pass_variables() {
             "check_violation",
         ),
         (
-            json!([{"chart": {"builtin": "trends"}, "layout": layout}]),
+            json!([{"chart": {"builtin": "nope"}, "layout": layout}]),
             json!([]),
             "validation_failed",
         ),
@@ -1073,5 +1076,145 @@ async fn derived_metrics_in_charts_are_renamed_and_kept_from_deletion() {
     assert_eq!(
         ui.delete(&app.u("/derived-metrics/load_millis")).await.0,
         StatusCode::NO_CONTENT
+    );
+}
+
+/// The values of column `name` of a frame of a chart result.
+fn column(frame: &Value, name: &str) -> Vec<Value> {
+    let i = frame["columns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|c| c["name"] == name)
+        .unwrap_or_else(|| panic!("no column {name} in {frame}"));
+    frame["points"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["values"][i].clone())
+        .collect()
+}
+
+#[tokio::test]
+async fn builtin_charts_are_listed_and_run_but_never_change() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    seed_run(&write, &app, "pixel-8", "2026-11-02T10:00:00Z").await;
+    let saved = create_chart(&app, "Aardvark", trend("load_time")).await;
+    let ui = app.ui_client();
+    let read = app.as_scope(TokenScope::Read).await;
+
+    // Listed first, in their order, on both ports.
+    for (api, url) in [(&read, app.m("/charts")), (&ui, app.u("/charts"))] {
+        let (status, list) = api.get(&url).await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        let names: Vec<&Value> = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| &c["builtin"])
+            .collect();
+        assert_eq!(
+            names[..3],
+            [&json!("trends"), &json!("compare"), &json!("series")]
+        );
+        assert!(list[0].get("id").is_none() && list[0].get("revision").is_none());
+        assert_eq!(list[0]["title"], "Trends");
+        assert_eq!(list[3]["id"], saved["id"]);
+    }
+
+    // Read by name with its spec; it can run.
+    let (status, chart) = read.get(&app.m("/charts/compare")).await;
+    assert_eq!(status, StatusCode::OK, "{chart}");
+    assert_eq!(chart["builtin"], "compare");
+    assert_eq!(chart["valid"], true, "{chart}");
+    assert_eq!(chart["spec"]["format"], 1);
+    assert_eq!(chart["dashboards"], json!([]));
+    for path in ["/charts/nope", "/charts/0trends", "/charts/999"] {
+        let (status, problem) = read.get(&app.m(path)).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}: {problem}");
+    }
+
+    // Runs with a read token: one point per run.
+    let (status, events) = ndjson(
+        &read,
+        &app.m("/charts/trends/run"),
+        &json!({"variables": {"metric": "load_time"}}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{events:?}");
+    let result = events.iter().find(|e| e["type"] == "result").unwrap();
+    let frame = &result["tree"]["frames"][0];
+    assert_eq!(column(frame, "a.mean"), [json!(1.375), json!(1.375)]);
+    assert_eq!(column(frame, "a.n"), [json!(2.0), json!(2.0)]);
+    let (status, events) = ndjson(&read, &app.m("/charts/trends/run"), &json!({})).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{events:?}");
+    assert_eq!(events[0]["code"], "invalid_chart");
+
+    // Never changed, restored or deleted; no history.
+    let spec = chart["spec"].clone();
+    let (status, problem) = ui
+        .put(
+            &app.u("/charts/compare"),
+            &json!({"based_on": 1, "title": "Mine", "spec": spec}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{problem}");
+    assert_eq!(problem["code"], "builtin_chart");
+    let (status, problem) = ui
+        .post(
+            &app.u("/charts/compare/restore"),
+            &json!({"revision": 1, "based_on": 1}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{problem}");
+    assert_eq!(problem["code"], "builtin_chart");
+    let (status, problem) = ui.delete(&app.u("/charts/compare")).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{problem}");
+    assert_eq!(problem["code"], "builtin_chart");
+    let (status, _) = ui.get(&app.u("/charts/compare/revisions")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    // A duplicate is an own chart.
+    let copy = create_chart(&app, "My compare", spec).await;
+    assert_eq!(copy["revision"], 1);
+    assert!(copy.get("builtin").is_none());
+
+    // Dashboards place it, pass values and check them.
+    let (status, dashboard) = ui
+        .post(
+            &app.u("/dashboards"),
+            &json!({"title": "Trends", "placements": [
+                {"chart": {"builtin": "trends"}, "layout": {"x": 0, "y": 0, "w": 4, "h": 3},
+                 "variables": {"metric": "load_time", "nothing": 1}}]}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{dashboard}");
+    assert_eq!(
+        dashboard["problems"],
+        json!([{"setting": "placements[0].variables.nothing",
+                "message": "the chart has no variable \"nothing\""}])
+    );
+    let (_, chart) = ui.get(&app.u("/charts/trends")).await;
+    assert_eq!(
+        chart["dashboards"],
+        json!([{"id": dashboard["id"], "title": "Trends"}])
+    );
+
+    // A metric that a placement passes to a built-in chart is renamed there
+    // and cannot be deleted.
+    let (status, renamed) = ui
+        .post(
+            &app.u("/metrics/load_time/rename"),
+            &json!({"name": "load time"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{renamed}");
+    let (_, dashboard) = ui
+        .get(&app.u(&format!("/dashboards/{}", dashboard["id"])))
+        .await;
+    assert_eq!(
+        dashboard["placements"][0]["variables"]["metric"], "`load time`",
+        "{dashboard}"
     );
 }

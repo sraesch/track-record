@@ -16,7 +16,7 @@ import { DeleteDashboardDialog } from './DashboardsPage'
 import { DashboardEditor } from './DashboardEditor'
 import { DashboardGrid } from './grid/DashboardGrid'
 import { dashboardsPath, editParam } from './paths'
-import { placedId, placedIds, placementKey } from './placement'
+import { placedKey, placedKeys, placementKey } from './placement'
 import { PlacementCard } from './PlacementCard'
 import {
   type Dashboard,
@@ -114,17 +114,17 @@ function DashboardView({
   const [searchParams, setSearchParams] = useSearchParams()
   const { values, invalid } = useUrlValues(dashboard.variables)
   const invalidNames = useMemo(() => Object.keys(invalid), [invalid])
-  const ids = useMemo(() => placedIds(dashboard.placements), [dashboard])
-  const charts = usePlacedCharts(ids)
+  const keys = useMemo(() => placedKeys(dashboard.placements), [dashboard])
+  const charts = usePlacedCharts(keys)
   const [dialog, setDialog] = useState<Dialog>()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const revisions = useDashboardRevisions(dashboard.id, dialog === 'history')
   const restore = useRestoreDashboard()
 
   const items = dashboard.placements.map((placement, i) => {
-    const chartId = placedId(placement.chart)
+    const chartKey = placedKey(placement.chart)
     const chart =
-      chartId === undefined ? undefined : charts[ids.indexOf(chartId)]
+      chartKey === undefined ? undefined : charts[keys.indexOf(chartKey)]
     return {
       key: placementKey(i),
       layout: placement.layout,

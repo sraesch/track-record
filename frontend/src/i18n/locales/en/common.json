@@ -52,13 +52,13 @@
       "description": "Saved charts, shared by everyone. Open one to see it with the values of its variables, export its data or restore an earlier revision."
     },
     "compare": {
-      "description": "Compare runs, client devices or parameter values side by side, with absolute and relative differences against a reference."
+      "description": "A metric side by side along runs, client devices or case parameters: one value per run in each cell, and the differences to the latest run of a reference. Columns from another SUT version or shared environment are marked."
     },
     "trends": {
-      "description": "Follow a metric of one case on one client device across runs, over time or over SUT versions."
+      "description": "A metric across runs, over time or over SUT versions: one line per case and client device, with changes of SUT version, shared environment and device details marked, and the annotations."
     },
     "series": {
-      "description": "Overlay series from different samples and runs, resample and aggregate them."
+      "description": "The series of a metric on a common grid: the median with a band from the 25th to the 75th percentile per run, or one line per sample."
     },
     "suites": {
       "description": "The suites and scenarios the harness uploads, with all their versions, and the test cases of a scenario. Look up what a version changed, and tag or annotate test cases."
@@ -981,6 +981,8 @@
     "network": "The server could not be reached, or the connection broke off. Try again."
   },
   "chartPages": {
+    "builtin": "Built-in",
+    "kind": "Kind",
     "create": "New chart",
     "search": "Search charts",
     "empty": "There are no charts yet. Create one to get started.",
@@ -1087,7 +1089,6 @@
     "discardText": "What you changed on this dashboard is lost.",
     "discard": "Discard",
     "problems": "Some charts do not get the values they need",
-    "builtinLater": "Built-in charts are shown here once they are available.",
     "chartNumber": "Chart {{id}}",
     "chartGone": "Chart {{id}} no longer exists. Remove it from the dashboard.",
     "chartFailed": "The chart could not be loaded: {{message}}",

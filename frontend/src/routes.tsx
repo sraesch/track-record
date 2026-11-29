@@ -6,7 +6,7 @@ import { MetricsPage } from './metrics/MetricsPage'
 import { AppLayout } from './layout/AppLayout'
 import { aboutPath, homePath, type NavItemId, navItems } from './navigation'
 import { AttachmentPage } from './attachments/AttachmentPage'
-import { ChartPage } from './charts/pages/ChartPage'
+import { BuiltinChartPage, ChartPage } from './charts/pages/ChartPage'
 import { ChartsPage } from './charts/pages/ChartsPage'
 import { DashboardPage } from './dashboards/DashboardPage'
 import { DashboardsPage } from './dashboards/DashboardsPage'
@@ -24,6 +24,10 @@ import { TokensPage } from './tokens/TokensPage'
 // placeholder until they are built.
 const pages: Partial<Record<NavItemId, ReactElement>> = {
   runs: <RunListPage />,
+  // The built-in charts (FR-27) have pages of their own.
+  compare: <BuiltinChartPage key="compare" name="compare" />,
+  trends: <BuiltinChartPage key="trends" name="trends" />,
+  series: <BuiltinChartPage key="series" name="series" />,
   charts: <ChartsPage />,
   dashboards: <DashboardsPage />,
   suites: <SuitesPage />,

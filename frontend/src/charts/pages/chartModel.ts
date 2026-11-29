@@ -21,6 +21,40 @@ export function parseId(text: string | undefined): number | undefined {
     : undefined
 }
 
+/** The built-in charts (FR-27), in the order the server lists them. */
+export const builtinNames = ['trends', 'compare', 'series'] as const
+export type BuiltinName = (typeof builtinNames)[number]
+
+export function isBuiltinName(name: unknown): name is BuiltinName {
+  return (builtinNames as readonly unknown[]).includes(name)
+}
+
+/** How a chart is addressed: the id of a saved one, the name of a built-in one. */
+export type ChartKey = number | BuiltinName
+
+/** Parses a chart in a path: an id or the name of a built-in chart. */
+export function parseKey(text: string | undefined): ChartKey | undefined {
+  return isBuiltinName(text) ? text : parseId(text)
+}
+
+type Keyed = { id?: number | null; builtin?: string | null }
+
+/** The key of a chart from the server: its built-in name, else its id. */
+export function keyOf(chart: Keyed): ChartKey {
+  if (isBuiltinName(chart.builtin)) return chart.builtin
+  if (typeof chart.id === 'number') return chart.id
+  throw new Error('a chart has an id or a built-in name')
+}
+
+/** A saved chart: it has an id and revisions, and can be changed. */
+export type Saved<T> = T & { id: number; revision: number }
+
+export function isSaved<T extends Keyed & { revision?: number | null }>(
+  chart: T,
+): chart is Saved<T> {
+  return typeof chart.id === 'number' && typeof chart.revision === 'number'
+}
+
 /**
  * A spec to start from: a table of the latest runs of a metric that the
  * variable `metric` names.

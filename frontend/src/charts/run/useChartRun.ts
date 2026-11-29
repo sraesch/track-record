@@ -1,5 +1,6 @@
 import { hashKey, useQuery } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
+import type { ChartKey } from '../pages/chartModel'
 import type { Values } from '../variables/variables'
 import { type ChartProgress, chartRunPath, runChart } from './stream'
 
@@ -10,9 +11,9 @@ import { type ChartProgress, chartRunPath, runChart } from './stream'
  */
 export const chartRunKeys = {
   all: ['chart-runs'] as const,
-  ofChart: (id: number) => ['chart-runs', id] as const,
-  one: (id: number, revision: number, values: Values) =>
-    ['chart-runs', id, revision, values] as const,
+  ofChart: (key: ChartKey) => ['chart-runs', key] as const,
+  one: (key: ChartKey, revision: number, values: Values) =>
+    ['chart-runs', key, revision, values] as const,
 }
 
 // The progress of the runs under way, by query key. Every view of a run
@@ -32,8 +33,11 @@ function subscribe(listener: () => void) {
 }
 
 type Options = {
-  id: number
-  /** The revision the run is for: a new one runs the chart again. */
+  id: ChartKey
+  /**
+   * The revision the run is for: a new one runs the chart again. A
+   * built-in chart has none (0).
+   */
   revision: number
   values: Values
   /** False while the chart cannot run, e.g. without a value it needs. */
@@ -41,7 +45,7 @@ type Options = {
 }
 
 /**
- * Runs a saved chart with values for its variables (ADR 0022) and reports
+ * Runs a saved or built-in chart with values for its variables (ADR 0022) and reports
  * its progress (NFR-7). Changing the values or leaving the page stops the
  * run on the server: the request is aborted.
  */

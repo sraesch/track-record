@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { ChartSpecDialog, type SpecDialogMode } from './ChartSpecDialog'
+import { type ChartKey, keyOf } from './chartModel'
 import { chartHref } from './paths'
 import { type Chart, chartKeys, fetchChart } from './queries'
 
@@ -17,20 +18,20 @@ export function useSpecDialog() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [state, setState] = useState<SpecState>()
-  const [loading, setLoading] = useState<number>()
+  const [loading, setLoading] = useState<ChartKey>()
   const [loadError, setLoadError] = useState<Error>()
 
   const open = (mode: SpecDialogMode) =>
     setState((s) => ({ mode, open: true, key: (s?.key ?? 0) + 1 }))
 
   /** Duplicates a chart from a list, which has no spec: it is loaded first. */
-  const duplicate = async (id: number) => {
-    setLoading(id)
+  const duplicate = async (key: ChartKey) => {
+    setLoading(key)
     setLoadError(undefined)
     try {
       const chart = await queryClient.fetchQuery({
-        queryKey: chartKeys.one(id),
-        queryFn: () => fetchChart(id),
+        queryKey: chartKeys.one(key),
+        queryFn: () => fetchChart(key),
       })
       open({ kind: 'duplicate', chart })
     } catch (error) {
@@ -54,7 +55,7 @@ export function useSpecDialog() {
       onSaved={(chart: Chart) => {
         setState({ ...state, open: false })
         // A changed chart stays where it is, with the values in the URL.
-        if (state.mode.kind !== 'edit') navigate(chartHref(chart.id))
+        if (state.mode.kind !== 'edit') navigate(chartHref(keyOf(chart)))
       }}
     />
   )

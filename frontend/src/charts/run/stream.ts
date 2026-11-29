@@ -39,8 +39,9 @@ export class ChartRunError extends Error {
   }
 }
 
-/** The path of the run of a saved chart on the UI port. */
-export const chartRunPath = (id: number) => `/ui/api/v1/charts/${id}/run`
+/** The path of the run of a saved or built-in chart on the UI port. */
+export const chartRunPath = (key: number | string) =>
+  `/ui/api/v1/charts/${key}/run`
 
 /**
  * Runs a read of the network; a failure other than an abort (the server

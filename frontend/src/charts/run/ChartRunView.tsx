@@ -9,6 +9,7 @@ import { missingValues, type Values, variablesOf } from '../variables/variables'
 import { ChartRunError, type ChartProgress } from './stream'
 import { useChartRun } from './useChartRun'
 import './run.css'
+import { keyOf } from '../pages/chartModel'
 
 // Read out when it changes, without interrupting.
 const politeRole = 'status'
@@ -72,8 +73,8 @@ export function ChartRunView({
     invalid.length === 0 &&
     viz !== undefined
   const { run, progress } = useChartRun({
-    id: chart.id,
-    revision: chart.revision,
+    id: keyOf(chart),
+    revision: chart.revision ?? 0,
     values,
     enabled: canRun,
   })
