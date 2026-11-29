@@ -94,7 +94,6 @@ describe('layout', () => {
   it('keeps a layout on the grid', () => {
     expect(clampLayout({ x: 10, y: -1, w: 20, h: 0 })).toEqual({ x: 0, y: 0, w: 12, h: 1 })
     expect(clampLayout({ x: 9, y: 2.4, w: 6, h: Number.NaN })).toEqual({ x: 6, y: 2, w: 6, h: 1 })
-    expect(clampLayout({ x: 0, y: 0, w: 6, h: 1e9 }).h).toBe(100)
   })
 
   it('orders placements by row, then column', () => {

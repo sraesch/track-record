@@ -16,7 +16,10 @@ export type DashboardVariable = Schemas['DashboardVariable']
 /** Columns of the dashboard grid. */
 export const gridColumns = 12
 
-/** The highest a chart can be, in rows (a few screens). */
+/**
+ * The highest the editor makes a chart, in rows (a few screens). Taller
+ * ones saved through the API are kept as they are.
+ */
 export const maxHeight = 100
 
 /** Size of a chart added to a dashboard, in grid cells. */
@@ -236,8 +239,8 @@ export function moveTo<T extends { layout: Layout }>(
  * the rows: each chart it passes goes up above it. A chart that would
  * float back to where it was (a taller one is below it) goes on until it
  * is below that one. Up, it goes there at once and the charts in the way
- * move down. `moved` is the chart where it was before. The result is not
- * compacted.
+ * move down. `moved` is the chart where it was before. The moved chart is
+ * not compacted.
  */
 export function moveToRow<T extends { layout: Layout }>(
   items: readonly T[],
@@ -310,10 +313,7 @@ export function nextFreeSlot(
   return { x: 0, y: bottom, w: width, h }
 }
 
-/**
- * A layout kept within the grid: whole cells, at least one, 12 columns,
- * at most `maxHeight` rows high.
- */
+/** A layout kept within the grid: whole cells, at least one, 12 columns. */
 export function clampLayout(layout: Layout): Layout {
   const whole = (n: number, min: number) =>
     Number.isFinite(n) ? Math.max(min, Math.round(n)) : min
@@ -322,7 +322,7 @@ export function clampLayout(layout: Layout): Layout {
     x: Math.min(whole(layout.x, 0), gridColumns - w),
     y: whole(layout.y, 0),
     w,
-    h: Math.min(whole(layout.h, 1), maxHeight),
+    h: whole(layout.h, 1),
   }
 }
 

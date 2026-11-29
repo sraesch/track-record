@@ -92,7 +92,7 @@ export function PlacementPanel({
                 : field === 'w'
                   ? gridColumns - x
                   : field === 'h'
-                    ? maxHeight
+                    ? Math.max(maxHeight, placement.layout.h)
                     : undefined
             }
             onChange={(value) => setLayout(field, value)}

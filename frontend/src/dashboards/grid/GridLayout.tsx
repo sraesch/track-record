@@ -6,7 +6,7 @@ import ReactGridLayout, {
   verticalCompactor,
 } from 'react-grid-layout'
 import 'react-grid-layout/css/styles.css'
-import { gridColumns, type Layout, readingOrder } from '../placement'
+import { gridColumns, type Layout, maxHeight, readingOrder } from '../placement'
 import type { GridProps } from './DashboardGrid'
 
 /** Height of a grid row and the gap between cells, in pixels. */
@@ -26,7 +26,13 @@ function layoutsOf(items: GridItems): Record<string, Layout> {
  */
 export function GridLayout({ items, editable, onLayout }: GridProps) {
   const { width, containerRef, mounted } = useContainerWidth()
-  const layout = items.map(({ key, layout }) => ({ i: key, ...layout }))
+  // Resizing stops at the height the fields allow; a taller chart saved
+  // through the API keeps its height.
+  const layout = items.map(({ key, layout }) => ({
+    i: key,
+    ...layout,
+    maxH: Math.max(maxHeight, layout.h),
+  }))
   const done = (next: GridItems) => onLayout?.(layoutsOf(next))
   return (
     <div ref={containerRef} className="tr-dashboard-grid">

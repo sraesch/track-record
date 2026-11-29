@@ -61,8 +61,9 @@ Options:
   float back to its row (e.g. a taller chart is below it), it goes on
   until it stays below the chart it passes. The other charts are
   compacted after each row, as while dragging; a row past the last chart
-  puts it at the bottom (`moveToRow` in `placement.ts`). A chart is at
-  most 100 rows high.
+  puts it at the bottom (`moveToRow` in `placement.ts`). The editor
+  makes a chart at most 100 rows high (field and resize handle); a taller
+  one saved through the API is shown and kept as it is.
 - **Below 900 px** (the `md` breakpoint of `src/ui/media.ts`) the charts are shown one below the
   other in reading order (by row, then column) of the compacted layout,
   without the library. On the grid, too, the charts are in reading order
