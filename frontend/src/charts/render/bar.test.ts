@@ -42,15 +42,38 @@ describe('bar charts', () => {
       type: 'bar',
       name: 'param.codec: h264',
       color: '#c1',
+      // [category, value as drawn, n, n_no_value, value]
       data: [
-        [0, 10, null, null],
-        [1, null, null, null],
+        [0, 10, null, null, 10],
+        [1, null, null, null, null],
       ],
     })
     // No value has no bar and no error bar.
     expect(h264Errors).toMatchObject({ type: 'custom', data: [[0, 9, 11]] })
     expect(av1).toMatchObject({ name: 'param.codec: av1', color: '#c2' })
-    expect(chart!.noValue).toBe(1)
+    expect(chart!.skipped.noValue).toBe(1)
+  })
+
+  it('keep a value a log scale cannot show, without its error bar', () => {
+    const [chart] = buildCharts(
+      viz({
+        type: 'bar',
+        category: 'device.name',
+        value: 'mean',
+        low: 'ci_low',
+        high: 'ci_high',
+        axes: { value: { log: true } },
+      }),
+      frames(f('h264', [['a', 0, -1, 1], ['b', 5, 4, 6]])),
+      ctx,
+    )
+    const [bars, errors] = series(chart!.option)
+    expect(bars!.data).toEqual([
+      [0, null, null, null, 0],
+      [1, 5, null, null, 5],
+    ])
+    expect(errors!.data).toEqual([[1, 4, 6]])
+    expect(chart!.skipped).toEqual({ noValue: 0, missing: 0, offScale: 1 })
   })
 
   it('place error bars at the center of their bar', () => {

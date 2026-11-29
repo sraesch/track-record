@@ -2,7 +2,7 @@
 // from the group levels, axes from the roles, then the option of each
 // panel by the type of the visualization (ADR 0022, ADR 0015).
 import type { ChartOption } from '../echarts'
-import { type AxisInfo, axisInfo } from './axes'
+import { type AxisInfo, type Skipped, axisInfo } from './axes'
 import { barOption } from './bar'
 import { boxOption } from './box'
 import { type ChartTree, framesOf } from './data'
@@ -22,8 +22,11 @@ export type PanelChart = {
   /** The key of the panel's group; empty without panels. */
   title: string
   option: ChartOption
-  /** Points without a value (FR-12a), said below the chart. */
-  noValue: number
+  /**
+   * Points the chart could not draw, said below it: without a value
+   * (FR-12a), without a place on an axis, off a log scale.
+   */
+  skipped: Skipped
   /** What the chart shows, for screen readers. */
   label: string
 }
@@ -98,7 +101,7 @@ export function buildCharts(
     }
   }
   return panels.map((panel) => {
-    const { option, noValue } = build(panel)
+    const { option, skipped } = build(panel)
     const parts = [
       label,
       panel.title,
@@ -108,7 +111,7 @@ export function buildCharts(
       id: panel.id,
       title: panel.title,
       option,
-      noValue,
+      skipped,
       label: parts.filter(Boolean).join(t('charts.labelSeparator')),
     }
   })

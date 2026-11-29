@@ -5,9 +5,10 @@
 // design system.
 import type { TFunction } from 'i18next'
 import { formatNumber } from '../../format'
-import { type ChartTree, columnValue, roleUnit, framesOf } from './data'
+import { type ChartTree, columnValue } from './data'
 import { formatValue } from './labels'
 import { layoutPanels } from './layout'
+import { columnUnit } from './line'
 import type { Value } from './spec'
 
 export type ValueTile = {
@@ -38,13 +39,13 @@ export function valuePanels(
   tree: ChartTree,
   t: TFunction,
 ): ValuePanel[] {
-  const frames = framesOf(tree)
-  const unit = roleUnit(frames, viz.value)
   return layoutPanels(tree, viz.levels, { t }).map((panel) => ({
     id: panel.id,
     title: panel.title,
     tiles: panel.series.flatMap((s, f) =>
       s.frame.points.map((_, i): ValueTile => {
+        // The server puts compare into the unit of value where it converts.
+        const unit = columnUnit(s.frame, viz.value)
         const v = columnValue(s.frame, i, viz.value)
         const tile: ValueTile = {
           key: `${f}:${i}`,
@@ -55,9 +56,15 @@ export function valuePanels(
         }
         if (viz.compare) {
           const c = columnValue(s.frame, i, viz.compare)
-          const d = v !== null && c !== null ? v - c : null
+          const compareUnit = columnUnit(s.frame, viz.compare)
+          // Values in units that do not convert have no difference.
+          const d =
+            v !== null && c !== null && compareUnit === unit ? v - c : null
           tile.compare = {
-            value: c === null ? t('charts.noValue') : formatValue(c, unit, t),
+            value:
+              c === null
+                ? t('charts.noValue')
+                : formatValue(c, compareUnit, t),
             noValue: c === null,
             absolute:
               d === null ? null : signed(formatValue(d, unit, t), d),

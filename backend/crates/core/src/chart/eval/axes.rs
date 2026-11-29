@@ -33,6 +33,17 @@ struct Axis<'a> {
     category: bool,
 }
 
+/// The role whose axis `role` is drawn on: bands and errors (`low`,
+/// `high`) on the axis of `y`, or of `value` in a bar; `compare` on the
+/// axis of `value`. `roles` are the roles of the visualization.
+pub(crate) fn main_role(roles: &[&'static str], role: &'static str) -> &'static str {
+    match role {
+        "low" | "high" if roles.contains(&"y") => "y",
+        "low" | "high" | "compare" => "value",
+        other => other,
+    }
+}
+
 /// Converts the values of the axes of the visualization `kind`.
 pub fn convert(id: &str, kind: &NodeKind, tree: Tree, catalogue: &UnitCatalogue) -> Result<Tree> {
     let Some(viz) = kind.visualization() else {
@@ -42,20 +53,11 @@ pub fn convert(id: &str, kind: &NodeKind, tree: Tree, catalogue: &UnitCatalogue)
     if matches!(kind, NodeKind::Table(_)) {
         return Ok(tree);
     }
-    // Bands and errors are drawn on the axis of y, or of value in a bar.
-    let main_of_bounds = if viz.roles.iter().any(|(r, ..)| *r == "y") {
-        "y"
-    } else {
-        "value"
-    };
+    let roles: Vec<&'static str> = viz.roles.iter().map(|(r, ..)| *r).collect();
     let mut axes: Vec<Axis> = Vec::new();
     for (role, setting, _) in &viz.roles {
         let name = bound(id, role, setting)?.as_str();
-        let main = match *role {
-            "low" | "high" => main_of_bounds,
-            "compare" => "value",
-            other => other,
-        };
+        let main = main_role(&roles, role);
         if let Some(axis) = axes.iter_mut().find(|a| a.role == main) {
             axis.names.push(name);
             continue;
@@ -75,29 +77,86 @@ pub fn convert(id: &str, kind: &NodeKind, tree: Tree, catalogue: &UnitCatalogue)
             category: main == "category",
         });
     }
-    let mut tree = tree;
-    for axis in &axes {
-        if axis.category && axis.unit.is_none() {
-            continue;
+    // The unit each axis converts to; None leaves its values as they are.
+    let targets: Vec<Option<String>> = axes
+        .iter()
+        .map(|axis| match axis.unit {
+            Some(u) => Some(u.to_owned()),
+            None if axis.category => None,
+            None => first_unit(&tree, &axis.names),
+        })
+        .collect();
+    // A column or attribute on two axes is converted once: the axes must
+    // agree on its unit (`x` and `y` of a scatter of `mean` against itself).
+    for (i, a) in axes.iter().enumerate() {
+        for (j, b) in axes.iter().enumerate().skip(i + 1) {
+            let (Some(ta), Some(tb)) = (&targets[i], &targets[j]) else {
+                continue;
+            };
+            if ta == tb {
+                continue;
+            }
+            if let Some(name) = a.names.iter().find(|n| b.names.contains(n)) {
+                let role = if b.unit.is_some() { b.role } else { a.role };
+                return Err(Problem::setting(
+                    id,
+                    format!("axes.{role}.unit"),
+                    format!(
+                        "{name} is on the axes {} and {}, which show it in {ta:?} and in \
+                         {tb:?}; give them the same unit",
+                        a.role, b.role
+                    ),
+                ));
+            }
         }
-        let target = match axis.unit {
-            Some(u) => u.to_owned(),
-            None => match first_unit(&tree, &axis.names) {
-                Some(u) => u,
-                None => continue,
-            },
+    }
+    let mut tree = tree;
+    for (axis, target) in axes.iter().zip(&targets) {
+        let Some(target) = target else {
+            continue;
         };
         let strict = axis.unit.is_some();
+        convert_keys(id, axis, &mut tree, target, strict, catalogue)?;
         tree = map_frames(tree, &mut |mut frames| {
             for frame in &mut frames {
                 for name in &axis.names {
-                    convert_frame(id, axis.role, frame, name, &target, strict, catalogue)?;
+                    convert_frame(id, axis.role, frame, name, target, strict, catalogue)?;
                 }
             }
             Ok(frames)
         })?;
     }
     Ok(tree)
+}
+
+/// Converts the values that group keys hold for the names of an axis, so
+/// that a panel or a color says what its points show. A value out of
+/// range is no value, as in a key of frames without one.
+fn convert_keys(
+    id: &str,
+    axis: &Axis,
+    tree: &mut Tree,
+    target: &str,
+    strict: bool,
+    catalogue: &UnitCatalogue,
+) -> Result<()> {
+    let Tree::Groups(groups) = tree else {
+        return Ok(());
+    };
+    for group in groups {
+        for (name, value) in &mut group.key {
+            if !axis.names.contains(&name.as_str()) {
+                continue;
+            }
+            if let Some(a) = value
+                && !convert_attr(id, axis.role, name, a, target, strict, catalogue)?
+            {
+                *value = None;
+            }
+        }
+        convert_keys(id, axis, &mut group.tree, target, strict, catalogue)?;
+    }
+    Ok(())
 }
 
 /// The unit of the first frame or point that has one for any of `names`,

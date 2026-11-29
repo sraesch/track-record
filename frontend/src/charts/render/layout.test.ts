@@ -65,6 +65,27 @@ describe('layoutPanels', () => {
     ).toBe('')
   })
 
+  it('numbers frames within their panel, so colors match across panels', () => {
+    const g = (device: string) => frame({ 'device.name': device }, ['y'], [[1]])
+    const tree = groups(
+      group({ 'device.name': 'a' }, frames(g('a'), g('a'))),
+      group({ 'device.name': 'b' }, frames(g('b'), g('b'))),
+    )
+    const panels = layoutPanels(tree, ['panel'], { t })
+    expect(
+      panels.map((p) => p.series.map((s) => [s.name, s.colorIndex])),
+    ).toEqual([
+      [
+        ['#1', 0],
+        ['#2', 1],
+      ],
+      [
+        ['#1', 0],
+        ['#2', 1],
+      ],
+    ])
+  })
+
   it('leaves the attributes of the panel out of the names of lines', () => {
     const tree = groups(
       group({ 'device.name': 'a' }, frames(f('a', 'h264'), f('a', 'av1'))),

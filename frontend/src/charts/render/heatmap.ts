@@ -1,13 +1,15 @@
 // The heatmap (ADR 0022, "Visualizations"; FR-24): one cell per point, at
 // the categories of x and y, colored by `value`. A cell without a value is
-// drawn in a neutral color of its own and named in the tooltip (FR-12a).
+// outlined and says so (FR-12a); so is one that a log scale cannot color,
+// with its value in the tooltip.
 import type { ChartOption, HeatmapSeriesOption } from '../echarts'
 import {
   type AxisInfo,
   baseOption,
   echartsAxis,
   formatPosition,
-  position,
+  noneSkipped,
+  place,
 } from './axes'
 import { columnValue } from './data'
 import {
@@ -17,7 +19,7 @@ import {
   tooltipHtml,
 } from './labels'
 import type { Panel } from './layout'
-import type { PanelOption } from './line'
+import { type PanelOption, columnUnit } from './line'
 import type { Heatmap } from './spec'
 
 /** The range of the colors, shared by the panels. */
@@ -36,23 +38,36 @@ export function heatmapOption(
   range: ColorRange | null,
   { colors, t }: RenderContext,
 ): PanelOption {
-  let noValue = 0
-  // [x, y, color, value]
+  const skipped = noneSkipped()
+  // [x, y, color, value, unit] with the index of the unit in the axis'
+  // units; cells without a color have 0 as their color and the reason
+  // after the unit: 0 for no value, 1 for off the log scale.
   const cells: number[][] = []
-  const empty: number[][] = []
+  const empty: (number | null)[][] = []
   for (const s of panel.series) {
     const frame = s.frame
+    const unit = axes.value.units.indexOf(columnUnit(frame, viz.value))
     for (let i = 0; i < frame.points.length; i++) {
-      const x = position(axes.x, frame, i, viz.x)
-      const y = position(axes.y, frame, i, viz.y)
-      if (x === null || y === null) continue
+      const x = place(axes.x, frame, i, viz.x)
+      if (x.at === null) {
+        skipped[x.why] += 1
+        continue
+      }
+      const y = place(axes.y, frame, i, viz.y)
+      if (y.at === null) {
+        skipped[y.why] += 1
+        continue
+      }
       const v = columnValue(frame, i, viz.value)
       const c = v === null ? null : colorValue(v, axes.value.log)
-      if (v === null || c === null) {
-        if (v === null) noValue += 1
-        empty.push([x, y, 0])
+      if (v === null) {
+        skipped.noValue += 1
+        empty.push([x.at, y.at, 0, null, unit, 0])
+      } else if (c === null) {
+        skipped.offScale += 1
+        empty.push([x.at, y.at, 0, v, unit, 1])
       } else {
-        cells.push([x, y, c, v])
+        cells.push([x.at, y.at, c, v, unit])
       }
     }
   }
@@ -75,7 +90,10 @@ export function heatmapOption(
       itemStyle: { borderColor: colors.axis, borderWidth: 1, borderType: 'dashed' },
       label: {
         show: true,
-        formatter: t('charts.noValue'),
+        formatter: (p) =>
+          (p.value as unknown[])[5] === 1
+            ? t('charts.offScaleCell')
+            : t('charts.noValue'),
         color: colors.secondaryText,
       },
     },
@@ -90,7 +108,7 @@ export function heatmapOption(
       formatter: (params) => {
         const p = [params].flat()[0]
         if (!p) return ''
-        const [x, y, , v] = p.value as number[]
+        const [x, y, , v, unit] = p.value as (number | null)[]
         return tooltipHtml(
           [
             formatPosition(axes.x, x!, t),
@@ -100,8 +118,8 @@ export function heatmapOption(
             {
               name: axes.value.name,
               value: pointText(
-                p.seriesId === 'no-value' ? null : (v ?? null),
-                axes.value.unit,
+                v ?? null,
+                axes.value.units[unit ?? -1] ?? axes.value.unit,
                 { n: null, noValue: null },
                 t,
               ),
@@ -147,7 +165,7 @@ export function heatmapOption(
     yAxis: echartsAxis(axes.y, colors, 'y'),
     series,
   }
-  return { option, noValue }
+  return { option, skipped }
 }
 
 /** The range of the colors over all panels; null without values. */

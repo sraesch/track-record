@@ -2650,3 +2650,45 @@ fn a_value_out_of_range_after_a_conversion_is_no_value() {
     .unwrap();
     assert_eq!(col(&frames(&out)[0], "y"), [None]);
 }
+
+#[test]
+fn group_keys_follow_the_unit_of_their_axis() {
+    let mut f = frame(&[], &[Some(1.0)]);
+    f.attrs
+        .insert("param.size".into(), Attr::with_unit(num(500), "kB"));
+    let tree = Tree::Groups(vec![Group {
+        key: vec![("param.size".into(), Some(Attr::with_unit(num(500), "kB")))],
+        tree: Tree::Frames(vec![f]),
+    }]);
+    let out = drawn(
+        json!({"type": "scatter", "x": "param.size", "y": "y",
+               "axes": {"x": {"unit": "MB"}}}),
+        tree,
+    )
+    .unwrap();
+    let key = groups(&out)[0].key[0].1.as_ref().unwrap();
+    assert_eq!((key.value.as_f64(), key.unit.as_str()), (Some(0.5), "MB"));
+    assert_eq!(
+        frames(&groups(&out)[0].tree)[0].attrs["param.size"].unit,
+        "MB"
+    );
+}
+
+#[test]
+fn one_column_on_two_axes_needs_one_unit() {
+    let err = drawn(
+        json!({"type": "scatter", "x": "y", "y": "y", "axes": {"y": {"unit": "s"}}}),
+        Tree::Frames(vec![frame(&[], &[Some(1500.0)])]),
+    )
+    .unwrap_err();
+    assert_eq!(err.setting.as_deref(), Some("axes.y.unit"));
+    assert!(err.message.contains("same unit"), "{}", err.message);
+    // The same unit on both is fine.
+    let out = drawn(
+        json!({"type": "scatter", "x": "y", "y": "y",
+               "axes": {"x": {"unit": "s"}, "y": {"unit": "s"}}}),
+        Tree::Frames(vec![frame(&[], &[Some(1500.0)])]),
+    )
+    .unwrap();
+    assert_eq!(col(&frames(&out)[0], "y"), [Some(1.5)]);
+}

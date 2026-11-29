@@ -1,8 +1,10 @@
 // The axes of a chart: what kind each role makes, its name and unit, the
 // order of categories and, when there are several panels, a range they
 // share so that small multiples compare (ADR 0022, "Visualizations").
-// Units are converted by the server (FR-13); an axis shows the unit the
-// values come in.
+// Units are converted by the server (FR-13); an axis shows the units the
+// values come in. Where they still differ (units that do not convert, on
+// an axis without a unit of its own), it names them all, and tooltips
+// show each value in its own.
 import type { TFunction } from 'i18next'
 import type { ChartColors } from '../colors'
 import type { AxisOption } from '../echarts'
@@ -13,7 +15,8 @@ import {
   axisKind,
   axisValue,
   categoryKey,
-  roleUnit,
+  roleSource,
+  roleUnits,
   roleValue,
 } from './data'
 import { axisName, formatAxisValue, formatValue } from './labels'
@@ -23,9 +26,14 @@ export type AxisInfo = {
   log: boolean
   /** With the unit, e.g. "load_time (s)". */
   name: string
+  /** The first unit of the values; `units` has all of them. */
   unit: string
+  /** The units of the values, in the order they appear. */
+  units: string[]
   /** Category keys in the order of first appearance. */
   categories: string[]
+  /** The index of each category key. */
+  index: Map<string, number>
   /** What each category shows. */
   categoryLabels: string[]
   /** Shared by the panels; undefined lets ECharts choose. */
@@ -49,16 +57,19 @@ export function axisInfo(
   }: { log: boolean; shared: boolean; category?: boolean; t: TFunction },
 ): AxisInfo {
   const kind = category ? 'category' : axisKind(frames, name)
-  const unit = roleUnit(frames, name)
+  const units = roleUnits(frames, name)
+  const unit = units[0] ?? ''
   const info: AxisInfo = {
     kind,
     log: log && kind === 'value',
-    name: axisName(frames, name, unit, t),
+    name: axisName(frames, name, units.join(t('charts.keySeparator')), t),
     unit,
+    units,
     categories: [],
+    index: new Map(),
     categoryLabels: [],
   }
-  const seen = new Map<string, number>()
+  const seen = info.index
   let min = Infinity
   let max = -Infinity
   for (const frame of frames) {
@@ -67,6 +78,8 @@ export function axisInfo(
     for (let i = 0; i < n; i++) {
       const { value, unit: own } = roleValue(frame, i, name)
       if (kind === 'category') {
+        // No value and a missing attribute have no place, not a category.
+        if (value === null) continue
         const key = categoryKey(value)
         if (!seen.has(key)) {
           seen.set(key, seen.size)
@@ -116,36 +129,56 @@ function categoryLabel(value: RoleValue, unit: string, t: TFunction): string {
   return formatValue(value, unit, t, { exact: true })
 }
 
+/** Why a point has no place on an axis. */
+export type Unplaced = 'noValue' | 'missing' | 'offScale'
+
+/** Points a chart could not draw, by reason. */
+export type Skipped = Record<Unplaced, number>
+
+export const noneSkipped = (): Skipped => ({
+  noValue: 0,
+  missing: 0,
+  offScale: 0,
+})
+
 /**
- * The position of a value on the axis: a number, the time in ms, or the
- * index of its category. Null where it has none (no value, or not
- * positive on a log axis).
+ * The place of a value on the axis (a number, the time in ms, or the
+ * index of its category) with its unit; or why it has none: a column
+ * without a value (FR-12a), a missing attribute or one that is no number
+ * or time, or a value of 0 or below on a log scale.
  */
-export function position(
+export function place(
   info: AxisInfo,
   frame: ChartFrame,
   i: number,
   name: string,
-): number | null {
-  const { value } = roleValue(frame, i, name)
+): { at: number; unit: string } | { at: null; why: Unplaced } {
+  const { value, unit } = roleValue(frame, i, name)
+  if (value === null) {
+    const column = roleSource(frame, name).kind === 'column'
+    return { at: null, why: column ? 'noValue' : 'missing' }
+  }
   if (info.kind === 'category') {
-    const index = info.categories.indexOf(categoryKey(value))
-    return index < 0 ? null : index
+    const index = info.index.get(categoryKey(value))
+    return index === undefined
+      ? { at: null, why: 'missing' }
+      : { at: index, unit }
   }
   const v = axisValue(info.kind, value)
-  if (typeof v !== 'number') return null
-  if (info.log && v <= 0) return null
-  return v
+  if (typeof v !== 'number') return { at: null, why: 'missing' }
+  if (info.log && v <= 0) return { at: null, why: 'offScale' }
+  return { at: v, unit }
 }
 
-/** A position as the tooltip shows it. */
+/** A position as the tooltip shows it, in `unit` (by default the axis'). */
 export function formatPosition(
   info: AxisInfo,
   value: number,
   t: TFunction,
+  unit: string = info.unit,
 ): string {
   if (info.kind === 'category') return info.categoryLabels[value] ?? ''
-  return formatAxisValue(info.kind, value, info.unit, t)
+  return formatAxisValue(info.kind, value, unit, t)
 }
 
 /** The ECharts axis of `info`, styled like the app's other charts. */

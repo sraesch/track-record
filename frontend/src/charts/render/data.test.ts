@@ -3,7 +3,7 @@ import {
   attributeType,
   axisKind,
   axisValue,
-  roleUnit,
+  roleUnits,
   roleValue,
 } from './data'
 import { frame } from './testData'
@@ -38,7 +38,7 @@ describe('roleValue', () => {
     expect(roleValue(f, 1, 'run.id').value).toBe('r2')
     expect(roleValue(f, 0, 'param.size')).toEqual({ value: 10, unit: 'MB' })
     expect(roleValue(f, 0, 'sut.id').value).toBeNull()
-    expect(roleUnit([f], 'param.size')).toBe('MB')
+    expect(roleUnits([f], 'param.size')).toEqual(['MB'])
   })
 })
 

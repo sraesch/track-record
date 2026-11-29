@@ -4,20 +4,30 @@
 import type { ChartOption, LineSeriesOption } from '../echarts'
 import {
   type AxisInfo,
+  type Skipped,
   baseOption,
   echartsAxis,
   formatPosition,
   lineType,
-  position,
+  noneSkipped,
+  place,
   seriesColor,
 } from './axes'
-import { type ChartFrame, columnValue, pointAttribute } from './data'
+import {
+  type ChartFrame,
+  columnValue,
+  pointAttribute,
+  roleSource,
+} from './data'
 import { type RenderContext, pointText, tooltipHtml } from './labels'
 import type { Panel } from './layout'
 import type { Line } from './spec'
 
-/** The option of one panel, and how many of its points have no value. */
-export type PanelOption = { option: ChartOption; noValue: number }
+/**
+ * The option of one panel, and the points it could not draw: without a
+ * value (FR-12a), without a place on an axis, or off a log scale.
+ */
+export type PanelOption = { option: ChartOption; skipped: Skipped }
 
 export type LineAxes = { x: AxisInfo; y: AxisInfo }
 
@@ -30,12 +40,19 @@ const bandOpacity = 0.18
 /** The id of the series that draws a frame's line; bands have others. */
 const lineId = (i: number) => `line:${i}`
 
-function counts(frame: ChartFrame, i: number) {
+/** `n` and `n_no_value` of a point, where the frame has them (a reduce). */
+export function counts(frame: ChartFrame, i: number) {
   const has = (name: string) => frame.columns.some((c) => c.name === name)
   return {
     n: has('n') ? columnValue(frame, i, 'n') : null,
     noValue: has('n_no_value') ? columnValue(frame, i, 'n_no_value') : null,
   }
+}
+
+/** The unit of column `name` in a frame. */
+export function columnUnit(frame: ChartFrame, name: string): string {
+  const source = roleSource(frame, name)
+  return source.kind === 'column' ? source.unit : ''
 }
 
 /** The positions where one of `marks` changes from the previous point. */
@@ -61,38 +78,54 @@ export function lineOption(
   axes: LineAxes,
   { colors, t }: RenderContext,
 ): PanelOption {
-  let noValue = 0
+  const skipped = noneSkipped()
   const series: LineSeriesOption[] = []
-  // Point data per line, for the tooltip: [x, y, n, n_no_value].
+  // The unit of y of each line, for its tooltip.
+  const yUnits: string[] = []
   panel.series.forEach((s, index) => {
     const frame = s.frame
     const color = seriesColor(colors, s.colorIndex)
+    yUnits.push(columnUnit(frame, viz.y))
+    // [x, y as drawn, n, n_no_value, y, unit of x]: y is no value where
+    // it has none, or where a log scale cannot show it.
     const data: (number | null)[][] = []
     const low: (number | null)[][] = []
     const spread: (number | null)[][] = []
     const xs: (number | null)[] = []
     for (let i = 0; i < frame.points.length; i++) {
-      const x = position(axes.x, frame, i, viz.x)
-      xs.push(x)
-      if (x === null) continue
-      let y = columnValue(frame, i, viz.y)
-      if (y === null) noValue += 1
-      if (y !== null && axes.y.log && y <= 0) y = null
+      const x = place(axes.x, frame, i, viz.x)
+      xs.push(x.at)
+      if (x.at === null) {
+        skipped[x.why] += 1
+        continue
+      }
+      const y = columnValue(frame, i, viz.y)
+      let drawn = y
+      if (y === null) {
+        skipped.noValue += 1
+      } else if (axes.y.log && y <= 0) {
+        skipped.offScale += 1
+        drawn = null
+      }
       const c = counts(frame, i)
-      data.push([x, y, c.n, c.noValue])
+      data.push([x.at, drawn, c.n, c.noValue, y, axes.x.units.indexOf(x.unit)])
       if (viz.low && viz.high) {
         const lo = columnValue(frame, i, viz.low)
         const hi = columnValue(frame, i, viz.high)
         const ok = lo !== null && hi !== null && !(axes.y.log && lo <= 0)
-        low.push([x, ok ? lo : null])
-        spread.push([x, ok ? hi - lo : null])
+        low.push([x.at, ok ? lo : null])
+        spread.push([x.at, ok ? hi - lo : null])
       }
     }
     const marks = changes(frame, viz.marks)
       .filter((m) => xs[m.index] !== null && xs[m.index] !== undefined)
       .map((m) => ({
         xAxis: xs[m.index]!,
-        label: { formatter: t('charts.changed', { names: m.names.join(', ') }) },
+        // A function, not a text: ECharts reads `{...}` in a text as a
+        // template, and attribute names may hold braces.
+        label: {
+          formatter: () => t('charts.changed', { names: m.names.join(', ') }),
+        },
       }))
     series.push({
       type: 'line',
@@ -148,7 +181,7 @@ export function lineOption(
   const names = new Set(panel.series.map((s) => s.name))
   const base = baseOption(colors, names.size > 1 || [...names][0] !== '')
   return {
-    noValue,
+    skipped,
     option: {
       ...base,
       tooltip: {
@@ -158,21 +191,24 @@ export function lineOption(
           const list = [params].flat()
           const first = list[0]
           if (!first) return ''
+          const [x, , , , , xUnit] = first.value as (number | null)[]
           const header = formatPosition(
             axes.x,
-            Number((first.value as unknown[])[0]),
+            Number(x),
             t,
+            axes.x.units[xUnit ?? -1] ?? axes.x.unit,
           )
           const lines = list
             .filter((p) => String(p.seriesId).startsWith('line:'))
             .map((p) => {
-              const [, y, n, nNo] = p.value as (number | null)[]
+              const [, , n, nNo, y] = p.value as (number | null)[]
+              const index = Number(String(p.seriesId).slice('line:'.length))
               return {
-                color: String(p.color),
+                marker: typeof p.marker === 'string' ? p.marker : undefined,
                 name: p.seriesName ?? '',
                 value: pointText(
                   y ?? null,
-                  axes.y.unit,
+                  yUnits[index] ?? axes.y.unit,
                   { n: n ?? null, noValue: nNo ?? null },
                   t,
                 ),

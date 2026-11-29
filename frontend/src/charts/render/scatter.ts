@@ -1,13 +1,14 @@
 // The scatter plot (ADR 0022, "Visualizations"; FR-15, FR-24): one dot per
-// point, x and y each a column or an attribute. A point without a value on
-// either axis has no place and is counted instead.
+// point, x and y each a column or an attribute. A point without a place on
+// either axis is counted instead, by why it has none.
 import type { ChartOption, ScatterSeriesOption } from '../echarts'
 import {
   type AxisInfo,
   baseOption,
   echartsAxis,
   formatPosition,
-  position,
+  noneSkipped,
+  place,
   seriesColor,
 } from './axes'
 import { type RenderContext, tooltipHtml } from './labels'
@@ -15,23 +16,27 @@ import type { Panel } from './layout'
 import type { PanelOption } from './line'
 import type { Scatter } from './spec'
 
+/** A dot with the units of its x and y, which may differ between frames. */
+type Dot = { value: [number, number]; units: [string, string] }
+
 export function scatterOption(
   panel: Panel,
   viz: Scatter,
   axes: { x: AxisInfo; y: AxisInfo },
   { colors, t }: RenderContext,
 ): PanelOption {
-  let noValue = 0
+  const skipped = noneSkipped()
   const series: ScatterSeriesOption[] = panel.series.map((s) => {
-    const data: number[][] = []
+    const data: Dot[] = []
     for (let i = 0; i < s.frame.points.length; i++) {
-      const x = position(axes.x, s.frame, i, viz.x)
-      const y = position(axes.y, s.frame, i, viz.y)
-      if (x === null || y === null) {
-        noValue += 1
+      const x = place(axes.x, s.frame, i, viz.x)
+      const y = place(axes.y, s.frame, i, viz.y)
+      // A point counts once, for the first reason.
+      if (x.at === null || y.at === null) {
+        skipped[x.at === null ? x.why : (y as { why: keyof typeof skipped }).why] += 1
         continue
       }
-      data.push([x, y])
+      data.push({ value: [x.at, y.at], units: [x.unit, y.unit] })
     }
     return {
       type: 'scatter',
@@ -52,10 +57,17 @@ export function scatterOption(
       formatter: (params) => {
         const p = [params].flat()[0]
         if (!p) return ''
-        const [x, y] = p.value as number[]
+        const dot = p.data as Dot
+        const [x, y] = dot.value
         return tooltipHtml(p.seriesName ?? '', [
-          { name: axes.x.name, value: formatPosition(axes.x, x!, t) },
-          { name: axes.y.name, value: formatPosition(axes.y, y!, t) },
+          {
+            name: axes.x.name,
+            value: formatPosition(axes.x, x, t, dot.units[0]),
+          },
+          {
+            name: axes.y.name,
+            value: formatPosition(axes.y, y, t, dot.units[1]),
+          },
         ])
       },
     },
@@ -63,5 +75,5 @@ export function scatterOption(
     yAxis: echartsAxis(axes.y, colors, 'y'),
     series,
   }
-  return { option, noValue }
+  return { option, skipped }
 }

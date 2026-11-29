@@ -46,6 +46,29 @@ describe('tables', () => {
     ])
   })
 
+  it('fill repeated rows of a pivot before opening another', () => {
+    const [table] = tableModels(
+      viz({ type: 'table', columns: ['device.name', 'mean'], across: 'param.codec' }),
+      frames(f('a', 'h264', 1), f('a', 'h264', 2), f('a', 'av1', 3), f('a', 'av1', 4)),
+      t,
+    )
+    expect(texts(table!.rows)).toEqual([
+      ['a', '1', '3'],
+      ['a', '2', '4'],
+    ])
+  })
+
+  it('show the unit in each cell of a column with several', () => {
+    const g = (unit: string, v: number) => frame({}, [`y:${unit}`], [[v]])
+    const [table] = tableModels(
+      viz({ type: 'table', columns: ['y'] }),
+      frames(g('s', 1.5), g('fps', 60), g('s', 2)),
+      t,
+    )
+    expect(table!.headers[0]!.unit).toBe('')
+    expect(texts(table!.rows)).toEqual([['1.5 s'], ['60 fps'], ['2 s']])
+  })
+
   it('mark an attribute that differs from the matched partner', () => {
     const [table] = tableModels(
       viz({ type: 'table', columns: ['device.name', 'sut.id', 'mean'], differs: ['sut.id'] }),

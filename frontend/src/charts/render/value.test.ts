@@ -20,4 +20,18 @@ describe('single values', () => {
     ])
     expect(panel!.tiles[2]!.noValue).toBe(true)
   })
+
+  it('has no difference between values in units that do not convert', () => {
+    const [panel] = valuePanels(
+      viz({ type: 'value', value: 'a', compare: 'b' }),
+      frames(frame({}, ['a:s', 'b:fps'], [[1, 60]])),
+      t,
+    )
+    expect(panel!.tiles[0]!.compare).toEqual({
+      value: '60 fps',
+      noValue: false,
+      absolute: null,
+      relative: null,
+    })
+  })
 })

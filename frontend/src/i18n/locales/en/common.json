@@ -416,6 +416,11 @@
     "noValueNotDrawn_other": "{{count}} points have no value and are not drawn.",
     "noValueCells_one": "{{count}} cell has no value.",
     "noValueCells_other": "{{count}} cells have no value.",
+    "missing_one": "{{count}} point lacks a value on an axis and is not drawn.",
+    "missing_other": "{{count}} points lack a value on an axis and are not drawn.",
+    "offScale_one": "{{count}} point is 0 or below and cannot be shown on the log scale.",
+    "offScale_other": "{{count}} points are 0 or below and cannot be shown on the log scale.",
+    "offScaleCell": "not on the log scale",
     "label": {
       "line": "Line chart of {{y}} over {{x}}",
       "scatter": "Scatter plot of {{y}} against {{x}}",

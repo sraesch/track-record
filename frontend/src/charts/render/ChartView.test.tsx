@@ -38,6 +38,29 @@ describe('ChartView', () => {
     ).toBeInTheDocument()
   })
 
+  it('says which points lack a place on an axis or the log scale', async () => {
+    const f = frame({}, ['y:ms'], [[0], [5], [7]], [
+      { 'param.w': 1 },
+      { 'param.w': 2 },
+      {},
+    ])
+    render(
+      <ChartView
+        viz={viz({ type: 'scatter', x: 'param.w', y: 'y', axes: { y: { log: true } } })}
+        tree={frames(f)}
+      />,
+    )
+    expect(await screen.findByTestId('chart')).toHaveTextContent(': 1 points')
+    expect(
+      screen.getByText('1 point lacks a value on an axis and is not drawn.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        '1 point is 0 or below and cannot be shown on the log scale.',
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('shows a table with no value and differences to the partner', () => {
     const f = frame(
       { 'device.name': 'a', 'sut.id': 2, 'b.sut.id': 1 },

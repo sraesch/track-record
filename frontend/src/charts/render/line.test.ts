@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChartOption, LineSeriesOption } from '../echarts'
-import { buildCharts } from './build'
 import { niceRange } from './axes'
+import { buildCharts } from './build'
 import { changes } from './line'
 import { ctx, frame, frames, group, groups, trendFrame, viz } from './testData'
 
@@ -15,6 +15,8 @@ const trend = viz({
   marks: ['sut.id'],
 })
 
+const day = (d: number) => Date.UTC(2026, 10, d, 10)
+
 /** Calls the tooltip formatter of an option with ECharts' params. */
 function tooltip(option: ChartOption, params: unknown[]): string {
   const tip = [option.tooltip].flat()[0] as {
@@ -27,7 +29,10 @@ describe('line charts', () => {
   it('draw a line per frame over time, with a gap for no value', () => {
     const [chart] = buildCharts(
       trend,
-      frames(trendFrame('pixel-8', [1500, null, 1250]), trendFrame('mac', [900, 950, 1000])),
+      frames(
+        trendFrame('pixel-8', [1500, null, 1250]),
+        trendFrame('mac', [900, 950, 1000]),
+      ),
       ctx,
     )
     const option = chart!.option
@@ -37,35 +42,51 @@ describe('line charts', () => {
       type: 'value',
       name: 'mean of load_time (ms)',
     })
-    const lines = series(option).filter((s) => String(s.id).startsWith('line:'))
+    const lines = series(option).filter((s) =>
+      String(s.id).startsWith('line:'),
+    )
     expect(lines.map((s) => [s.name, s.color])).toEqual([
       ['device.name: pixel-8', '#c1'],
       ['device.name: mac', '#c2'],
     ])
-    const day = (d: number) => Date.UTC(2026, 10, d, 10)
+    // [x, y as drawn, n, n_no_value, y, unit of x]
     expect(lines[0]!.data).toEqual([
-      [day(1), 1500, 3, 0],
-      [day(2), null, 0, 3],
-      [day(3), 1250, 3, 0],
+      [day(1), 1500, 3, 0, 1500, -1],
+      [day(2), null, 0, 3, null, -1],
+      [day(3), 1250, 3, 0, 1250, -1],
     ])
     expect(lines[0]!.connectNulls).toBe(false)
-    expect(chart!.noValue).toBe(1)
+    expect(chart!.skipped).toEqual({ noValue: 1, missing: 0, offScale: 0 })
     expect(chart!.label).toBe(
       'Line chart of mean of load_time (ms) over run.started_at; 2 series',
     )
   })
 
   it('show no value and the counts of a point in the tooltip', () => {
-    const [chart] = buildCharts(trend, frames(trendFrame('pixel-8', [1500, null])), ctx)
+    const [chart] = buildCharts(
+      trend,
+      frames(trendFrame('pixel-8', [1500, null])),
+      ctx,
+    )
     const html = tooltip(chart!.option, [
-      { seriesId: 'line:0', seriesName: 'a', color: '#c1', value: [Date.UTC(2026, 10, 1, 10), 1500, 3, 0] },
-      { seriesId: 'line:0', seriesName: 'b<i>', color: '#c1', value: [Date.UTC(2026, 10, 1, 10), null, 0, 3] },
-      { seriesId: 'band-low:0', seriesName: 'a', color: '#c1', value: [0, 1] },
+      {
+        seriesId: 'line:0',
+        seriesName: 'a',
+        marker: '<i>m</i>',
+        value: [day(1), 1500, 3, 0, 1500, -1],
+      },
+      {
+        seriesId: 'line:0',
+        seriesName: 'b<i>',
+        value: [day(1), null, 0, 3, null, -1],
+      },
+      { seriesId: 'band-low:0', seriesName: 'a', value: [0, 1] },
     ])
     expect(html).toContain('1,500 ms (n = 3, no value: 0)')
     expect(html).toContain('no value (n = 0, no value: 3)')
-    // Text is escaped, bands are left out.
+    // Text is escaped, the marker of ECharts is kept, bands are left out.
     expect(html).toContain('b&lt;i&gt;')
+    expect(html).toContain('<i>m</i>a: ')
     expect(html.match(/<b>/g)).toHaveLength(2)
   })
 
@@ -73,13 +94,13 @@ describe('line charts', () => {
     const f = trendFrame('pixel-8', [1, 2, 3])
     expect(changes(f, ['sut.id'])).toEqual([{ index: 2, names: ['sut.id'] }])
     const [chart] = buildCharts(trend, frames(f), ctx)
-    const line = series(chart!.option)[0]!
-    expect(line.markLine?.data).toEqual([
-      {
-        xAxis: Date.UTC(2026, 10, 3, 10),
-        label: { formatter: 'sut.id changed' },
-      },
-    ])
+    const [mark] = series(chart!.option)[0]!.markLine!.data as {
+      xAxis: number
+      label: { formatter: () => string }
+    }[]
+    expect(mark!.xAxis).toBe(day(3))
+    // A function: ECharts would read braces in a text as a template.
+    expect(mark!.label.formatter()).toBe('sut.id changed')
   })
 
   it('draw a band between low and high under the line', () => {
@@ -98,21 +119,40 @@ describe('line charts', () => {
     )
     const [line, low, high] = series(chart!.option)
     expect(line!.id).toBe('line:0')
-    expect(low).toMatchObject({ id: 'band-low:0', stack: 'band:0', data: [[0, 20], [1, null]] })
+    expect(low).toMatchObject({
+      id: 'band-low:0',
+      stack: 'band:0',
+      data: [
+        [0, 20],
+        [1, null],
+      ],
+    })
     expect(high).toMatchObject({
       id: 'band-high:0',
       stack: 'band:0',
-      data: [[0, 20], [1, null]],
+      data: [
+        [0, 20],
+        [1, null],
+      ],
       areaStyle: { color: '#c1' },
     })
     expect(chart!.option.xAxis).toMatchObject({ type: 'value', name: 'x (s)' })
-    const timed = { ...f, columns: f.columns.map((c) => (c.name === 'x' ? { ...c, dimension: 'time' } : c)) }
-    const [again] = buildCharts(viz({ type: 'line', x: 'x', y: 'y' }), frames(timed), ctx)
+    const timed = {
+      ...f,
+      columns: f.columns.map((c) =>
+        c.name === 'x' ? { ...c, dimension: 'time' } : c,
+      ),
+    }
+    const [again] = buildCharts(
+      viz({ type: 'line', x: 'x', y: 'y' }),
+      frames(timed),
+      ctx,
+    )
     expect(again!.option.xAxis).toMatchObject({ name: 'time (s)' })
     expect(chart!.option.yAxis).toMatchObject({ name: 'fps (fps)' })
   })
 
-  it('use a log scale and leave out what it cannot show', () => {
+  it('keep values a log scale cannot show apart from no value', () => {
     const f = frame({}, ['x', 'mean:ms'], [[1, 10], [2, 0], [3, 100]])
     const [chart] = buildCharts(
       // The axis is named by its role, whatever column it shows.
@@ -121,27 +161,83 @@ describe('line charts', () => {
       ctx,
     )
     expect(chart!.option.yAxis).toMatchObject({ type: 'log' })
-    expect(series(chart!.option)[0]!.data).toEqual([
-      [1, 10, null, null],
-      [2, null, null, null],
-      [3, 100, null, null],
+    const data = series(chart!.option)[0]!.data as unknown[][]
+    // Not drawn, but the tooltip keeps the value: 0 is not no value.
+    expect(data[1]).toEqual([2, null, null, null, 0, -1])
+    expect(chart!.skipped).toEqual({ noValue: 0, missing: 0, offScale: 1 })
+    const html = tooltip(chart!.option, [
+      { seriesId: 'line:0', seriesName: '', value: data[1] },
     ])
-    // 0 has a value; the log scale cannot place it.
-    expect(chart!.noValue).toBe(0)
+    expect(html).toContain('<b>0 ms</b>')
+  })
+
+  it('count points without a place on x', () => {
+    const f = frame({}, ['y'], [[1], [2]], [
+      { 'run.started_at': '2026-11-01T10:00:00Z' },
+      {},
+    ])
+    const [chart] = buildCharts(
+      viz({ type: 'line', x: 'run.started_at', y: 'y' }),
+      frames(f),
+      ctx,
+    )
+    expect(series(chart!.option)[0]!.data).toHaveLength(1)
+    expect(chart!.skipped).toEqual({ noValue: 0, missing: 1, offScale: 0 })
+  })
+
+  it('name every unit of an axis and show each value in its own', () => {
+    const [chart] = buildCharts(
+      viz({ type: 'line', x: 'x', y: 'y' }),
+      frames(
+        frame({ metric: 'load_time' }, ['x', 'y:s'], [[1, 2]]),
+        frame({ metric: 'fps' }, ['x', 'y:fps'], [[1, 60]]),
+      ),
+      ctx,
+    )
+    // The metrics differ, so the axis is named by its column.
+    expect(chart!.option.yAxis).toMatchObject({ name: 'y (s, fps)' })
+    const html = tooltip(chart!.option, [
+      { seriesId: 'line:0', seriesName: 'a', value: [1, 2, null, null, 2, -1] },
+      { seriesId: 'line:1', seriesName: 'b', value: [1, 60, null, null, 60, -1] },
+    ])
+    expect(html).toContain('a: <b>2 s</b>')
+    expect(html).toContain('b: <b>60 fps</b>')
   })
 
   it('give each panel a chart, with colors and ranges they share', () => {
     const tree = groups(
-      group({ 'device.name': 'a' }, groups(
-        group({ 'param.codec': 'h264' }, frames(frame({}, ['x', 'y'], [[1, 10]]))),
-        group({ 'param.codec': 'av1' }, frames(frame({}, ['x', 'y'], [[2, 20]]))),
-      )),
-      group({ 'device.name': 'b' }, groups(
-        group({ 'param.codec': 'av1' }, frames(frame({}, ['x', 'y'], [[5, 50]]))),
-      )),
+      group(
+        { 'device.name': 'a' },
+        groups(
+          group(
+            { 'param.codec': 'h264' },
+            frames(frame({}, ['x', 'y'], [[1, 10]])),
+          ),
+          group(
+            { 'param.codec': 'av1' },
+            frames(frame({}, ['x', 'y'], [[2, 20]])),
+          ),
+        ),
+      ),
+      group(
+        { 'device.name': 'b' },
+        groups(
+          group(
+            { 'param.codec': 'av1' },
+            frames(frame({}, ['x', 'y'], [[5, 50]])),
+          ),
+        ),
+      ),
     )
-    const charts = buildCharts(viz({ type: 'line', x: 'x', y: 'y' }), tree, ctx)
-    expect(charts.map((c) => c.title)).toEqual(['device.name: a', 'device.name: b'])
+    const charts = buildCharts(
+      viz({ type: 'line', x: 'x', y: 'y' }),
+      tree,
+      ctx,
+    )
+    expect(charts.map((c) => c.title)).toEqual([
+      'device.name: a',
+      'device.name: b',
+    ])
     expect(series(charts[1]!.option)[0]).toMatchObject({
       name: 'param.codec: av1',
       color: '#c2',
@@ -162,12 +258,21 @@ describe('line charts', () => {
       { 'param.codec': 'av1' },
       { 'param.codec': 'vp9' },
     ])
-    const [chart] = buildCharts(viz({ type: 'line', x: 'param.codec', y: 'y' }), frames(f), ctx)
-    expect(chart!.option.xAxis).toMatchObject({ type: 'category', data: ['vp9', 'av1'] })
-    expect(series(chart!.option)[0]!.data).toEqual([
-      [0, 1, null, null],
-      [1, 2, null, null],
-      [0, 3, null, null],
+    const [chart] = buildCharts(
+      viz({ type: 'line', x: 'param.codec', y: 'y' }),
+      frames(f),
+      ctx,
+    )
+    expect(chart!.option.xAxis).toMatchObject({
+      type: 'category',
+      data: ['vp9', 'av1'],
+    })
+    expect(
+      (series(chart!.option)[0]!.data as unknown[][]).map((d) => d.slice(0, 2)),
+    ).toEqual([
+      [0, 1],
+      [1, 2],
+      [0, 3],
     ])
   })
 })

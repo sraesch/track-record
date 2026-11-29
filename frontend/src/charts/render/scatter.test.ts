@@ -31,10 +31,10 @@ describe('scatter plots', () => {
     expect(chart!.option.xAxis).toMatchObject({ type: 'value', name: 'param.size (MB)' })
     expect(chart!.option.yAxis).toMatchObject({ type: 'value', name: 'load_time (s)' })
     expect(series(chart!.option).map((s) => [s.type, s.name, s.data])).toEqual([
-      ['scatter', 'device.name: a', [[10, 1.5]]],
-      ['scatter', 'device.name: b', [[30, 2.5]]],
+      ['scatter', 'device.name: a', [{ value: [10, 1.5], units: ['MB', 's'] }]],
+      ['scatter', 'device.name: b', [{ value: [30, 2.5], units: ['MB', 's'] }]],
     ])
-    expect(chart!.noValue).toBe(1)
+    expect(chart!.skipped.noValue).toBe(1)
     expect(chart!.label).toBe(
       'Scatter plot of load_time (s) against param.size (MB); 2 series',
     )

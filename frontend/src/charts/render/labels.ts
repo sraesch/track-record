@@ -62,14 +62,16 @@ function same(a: unknown, b: unknown): boolean {
 
 /**
  * Names of frames: the attributes in which they differ, in the order of
- * their names. Frames that differ in none are numbered; a single frame has
- * no name.
+ * their names. Frames that differ in none are numbered (by `numbers`, e.g.
+ * within their panel); a single frame has no name.
  */
 export function frameNames(
   frames: readonly ChartFrame[],
   t: TFunction,
   /** Attributes the frames are named by elsewhere, e.g. in a panel title. */
   except: ReadonlySet<string> = new Set(),
+  /** The number of each frame where it needs one; by default its position. */
+  numbers?: readonly number[],
 ): string[] {
   const names = new Set<string>()
   for (const f of frames) Object.keys(f.attributes).forEach((n) => names.add(n))
@@ -84,7 +86,7 @@ export function frameNames(
     if (differing.length === 0) {
       return frames.length === 1
         ? ''
-        : t('charts.frameNumber', { number: i + 1 })
+        : t('charts.frameNumber', { number: numbers?.[i] ?? i + 1 })
     }
     return differing
       .map((name) => {
@@ -138,8 +140,11 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => entities[c]!)
 }
 
-/** One line of a tooltip. */
-export type TooltipLine = { color?: string; name: string; value: string }
+/**
+ * One line of a tooltip. `marker` is the colored dot ECharts makes for a
+ * series (its HTML, built from the chart's own colors).
+ */
+export type TooltipLine = { marker?: string; name: string; value: string }
 
 /** The HTML of a tooltip, every text escaped. */
 export function tooltipHtml(
@@ -147,11 +152,8 @@ export function tooltipHtml(
   lines: readonly TooltipLine[],
 ): string {
   const rows = lines.map((line) => {
-    const marker = line.color
-      ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:${escapeHtml(line.color)}"></span>`
-      : ''
     const name = line.name ? `${escapeHtml(line.name)}: ` : ''
-    return `<div>${marker}${name}<b>${escapeHtml(line.value)}</b></div>`
+    return `<div>${line.marker ?? ''}${name}<b>${escapeHtml(line.value)}</b></div>`
   })
   return `<div>${escapeHtml(header)}</div>${rows.join('')}`
 }

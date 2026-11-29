@@ -322,8 +322,13 @@ The settings that the sections above leave open, as
   Bands and errors (`low`, `high`) follow `y` or `value`, and `compare`
   follows `value`. Without an axis unit, a value that does not convert
   keeps its unit, as an own chart may put anything on an axis; with one,
-  it fails the node. Categories and tables keep their values: `10 MB` and
-  `10 kB` stay two categories. `log` is left to the frontend.
+  it fails the node. Group keys follow, so a panel says what its points
+  show. A column or attribute on two axes must get one unit from both.
+  Categories and tables keep their values: `10 MB` and `10 kB` stay two
+  categories. Validation reports the columns of the visualization in the
+  units of its axes. `log` is left to the frontend, which names every unit
+  an axis still has and keeps values that a log scale cannot show (0 and
+  below) apart from no value.
 - **Variables** are `{"name", "type", "list", "default"}`. A variable stands
   for a whole setting or for one field of a run filter, not for an element
   of a list or for the structure of a node (inputs, conditions, functions,

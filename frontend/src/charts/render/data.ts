@@ -188,20 +188,21 @@ export function categoryKey(value: RoleValue): string {
   return JSON.stringify(value)
 }
 
-/** The unit of role `name` in the frames: the first one found. */
-export function roleUnit(frames: readonly ChartFrame[], name: string): string {
+/** The distinct units of role `name` in the frames, in order. */
+export function roleUnits(frames: readonly ChartFrame[], name: string): string[] {
+  const units = new Set<string>()
   for (const frame of frames) {
     const source = roleSource(frame, name)
     if (source.kind === 'column') {
-      if (source.unit) return source.unit
+      if (source.unit) units.add(source.unit)
       continue
     }
     for (let i = 0; i < Math.max(frame.points.length, 1); i++) {
       const unit = pointAttribute(frame, i, name)?.unit
-      if (unit) return unit
+      if (unit) units.add(unit)
     }
   }
-  return ''
+  return [...units]
 }
 
 /** All frames of a tree, in order. */

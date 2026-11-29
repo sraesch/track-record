@@ -25,14 +25,18 @@ describe('heatmaps', () => {
     expect(option.xAxis).toMatchObject({ type: 'category', data: ['10', '20'] })
     expect(option.yAxis).toMatchObject({ type: 'category', data: ['a', 'b'] })
     const [cells, empty] = series(option)
-    expect(cells!.data).toEqual([[0, 0, 5, 5], [1, 0, 15, 15]])
-    expect(empty).toMatchObject({ id: 'no-value', data: [[0, 1, 0]], label: { formatter: 'no value' } })
+    // [x, y, color, value, unit]; without a color, the reason follows.
+    expect(cells!.data).toEqual([[0, 0, 5, 5, 0], [1, 0, 15, 15, 0]])
+    expect(empty).toMatchObject({ id: 'no-value', data: [[0, 1, 0, null, 0, 0]] })
+    const label = (empty!.label as { formatter: (p: unknown) => string }).formatter
+    expect(label({ value: [0, 1, 0, null, 0, 0] })).toBe('no value')
+    expect(label({ value: [0, 1, 0, 0, 0, 1] })).toBe('not on the log scale')
     expect(option.visualMap).toMatchObject([
       { min: 5, max: 15, dimension: 2, seriesIndex: 0, text: ['15 ms', '5 ms'] },
       // Every heatmap series needs a visual map: no value in one color.
       { seriesIndex: 1, show: false },
     ])
-    expect(chart!.noValue).toBe(1)
+    expect(chart!.skipped.noValue).toBe(1)
   })
 
   it('share the colors of the panels and color by the logarithm', () => {
@@ -55,6 +59,6 @@ describe('heatmaps', () => {
     for (const c of charts) {
       expect([c.option.visualMap].flat()[0]).toMatchObject({ min: 1, max: 3 })
     }
-    expect(series(charts[1]!.option)[0]!.data).toEqual([[0, 0, 3, 1000]])
+    expect(series(charts[1]!.option)[0]!.data).toEqual([[0, 0, 3, 1000, 0]])
   })
 })

@@ -40,16 +40,31 @@ describe('box plots', () => {
     expect(boxes!.data).toEqual([
       {
         name: 'device.name: a',
+        unit: 's',
         value: [0, 1, 1.75, 2.5, 3.25, 4, 4, 1],
         itemStyle: { color: 'transparent', borderColor: '#c1', borderWidth: 1.5 },
       },
     ])
-    expect(chart!.noValue).toBe(2)
+    expect(chart!.skipped.noValue).toBe(2)
     const tip = [chart!.option.tooltip].flat()[0] as { formatter: (p: unknown) => string }
-    const html = tip.formatter({ name: 'device.name: a', value: [0, 1, 1.75, 2.5, 3.25, 4, 4, 1] })
+    const html = tip.formatter({
+      name: 'device.name: a',
+      value: [0, 1, 1.75, 2.5, 3.25, 4, 4, 1],
+      data: { unit: 's' },
+    })
     expect(html).toContain('a, device.name: a')
     expect(html).toContain('Median: <b>2.5 s</b>')
     expect(html).toContain('No value: <b>1</b>')
+  })
+
+  it('count a box a log scale cannot show instead of drawing it', () => {
+    const [chart] = buildCharts(
+      viz({ type: 'box', category: 'device.name', value: 'y', axes: { value: { log: true } } }),
+      frames(frame({ 'device.name': 'a' }, ['y'], [[0], [2], [null]])),
+      ctx,
+    )
+    expect(series(chart!.option)[0]!.data).toEqual([])
+    expect(chart!.skipped).toEqual({ noValue: 1, missing: 0, offScale: 2 })
   })
 
   it('set the boxes of color groups side by side', () => {

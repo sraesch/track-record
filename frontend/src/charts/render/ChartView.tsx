@@ -73,9 +73,19 @@ function Panels({ viz, tree }: { viz: Drawn; tree: ChartTree }) {
             height={many ? height.many : height.one}
             label={chart.label}
           />
-          {chart.noValue > 0 && (
+          {chart.skipped.noValue > 0 && (
             <p className="tr-charts-note">
-              {t(noValueNote[viz.type], { count: chart.noValue })}
+              {t(noValueNote[viz.type], { count: chart.skipped.noValue })}
+            </p>
+          )}
+          {chart.skipped.missing > 0 && (
+            <p className="tr-charts-note">
+              {t('charts.missing', { count: chart.skipped.missing })}
+            </p>
+          )}
+          {chart.skipped.offScale > 0 && (
+            <p className="tr-charts-note">
+              {t('charts.offScale', { count: chart.skipped.offScale })}
             </p>
           )}
         </figure>

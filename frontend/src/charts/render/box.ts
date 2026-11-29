@@ -1,25 +1,29 @@
 // The box plot (ADR 0022, "Visualizations"; FR-24): one box per frame,
 // from the values of its points: minimum, quartiles, median and maximum.
 // Points without a value are counted, not drawn (FR-12a); the tooltip
-// states both counts.
+// states both counts. A box with values of 0 or below has no place on a
+// log scale and is counted instead.
 import type { BoxplotSeriesOption, ChartOption } from '../echarts'
 import {
   type AxisInfo,
   baseOption,
   echartsAxis,
   formatPosition,
-  position,
+  noneSkipped,
+  place,
   seriesColor,
 } from './axes'
 import { columnValue } from './data'
 import { type RenderContext, formatValue, tooltipHtml } from './labels'
 import type { Panel } from './layout'
-import type { PanelOption } from './line'
+import { type PanelOption, columnUnit } from './line'
 import type { Box } from './spec'
 import { boxStats } from './stats'
 
 type BoxItem = {
   name: string
+  /** The unit of the frame's values, for the tooltip. */
+  unit: string
   value: number[]
   itemStyle: { color: string; borderColor: string; borderWidth: number }
 }
@@ -30,7 +34,7 @@ export function boxOption(
   axes: { category: AxisInfo; value: AxisInfo },
   { colors, t }: RenderContext,
 ): PanelOption {
-  let noValue = 0
+  const skipped = noneSkipped()
   // Boxes of different series stand side by side in a category. Only color
   // groups make series of their own; without them, every frame is a box of
   // one series, in its own color, centered in its category.
@@ -39,7 +43,7 @@ export function boxOption(
     const frame = s.frame
     const values = frame.points.map((_, i) => columnValue(frame, i, viz.value))
     const stats = boxStats(values)
-    noValue += stats.noValue
+    skipped.noValue += stats.noValue
     const key = panel.byColor ? s.name : ''
     let group = groups.get(key)
     if (!group) {
@@ -47,13 +51,22 @@ export function boxOption(
       groups.set(key, group)
     }
     // A box belongs to the category of its frame: of its first point.
-    const category = position(axes.category, frame, 0, viz.category)
-    if (!stats.box || category === null) continue
+    const category = place(axes.category, frame, 0, viz.category)
+    if (!stats.box) continue
+    if (category.at === null) {
+      skipped[category.why] += stats.n
+      continue
+    }
     const b = stats.box
+    if (axes.value.log && b.min <= 0) {
+      skipped.offScale += stats.n
+      continue
+    }
     const color = seriesColor(colors, s.colorIndex)
     group.data.push({
       name: s.name,
-      value: [category, b.min, b.q1, b.median, b.q3, b.max, stats.n, stats.noValue],
+      unit: columnUnit(frame, viz.value),
+      value: [category.at, b.min, b.q1, b.median, b.q3, b.max, stats.n, stats.noValue],
       itemStyle: { color: 'transparent', borderColor: color, borderWidth: 1.5 },
     })
   }
@@ -66,7 +79,6 @@ export function boxOption(
     emphasis: { focus: 'series' },
   }))
   const base = baseOption(colors, panel.byColor)
-  const unit = axes.value.unit
   const option: ChartOption = {
     ...base,
     tooltip: {
@@ -76,6 +88,7 @@ export function boxOption(
         const p = [params].flat()[0]
         if (!p) return ''
         const [c, min, q1, median, q3, max, n, nNo] = p.value as number[]
+        const unit = (p.data as BoxItem).unit
         const value = (v: number | undefined) => formatValue(v, unit, t)
         return tooltipHtml(
           [formatPosition(axes.category, c!, t), p.name]
@@ -97,5 +110,5 @@ export function boxOption(
     yAxis: echartsAxis(axes.value, colors, 'y'),
     series,
   }
-  return { option, noValue }
+  return { option, skipped }
 }

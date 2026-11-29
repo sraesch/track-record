@@ -16,6 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 
 use super::attributes::{self, AttrType, Family};
+use super::eval::axes::main_role;
 use super::graph::Graph;
 use super::problem::Problem;
 use super::spec::{
@@ -462,7 +463,7 @@ fn infer(
         | NodeKind::Value(_)
         | NodeKind::Table(_) => {
             visualization(cx, kind, input);
-            Some(input.clone())
+            Some(axis_units(cx.catalogue, kind, input))
         }
     }
 }
@@ -1103,6 +1104,65 @@ fn visualization(cx: &mut Cx, kind: &NodeKind, input: &Shape) {
             );
         }
     }
+}
+
+/// The shape a visualization returns: its input with the columns of each
+/// axis in the unit of the axis, as a run converts them
+/// (`eval::axes::convert`): the unit of `axes`, else the unit of the first
+/// column of the axis. Attributes have units only in the data.
+fn axis_units(catalogue: &UnitCatalogue, kind: &NodeKind, input: &Shape) -> Shape {
+    let mut shape = input.clone();
+    let Some(viz) = kind.visualization() else {
+        return shape;
+    };
+    if matches!(kind, NodeKind::Table(_)) {
+        return shape;
+    }
+    let roles: Vec<&'static str> = viz.roles.iter().map(|(r, ..)| *r).collect();
+    // Main roles first: the roles of a visualization list them first.
+    let mut targets: Vec<(&'static str, Option<String>)> = Vec::new();
+    for (role, setting, _) in &viz.roles {
+        let main = main_role(&roles, role);
+        let Setting::Value(name) = setting else {
+            // The column of the axis is known only when the chart runs.
+            if !targets.iter().any(|(r, _)| *r == main) {
+                targets.push((main, None));
+            }
+            continue;
+        };
+        let explicit = viz
+            .axes
+            .and_then(|a| a.get(main))
+            .and_then(|a| a.unit.as_ref());
+        let target = match targets.iter().find(|(r, _)| *r == main) {
+            Some((_, t)) => t.clone(),
+            None => {
+                let t = match explicit {
+                    Some(Setting::Value(u)) => Some(u.clone()),
+                    // Known only when the chart runs.
+                    Some(Setting::Var(_)) => None,
+                    None if main == "category" => None,
+                    None => shape
+                        .column(name)
+                        .and_then(|c| c.unit.clone())
+                        .filter(|u| !u.is_empty()),
+                };
+                targets.push((main, t.clone()));
+                t
+            }
+        };
+        let Some(target) = target else {
+            continue;
+        };
+        if let Some(c) = shape.columns.iter_mut().find(|c| &c.name == name)
+            && let Some(from) = &c.unit
+            && !from.is_empty()
+            && catalogue.convertible(from, &target)
+        {
+            c.unit = Some(target);
+        }
+    }
+    shape
 }
 
 /// True if two inputs of a match have the same columns: names, and units

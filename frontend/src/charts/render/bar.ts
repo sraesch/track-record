@@ -1,7 +1,7 @@
 // The bar chart (ADR 0022, "Visualizations"; FR-24): one bar per point on
 // a category axis, frames side by side, with optional error bars from
 // `low` to `high`. A point without a value has no bar and says so in the
-// tooltip of its category.
+// tooltip of its category; one that a log scale cannot show gives its value.
 import type {
   BarSeriesOption,
   ChartOption,
@@ -12,26 +12,19 @@ import {
   baseOption,
   echartsAxis,
   formatPosition,
-  position,
+  noneSkipped,
+  place,
   seriesColor,
 } from './axes'
-import { type ChartFrame, columnValue } from './data'
+import { columnValue } from './data'
 import { type RenderContext, pointText, tooltipHtml } from './labels'
 import type { Panel } from './layout'
-import type { PanelOption } from './line'
+import { type PanelOption, columnUnit, counts } from './line'
 import type { Bar } from './spec'
 
 /** Space between categories and between the bars of one, ECharts' way. */
 const categoryGap = 0.3
 const barGap = 0.1
-
-function counts(frame: ChartFrame, i: number) {
-  const has = (name: string) => frame.columns.some((c) => c.name === name)
-  return {
-    n: has('n') ? columnValue(frame, i, 'n') : null,
-    noValue: has('n_no_value') ? columnValue(frame, i, 'n_no_value') : null,
-  }
-}
 
 /** The center of bar `j` of `k` in a category `width` wide, from its middle. */
 export function barOffset(width: number, j: number, k: number): number {
@@ -46,28 +39,43 @@ export function barOption(
   axes: { category: AxisInfo; value: AxisInfo },
   { colors, t }: RenderContext,
 ): PanelOption {
-  let noValue = 0
+  const skipped = noneSkipped()
   const k = panel.series.length
   const series: (BarSeriesOption | CustomSeriesOption)[] = []
-  // [category, value, n, n_no_value] per point; a missing value as null.
+  // The unit of the value of each bar series, for its tooltip.
+  const units: string[] = []
+  // [category, value as drawn, n, n_no_value, value] per point: drawn as
+  // no value where it has none, or where a log scale cannot show it.
   panel.series.forEach((s, j) => {
     const frame = s.frame
     const color = seriesColor(colors, s.colorIndex)
+    units.push(columnUnit(frame, viz.value))
     const data: (number | null)[][] = []
     const errors: number[][] = []
     for (let i = 0; i < frame.points.length; i++) {
-      const c = position(axes.category, frame, i, viz.category)
-      if (c === null) continue
-      let v = columnValue(frame, i, viz.value)
-      if (v === null) noValue += 1
-      if (v !== null && axes.value.log && v <= 0) v = null
+      const c = place(axes.category, frame, i, viz.category)
+      if (c.at === null) {
+        skipped[c.why] += 1
+        continue
+      }
+      const v = columnValue(frame, i, viz.value)
+      let drawn = v
+      if (v === null) {
+        skipped.noValue += 1
+      } else if (axes.value.log && v <= 0) {
+        skipped.offScale += 1
+        drawn = null
+      }
       const n = counts(frame, i)
-      data.push([c, v, n.n, n.noValue])
-      // Errors belong to a bar: none where the value has none.
-      if (viz.low && viz.high && v !== null) {
+      data.push([c.at, drawn, n.n, n.noValue, v])
+      // Errors belong to a bar: none where it has none, and none that a
+      // log scale cannot show.
+      if (viz.low && viz.high && drawn !== null) {
         const lo = columnValue(frame, i, viz.low)
         const hi = columnValue(frame, i, viz.high)
-        if (lo !== null && hi !== null) errors.push([c, lo, hi])
+        if (lo !== null && hi !== null && !(axes.value.log && lo <= 0)) {
+          errors.push([c.at, lo, hi])
+        }
       }
     }
     series.push({
@@ -144,13 +152,14 @@ export function barOption(
         const lines = list
           .filter((p) => String(p.seriesId).startsWith('bar:'))
           .map((p) => {
-            const [, v, n, nNo] = p.value as (number | null)[]
+            const [, , n, nNo, v] = p.value as (number | null)[]
+            const j = Number(String(p.seriesId).slice('bar:'.length))
             return {
-              color: String(p.color),
+              marker: typeof p.marker === 'string' ? p.marker : undefined,
               name: p.seriesName ?? '',
               value: pointText(
                 v ?? null,
-                axes.value.unit,
+                units[j] ?? axes.value.unit,
                 { n: n ?? null, noValue: nNo ?? null },
                 t,
               ),
@@ -163,5 +172,5 @@ export function barOption(
     yAxis: echartsAxis(axes.value, colors, 'y', { zero: true }),
     series,
   }
-  return { option, noValue }
+  return { option, skipped }
 }

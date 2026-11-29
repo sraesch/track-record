@@ -12,7 +12,7 @@ import {
   depthOf,
   pointAttribute,
   roleSource,
-  roleUnit,
+  roleUnits,
   roleValue,
   framesOf,
 } from './data'
@@ -64,6 +64,8 @@ function cell(
   i: number,
   name: string,
   t: TFunction,
+  /** The column has several units: each cell shows its own. */
+  ownUnit = false,
 ): TableCell {
   const { value, unit } = roleValue(frame, i, name)
   const column = roleSource(frame, name).kind === 'column'
@@ -73,8 +75,9 @@ function cell(
       : emptyCell(t)
   }
   const numeric = typeof value === 'number'
-  // The unit of a column is in its header; an attribute's may vary.
-  const shown = column ? '' : unit
+  // The unit of a column is in its header, unless it has several; an
+  // attribute's may vary.
+  const shown = column && !ownUnit ? '' : unit
   return {
     text: formatValue(value, shown, t),
     exact: numeric ? formatNumber(value) : undefined,
@@ -127,10 +130,22 @@ function tableOf(
 ): TableModel {
   const across = viz.across
   const listed = viz.columns.filter((c) => c !== across)
+  // A column in one unit has it in its header; in several, each cell
+  // shows its own.
+  const unitsOf = new Map(
+    listed
+      .filter((name) => isColumn(frames, name))
+      .map((name) => [name, roleUnits(frames, name)]),
+  )
+  const headerUnit = (name: string) => {
+    const units = unitsOf.get(name) ?? []
+    return units.length === 1 ? units[0]! : ''
+  }
+  const own = (name: string) => (unitsOf.get(name)?.length ?? 0) > 1
   const header = (name: string): TableHeader => ({
     key: name,
     name,
-    unit: isColumn(frames, name) ? roleUnit(frames, name) : '',
+    unit: headerUnit(name),
   })
   const groupHeader: TableHeader[] = hasColor
     ? [{ key: '\u0000group', name: t('charts.table.group'), unit: '' }]
@@ -149,7 +164,7 @@ function tableOf(
       for (let i = 0; i < s.frame.points.length; i++) {
         const cells = [
           ...(hasColor ? [{ ...emptyCell(t), text: s.name }] : []),
-          ...listed.map((name) => cell(s.frame, i, name, t)),
+          ...listed.map((name) => cell(s.frame, i, name, t, own(name))),
         ]
         mark(cells, differences(s.frame, i, viz.differs, t), groupHeader.length)
         rows.push({ key: `${f}:${i}`, cells })
@@ -168,10 +183,12 @@ function tableOf(
   const keys = listed.filter((name) => !isColumn(frames, name))
   const data = listed.filter((name) => isColumn(frames, name))
   const values: { key: string; label: string }[] = []
-  const rows = new Map<
-    string,
-    { cells: TableCell[]; data: Map<string, TableCell[]> }
-  >()
+  type Row = { key: string; cells: TableCell[]; data: Map<string, TableCell[]> }
+  // Rows in order, and the rows of each key: a second point for the same
+  // row and value of `across` goes into the next row of that key that has
+  // none, so no value hides another.
+  const rows: Row[] = []
+  const byKey = new Map<string, Row[]>()
   for (const s of panel.series) {
     for (let i = 0; i < s.frame.points.length; i++) {
       const a = roleValue(s.frame, i, across)
@@ -187,19 +204,16 @@ function tableOf(
         hasColor ? s.name : '',
         ...keys.map((name) => categoryKey(roleValue(s.frame, i, name).value)),
       ])
-      let row = rows.get(rowKey)
+      const same = byKey.get(rowKey) ?? []
+      byKey.set(rowKey, same)
+      let row = same.find((r) => !r.data.has(ak))
       if (!row) {
-        row = { cells: keyCells, data: new Map() }
-        rows.set(rowKey, row)
+        row = { key: `${rowKey}\u0000${same.length}`, cells: keyCells, data: new Map() }
+        same.push(row)
+        rows.push(row)
       }
-      const cells = data.map((name) => cell(s.frame, i, name, t))
+      const cells = data.map((name) => cell(s.frame, i, name, t, own(name)))
       mark(cells, differences(s.frame, i, viz.differs, t), 0)
-      // A second point for the same row and value would hide the first:
-      // it gets a row of its own.
-      if (row.data.has(ak)) {
-        row = { cells: keyCells, data: new Map() }
-        rows.set(`${rowKey}\u0000${rows.size}`, row)
-      }
       row.data.set(ak, cells)
     }
   }
@@ -213,7 +227,7 @@ function tableOf(
           data.length > 1
             ? t('charts.table.pivotColumn', { value: v.label, column: name })
             : v.label,
-        unit: roleUnit(frames, name),
+        unit: headerUnit(name),
       })),
     ),
   ]
@@ -221,8 +235,8 @@ function tableOf(
     id: panel.id,
     title: panel.title,
     headers,
-    rows: [...rows.entries()].map(([key, row]) => ({
-      key,
+    rows: rows.map((row) => ({
+      key: row.key,
       cells: [
         ...row.cells,
         ...values.flatMap(

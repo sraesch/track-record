@@ -605,6 +605,29 @@ fn axis_units_must_convert() {
 }
 
 #[test]
+fn a_visualization_shows_its_columns_in_the_units_of_its_axes() {
+    // As a run converts them (eval::axes), so validation tells the editor
+    // the units the result will have.
+    let v = validation(spec_with(json!([
+        {"id": "chart", "type": "line", "input": "runs", "x": "run.started_at", "y": "y",
+         "axes": {"y": {"unit": "s"}}}
+    ])));
+    assert!(v.problems.is_empty(), "{:#?}", v.problems);
+    assert_eq!(cols(&v.shapes["chart"]), [("y", Some("s"))]);
+    let v = validation(spec_with(json!([
+        {"id": "fps", "type": "source", "metric": "series.fps", "x_unit": "ms"},
+        {"id": "band", "type": "combine", "input": "fps",
+         "functions": ["median", {"function": "percentile", "p": 10}]},
+        {"id": "chart", "type": "line", "input": "band", "x": "x", "y": "median",
+         "low": "p10", "high": "p10", "axes": {"x": {"unit": "s"}}},
+    ])));
+    assert!(v.problems.is_empty(), "{:#?}", v.problems);
+    let chart = cols(&v.shapes["chart"]);
+    assert_eq!(chart[0], ("x", Some("s")));
+    assert_eq!(chart[1], ("median", Some("fps")));
+}
+
+#[test]
 fn differs_needs_a_matched_partner() {
     let p = problems(spec_with(json!([
         {"id": "chart", "type": "table", "input": "runs", "columns": ["y"],
