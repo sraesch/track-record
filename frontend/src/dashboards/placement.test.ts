@@ -37,6 +37,7 @@ describe('placementValues', () => {
       values: { branch: 'main', device: 'phone', n: 3 },
       invalid: [],
       unset: {},
+      absent: {},
     })
   })
 
@@ -48,7 +49,12 @@ describe('placementValues', () => {
     }
     expect(
       placementValues(placement, chartVars, dashboardVars, { branch: 'dev' }),
-    ).toEqual({ values: { branch: 'dev' }, invalid: [], unset: { device: 'dev' } })
+    ).toEqual({
+      values: { branch: 'dev' },
+      invalid: [],
+      unset: { device: 'dev' },
+      absent: {},
+    })
   })
 
   it('does not count a variable the dashboard lacks as one without a value', () => {
@@ -57,16 +63,16 @@ describe('placementValues', () => {
       layout,
       variables: { device: { var: 'gone' } },
     }
-    expect(
-      placementValues(placement, chartVars, [], {}).unset,
-    ).toEqual({})
+    const out = placementValues(placement, chartVars, [], {})
+    expect(out.unset).toEqual({})
+    expect(out.absent).toEqual({ device: 'gone' })
   })
 
   it('marks chart variables whose dashboard value does not fit', () => {
     const placement: Placement = { chart: { id: 1 }, layout }
     expect(
       placementValues(placement, chartVars, dashboardVars, {}, ['branch']),
-    ).toEqual({ values: {}, invalid: ['branch'], unset: {} })
+    ).toEqual({ values: {}, invalid: ['branch'], unset: {}, absent: {} })
   })
 })
 

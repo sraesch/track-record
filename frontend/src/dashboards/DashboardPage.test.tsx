@@ -210,6 +210,40 @@ describe('DashboardPage', () => {
     ])
   })
 
+  it('moves a chart below another with the Row field', async () => {
+    const c = charts()
+    const saved: { placements: unknown[] }[] = []
+    mockApi({
+      [path]: async (_, request) => {
+        if (request.method === 'PUT') saved.push(await request.json())
+        return dashboard(5, 'Stacked', {
+          revision: 3,
+          placements: [
+            { chart: { id: 1 }, layout: { x: 0, y: 0, w: 6, h: 5 } },
+            { chart: { id: 2 }, layout: { x: 0, y: 5, w: 6, h: 5 } },
+          ],
+        })
+      },
+      ...c.handlers,
+    })
+    const user = userEvent.setup()
+    renderApp('/dashboards/5?edit=1')
+    await user.click(
+      await screen.findByRole('button', { name: 'Settings of Load time' }),
+    )
+    const panel = screen.getByRole('complementary', { name: 'Settings of Load time' })
+    const row = within(panel).getByLabelText('Row')
+    await user.clear(row)
+    await user.type(row, '5{Enter}')
+    expect(row).toHaveValue(5)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]!.placements).toEqual([
+      { chart: { id: 1 }, layout: { x: 0, y: 5, w: 6, h: 5 } },
+      { chart: { id: 2 }, layout: { x: 0, y: 0, w: 6, h: 5 } },
+    ])
+  })
+
   it('says when someone else saved the dashboard meanwhile', async () => {
     const c = charts()
     mockApi({

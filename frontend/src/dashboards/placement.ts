@@ -75,6 +75,11 @@ export type PlacementValues = {
    * yet (none in the URL, no default), with the name of that variable.
    */
   unset: Record<string, string>
+  /**
+   * Chart variables the placement takes from a variable the dashboard
+   * does not have, with the name it gives.
+   */
+  absent: Record<string, string>
 }
 
 /**
@@ -92,6 +97,7 @@ export function placementValues(
   const values: Values = {}
   const invalid: string[] = []
   const unset: Record<string, string> = {}
+  const absent: Record<string, string> = {}
   const sources = valueSources(placement, chartVariables, dashboardVariables)
   for (const [name, source] of Object.entries(sources)) {
     if ('literal' in source) {
@@ -109,9 +115,10 @@ export function placementValues(
       const declared = dashboardVariables.find((v) => v.name === from)
       if (declared?.default !== undefined) values[name] = declared.default
       else if (declared) unset[name] = from
+      else absent[name] = from
     }
   }
-  return { values, invalid, unset }
+  return { values, invalid, unset, absent }
 }
 
 /** Placements in reading order: by row, then by column. */
@@ -168,7 +175,7 @@ export function compactLayouts<T extends { layout: Layout }>(
  * overlap below them. Compacting afterwards keeps the moved chart where it
  * went, also above a chart that was there before. A chart moved down
  * swaps with the one it lands on, as react-grid-layout does: that one goes
- * up above it if there is room.
+ * up above it if there is room. `moved` is the chart where it was before.
  */
 export function moveTo<T extends { layout: Layout }>(
   items: readonly T[],

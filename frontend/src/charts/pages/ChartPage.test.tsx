@@ -281,6 +281,34 @@ describe('ChartPage', () => {
     await waitFor(() => expect(r.bodies).toEqual([{ variables: { tags: ['nightly'] } }]))
   })
 
+  it('does not save a chart that was not changed', async () => {
+    const r = runs()
+    let puts = 0
+    mockApi({
+      [path]: (_, request) => {
+        if (request.method === 'PUT') puts++
+        return load
+      },
+      [run]: r.handler,
+      '/ui/api/v1/charts/validate': () => ({
+        well_formed: true,
+        valid: true,
+        problems: [],
+        nodes: {},
+      }),
+    })
+    const user = userEvent.setup()
+    renderApp('/charts/1')
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit Load time' })
+    await user.type(within(dialog).getByLabelText(/^Title/), ' ')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Edit Load time' })).not.toBeInTheDocument(),
+    )
+    expect(puts).toBe(0)
+  })
+
   it('shows that a chart does not exist', async () => {
     mockApi({ [path]: () => problem(404, 'not_found', 'no chart 1') })
     renderApp('/charts/1')

@@ -168,14 +168,17 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
   const setPlacement = (next: EditorPlacement) =>
     setDraft((d) => {
       const before = d.placements.find((p) => p.uid === next.uid)
-      const placements = d.placements.map((p) => (p.uid === next.uid ? next : p))
       // A new place from the fields moves the charts in the way, as
-      // dragging does.
-      const moved =
+      // dragging does. `moveTo` gets the chart where it was, so that it
+      // knows which way it moves.
+      const placements =
         before && JSON.stringify(before.layout) !== JSON.stringify(next.layout)
-          ? moveTo(placements, next, next.layout)
-          : placements
-      return { ...d, placements: moved }
+          ? moveTo(d.placements, before, next.layout)
+          : d.placements
+      return {
+        ...d,
+        placements: placements.map((p) => (p.uid === next.uid ? next : p)),
+      }
     })
   const remove = (uid: number) => {
     setDraft((d) => ({

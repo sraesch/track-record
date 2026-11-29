@@ -131,7 +131,12 @@ export function ChartSpecDialog({
   const submit = () => {
     if (!canSave || !('spec' in parsed)) return
     // Saving a chart unchanged would only add a copy of its revision.
-    if (mode.kind === 'edit' && !dirty) {
+    if (
+      mode.kind === 'edit' &&
+      title.trim() === mode.chart.title &&
+      description.trim() === mode.chart.description &&
+      JSON.stringify(parsed.spec) === JSON.stringify(mode.chart.spec)
+    ) {
       onClose()
       return
     }

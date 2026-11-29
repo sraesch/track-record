@@ -25,6 +25,23 @@ describe('readNdjson', () => {
     )
     expect(lines).toEqual([{ a: 1 }, { b: 2 }, { c: 3 }])
   })
+
+  it('stops reading at a line that is not JSON', async () => {
+    let cancelled = false
+    const encoder = new TextEncoder()
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('{"a":1}\nnot json\n'))
+      },
+      cancel() {
+        cancelled = true
+      },
+    })
+    await expect(readNdjson(body, () => undefined)).rejects.toThrow(
+      'The server sent a run result that cannot be read.',
+    )
+    expect(cancelled).toBe(true)
+  })
 })
 
 describe('runChart', () => {

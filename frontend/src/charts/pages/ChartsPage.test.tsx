@@ -57,6 +57,28 @@ describe('ChartsPage', () => {
     })
   })
 
+  it('asks before the browser leaves the page with a typed spec', async () => {
+    mockApi({ [list]: () => [], [validate]: () => valid })
+    const user = userEvent.setup()
+    const router = renderApp('/charts')
+    await user.click(await screen.findByRole('button', { name: 'New chart' }))
+    const dialog = screen.getByRole('dialog', { name: 'New chart' })
+    await enterText(user, within(dialog).getByLabelText(/^Title/), 'Mine')
+
+    void router.navigate('/runs')
+    const confirm = await screen.findByRole('dialog', { name: 'Discard your changes?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+    expect(router.state.location.pathname).toBe('/charts')
+
+    void router.navigate('/runs')
+    await user.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Discard your changes?' }),
+      ).getByRole('button', { name: 'Discard' }),
+    )
+    await waitFor(() => expect(router.state.location.pathname).toBe('/runs'))
+  })
+
   it('does not save a spec that is not well-formed', async () => {
     mockApi({
       [list]: () => [],

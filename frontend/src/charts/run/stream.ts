@@ -101,15 +101,21 @@ export async function readNdjson(
     }
     onLine(value)
   }
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    rest += decoder.decode(value, { stream: true })
-    const lines = rest.split('\n')
-    rest = lines.pop() ?? ''
-    lines.forEach(emit)
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      rest += decoder.decode(value, { stream: true })
+      const lines = rest.split('\n')
+      rest = lines.pop() ?? ''
+      lines.forEach(emit)
+    }
+    emit(rest + decoder.decode())
+  } catch (error) {
+    // Stop the rest of the body, and so the run on the server.
+    void reader.cancel().catch(() => undefined)
+    throw error
   }
-  emit(rest + decoder.decode())
 }
 
 type RunOptions = {

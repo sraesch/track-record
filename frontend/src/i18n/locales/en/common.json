@@ -971,9 +971,11 @@
     "atNode": "At node {{node}}:",
     "cutOff": "The connection to the server ended before the chart was done. Try again.",
     "badStream": "The server sent a run result that cannot be read.",
-    "noVisualization": "The chart ran, but its visualization cannot be drawn with these values. Check the visualization node of the spec.",
+    "noVisualization": "The visualization of the chart cannot be drawn with these values. Check the visualization node of the spec.",
     "excluded": "Source {{source}} left out samples: {{missing}} without the metric, {{errors}} whose values did not fit it.",
     "firstError": "First error: {{error}}",
+    "missingDashboardVariable_one": "The chart takes a value from dashboard variable {{names}}, which the dashboard does not have. Add it, or edit the dashboard to give the chart another value.",
+    "missingDashboardVariable_other": "The chart takes values from dashboard variables {{names}}, which the dashboard does not have. Add them, or edit the dashboard to give the chart other values.",
     "missingFromDashboard_one": "The chart needs a value for {{names}}. Edit the dashboard to give it one, or add a dashboard variable of that name.",
     "missingFromDashboard_other": "The chart needs values for {{names}}. Edit the dashboard to give it them, or add dashboard variables of those names.",
     "network": "The server could not be reached, or the connection broke off. Try again."

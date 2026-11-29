@@ -71,24 +71,27 @@ function Form({ variables, label }: Props) {
       return draft !== undefined && 'error' in parseDraft(v, draft)
     }),
   )
-  const errors = useMemo(() => {
-    const out: Record<string, VarError> = {}
-    for (const variable of variables) {
-      const draft = drafts[variable.name] ?? ''
-      if (variable.default === undefined && isEmptyDraft(variable, draft)) {
-        continue
-      }
-      const parsed = parseDraft(variable, draft)
-      if ('error' in parsed) out[variable.name] = parsed.error
-    }
-    return out
-  }, [variables, drafts])
+  // Fields changed since the form was filled from the URL.
+  const [edited, setEdited] = useState<ReadonlySet<string>>(() => new Set())
+  // A variable without a default that is left empty gets no value: the
+  // chart then asks for one instead of running with an empty one. An empty
+  // value the URL gave (e.g. `v.tags=`, the empty list) counts while its
+  // field is not edited: it is kept, or marked if it does not fit.
+  const leftEmpty = (variable: Variable, draft: Draft) =>
+    variable.default === undefined &&
+    (edited.has(variable.name) ||
+      urlDraft(variable, searchParams) === undefined) &&
+    isEmptyDraft(variable, draft)
+  const errors: Record<string, VarError> = {}
+  for (const variable of variables) {
+    const draft = drafts[variable.name] ?? ''
+    if (leftEmpty(variable, draft)) continue
+    const parsed = parseDraft(variable, draft)
+    if ('error' in parsed) errors[variable.name] = parsed.error
+  }
   const hasUrlValues = [...searchParams.keys()].some((key) =>
     key.startsWith(prefix),
   )
-
-  // Fields changed since the form was filled from the URL.
-  const [edited, setEdited] = useState<ReadonlySet<string>>(() => new Set())
 
   const apply = () => {
     setTried(true)
@@ -96,20 +99,7 @@ function Form({ variables, label }: Props) {
     const values: Values = {}
     for (const variable of variables) {
       const draft = drafts[variable.name] ?? ''
-      // A variable without a default that is left empty gets no value: the
-      // chart then asks for one instead of running with an empty one. An
-      // empty value the URL gave (e.g. `v.tags=`, the empty list) stays
-      // while its field is not edited.
-      const fromUrl =
-        !edited.has(variable.name) &&
-        urlDraft(variable, searchParams) !== undefined
-      if (
-        variable.default === undefined &&
-        !fromUrl &&
-        isEmptyDraft(variable, draft)
-      ) {
-        continue
-      }
+      if (leftEmpty(variable, draft)) continue
       const parsed = parseDraft(variable, draft)
       if ('value' in parsed) values[variable.name] = parsed.value
     }

@@ -46,7 +46,7 @@ export function PlacementCard({
     () => (data ? variablesOf(data.spec) : []),
     [data],
   )
-  const { values, invalid, unset } = useMemo(
+  const { values, invalid, unset, absent } = useMemo(
     () =>
       placementValues(
         placement,
@@ -107,7 +107,7 @@ export function PlacementCard({
         values={values}
         invalid={invalid}
         height={chartHeight}
-        dashboard={{ unset }}
+        dashboard={{ unset, absent }}
       />
     </Card>
   )

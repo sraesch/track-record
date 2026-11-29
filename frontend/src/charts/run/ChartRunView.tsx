@@ -30,7 +30,11 @@ type Props = {
    * for others come from the settings of the dashboard. Without it, missing
    * values come from the form above the chart.
    */
-  dashboard?: { unset: Readonly<Record<string, string>> }
+  dashboard?: {
+    unset: Readonly<Record<string, string>>
+    /** Chart variables taken from a dashboard variable that does not exist. */
+    absent: Readonly<Record<string, string>>
+  }
 }
 
 /**
@@ -52,13 +56,6 @@ export function ChartRunView({
     () => missingValues(variables, values),
     [variables, values],
   )
-  const canRun = chart.valid && missing.length === 0 && invalid.length === 0
-  const { run, progress } = useChartRun({
-    id: chart.id,
-    revision: chart.revision,
-    values,
-    enabled: canRun,
-  })
   const viz = useMemo(() => {
     const node = visualizationOf(chart.spec)
     if (!node) return undefined
@@ -68,6 +65,18 @@ export function ChartRunView({
       return undefined
     }
   }, [chart.spec, values, variables])
+  // A result that cannot be drawn is not worth running for.
+  const canRun =
+    chart.valid &&
+    missing.length === 0 &&
+    invalid.length === 0 &&
+    viz !== undefined
+  const { run, progress } = useChartRun({
+    id: chart.id,
+    revision: chart.revision,
+    values,
+    enabled: canRun,
+  })
 
   // Mounted all the time, so that screen readers announce the change.
   const running = canRun && run.isFetching
@@ -95,8 +104,15 @@ export function ChartRunView({
     const enter = dashboard
       ? [...new Set(missing.flatMap((name) => dashboard.unset[name] ?? []))]
       : missing
+    const gone = dashboard
+      ? [...new Set(missing.flatMap((name) => dashboard.absent[name] ?? []))]
+      : []
     const unfed = dashboard
-      ? missing.filter((name) => dashboard.unset[name] === undefined)
+      ? missing.filter(
+          (name) =>
+            dashboard.unset[name] === undefined &&
+            dashboard.absent[name] === undefined,
+        )
       : []
     return (
       <Alert tone="info" role={politeRole} title={t('chartRun.needsValues')}>
@@ -105,6 +121,14 @@ export function ChartRunView({
             {t('chartRun.missingValues', {
               count: enter.length,
               names: enter.join(', '),
+            })}
+          </p>
+        )}
+        {gone.length > 0 && (
+          <p className="ui-text">
+            {t('chartRun.missingDashboardVariable', {
+              count: gone.length,
+              names: gone.join(', '),
             })}
           </p>
         )}
@@ -119,10 +143,6 @@ export function ChartRunView({
       </Alert>
     )
   }
-  if (run.isError) {
-    return <RunFailed error={run.error} onRetry={() => run.refetch()} />
-  }
-  if (!run.data) return <Running progress={progress} />
   if (!viz) {
     return (
       <Alert tone="warning" title={t('chartRun.cannotRun')}>
@@ -130,6 +150,10 @@ export function ChartRunView({
       </Alert>
     )
   }
+  if (run.isError) {
+    return <RunFailed error={run.error} onRetry={() => run.refetch()} />
+  }
+  if (!run.data) return <Running progress={progress} />
   return (
     <Stack gap={2}>
       {run.isFetching && <Running progress={progress} />}
