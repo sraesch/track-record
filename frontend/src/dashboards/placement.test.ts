@@ -3,7 +3,9 @@ import type { Variable } from '../charts/variables/variables'
 import {
   clampLayout,
   compactLayouts,
+  type Layout,
   moveTo,
+  moveToRow,
   type DashboardVariable,
   nextFreeSlot,
   type Placement,
@@ -161,5 +163,44 @@ describe('moveTo', () => {
     const c = { id: 'c', layout: { x: 6, y: 0, w: 6, h: 5 } }
     const moved = moveTo([a, c], a, { ...a.layout, y: 1 })
     expect(moved[1]).toBe(c)
+  })
+})
+
+describe('moveToRow', () => {
+  const stack = (...heights: number[]) => {
+    let y = 0
+    return heights.map((h, i) => {
+      const item = { id: 'abc'[i]!, layout: { x: 0, y, w: 6, h } }
+      y += h
+      return item
+    })
+  }
+  const order = (items: { id: string; layout: Layout }[]) =>
+    readingOrder(compactLayouts(items)).map((i) => `${i.id}${i.layout.y}`)
+
+  it('moves a chart down past several, as dragging does', () => {
+    const [a, b, c] = stack(5, 5, 5)
+    const items = [a!, b!, c!]
+    expect(order(moveToRow(items, a!, { ...a!.layout, y: 10 }))).toEqual(['b0', 'c5', 'a10'])
+    expect(order(moveToRow(items, a!, { ...a!.layout, y: 5 }))).toEqual(['b0', 'a5', 'c10'])
+  })
+
+  it('moves a short chart below a taller one at its row', () => {
+    const [a, b] = stack(3, 5)
+    expect(order(moveToRow([a!, b!], a!, { ...a!.layout, y: 3 }))).toEqual(['b0', 'a5'])
+  })
+
+  it('moves up at once', () => {
+    const [a, b, c] = stack(5, 5, 5)
+    expect(order(moveToRow([a!, b!, c!], c!, { ...c!.layout, y: 0 }))).toEqual([
+      'c0',
+      'a5',
+      'b10',
+    ])
+  })
+
+  it('stops at the bottom when there is nothing to pass', () => {
+    const [a] = stack(5)
+    expect(order(moveToRow([a!], a!, { ...a!.layout, y: 7 }))).toEqual(['a0'])
   })
 })

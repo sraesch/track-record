@@ -26,7 +26,7 @@ import { DashboardGrid } from './grid/DashboardGrid'
 import {
   compactLayouts,
   defaultSize,
-  moveTo,
+  moveToRow,
   nextFreeSlot,
   type Placement,
   placedId,
@@ -169,15 +169,18 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
     setDraft((d) => {
       const before = d.placements.find((p) => p.uid === next.uid)
       // A new place from the fields moves the charts in the way, as
-      // dragging does. `moveTo` gets the chart where it was, so that it
+      // dragging does. `moveToRow` gets the chart where it was, so that it
       // knows which way it moves.
       const placements =
         before && JSON.stringify(before.layout) !== JSON.stringify(next.layout)
-          ? moveTo(d.placements, before, next.layout)
+          ? moveToRow(d.placements, before, next.layout)
           : d.placements
       return {
         ...d,
-        placements: placements.map((p) => (p.uid === next.uid ? next : p)),
+        // Where it ended up: past a taller chart, further than typed.
+        placements: placements.map((p) =>
+          p.uid === next.uid ? { ...next, layout: p.layout } : p,
+        ),
       }
     })
   const remove = (uid: number) => {

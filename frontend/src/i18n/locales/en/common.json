@@ -1151,6 +1151,7 @@
       "run_filter": "run filter"
     },
     "filterEmpty": "No condition: every run.",
+    "clearFilter": "Clear",
     "filterListHelp": "One run filter per line, as JSON.",
     "addField": "Add a condition",
     "addFieldPlaceholder": "Choose a field…",

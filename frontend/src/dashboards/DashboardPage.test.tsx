@@ -236,6 +236,13 @@ describe('DashboardPage', () => {
     await user.clear(row)
     await user.type(row, '5{Enter}')
     expect(row).toHaveValue(5)
+    // The same again moves it back above, then down past the other again.
+    await user.clear(row)
+    await user.type(row, '0{Enter}')
+    expect(row).toHaveValue(0)
+    await user.clear(row)
+    await user.type(row, '1{Enter}')
+    expect(row).toHaveValue(5)
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]!.placements).toEqual([

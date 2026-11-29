@@ -16,6 +16,7 @@ import {
 } from '../../api/lookups'
 import { useDerivedMetrics } from '../../derived/queries'
 import {
+  Button,
   IconButton,
   MultiSelect,
   Select,
@@ -96,10 +97,11 @@ export function VariableInput({
   switch (variable.type) {
     case 'boolean':
       return (
-        <Checkbox
+        <BooleanInput
           label={label}
           checked={text === 'true'}
-          onCheckedChange={(checked) => onChange(checked ? 'true' : 'false')}
+          onChange={(checked) => onChange(checked ? 'true' : 'false')}
+          error={error}
         />
       )
     case 'time':
@@ -129,6 +131,7 @@ export function VariableInput({
         <RunFilterInput
           label={label}
           draft={typeof draft === 'object' && !Array.isArray(draft) ? draft : {}}
+          raw={typeof draft === 'string' ? draft : undefined}
           onChange={onChange}
           error={error}
         />
@@ -241,6 +244,8 @@ type FilterProps = {
   draft: Record<string, string | string[]>
   onChange: (draft: Record<string, string | string[]>) => void
   error?: string
+  /** A value from the URL that is not a filter, shown until cleared. */
+  raw?: string
 }
 
 /**
@@ -248,7 +253,38 @@ type FilterProps = {
  * another. A field the app does not know is shown so that it can be
  * removed; the filter does not apply until it is.
  */
-function RunFilterInput({ label, draft, onChange, error }: FilterProps) {
+/** A yes-or-no; a value from the URL that is neither shows its error. */
+function BooleanInput({
+  label,
+  checked,
+  onChange,
+  error,
+}: {
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  error: string | undefined
+}) {
+  const errorId = useId()
+  return (
+    <div>
+      <Checkbox
+        label={label}
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-invalid={error !== undefined || undefined}
+        aria-describedby={error ? errorId : undefined}
+      />
+      {error && (
+        <p id={errorId} className="ui-text tr-variables-error">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function RunFilterInput({ label, draft, onChange, error, raw }: FilterProps) {
   const { t } = useTranslation()
   const errorId = useId()
   const used = Object.keys(draft)
@@ -266,6 +302,15 @@ function RunFilterInput({ label, draft, onChange, error }: FilterProps) {
       aria-describedby={error ? errorId : undefined}
     >
       <legend className="g-label">{label}</legend>
+      {raw !== undefined ? (
+        <div className="tr-variables-filter-row">
+          <code className="ui-grow">{raw}</code>
+          <Button size="sm" onClick={() => onChange({})}>
+            {t('variables.clearFilter')}
+          </Button>
+        </div>
+      ) : (
+        <>
       {used.length === 0 && (
         <p className="ui-text ui-secondary">{t('variables.filterEmpty')}</p>
       )}
@@ -308,6 +353,8 @@ function RunFilterInput({ label, draft, onChange, error }: FilterProps) {
             if (name) set(name, runFilterField(name)?.list ? [] : '')
           }}
         />
+      )}
+        </>
       )}
       {error && (
         <p id={errorId} className="ui-text tr-variables-error">

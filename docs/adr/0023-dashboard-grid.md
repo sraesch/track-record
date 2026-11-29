@@ -55,10 +55,11 @@ Options:
 - While editing, a chart is moved by its title bar and resized at its
   lower right corner. The **fields of the selected placement** (column,
   row, width, height) do the same with the keyboard; they are the
-  accessible way, not a fallback. As with dragging, the charts in the way
-  move down below the one that was placed; a chart moved down swaps with
-  the one it lands on if that one fits above it (`moveTo` in
-  `placement.ts`).
+  accessible way, not a fallback. As with dragging, a chart moved up
+  pushes the charts in the way down; a chart moved down passes the rows
+  one at a time, and each chart it passes goes up above it. If it would
+  float back (a taller chart below it), it goes on until it is below that
+  one (`moveToRow` in `placement.ts`).
 - **Below 900 px** (the `md` breakpoint of `src/ui/media.ts`) the charts are shown one below the
   other in reading order (by row, then column) of the compacted layout,
   without the library. On the grid, too, the charts are in reading order
@@ -80,8 +81,8 @@ Options:
 - A new dependency with small ones of its own (react-draggable,
   react-resizable, fast-equals, resize-observer-polyfill, and clsx and
   prop-types with theirs), loaded only on dashboards.
-- The layout the server stores is the compacted one once a dashboard is
-  saved from the editor. A layout written through the API with holes is
+- The layout the server stores is the compacted one once a changed
+  dashboard is saved from the editor (an unchanged one is not saved). A layout written through the API with holes is
   shown without them.
 - Narrow screens cannot edit by dragging; the fields still work.
 - Its stylesheet is imported with the chunk; colors of the placeholder and

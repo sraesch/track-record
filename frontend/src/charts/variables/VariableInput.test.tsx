@@ -22,6 +22,29 @@ describe('VariableInput', () => {
     expect(area).toHaveValue('{"suite":"a"}\n{"tag":["x"]}')
   })
 
+  it('shows the error of a yes-or-no', () => {
+    const flag: Variable = { name: 'flag', type: 'boolean' }
+    render(
+      <VariableInput variable={flag} draft="yes" onChange={() => undefined} error="Not yes or no" />,
+    )
+    expect(screen.getByRole('checkbox', { name: 'flag' })).toHaveAccessibleDescription(
+      'Not yes or no',
+    )
+  })
+
+  it('shows a run filter from the URL that is not one until it is cleared', () => {
+    const filter: Variable = { name: 'f', type: 'run_filter' }
+    function One() {
+      const [draft, setDraft] = useState<Draft>('abc')
+      return <VariableInput variable={filter} draft={draft} onChange={setDraft} />
+    }
+    render(<One />)
+    expect(screen.getByText('abc')).toBeInTheDocument()
+    expect(screen.queryByText('No condition: every run.')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.getByText('No condition: every run.')).toBeInTheDocument()
+  })
+
   it('reads blank lines as no filter', () => {
     expect(parseDraft(filters, ['{"suite":"a"}', '', ' '])).toEqual({
       value: [{ suite: 'a' }],

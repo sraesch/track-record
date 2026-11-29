@@ -212,6 +212,42 @@ export function moveTo<T extends { layout: Layout }>(
   })
 }
 
+/**
+ * The items with one of them put at `layout` through the fields of the
+ * editor (ADR 0023). Down, it moves a row at a time, as a drag passes
+ * the rows: each chart it passes goes up above it. A chart that would
+ * float back to where it was (a taller one is below it) goes on until it
+ * is below that one. Up, it goes there at once and the charts in the way
+ * move down. `moved` is the chart where it was before. The result is not
+ * compacted.
+ */
+export function moveToRow<T extends { layout: Layout }>(
+  items: readonly T[],
+  moved: T,
+  layout: Layout,
+): T[] {
+  const index = items.indexOf(moved)
+  const from = moved.layout
+  if (layout.y <= from.y) return moveTo(items, moved, layout)
+  let current: readonly T[] = items
+  // Column and size first, in the row it is in.
+  const resized = { ...layout, y: from.y }
+  if (
+    resized.x !== from.x ||
+    resized.w !== from.w ||
+    resized.h !== from.h
+  ) {
+    current = moveTo(current, moved, resized)
+  }
+  const bottom = items.reduce((max, i) => Math.max(max, i.layout.y + i.layout.h), 0)
+  const compactedY = (list: readonly T[]) => compactLayouts(list)[index]!.layout.y
+  for (let y = from.y + 1; ; y++) {
+    current = moveTo(current, current[index]!, { ...layout, y })
+    if (y >= layout.y && (compactedY(current) > from.y || y >= bottom)) break
+  }
+  return [...current]
+}
+
 function overlaps(a: Layout, b: Layout): boolean {
   return (
     a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
