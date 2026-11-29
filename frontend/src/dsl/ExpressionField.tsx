@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ErrorBoundary } from '../pages/ErrorBoundary'
 import { Skeleton } from '../ui'
 import type { DslEditorProps } from './DslEditor'
-import type { DslNames, DslProblem } from './syntax'
+import type { DslMode, DslNames, DslProblem } from './syntax'
 
 // CodeMirror is loaded with the first expression editor a page shows, as
 // its own chunk (ADR 0016, vite.config.ts).
@@ -20,6 +20,8 @@ type Props = {
   onChange: (value: string) => void
   problems: readonly DslProblem[]
   names: DslNames
+  /** What the expression computes with; `metric` by default. */
+  mode?: DslMode
   /** Help below the editor. */
   helperText?: string
   /** Id of more elements that describe the field, e.g. its problems. */
@@ -39,6 +41,7 @@ export function ExpressionField({
   onChange,
   problems,
   names,
+  mode,
   helperText,
   describedBy,
   invalid,
@@ -56,6 +59,7 @@ export function ExpressionField({
     onChange,
     problems,
     names,
+    mode,
     labelledBy: labelId,
     describedBy: describedByIds,
     invalid,

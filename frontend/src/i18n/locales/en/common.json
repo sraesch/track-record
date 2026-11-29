@@ -758,7 +758,9 @@
       "series": "series",
       "derived": "derived metric",
       "keyword": "prefix",
-      "value": "value"
+      "value": "value",
+      "attribute": "attribute",
+      "column": "column"
     },
     "functions": {
       "abs": "Absolute value, of a scalar or point by point.",
