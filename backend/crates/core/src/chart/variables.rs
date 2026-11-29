@@ -221,7 +221,7 @@ impl<T> From<T> for Setting<T> {
 }
 
 /// The variable `{"var": "<name>"}` a JSON value stands for, if it is one.
-fn as_var(value: &Value) -> Option<&str> {
+pub fn as_var(value: &Value) -> Option<&str> {
     match value {
         Value::Object(m) if m.len() == 1 => m.get("var").and_then(Value::as_str),
         _ => None,

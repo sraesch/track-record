@@ -6,6 +6,8 @@
 //! - [`validate`] checks a spec, [`run`] runs one (NDJSON events or a file,
 //!   [`export`]).
 //! - [`model`] holds the requests and responses of the endpoints.
+//! - [`saved`] stores charts with their history, and follows the metrics
+//!   they use.
 //!
 //! A run reads all its sources in one read-only `REPEATABLE READ`
 //! transaction ([`snapshot`]): the samples a source selects, their
@@ -16,6 +18,7 @@ pub mod env;
 pub mod export;
 pub mod model;
 pub mod run;
+pub mod saved;
 pub mod source;
 pub mod validate;
 

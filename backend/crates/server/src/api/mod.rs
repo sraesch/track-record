@@ -6,7 +6,8 @@
 //!   server (any scope; the scope decides which tools exist).
 //! - **UI port:** `/ui/api/v1/...` without tokens, behind the auth proxy:
 //!   read, annotate and the UI-only endpoints (invalidate, delete, tokens,
-//!   aliases). No ingestion.
+//!   aliases, editing metrics and derived metrics, saving charts and
+//!   dashboards). No ingestion.
 //!
 //! Both serve `/healthz` and `/readyz`, and their own OpenAPI document.
 
@@ -50,7 +51,7 @@ pub const UI_PREFIX: &str = "/ui/api/v1";
         (name = "definitions", description = "Definitions and dimensions"),
         (name = "annotations", description = "Tags and annotations"),
         (name = "analysis", description = "Aggregates, trends, comparisons, series views and export (FR-12 to FR-20)"),
-        (name = "charts", description = "Run and check charts (FR-20, FR-22 to FR-25)"),
+        (name = "charts", description = "Run and check charts, saved charts and dashboards (FR-20, FR-22 to FR-27)"),
         (name = "ui", description = "Web UI only: never reachable with an API token"),
     )
 )]
@@ -92,6 +93,11 @@ fn read_routes() -> OpenApiRouter<AppState> {
         .routes(routes!(analysis::export))
         .routes(routes!(charts::run_chart))
         .routes(routes!(charts::validate_chart))
+        .routes(routes!(charts::list_charts))
+        .routes(routes!(charts::get_chart))
+        .routes(routes!(charts::run_saved_chart))
+        .routes(routes!(charts::list_dashboards))
+        .routes(routes!(charts::get_dashboard))
 }
 
 fn annotate_routes() -> OpenApiRouter<AppState> {
@@ -130,6 +136,14 @@ fn ui_only_routes() -> OpenApiRouter<AppState> {
         .routes(routes!(ui::rename_derived_metric))
         .routes(routes!(ui::save_metric, ui::delete_metric))
         .routes(routes!(ui::rename_metric))
+        .routes(routes!(ui::create_chart))
+        .routes(routes!(ui::update_chart, ui::delete_chart))
+        .routes(routes!(ui::chart_revisions))
+        .routes(routes!(ui::restore_chart))
+        .routes(routes!(ui::create_dashboard))
+        .routes(routes!(ui::update_dashboard, ui::delete_dashboard))
+        .routes(routes!(ui::dashboard_revisions))
+        .routes(routes!(ui::restore_dashboard))
 }
 
 #[derive(serde::Serialize, ToSchema)]

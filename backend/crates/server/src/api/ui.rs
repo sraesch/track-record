@@ -1,6 +1,6 @@
 //! Endpoints that exist only on the UI port (behind the auth proxy): run
 //! invalidation and hard delete, token management, alias, metric and
-//! derived metric editing.
+//! derived metric editing, saving charts and dashboards (FR-26).
 //! No API token can reach them (NFR-2).
 
 use axum::Json;
@@ -11,6 +11,12 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::error::{ApiJson, ApiPath, ApiResult, Problem};
 use crate::service::catalog::{self, Alias, SetAlias};
+use crate::service::charts::saved::{
+    self, Chart, ChartRevision, CreateChart, RestoreRevision, UpdateChart,
+};
+use crate::service::dashboards::{
+    self, CreateDashboard, Dashboard, DashboardRevision, UpdateDashboard,
+};
 use crate::service::derived::{
     self, RenameDerivedMetric, RenamedDerivedMetric, SaveDerivedMetric, SavedDerivedMetric,
 };
@@ -232,4 +238,176 @@ pub async fn delete_metric(
 ) -> ApiResult<StatusCode> {
     metrics::delete(&state.pool, &name).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Save a new chart (FR-26). The spec must be well-formed; other problems
+/// are reported in the answer (`valid`, `problems`) and do not block the
+/// save.
+#[utoipa::path(post, path = "/charts", tag = "ui",
+    request_body = CreateChart,
+    responses((status = 201, body = Chart),
+              (status = 422, description = "No title, or a spec that is not well-formed \
+                                            (`malformed_chart`)",
+               content_type = "application/problem+json", body = Problem)))]
+pub async fn create_chart(
+    State(state): State<AppState>,
+    ApiJson(req): ApiJson<CreateChart>,
+) -> ApiResult<(StatusCode, Json<Chart>)> {
+    Ok((
+        StatusCode::CREATED,
+        Json(saved::create(&state.pool, &req).await?),
+    ))
+}
+
+/// Save a new revision of a chart. `based_on` names the revision the change
+/// started from; a save on one that is no longer the latest is rejected.
+#[utoipa::path(put, path = "/charts/{chart_id}", tag = "ui",
+    params(("chart_id" = i64, Path)),
+    request_body = UpdateChart,
+    responses((status = 200, body = Chart),
+              (status = 404, content_type = "application/problem+json", body = Problem),
+              (status = 409, description = "The chart was changed since `based_on` \
+                                            (`chart_changed`)",
+               content_type = "application/problem+json", body = Problem),
+              (status = 422, description = "No title, or a spec that is not well-formed",
+               content_type = "application/problem+json", body = Problem)))]
+pub async fn update_chart(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<i64>,
+    ApiJson(req): ApiJson<UpdateChart>,
+) -> ApiResult<Json<Chart>> {
+    Ok(Json(saved::update(&state.pool, id, &req).await?))
+}
+
+/// Delete a chart with all its revisions. Not possible while the current
+/// revision of a dashboard places it. Cannot be undone; results are not
+/// affected.
+#[utoipa::path(delete, path = "/charts/{chart_id}", tag = "ui",
+    params(("chart_id" = i64, Path)),
+    responses((status = 204),
+              (status = 404, content_type = "application/problem+json", body = Problem),
+              (status = 409, description = "A dashboard places the chart (`chart_in_use`)",
+               content_type = "application/problem+json", body = Problem)))]
+pub async fn delete_chart(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<i64>,
+) -> ApiResult<StatusCode> {
+    saved::delete(&state.pool, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The revisions of a chart, newest first.
+#[utoipa::path(get, path = "/charts/{chart_id}/revisions", tag = "ui",
+    params(("chart_id" = i64, Path)),
+    responses((status = 200, body = Vec<ChartRevision>),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
+pub async fn chart_revisions(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<i64>,
+) -> ApiResult<Json<Vec<ChartRevision>>> {
+    Ok(Json(saved::revisions(&state.pool, id).await?))
+}
+
+/// Restore an old revision of a chart: its content is saved as a new
+/// revision, so the history only grows.
+#[utoipa::path(post, path = "/charts/{chart_id}/restore", tag = "ui",
+    params(("chart_id" = i64, Path)),
+    request_body = RestoreRevision,
+    responses((status = 200, body = Chart),
+              (status = 404, content_type = "application/problem+json", body = Problem),
+              (status = 409, description = "The chart was changed since `based_on` \
+                                            (`chart_changed`)",
+               content_type = "application/problem+json", body = Problem)))]
+pub async fn restore_chart(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<i64>,
+    ApiJson(req): ApiJson<RestoreRevision>,
+) -> ApiResult<Json<Chart>> {
+    Ok(Json(saved::restore(&state.pool, id, &req).await?))
+}
+
+/// Save a new dashboard (FR-27). How its placements fit their charts is
+/// reported in the answer (`problems`) and does not block the save.
+#[utoipa::path(post, path = "/dashboards", tag = "ui",
+    request_body = CreateDashboard,
+    responses((status = 201, body = Dashboard),
+              (status = 422, description = "No title, invalid variables or layout, an unknown \
+                                            built-in chart, or a saved chart that does not \
+                                            exist (`reference_not_found`)",
+               content_type = "application/problem+json", body = Problem)))]
+pub async fn create_dashboard(
+    State(state): State<AppState>,
+    ApiJson(req): ApiJson<CreateDashboard>,
+) -> ApiResult<(StatusCode, Json<Dashboard>)> {
+    Ok((
+        StatusCode::CREATED,
+        Json(dashboards::create(&state.pool, &req).await?),
+    ))
+}
+
+/// Save a new revision of a dashboard. `based_on` names the revision the
+/// change started from; a save on one that is no longer the latest is
+/// rejected.
+#[utoipa::path(put, path = "/dashboards/{dashboard_id}", tag = "ui",
+    params(("dashboard_id" = i64, Path)),
+    request_body = UpdateDashboard,
+    responses((status = 200, body = Dashboard),
+              (status = 404, content_type = "application/problem+json", body = Problem),
+              (status = 409, description = "The dashboard was changed since `based_on` \
+                                            (`dashboard_changed`)",
+               content_type = "application/problem+json", body = Problem),
+              (status = 422, content_type = "application/problem+json", body = Problem)))]
+pub async fn update_dashboard(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<i64>,
+    ApiJson(req): ApiJson<UpdateDashboard>,
+) -> ApiResult<Json<Dashboard>> {
+    Ok(Json(dashboards::update(&state.pool, id, &req).await?))
+}
+
+/// Delete a dashboard with all its revisions. The charts it places stay.
+/// Cannot be undone.
+#[utoipa::path(delete, path = "/dashboards/{dashboard_id}", tag = "ui",
+    params(("dashboard_id" = i64, Path)),
+    responses((status = 204),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
+pub async fn delete_dashboard(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<i64>,
+) -> ApiResult<StatusCode> {
+    dashboards::delete(&state.pool, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The revisions of a dashboard, newest first.
+#[utoipa::path(get, path = "/dashboards/{dashboard_id}/revisions", tag = "ui",
+    params(("dashboard_id" = i64, Path)),
+    responses((status = 200, body = Vec<DashboardRevision>),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
+pub async fn dashboard_revisions(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<i64>,
+) -> ApiResult<Json<Vec<DashboardRevision>>> {
+    Ok(Json(dashboards::revisions(&state.pool, id).await?))
+}
+
+/// Restore an old revision of a dashboard: its content is saved as a new
+/// revision. One that places a chart deleted since is rejected.
+#[utoipa::path(post, path = "/dashboards/{dashboard_id}/restore", tag = "ui",
+    params(("dashboard_id" = i64, Path)),
+    request_body = RestoreRevision,
+    responses((status = 200, body = Dashboard),
+              (status = 404, content_type = "application/problem+json", body = Problem),
+              (status = 409, description = "The dashboard was changed since `based_on` \
+                                            (`dashboard_changed`)",
+               content_type = "application/problem+json", body = Problem),
+              (status = 422, description = "The revision places a chart that was deleted \
+                                            (`reference_not_found`)",
+               content_type = "application/problem+json", body = Problem)))]
+pub async fn restore_dashboard(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<i64>,
+    ApiJson(req): ApiJson<RestoreRevision>,
+) -> ApiResult<Json<Dashboard>> {
+    Ok(Json(dashboards::restore(&state.pool, id, &req).await?))
 }

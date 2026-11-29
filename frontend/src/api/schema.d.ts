@@ -245,6 +245,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ui/api/v1/charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The saved charts, sorted by title (FR-26). */
+        get: operations["list_charts"];
+        put?: never;
+        /**
+         * Save a new chart (FR-26). The spec must be well-formed; other problems
+         *     are reported in the answer (`valid`, `problems`) and do not block the
+         *     save.
+         */
+        post: operations["create_chart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ui/api/v1/charts/run": {
         parameters: {
             query?: never;
@@ -291,6 +313,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ui/api/v1/charts/{chart_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A saved chart: the current revision with its spec, whether it can run
+         *     with the current metrics (`valid`, `problems`), and the dashboards that
+         *     place it.
+         */
+        get: operations["get_chart"];
+        /**
+         * Save a new revision of a chart. `based_on` names the revision the change
+         *     started from; a save on one that is no longer the latest is rejected.
+         */
+        put: operations["update_chart"];
+        post?: never;
+        /**
+         * Delete a chart with all its revisions. Not possible while the current
+         *     revision of a dashboard places it. Cannot be undone; results are not
+         *     affected.
+         */
+        delete: operations["delete_chart"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/charts/{chart_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an old revision of a chart: its content is saved as a new
+         *     revision, so the history only grows.
+         */
+        post: operations["restore_chart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/charts/{chart_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The revisions of a chart, newest first. */
+        get: operations["chart_revisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/charts/{chart_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the current revision of a saved chart with values for its
+         *     variables (FR-22, FR-23, FR-25). The response is the same as for
+         *     `POST /charts/run`.
+         */
+        post: operations["run_saved_chart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ui/api/v1/client-devices": {
         parameters: {
             query?: never;
@@ -300,6 +410,94 @@ export interface paths {
         };
         /** Client devices with their names after aliases. */
         get: operations["list_client_devices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/dashboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The dashboards, sorted by title (FR-27). */
+        get: operations["list_dashboards"];
+        put?: never;
+        /**
+         * Save a new dashboard (FR-27). How its placements fit their charts is
+         *     reported in the answer (`problems`) and does not block the save.
+         */
+        post: operations["create_dashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/dashboards/{dashboard_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A dashboard: the current revision with its variables and placements,
+         *     the saved charts it places, and what keeps a placed chart from getting
+         *     the values of its variables (`problems`).
+         */
+        get: operations["get_dashboard"];
+        /**
+         * Save a new revision of a dashboard. `based_on` names the revision the
+         *     change started from; a save on one that is no longer the latest is
+         *     rejected.
+         */
+        put: operations["update_dashboard"];
+        post?: never;
+        /**
+         * Delete a dashboard with all its revisions. The charts it places stay.
+         *     Cannot be undone.
+         */
+        delete: operations["delete_dashboard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/dashboards/{dashboard_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an old revision of a dashboard: its content is saved as a new
+         *     revision. One that places a chart deleted since is rejected.
+         */
+        post: operations["restore_dashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/dashboards/{dashboard_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The revisions of a dashboard, newest first. */
+        get: operations["dashboard_revisions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1016,6 +1214,28 @@ export interface components {
             run: components["schemas"]["RunRef"];
             stats: components["schemas"]["Stats"];
         };
+        /**
+         * @description A saved chart: its current revision, whether it can run, and the
+         *     dashboards that place it.
+         */
+        Chart: components["schemas"]["ChartSummary"] & {
+            /**
+             * @description Dashboards whose current revision places the chart. It cannot be
+             *     deleted while there are any.
+             */
+            dashboards: components["schemas"]["DashboardRef"][];
+            /** @description What keeps it from running, per node and setting. */
+            problems: components["schemas"]["ChartProblem"][];
+            /** @description The spec (format 1, ADR 0022). */
+            spec: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description The chart can run: its spec has no problems with the current
+             *     metrics and derived metrics.
+             */
+            valid: boolean;
+        };
         /** @description A column of a frame. */
         ChartColumn: {
             /** @description The x-dimension of a series' `x` (`time`, `bytes`, ...). */
@@ -1114,6 +1334,44 @@ export interface components {
              *     reports them.
              */
             start?: number | null;
+        };
+        /** @description A saved chart named by another object. */
+        ChartRef: {
+            /** Format: int64 */
+            id: number;
+            /** @description Title of the current revision. */
+            title: string;
+        };
+        /** @description One revision of a chart. Revisions never change. */
+        ChartRevision: {
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            /** Format: int32 */
+            revision: number;
+            spec: {
+                [key: string]: unknown;
+            };
+            title: string;
+        };
+        /** @description A saved chart in a list: its current revision without the spec. */
+        ChartSummary: {
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int32
+             * @description Number of the current revision; a change names it as `based_on`.
+             */
+            revision: number;
+            title: string;
+            /**
+             * Format: date-time
+             * @description When the current revision was saved.
+             */
+            updated_at: string;
         };
         /** @description What a node returns: a list of frames, or of groups. */
         ChartTree: {
@@ -1244,6 +1502,25 @@ export interface components {
             /** Format: int64 */
             test_case_id?: number | null;
         };
+        /** @description Creates a chart. */
+        CreateChart: {
+            description?: string;
+            /**
+             * @description The spec (format 1, ADR 0022). It must be well-formed; other
+             *     problems are reported and do not block the save.
+             */
+            spec: {
+                [key: string]: unknown;
+            };
+            title: string;
+        };
+        /** @description Creates a dashboard. */
+        CreateDashboard: {
+            description?: string;
+            placements?: components["schemas"]["Placement"][];
+            title: string;
+            variables?: components["schemas"]["DashboardVariable"][];
+        };
         CreateToken: {
             name: string;
             scope: components["schemas"]["TokenScope"];
@@ -1251,6 +1528,72 @@ export interface components {
         CreatedToken: components["schemas"]["ApiToken"] & {
             /** @description The secret. Shown only once. */
             secret: string;
+        };
+        /**
+         * @description A dashboard: its current revision, the saved charts it places and the
+         *     problems of its placements.
+         */
+        Dashboard: components["schemas"]["DashboardSummary"] & {
+            /** @description The saved charts the placements name, by id. */
+            charts: components["schemas"]["ChartRef"][];
+            placements: components["schemas"]["Placement"][];
+            problems: components["schemas"]["DashboardProblem"][];
+            variables: components["schemas"]["DashboardVariable"][];
+        };
+        /**
+         * @description Something about a placement that keeps a chart from getting the values
+         *     it needs. It does not block a save.
+         */
+        DashboardProblem: {
+            message: string;
+            /** @description Path of the setting, e.g. `placements[0].variables.branch`. */
+            setting: string;
+        };
+        /** @description A dashboard named by another object. */
+        DashboardRef: {
+            /** Format: int64 */
+            id: number;
+            /** @description Title of the current revision. */
+            title: string;
+        };
+        /** @description One revision of a dashboard. Revisions never change. */
+        DashboardRevision: {
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            placements: components["schemas"]["Placement"][];
+            /** Format: int32 */
+            revision: number;
+            title: string;
+            variables: components["schemas"]["DashboardVariable"][];
+        };
+        /** @description A dashboard in a list: its current revision without the content. */
+        DashboardSummary: {
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int32
+             * @description Number of the current revision; a change names it as `based_on`.
+             */
+            revision: number;
+            title: string;
+            /**
+             * Format: date-time
+             * @description When the current revision was saved.
+             */
+            updated_at: string;
+        };
+        /** @description A variable of a dashboard, declared as a chart declares one. */
+        DashboardVariable: {
+            default?: unknown;
+            /** @description A list of values of the type. */
+            list?: boolean;
+            /** @description Letters, digits, `_` and `-`, as in the URL (`?v.<name>=`). */
+            name: string;
+            type: components["schemas"]["VariableType"];
         };
         DefinitionVersion: {
             /** Format: date-time */
@@ -1280,6 +1623,11 @@ export interface components {
              * @description When the definition was last changed.
              */
             updated_at: string;
+            /**
+             * @description Saved charts whose current revision refers to the derived metric in
+             *     an expression.
+             */
+            used_by_charts: components["schemas"]["ChartRef"][];
             /** @description Names of the derived metrics the expression uses directly. */
             uses: string[];
         };
@@ -1407,6 +1755,23 @@ export interface components {
             unit?: string;
             value: unknown;
         };
+        /** @description Position and size on the grid of the dashboard page, in grid cells. */
+        Layout: {
+            /**
+             * Format: int32
+             * @description At least 1.
+             */
+            h: number;
+            /**
+             * Format: int32
+             * @description At least 1.
+             */
+            w: number;
+            /** Format: int32 */
+            x: number;
+            /** Format: int32 */
+            y: number;
+        };
         /**
          * @description A group level: made by a group node (`by`, `except`) or by a match
          *     (`inputs`).
@@ -1461,6 +1826,11 @@ export interface components {
             updated_at: string;
             /** @description Names of the derived metrics whose expressions refer to the metric. */
             used_by: string[];
+            /**
+             * @description Saved charts whose current revision refers to the metric in an
+             *     expression.
+             */
+            used_by_charts: components["schemas"]["ChartRef"][];
             value_type: components["schemas"]["MetricValueType"];
         };
         /** @enum {string} */
@@ -1521,6 +1891,30 @@ export interface components {
             value?: number | null;
         };
         /**
+         * @description The chart of a placement: a saved chart by id, or a built-in chart by
+         *     name.
+         */
+        PlacedChart: {
+            /** Format: int64 */
+            id: number;
+        } | {
+            builtin: string;
+        };
+        /** @description A chart on a dashboard. The same chart can be placed more than once. */
+        Placement: {
+            chart: components["schemas"]["PlacedChart"];
+            layout: components["schemas"]["Layout"];
+            /**
+             * @description Values for variables of the chart, by name: a literal, or
+             *     `{"var": "<name>"}` for a variable of the dashboard. A chart variable
+             *     left out gets the dashboard variable of the same name, else its
+             *     default.
+             */
+            variables?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
          * @description Problem details (RFC 9457). `code` is a stable, machine-readable error
          *     code.
          */
@@ -1548,10 +1942,27 @@ export interface components {
         RenamedDerivedMetric: components["schemas"]["DerivedMetric"] & {
             /** @description Derived metrics whose expressions were changed to the new name. */
             rewritten: string[];
+            /** @description Saved charts that got a new revision with the new name. */
+            rewritten_charts: components["schemas"]["ChartRef"][];
         };
         RenamedMetric: components["schemas"]["Metric"] & {
             /** @description Derived metrics whose expressions were changed to the new name. */
             rewritten: string[];
+            /** @description Saved charts that got a new revision with the new name. */
+            rewritten_charts: components["schemas"]["ChartRef"][];
+        };
+        /** @description Saves the content of an old revision as a new one. */
+        RestoreRevision: {
+            /**
+             * Format: int32
+             * @description The latest revision, as for a change.
+             */
+            based_on: number;
+            /**
+             * Format: int32
+             * @description The revision to restore.
+             */
+            revision: number;
         };
         /** @description Runs a chart spec that is not saved (FR-22, FR-23). */
         RunChart: {
@@ -1695,6 +2106,29 @@ export interface components {
             started_at: string;
             status: components["schemas"]["RunStatus"];
             sut_version: components["schemas"]["SutVersion"];
+        };
+        /** @description Runs a saved chart: [`RunChart`] without the spec. */
+        RunSavedChart: {
+            format?: null | components["schemas"]["ExportFormat"];
+            /** @description Most points per line for display (at least 2, default 2000). */
+            max_points?: number | null;
+            /**
+             * @description Limits each source to the latest run that matches its filter. The
+             *     result is marked `partial`.
+             */
+            preview?: boolean;
+            /**
+             * @description Stops at this node and returns its output instead of what reaches
+             *     the visualization.
+             */
+            until?: string | null;
+            /**
+             * @description Values of the chart's variables, by name. A variable without a value
+             *     takes its default; without one, the run is rejected.
+             */
+            variables?: {
+                [key: string]: unknown;
+            };
         };
         /** @enum {string} */
         RunStatus: "running" | "completed" | "failed" | "aborted";
@@ -1992,6 +2426,37 @@ export interface components {
         UpdateAnnotation: {
             body: string;
         };
+        /** @description Saves a new revision of a chart. */
+        UpdateChart: {
+            /**
+             * Format: int32
+             * @description The revision the change started from. If it is no longer the
+             *     latest, the save is rejected (409, `chart_changed`).
+             */
+            based_on: number;
+            description?: string;
+            /**
+             * @description The spec (format 1, ADR 0022). It must be well-formed; other
+             *     problems are reported and do not block the save.
+             */
+            spec: {
+                [key: string]: unknown;
+            };
+            title: string;
+        };
+        /** @description Saves a new revision of a dashboard. */
+        UpdateDashboard: {
+            /**
+             * Format: int32
+             * @description The revision the change started from. If it is no longer the
+             *     latest, the save is rejected (409, `dashboard_changed`).
+             */
+            based_on: number;
+            description?: string;
+            placements?: components["schemas"]["Placement"][];
+            title: string;
+            variables?: components["schemas"]["DashboardVariable"][];
+        };
         /** @description Checks a chart spec without running it. */
         ValidateChart: {
             /**
@@ -2032,6 +2497,11 @@ export interface components {
         };
         /** @enum {string} */
         Validity: "valid" | "invalid" | "all";
+        /**
+         * @description The type of a variable (ADR 0022, "Variables").
+         * @enum {string}
+         */
+        VariableType: "text" | "number" | "boolean" | "time" | "metric" | "run_filter" | "attribute";
         VersionedDefinition: {
             /** Format: int64 */
             id: number;
@@ -2587,6 +3057,57 @@ export interface operations {
             };
         };
     };
+    list_charts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartSummary"][];
+                };
+            };
+        };
+    };
+    create_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateChart"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chart"];
+                };
+            };
+            /** @description No title, or a spec that is not well-formed (`malformed_chart`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     run_chart: {
         parameters: {
             query?: never;
@@ -2668,6 +3189,245 @@ export interface operations {
             };
         };
     };
+    get_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chart"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateChart"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chart"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The chart was changed since `based_on` (`chart_changed`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No title, or a spec that is not well-formed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A dashboard places the chart (`chart_in_use`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restore_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRevision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chart"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The chart was changed since `based_on` (`chart_changed`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    chart_revisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartRevision"][];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    run_saved_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunSavedChart"];
+            };
+        };
+        responses: {
+            /** @description NDJSON stream of events; with `format`, the file of the data that reaches the visualization */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["ChartLine"];
+                    "text/csv": string;
+                    "application/vnd.apache.parquet": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_client_devices: {
         parameters: {
             query?: never;
@@ -2683,6 +3443,243 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientDevice"][];
+                };
+            };
+        };
+    };
+    list_dashboards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardSummary"][];
+                };
+            };
+        };
+    };
+    create_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDashboard"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            /** @description No title, invalid variables or layout, an unknown built-in chart, or a saved chart that does not exist (`reference_not_found`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDashboard"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The dashboard was changed since `based_on` (`dashboard_changed`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restore_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRevision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The dashboard was changed since `based_on` (`dashboard_changed`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The revision places a chart that was deleted (`reference_not_found`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    dashboard_revisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardRevision"][];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };

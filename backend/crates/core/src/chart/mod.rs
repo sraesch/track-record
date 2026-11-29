@@ -22,6 +22,7 @@
 pub mod attributes;
 pub mod display;
 pub mod eval;
+pub mod expressions;
 pub mod filter;
 pub mod frame;
 pub mod graph;

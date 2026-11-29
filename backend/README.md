@@ -177,6 +177,24 @@ curl -s -X POST localhost:8081/ui/api/v1/analysis/aggregates \
   -d '{"metric": "load_time", "unit": "ms", "filter": {"sut_branch": "main"}}'
 ```
 
+Charts ([ADR 0022](../docs/adr/0022-chart-and-dashboard-designer.md)) are
+graphs of nodes from sources to one visualization:
+
+- `POST /charts/run` runs a spec (NDJSON events, or a file with `format`),
+  `POST /charts/validate` checks one.
+- `GET /charts`, `GET /charts/{id}` and `POST /charts/{id}/run` list, read
+  and run saved charts; `GET /dashboards` and `GET /dashboards/{id}` list
+  and read dashboards. Both ports, any token scope.
+- Saving is UI port only: `POST /charts`, `PUT /charts/{id}` (with the
+  `based_on` revision; 409 `chart_changed` on an old one),
+  `DELETE /charts/{id}` (409 `chart_in_use` while a dashboard places it),
+  `GET /charts/{id}/revisions`, `POST /charts/{id}/restore`, and the same
+  for `/dashboards`. A save needs a well-formed spec; other problems are
+  reported with the chart.
+- Renaming a metric or derived metric saves a new revision of each chart
+  that uses it (`rewritten_charts`); one that a chart uses cannot be
+  deleted.
+
 ## MCP
 
 `/mcp` on the machine port is an MCP server (streamable HTTP, stateless, JSON
@@ -184,11 +202,15 @@ responses). It authenticates with the same API tokens as `/api`:
 
 - any token gets the read tools: runs and case executions, the catalogue
   (suites, scenarios, test cases, metrics, devices, derived metrics,
-  annotations), `aggregates`, `trend`, `compare` and the derived metric
-  `validate_derived_metric` / `evaluate_derived_metric`;
+  annotations), `aggregates`, `trend`, `compare`, the derived metric
+  `validate_derived_metric` / `evaluate_derived_metric`, and charts and
+  dashboards: `list_charts`, `get_chart`, `run_chart` (a saved chart or a
+  spec, the stream collected into one result), `validate_chart`,
+  `list_dashboards`, `get_dashboard`;
 - an `annotate` token also gets the tag and annotation tools.
 
-There are no upload, invalidation or deletion tools. Tool parameters are the
+There are no upload, invalidation or deletion tools, and none that save
+charts or dashboards. Tool parameters are the
 REST request bodies, and results are the REST response bodies. To connect a
 client, e.g. Claude Code:
 
