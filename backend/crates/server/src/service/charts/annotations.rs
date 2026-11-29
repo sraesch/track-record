@@ -4,8 +4,9 @@
 //! asks for them (`annotations: true`).
 //!
 //! What a result covers is read from its attributes: `run.id` and
-//! `case_execution.id` (whose test case is looked up) of its groups,
-//! frames and points, and the range of `run.started_at`. Annotations are
+//! `test_case.id` of its groups, frames and points, and the range of
+//! `run.started_at`. `test_case.id` is the same for all samples of a case
+//! in a run, so it outlasts a reduce that `case_execution.id` may not. Annotations are
 //! not results, so they are read after the snapshot of the sources ends.
 
 use chrono::{DateTime, Utc};
@@ -20,7 +21,7 @@ use crate::service::annotations::Annotation;
 #[derive(Debug, Default)]
 struct Covered {
     runs: Vec<Uuid>,
-    case_executions: Vec<Uuid>,
+    test_cases: Vec<i64>,
     from: Option<DateTime<Utc>>,
     to: Option<DateTime<Utc>>,
 }
@@ -39,7 +40,7 @@ impl Covered {
         };
         match (name, value) {
             ("run.id", _) => self.runs.extend(uuid()),
-            ("case_execution.id", _) => self.case_executions.extend(uuid()),
+            ("test_case.id", AttrValue::Number(n)) => self.test_cases.extend(n.as_i64()),
             ("run.started_at", AttrValue::Time(t)) => {
                 self.from = Some(self.from.map_or(*t, |f| f.min(*t)));
                 self.to = Some(self.to.map_or(*t, |f| f.max(*t)));
@@ -79,9 +80,9 @@ pub async fn covering(pool: &PgPool, tree: &Tree) -> ApiResult<Vec<Annotation>> 
     covered.walk(tree);
     covered.runs.sort_unstable();
     covered.runs.dedup();
-    covered.case_executions.sort_unstable();
-    covered.case_executions.dedup();
-    if covered.runs.is_empty() && covered.case_executions.is_empty() && covered.from.is_none() {
+    covered.test_cases.sort_unstable();
+    covered.test_cases.dedup();
+    if covered.runs.is_empty() && covered.test_cases.is_empty() && covered.from.is_none() {
         return Ok(Vec::new());
     }
     // As the trend view reads them (ADR 0009); a range without points
@@ -90,12 +91,12 @@ pub async fn covering(pool: &PgPool, tree: &Tree) -> ApiResult<Vec<Annotation>> 
         "SELECT id, run_id, test_case_id, occurred_at, body, created_at, updated_at \
          FROM annotation \
          WHERE run_id = ANY($1) \
-            OR test_case_id IN (SELECT test_case_id FROM case_execution WHERE id = ANY($2)) \
+            OR test_case_id = ANY($2) \
             OR (occurred_at >= $3 AND occurred_at <= $4) \
          ORDER BY coalesce(occurred_at, created_at), id",
     )
     .bind(&covered.runs)
-    .bind(&covered.case_executions)
+    .bind(&covered.test_cases)
     .bind(covered.from)
     .bind(covered.to)
     .fetch_all(pool)

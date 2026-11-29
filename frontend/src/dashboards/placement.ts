@@ -348,15 +348,6 @@ export function clampLayout(layout: Layout): Layout {
 /** The key of the n-th placement on the grid. */
 export const placementKey = (index: number) => `p${index}`
 
-/** The ids of the saved charts that placements name, each once, in order. */
-export function placedIds(placements: readonly Placement[]): number[] {
-  const ids = placements.flatMap((p) => {
-    const id = placedId(p.chart)
-    return id === undefined ? [] : [id]
-  })
-  return [...new Set(ids)]
-}
-
 /** The charts, saved or built-in, that placements name, each once, in order. */
 export function placedKeys(placements: readonly Placement[]): ChartKey[] {
   const keys = placements.flatMap((p) => {

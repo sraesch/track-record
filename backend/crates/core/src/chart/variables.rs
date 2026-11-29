@@ -333,11 +333,6 @@ impl AttrList {
             names.into_iter().map(move |n| (i, n))
         })
     }
-
-    /// True if an entry is a variable that is not bound.
-    pub fn has_vars(&self) -> bool {
-        self.0.iter().any(|e| matches!(e, Entry::Var(_)))
-    }
 }
 
 impl<S: Into<String>> FromIterator<S> for AttrList {

@@ -98,11 +98,7 @@ export function ChartsPage() {
           onRetry={() => charts.refetch()}
         />
       ) : !charts.data ? null : shown.length === 0 ? (
-        <EmptyState>
-          {charts.data.length === 0
-            ? t('chartPages.empty')
-            : t('chartPages.noMatch')}
-        </EmptyState>
+        <EmptyState>{t('chartPages.noMatch')}</EmptyState>
       ) : (
         <>
           <Table framed aria-label={t('nav.items.charts')}>

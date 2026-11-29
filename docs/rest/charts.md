@@ -295,15 +295,17 @@ case, and every aggregate has `n` and `n_no_value`.
 | `unit` | text | the metric's | Unit of the values |
 | `include_warmup` | boolean | `false` | |
 | `x` | attribute | `run.started_at` | `sut.commit` (or another SUT attribute) for a trend over SUT versions |
-| `reference_run` | list of text | `[]` | The reference run: a list with its id, or empty for none. `relative`, `relative_low` and `relative_high` are the values divided by its mean; without a reference they have no value |
+| `reference_run` | list of text | `[]` | The reference run: a list with its id (lowercase, with hyphens, as `run.id` reads), or empty for none. `relative`, `relative_low` and `relative_high` are the values divided by its mean; without a reference they have no value |
 | `confidence` | number | `0.95` | Of `ci_low` and `ci_high` |
 | `y`, `low`, `high` | attribute | `a.mean`, `a.ci_low`, `a.ci_high` | What is drawn; `relative` and its band for normalized values |
 
 Each point has the columns `a.n`, `a.n_no_value`, `a.mean`, `a.median`,
 `a.stddev`, `a.min`, `a.max`, `a.p5`, `a.p25`, `a.p75`, `a.p95`,
 `a.ci_low`, `a.ci_high`, `b.mean` (the reference) and the relative values.
-The line marks changes of `sut.id`, `environment.id` and `device.details`,
-and the result carries the `annotations` of the runs, test cases and time
+Each case and client device is a line in a panel of its own. Set `y`,
+`low` and `high` together: `relative`, `relative_low` and `relative_high`
+have no unit, the others the metric's. The line marks changes of
+`sut.id`, `environment.id` and `device.details`, and the result carries the `annotations` of the runs, test cases and time
 range it shows.
 
 **`compare`:** one row per case and client device (the matching key),

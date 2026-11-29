@@ -1217,4 +1217,23 @@ async fn builtin_charts_are_listed_and_run_but_never_change() {
         dashboard["placements"][0]["variables"]["metric"], "`load time`",
         "{dashboard}"
     );
+    let (status, body) = ui
+        .put(
+            &app.u("/derived-metrics/load_ms"),
+            &json!({"expression": "`load time`", "unit": "ms"}),
+        )
+        .await;
+    assert!(status.is_success(), "{body}");
+    let (status, body) = ui
+        .post(
+            &app.u("/dashboards"),
+            &json!({"title": "Derived", "placements": [
+                {"chart": {"builtin": "trends"}, "layout": {"x": 0, "y": 0, "w": 4, "h": 3},
+                 "variables": {"metric": "derived.load_ms"}}]}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let (status, problem) = ui.delete(&app.u("/derived-metrics/load_ms")).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{problem}");
+    assert_eq!(problem["code"], "derived_metric_in_use");
 }

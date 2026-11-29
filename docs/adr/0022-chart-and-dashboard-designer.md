@@ -68,7 +68,7 @@ Attributes are the dimensions of the domain model, under fixed names:
 | `run` | `run.id`, `run.started_at`, `run.ended_at`, `run.status`, `run.trigger`, `run.valid`, `run.tags`, `suite.name`, `suite.version`, `sut.id`, `sut.commit`, `sut.branch`, `sut.build_config`, `sut.tag`, `environment.id` |
 | `case` | `scenario.name`, `scenario.version`, `asset.<name>`, `param.<name>` |
 | `device` | `device.name`, `device.details` |
-| `sample` | `case_execution.id`, `sample.id`, `sample.repetition`, `sample.warmup` |
+| `sample` | `case_execution.id`, `test_case.id`, `sample.id`, `sample.repetition`, `sample.warmup` |
 | `source` | `source` (the id of the source node), `metric` (its expression) |
 | derived | `attr.<name>`, added by a derive node |
 
@@ -578,13 +578,17 @@ The settings that the sections above leave open, as
     line for each in the filter, and another scenario version is another
     line. Over SUT versions, the points stay in time order on a category
     axis of versions in the order of their first run. A reference run
-    outside the trend gives no value instead of an error.
+    outside the trend gives no value instead of an error. Each case and
+    device gets its own panel, since their values may differ by orders of
+    magnitude.
   - The comparison takes the reference as a run filter and reads its
     samples a second time. It has no `values`: the filter selects them.
     The table is long (a row per value and run), not pivoted, and every
     run of a cell has its difference to the reference, the reference
     itself 0; the old view had one for the latest run only. A row without
-    a reference has no difference, shown as not computable.
+    a reference has no difference, shown as not computable. A parameter
+    taken out of the matching key (`exclude`) is a column only where a run
+    has one value of it; the old view listed its values per run.
   - Percentiles are fixed: 5, 25, 75 and 95 (trend, comparison) and 25,
     50 and 75 (series); functions cannot be variables.
   - The overlay is always resampled onto a grid per run, case and device;
@@ -653,8 +657,8 @@ On the machine port (`/api/v1`, any token scope) and on the UI port:
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /charts`, `GET /charts/{id}` | List the charts, built-in ones included; one chart with its spec and revision |
-| `POST /charts/{id}/run` | Run a saved chart with values for its variables |
+| `GET /charts`, `GET /charts/{id}` | List the charts, built-in ones first; one chart with its spec and revision (a built-in has none) |
+| `POST /charts/{id}/run` | Run a saved or built-in chart with values for its variables |
 | `POST /charts/run` | Run a spec that is not saved |
 | `POST /charts/validate` | Check a spec: problems and the columns of each node |
 | `GET /dashboards`, `GET /dashboards/{id}` | List the dashboards; one dashboard |
@@ -663,8 +667,13 @@ Only on the UI port (NFR-2): `POST /charts`, `PUT /charts/{id}`,
 `DELETE /charts/{id}`, `GET /charts/{id}/revisions`,
 `POST /charts/{id}/restore`, and the same for `/dashboards`.
 
+`{id}` is the id of a saved chart or the name of a built-in one
+(`trends`, `compare`, `series`). A built-in chart has no revisions
+(404); changing, restoring or deleting it is rejected (409,
+`builtin_chart`).
+
 - **MCP** gets the read tools `list_charts`, `get_chart`, `run_chart` (a
-  saved chart or a spec), `validate_chart`, `list_dashboards` and
+  saved or built-in chart, or a spec), `validate_chart`, `list_dashboards` and
   `get_dashboard`, for every scope. `run_chart` collects the stream into
   one result, as `compare` does today. There are no tools to save.
 - **Replaced:** `/analysis/aggregates`, `/analysis/trend`,

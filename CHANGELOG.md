@@ -114,6 +114,8 @@ change that they can see.
   variable.
 - The result of a chart run whose line shows annotations has the
   `annotations` of the runs, test cases and time range it covers (FR-18).
+- Chart frames have the attribute `test_case.id` (family `sample`), the
+  test case of the sample (FR-22).
 
 ### Changed
 

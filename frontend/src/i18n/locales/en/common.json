@@ -992,7 +992,6 @@
     "kind": "Kind",
     "create": "New chart",
     "search": "Search charts",
-    "empty": "There are no charts yet. Create one to get started.",
     "noMatch": "No chart matches the search.",
     "loadFailed": "The charts could not be loaded: {{message}}",
     "loadOneFailed": "The chart could not be loaded: {{message}}",
