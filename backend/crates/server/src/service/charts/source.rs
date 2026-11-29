@@ -117,6 +117,11 @@ pub struct Loaded {
     pub samples: usize,
 }
 
+/// Tells a source that loads whether the run is still wanted: a run whose
+/// reader is gone stops, so that it does not hold its connection (and its
+/// snapshot) for nothing.
+pub type Cancelled<'a> = &'a (dyn Fn() -> bool + Send + Sync);
+
 /// The value of a setting of a bound source.
 fn bound<'a, T>(id: &str, setting: &str, s: &'a Setting<T>) -> ApiResult<&'a T> {
     match s {
@@ -152,10 +157,11 @@ pub async fn load(
     budget: &mut Budget,
     progress: &mut (dyn FnMut(usize) + Send),
 ) -> ApiResult<Loaded> {
-    select(conn, id, node, limits, false)
+    let loaded = select(conn, id, node, limits, false)
         .await?
-        .load(conn, limits, budget, progress)
-        .await
+        .load(conn, limits, budget, progress, &|| false)
+        .await?;
+    Ok(loaded.expect("a load that is never cancelled finishes"))
 }
 
 /// The samples a source selects and their attributes, before any series is
@@ -252,14 +258,16 @@ impl Selected {
     }
 
     /// Loads the frames of the selected samples (the second phase of
-    /// [`load`]), charging their points to `budget`.
+    /// [`load`]), charging their points to `budget`. `None` if `cancelled`
+    /// says so before a batch of series is read.
     pub async fn load(
         self,
         conn: &mut PgConnection,
         limits: &Limits,
         budget: &mut Budget,
         progress: &mut (dyn FnMut(usize) + Send),
-    ) -> ApiResult<Loaded> {
+        cancelled: Cancelled<'_>,
+    ) -> ApiResult<Option<Loaded>> {
         let Selected {
             id,
             prepared,
@@ -274,12 +282,18 @@ impl Selected {
         let mut evaluator = prepared.evaluator();
         let mut done = 0;
         for chunk in ds.samples.chunks(CHUNK) {
+            if cancelled() {
+                return Ok(None);
+            }
             // The series a chunk reads are loaded in batches of a bounded number
             // of points, so that a source of long series does not hold more
             // than a batch of input points besides the frames it made.
             let counts = point_counts(&mut *conn, chunk, evaluator.inputs()).await?;
             let mut start = 0;
             while start < chunk.len() {
+                if cancelled() {
+                    return Ok(None);
+                }
                 // A batch fits into what the budget has left, so that the input
                 // points of a batch and the frames made so far stay within it.
                 // Inputs are dropped as their sample is evaluated.
@@ -371,11 +385,11 @@ impl Selected {
             done += chunk.len();
             progress(done);
         }
-        Ok(Loaded {
+        Ok(Some(Loaded {
             tree: Tree::Frames(frames),
             excluded,
             samples: ds.samples.len(),
-        })
+        }))
     }
 }
 

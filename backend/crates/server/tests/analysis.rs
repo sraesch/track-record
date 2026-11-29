@@ -1262,4 +1262,22 @@ async fn analysis_views_use_relative_run_selection() {
         .map(|p| p["run"]["id"].as_str().unwrap())
         .collect();
     assert_eq!(points, vec![r2.to_string(), r3.to_string()]);
+
+    // latest_runs in a trend counts the runs with its case and device: the
+    // newest run (iphone only) is not one of the two.
+    let (status, out) = read
+        .post(
+            &app.m("/analysis/trend"),
+            &json!({"test_case_id": test_case_id, "client_device": "pixel-8",
+                    "metric": "load_time", "filter": {"latest_runs": 2}}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{out}");
+    let points: Vec<&str> = out["points"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["run"]["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(points, vec![r2.to_string(), r3.to_string()]);
 }

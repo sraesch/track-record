@@ -62,7 +62,9 @@ or to a marked run instead of by fixed timestamps:
 - `latest_runs` applies last, after every other condition, case execution
   filters included. Runs with the same start are ordered by id, as in the
   run list, so the selection is stable. In `GET /runs`, `limit` and
-  `cursor` page through the selected runs.
+  `cursor` page through the selected runs. In a [trend](#trend), the case
+  and device of the trend count as conditions too: `latest_runs: 10` is
+  the last 10 runs of that case on that device.
 - `since_tag` and `since_sut_tag` take the measured start of a marked run.
   The mark is looked up among **all** runs, whatever the other conditions
   say (valid or not, any branch), so `sut_branch=main` with

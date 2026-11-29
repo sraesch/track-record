@@ -369,16 +369,23 @@ pub fn push_run_conditions(
     aliases: &Aliases,
 ) -> ApiResult<()> {
     push_matching_run_conditions(q, f, aliases)?;
-    push_latest_runs_condition(q, f, aliases)
+    push_latest_runs_condition(q, f, aliases, None)
 }
+
+/// Extra conditions on a case execution, with `current_case_execution ce`,
+/// `test_case tc`, `scenario sc` and `client_device cd` in scope.
+pub type CaseConditions<'a> = &'a dyn Fn(&mut QueryBuilder<'_, Postgres>);
 
 /// Appends `latest_runs`: of the runs that match all other conditions of the
 /// filter, only the N with the newest measured start (ties by id, as in the
-/// run list). Expects `run r` in scope.
+/// run list). With `cases`, only runs with a current case execution that
+/// meets both the filter and `cases` count, e.g. the case and device of a
+/// trend. Expects `run r` in scope.
 pub fn push_latest_runs_condition(
     q: &mut QueryBuilder<'_, Postgres>,
     f: &RunFilter,
     aliases: &Aliases,
+    cases: Option<CaseConditions<'_>>,
 ) -> ApiResult<()> {
     let Some(n) = f.latest_runs else {
         return Ok(());
@@ -391,6 +398,12 @@ pub fn push_latest_runs_condition(
           WHERE true",
     );
     push_matching_run_conditions(q, f, aliases)?;
+    if let Some(cases) = cases {
+        push_case_execution_exists(q);
+        push_case_execution_conditions(q, f, aliases)?;
+        cases(q);
+        q.push(")");
+    }
     q.push(" ORDER BY r.started_at DESC, r.id DESC LIMIT ")
         .push_bind(n)
         .push(")");
@@ -413,6 +426,16 @@ fn push_matching_run_conditions(
     if !has_ce_filter {
         return Ok(());
     }
+    push_case_execution_exists(q);
+    push_case_execution_conditions(q, f, aliases)?;
+    q.push(")");
+    Ok(())
+}
+
+/// Opens ` AND EXISTS (` a current case execution of run `r`, with the
+/// tables that [`push_case_execution_conditions`] expects; the caller adds
+/// the conditions and closes it.
+fn push_case_execution_exists(q: &mut QueryBuilder<'_, Postgres>) {
     q.push(
         " AND EXISTS (SELECT 1 FROM current_case_execution ce \
           JOIN test_case tc ON tc.id = ce.test_case_id \
@@ -421,9 +444,6 @@ fn push_matching_run_conditions(
           JOIN client_device cd ON cd.id = ce.client_device_id \
           WHERE ce.run_id = r.id",
     );
-    push_case_execution_conditions(q, f, aliases)?;
-    q.push(")");
-    Ok(())
 }
 
 /// Appends the conditions of a resolved filter that apply to the run itself,

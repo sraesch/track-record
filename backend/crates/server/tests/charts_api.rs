@@ -78,6 +78,48 @@ fn column(frame: &Value, name: &str) -> Vec<Value> {
 }
 
 #[tokio::test]
+async fn a_source_stops_loading_once_the_run_is_cancelled() {
+    let app = app!();
+    seed(&app).await;
+    let node = serde_json::from_value(json!({"metric": "load_time"})).unwrap();
+    let limits = source::Limits::default();
+    let mut snapshot = charts::snapshot(&app.pool).await.unwrap();
+
+    // A reader that is gone: nothing is loaded or charged to the budget.
+    let selected = source::select(&mut snapshot, "s", &node, &limits, false)
+        .await
+        .unwrap();
+    assert!(selected.samples() > 0);
+    let mut budget = source::Budget::new(limits.max_points);
+    let mut progress = Vec::new();
+    let loaded = selected
+        .load(
+            &mut snapshot,
+            &limits,
+            &mut budget,
+            &mut |done| progress.push(done),
+            &|| true,
+        )
+        .await
+        .unwrap();
+    assert!(loaded.is_none());
+    assert_eq!(budget.used(), 0);
+    assert!(progress.is_empty(), "{progress:?}");
+
+    // The same selection loads while the reader is there.
+    let selected = source::select(&mut snapshot, "s", &node, &limits, false)
+        .await
+        .unwrap();
+    let loaded = selected
+        .load(&mut snapshot, &limits, &mut budget, &mut |_| {}, &|| false)
+        .await
+        .unwrap()
+        .expect("not cancelled");
+    assert!(!loaded.tree.frames().is_empty());
+    assert!(budget.used() > 0);
+}
+
+#[tokio::test]
 async fn a_chart_runs_on_both_ports_with_every_scope() {
     let app = app!();
     let (r1, r2) = seed(&app).await;
@@ -613,9 +655,10 @@ async fn a_run_reads_its_sources_in_one_snapshot() {
     // has no series.
     let mut budget = source::Budget::new(limits.max_points);
     let loaded = selected
-        .load(&mut snapshot, &limits, &mut budget, &mut |_| {})
+        .load(&mut snapshot, &limits, &mut budget, &mut |_| {}, &|| false)
         .await
-        .unwrap();
+        .unwrap()
+        .expect("not cancelled");
     assert_eq!(loaded.excluded.missing, 1, "{:?}", loaded.excluded);
     let track_record_core::chart::Tree::Frames(frames) = &loaded.tree else {
         panic!("a flat list")

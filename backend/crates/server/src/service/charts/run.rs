@@ -24,7 +24,7 @@ use track_record_core::units::UnitCatalogue;
 use super::env::ChartEnv;
 use super::export;
 use super::model::{ChartEvent, RunChart, SourceSamples};
-use super::source::{Budget, Limits, Selected, select};
+use super::source::{Budget, Cancelled, Limits, Selected, select};
 use crate::error::{ApiError, ApiResult};
 use crate::service::analysis::Excluded;
 use crate::service::table::ExportFormat;
@@ -62,6 +62,8 @@ fn invalid_chart(problems: &[Problem]) -> ApiError {
 enum Failure {
     Api(ApiError),
     Node(Problem),
+    /// The reader is gone; nothing is sent.
+    Cancelled,
 }
 
 impl From<ApiError> for Failure {
@@ -77,8 +79,11 @@ impl From<sqlx::Error> for Failure {
 }
 
 impl Failure {
-    fn event(self) -> ChartEvent {
-        match self {
+    /// The event of a failure; `None` for a cancelled run, which has no
+    /// reader to send it to.
+    fn event(self) -> Option<ChartEvent> {
+        Some(match self {
+            Failure::Cancelled => return None,
             Failure::Node(p) => ChartEvent::Error {
                 code: "chart_failed".into(),
                 detail: p.to_string(),
@@ -100,11 +105,13 @@ impl Failure {
                     setting: None,
                 }
             }
-        }
+        })
     }
 
-    fn io(self) -> std::io::Error {
+    /// The error that aborts a file; `None` for a cancelled run.
+    fn io(self) -> Option<std::io::Error> {
         let detail = match self {
+            Failure::Cancelled => return None,
             Failure::Node(p) => p.to_string(),
             Failure::Api(ApiError::Problem { detail, .. }) => detail,
             Failure::Api(ApiError::Internal(err)) => {
@@ -112,7 +119,7 @@ impl Failure {
                 "internal server error".to_owned()
             }
         };
-        std::io::Error::other(detail)
+        Some(std::io::Error::other(detail))
     }
 }
 
@@ -156,14 +163,16 @@ pub async fn run(pool: &PgPool, limits: Limits, req: RunChart) -> ApiResult<RunO
         Some(format) => {
             let (tx, rx) = mpsc::channel(8);
             tokio::spawn(async move {
-                let result = match evaluate(prepared, &mut |_| {}).await {
+                let reader = tx.clone();
+                let cancelled = move || reader.is_closed();
+                let result = match evaluate(prepared, &mut |_| {}, &cancelled).await {
                     Ok((tree, _)) => export::write(&tree, format, &tx)
                         .await
                         .map_err(|e| Failure::Api(ApiError::Internal(e))),
                     Err(f) => Err(f),
                 };
-                if let Err(f) = result {
-                    let _ = tx.send(Err(f.io())).await;
+                if let Some(e) = result.err().and_then(Failure::io) {
+                    let _ = tx.send(Err(e)).await;
                 }
             });
             Ok(RunOutput::File { stream: rx, format })
@@ -236,9 +245,12 @@ async fn prepare(pool: &PgPool, limits: Limits, req: &RunChart) -> ApiResult<Pre
 
 /// Loads the sources of a prepared run, then ends its snapshot and
 /// evaluates the nodes. `progress` gets the samples done over all sources.
+/// Once `cancelled` says the reader is gone, the run stops and ends its
+/// snapshot ([`Failure::Cancelled`]).
 async fn evaluate(
     prepared: Prepared,
     progress: &mut (dyn FnMut(usize) + Send),
+    cancelled: Cancelled<'_>,
 ) -> Result<(Tree, BTreeMap<String, Excluded>), Failure> {
     let Prepared {
         spec,
@@ -257,16 +269,27 @@ async fn evaluate(
     for (id, selected) in sources {
         let samples = selected.samples();
         let loaded = selected
-            .load(&mut snapshot, &limits, &mut budget, &mut |done| {
-                progress(before + done)
-            })
+            .load(
+                &mut snapshot,
+                &limits,
+                &mut budget,
+                &mut |done| progress(before + done),
+                cancelled,
+            )
             .await?;
+        // Dropping the snapshot rolls it back.
+        let Some(loaded) = loaded else {
+            return Err(Failure::Cancelled);
+        };
         before += samples;
         trees.insert(id.clone(), loaded.tree);
         excluded.insert(id, loaded.excluded);
     }
     // Everything is read: end the snapshot before the evaluation.
     snapshot.rollback().await?;
+    if cancelled() {
+        return Err(Failure::Cancelled);
+    }
 
     let until = spec.nodes[target].id.clone();
     let tree = tokio::task::spawn_blocking(move || {
@@ -314,10 +337,16 @@ async fn stream(prepared: Prepared, max_points: usize, tx: mpsc::Sender<ChartEve
         _ => None,
     };
     let progress_tx = tx.clone();
-    let result = evaluate(prepared, &mut |done| {
-        // Progress is best effort: a slow reader skips some.
-        let _ = progress_tx.try_send(ChartEvent::Progress { done, total });
-    })
+    let reader = tx.clone();
+    let cancelled = move || reader.is_closed();
+    let result = evaluate(
+        prepared,
+        &mut |done| {
+            // Progress is best effort: a slow reader skips some.
+            let _ = progress_tx.try_send(ChartEvent::Progress { done, total });
+        },
+        &cancelled,
+    )
     .await;
     let event = match result {
         Ok((mut tree, excluded)) => {
@@ -332,7 +361,9 @@ async fn stream(prepared: Prepared, max_points: usize, tx: mpsc::Sender<ChartEve
             }
         }
         Err(f) => {
-            let _ = tx.send(f.event()).await;
+            if let Some(event) = f.event() {
+                let _ = tx.send(event).await;
+            }
             return;
         }
     };

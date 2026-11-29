@@ -38,8 +38,8 @@ use crate::service::annotations::Annotation;
 use crate::service::derived::{self, Prepared};
 use crate::service::query::{Aliases, parameter_dimension};
 use crate::service::runs::{
-    AssetRef, RunFilter, SutVersion, push_case_execution_conditions, push_latest_runs_condition,
-    push_run_level_conditions, test_case_assets,
+    AssetRef, CaseConditions, RunFilter, SutVersion, push_case_execution_conditions,
+    push_latest_runs_condition, push_run_level_conditions, test_case_assets,
 };
 
 /// Percentiles reported when none are requested.
@@ -254,11 +254,33 @@ pub struct Dataset {
     pub samples: Vec<SampleRow>,
 }
 
-/// Extra restrictions used by the trend.
+/// Extra restrictions used by the trend: its case and its device. They
+/// also hold for `latest_runs`, which counts only runs that have them.
 #[derive(Debug, Clone, Default)]
 pub struct Restrict {
-    pub scenario_version_id: Option<i64>,
+    /// The test cases of the case.
+    pub test_case_ids: Option<Vec<i64>>,
+    /// The raw names of the device.
     pub device_names: Option<Vec<String>>,
+}
+
+impl Restrict {
+    fn is_empty(&self) -> bool {
+        self.test_case_ids.is_none() && self.device_names.is_none()
+    }
+
+    /// Appends the conditions. Expects `test_case tc` and `client_device cd`
+    /// in scope.
+    fn push(&self, q: &mut QueryBuilder<'_, Postgres>) {
+        if let Some(ids) = &self.test_case_ids {
+            q.push(" AND tc.id = ANY(").push_bind(ids.clone()).push(")");
+        }
+        if let Some(names) = &self.device_names {
+            q.push(" AND cd.name = ANY(")
+                .push_bind(names.clone())
+                .push(")");
+        }
+    }
 }
 
 pub async fn load_dataset(
@@ -303,18 +325,17 @@ pub async fn load_dataset_up_to(
     );
     push_run_level_conditions(&mut q, filter);
     push_case_execution_conditions(&mut q, filter, aliases)?;
-    push_latest_runs_condition(&mut q, filter, aliases)?;
+    let cases = |q: &mut QueryBuilder<'_, Postgres>| restrict.push(q);
+    push_latest_runs_condition(
+        &mut q,
+        filter,
+        aliases,
+        (!restrict.is_empty()).then_some(&cases as CaseConditions<'_>),
+    )?;
     if !include_warmup {
         q.push(" AND NOT sa.is_warmup");
     }
-    if let Some(id) = restrict.scenario_version_id {
-        q.push(" AND tc.scenario_version_id = ").push_bind(id);
-    }
-    if let Some(names) = &restrict.device_names {
-        q.push(" AND cd.name = ANY(")
-            .push_bind(names.clone())
-            .push(")");
-    }
+    restrict.push(&mut q);
     q.push(" ORDER BY r.started_at, r.id, ce.id, sa.repetition LIMIT ")
         .push_bind(max_samples + 1);
     let rows: Vec<(Uuid, Uuid, i64, String, i64, Uuid, i32, bool)> =
@@ -827,12 +848,27 @@ pub async fn trend(pool: &PgPool, req: &TrendRequest) -> ApiResult<TrendResponse
         .remove(&req.test_case_id)
         .ok_or_else(|| ApiError::not_found(format!("test case {} not found", req.test_case_id)))?;
     let key = case_key(&anchor, &[]);
+    // The test cases of the case: those of its scenario version with the
+    // same key after aliases. Restricting the selection to them, rather
+    // than to the scenario version, makes `latest_runs` count the runs
+    // that have the case.
+    let candidates: Vec<i64> =
+        sqlx::query_scalar("SELECT id FROM test_case WHERE scenario_version_id = $1")
+            .bind(anchor.scenario_version_id)
+            .fetch_all(&mut *conn)
+            .await?;
+    let test_case_ids = load_test_cases(&mut conn, &candidates, &aliases)
+        .await?
+        .into_iter()
+        .filter(|(_, tc)| case_key(tc, &[]) == key)
+        .map(|(id, _)| id)
+        .collect();
     let device = aliases.resolve_device(&req.client_device);
     let restrict = Restrict {
-        scenario_version_id: Some(anchor.scenario_version_id),
+        test_case_ids: Some(test_case_ids),
         device_names: Some(aliases.raw_device_names(&device)),
     };
-    let mut ds = load_dataset(
+    let ds = load_dataset(
         &mut conn,
         &req.filter,
         req.include_warmup,
@@ -840,8 +876,6 @@ pub async fn trend(pool: &PgPool, req: &TrendRequest) -> ApiResult<TrendResponse
         &aliases,
     )
     .await?;
-    ds.samples
-        .retain(|s| case_key(&ds.test_cases[&s.test_case_id], &[]) == key);
 
     let mut excluded = Excluded::default();
     let values = eval_scalars(
