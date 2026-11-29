@@ -29,7 +29,6 @@ import { useUrlValues } from '../variables/useUrlValues'
 import { VariableForm } from '../variables/VariableForm'
 import { missingValues, variablesOf } from '../variables/variables'
 import { DeleteChartDialog } from './ChartDialogs'
-import { useSpecDialog } from './useSpecDialog'
 import { ExportDialog } from './ExportDialog'
 import { dashboardHref } from '../../dashboards/paths'
 import { builtinTitle } from '../../dashboards/builtin'
@@ -40,7 +39,7 @@ import {
   keyOf,
   parseKey,
 } from './chartModel'
-import { chartsPath } from './paths'
+import { chartEditHref, chartsPath, duplicateHref } from './paths'
 import {
   type Chart,
   useChart,
@@ -160,7 +159,6 @@ function ChartDetail({
   const variables = useMemo(() => variablesOf(chart.spec), [chart.spec])
   const { values, invalid } = useUrlValues(variables)
   const invalidNames = useMemo(() => Object.keys(invalid), [invalid])
-  const spec = useSpecDialog()
   const [dialog, setDialog] = useState<Dialog>()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const revisions = useChartRevisions(
@@ -182,24 +180,13 @@ function ChartDetail({
         actions={
           <Stack row gap={1} wrap>
             {saved && (
-              <Button
-                icon={Pencil}
-                onClick={() => spec.open({ kind: 'edit', chart: saved })}
-              >
+              <LinkButton icon={Pencil} to={chartEditHref(saved.id)}>
                 {t('chartPages.edit')}
-              </Button>
+              </LinkButton>
             )}
-            <Button
-              icon={Copy}
-              onClick={() =>
-                spec.open({
-                  kind: 'duplicate',
-                  chart: { ...chart, title, description: description ?? '' },
-                })
-              }
-            >
+            <LinkButton icon={Copy} to={duplicateHref(key)}>
               {t('chartPages.duplicate')}
-            </Button>
+            </LinkButton>
             {saved && (
               <Button icon={History} onClick={() => setDialog('history')}>
                 {t('history.action')}
@@ -276,7 +263,6 @@ function ChartDetail({
         </Section>
       </Stack>
 
-      {spec.dialog}
       <ExportDialog
         chartId={key}
         title={title}

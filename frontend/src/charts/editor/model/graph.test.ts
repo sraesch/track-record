@@ -191,7 +191,7 @@ describe('settings', () => {
   it('sets and removes a setting', () => {
     expect(setSetting(trend, 'runs', 'unit', 'ms').nodes[0]?.unit).toBe('ms')
     expect(setSetting(trend, 'runs', 'metric', undefined).nodes[0]).not.toHaveProperty('metric')
-    expect(() => setSetting(trend, 'runs', 'input', 'x')).toThrow()
+    expect(() => setSetting(trend, 'runs', 'input', 'x')).toThrow('input is not a setting')
   })
 
   it('replaces settings and keeps the envelope', () => {

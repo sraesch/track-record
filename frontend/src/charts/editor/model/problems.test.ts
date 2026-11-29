@@ -60,15 +60,17 @@ describe('blocksPreview', () => {
 describe('catalogue', () => {
   it('knows every node type with settings to start with', () => {
     expect(nodeTypes).toHaveLength(19)
-    for (const type of nodeTypes) {
+    // Fields with a kind of their own (combine, matchKey) edit several settings.
+    const missing = nodeTypes.flatMap((type) => {
       const info = nodeTypeInfo(type)
       const initial = info.initial()
-      for (const field of info.fields) {
-        // Fields with a kind of their own edit several settings.
-        if (['combine', 'matchKey'].includes(field.field.kind)) continue
-        if (field.required) expect(initial, `${type}.${field.name}`).toHaveProperty(field.name)
-      }
-      expect(info.initial()).not.toBe(initial)
-    }
+      return info.fields
+        .filter((f) => f.required && !['combine', 'matchKey'].includes(f.field.kind))
+        .filter((f) => !(f.name in initial))
+        .map((f) => `${type}.${f.name}`)
+    })
+    expect(missing).toEqual([])
+    // Each node gets settings of its own.
+    expect(nodeTypeInfo('reduce').initial()).not.toBe(nodeTypeInfo('reduce').initial())
   })
 })

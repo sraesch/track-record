@@ -58,6 +58,12 @@ export default defineConfig({
               name: 'grid',
               test: /node_modules[\\/](react-grid-layout|react-draggable|react-resizable|fast-equals|resize-observer-polyfill)[\\/]/,
             },
+            // React Flow is loaded with the first graph of the chart
+            // editor (ADR 0024).
+            {
+              name: 'graph',
+              test: /node_modules[\\/](@xyflow|d3-[a-z]+|zustand|classcat|react-compiler-runtime)[\\/]/,
+            },
             // CodeMirror is loaded with the first expression editor
             // (ADR 0016).
             {

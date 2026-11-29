@@ -178,7 +178,7 @@ export function ChartRunView({
 }
 
 /** The progress of a run: samples read of all its sources selected. */
-function Running({ progress }: { progress: ChartProgress | undefined }) {
+export function Running({ progress }: { progress: ChartProgress | undefined }) {
   const { t } = useTranslation()
   const known = progress !== undefined && progress.total > 0
   return (
@@ -232,7 +232,7 @@ export function ProblemList({
   )
 }
 
-function RunFailed({ error, onRetry }: { error: Error; onRetry: () => void }) {
+export function RunFailed({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const { t } = useTranslation()
   const where =
     error instanceof ChartRunError && error.node
@@ -262,7 +262,7 @@ function RunFailed({ error, onRetry }: { error: Error; onRetry: () => void }) {
 type ExcludedMap = Record<string, components['schemas']['Excluded']>
 
 /** Samples a source left out because its metric did not apply to them. */
-function ExcludedNote({ excluded }: { excluded: ExcludedMap }) {
+export function ExcludedNote({ excluded }: { excluded: ExcludedMap }) {
   const { t } = useTranslation()
   const notes = Object.entries(excluded).filter(
     ([, e]) => e.missing > 0 || e.errors > 0,

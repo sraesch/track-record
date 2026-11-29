@@ -9,3 +9,13 @@ export const chartsPath = '/charts'
  */
 export const chartHref = (key: ChartKey, query = '') =>
   typeof key === 'string' ? `/${key}${query}` : `/charts/${key}${query}`
+
+/** The editor of a new chart (FR-23). */
+export const newChartPath = '/charts/new'
+
+/** The editor of a new chart that starts as a copy of `key`. */
+export const duplicateHref = (key: ChartKey) =>
+  `${newChartPath}?from=${encodeURIComponent(String(key))}`
+
+/** The editor of a saved chart. */
+export const chartEditHref = (id: number) => `/charts/${id}/edit`

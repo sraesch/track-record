@@ -23,7 +23,7 @@ export type FieldKind =
   | { kind: 'text' }
   | { kind: 'boolean' }
   | { kind: 'number'; integer?: boolean; min?: number; max?: number }
-  | { kind: 'choice'; options: readonly string[] }
+  | { kind: 'choice'; options: readonly ChoiceOption[] }
   | { kind: 'attrList'; columns?: boolean }
   | { kind: 'role'; accepts: RoleAccepts }
   | { kind: 'levels' }
@@ -35,11 +35,64 @@ export type FieldKind =
   | { kind: 'identifier' }
   | { kind: 'combine' }
   | { kind: 'matchKey' }
-  | { kind: 'axes'; roles: readonly string[] }
+  | { kind: 'axes'; roles: readonly SettingName[] }
+
+/** The settings the forms edit (the keys of the settings structs). */
+export type SettingName =
+  | 'metric'
+  | 'filter'
+  | 'unit'
+  | 'x_unit'
+  | 'include_warmup'
+  | 'on'
+  | 'conditions'
+  | 'name'
+  | 'expression'
+  | 'by'
+  | 'except'
+  | 'levels'
+  | 'target'
+  | 'runs'
+  | 'points'
+  | 'from'
+  | 'to'
+  | 'interp'
+  | 'key'
+  | 'unmatched'
+  | 'column'
+  | 'functions'
+  | 'confidence'
+  | 'combine'
+  | 'x'
+  | 'y'
+  | 'low'
+  | 'high'
+  | 'marks'
+  | 'annotations'
+  | 'axes'
+  | 'category'
+  | 'value'
+  | 'compare'
+  | 'columns'
+  | 'across'
+  | 'differs'
+
+/** Values of the settings that are a choice. */
+export type ChoiceOption =
+  | 'frames'
+  | 'points'
+  | 'groups'
+  | 'linear'
+  | 'step'
+  | 'drop'
+  | 'keep'
 
 export type FieldSpec = {
-  /** The key of the setting in the node. */
-  name: string
+  /**
+   * The key of the setting in the node; `combine` and `key` stand for
+   * several settings that one field edits.
+   */
+  name: SettingName
   required: boolean
   field: FieldKind
   /** The variables that can stand for it; none if it takes no variable. */
@@ -101,13 +154,13 @@ const text: VarExpect = { type: 'text', list: false }
 const number: VarExpect = { type: 'number', list: false }
 
 const role = (
-  name: string,
+  name: SettingName,
   required: boolean,
   accepts: RoleAccepts,
 ): FieldSpec => ({ name, required, field: { kind: 'role', accepts }, variable: attr })
 
 const levels: FieldSpec = { name: 'levels', required: false, field: { kind: 'levels' } }
-const axes = (...roles: string[]): FieldSpec => ({
+const axes = (...roles: SettingName[]): FieldSpec => ({
   name: 'axes',
   required: false,
   field: { kind: 'axes', roles },

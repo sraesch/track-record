@@ -1,0 +1,177 @@
+import { screen, within } from '@testing-library/react'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { mockApi } from '../../../test/api'
+import { chart } from '../../../test/charts'
+import { enterText } from '../../../test/input'
+import { renderApp } from '../../../test/render'
+
+const spec = {
+  format: 1,
+  variables: [
+    { name: 'm', type: 'metric', default: 'fps' },
+    { name: 'along', type: 'attribute', list: true, default: ['run'] },
+  ],
+  nodes: [
+    { id: 'runs', type: 'source', metric: 'load_time', position: { x: 0, y: 0 } },
+    { id: 'stats', type: 'reduce', input: 'runs', functions: ['mean'], position: { x: 240, y: 0 } },
+    { id: 'chart', type: 'table', input: 'stats', columns: ['mean'], position: { x: 480, y: 0 } },
+  ],
+}
+
+const shapes = {
+  runs: { attributes: ['run.id', 'device.name', 'param.*'], columns: [{ name: 'y', unit: 'ms' }], levels: [] },
+  stats: { attributes: ['run.id', 'device.name'], columns: [{ name: 'mean', unit: 'ms' }], levels: [] },
+}
+
+function open() {
+  mockApi({
+    '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec }),
+    '/ui/api/v1/charts/validate': () => ({ well_formed: true, valid: true, problems: [], nodes: shapes }),
+  })
+  const user = userEvent.setup()
+  renderApp('/charts/1/edit')
+  return user
+}
+
+async function select(user: UserEvent, id: string) {
+  const nodes = await screen.findByRole('region', { name: 'Nodes' })
+  await user.click(within(nodes).getByRole('button', { name: new RegExp(`^${id}`) }))
+}
+
+async function add(user: UserEvent, option: string) {
+  await user.click(screen.getByRole('combobox', { name: 'Add node' }))
+  await user.click(await screen.findByRole('option', { name: option }))
+}
+
+async function choose(user: UserEvent, name: string, option: string) {
+  await user.click(screen.getByRole('combobox', { name }))
+  await user.click(await screen.findByRole('option', { name: option }))
+}
+
+/** The spec in the editor, as the JSON dialog shows it. */
+async function shownSpec(user: UserEvent) {
+  await user.click(screen.getByRole('button', { name: 'Edit as JSON' }))
+  const dialog = screen.getByRole('dialog', { name: 'Spec as JSON' })
+  const value = (within(dialog).getByLabelText(/^Spec/) as HTMLTextAreaElement).value
+  await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  return JSON.parse(value) as typeof spec & { nodes: Record<string, unknown>[] }
+}
+
+describe('node forms', () => {
+  it('lets a variable of a fitting type stand for a setting', async () => {
+    const user = open()
+    await select(user, 'runs')
+    await user.click(await screen.findByRole('switch', { name: 'Use a variable for Metric' }))
+    expect(screen.getByRole('combobox', { name: 'Metric' })).toHaveTextContent('m')
+    expect((await shownSpec(user)).nodes[0]).toMatchObject({ metric: { var: 'm' } })
+    await user.click(screen.getByRole('switch', { name: 'Use a variable for Metric' }))
+    expect((await shownSpec(user)).nodes[0]).toMatchObject({ metric: '' })
+  })
+
+  it('adds a node after the selected one and builds its key from suggestions and variables', async () => {
+    const user = open()
+    await select(user, 'runs')
+    await add(user, 'Arrange: Group')
+    const field = await screen.findByRole('combobox', { name: 'Add to By' })
+    await user.type(field, 'device')
+    await user.click(await screen.findByRole('option', { name: 'device.name' }))
+    await choose(user, 'Add a variable to By', 'along')
+    expect(screen.getByText('variable along')).toBeInTheDocument()
+    const group = (await shownSpec(user)).nodes.at(-1)
+    expect(group).toMatchObject({
+      id: 'group',
+      type: 'group',
+      input: 'runs',
+      by: ['device.name', { var: 'along' }],
+    })
+  })
+
+  it('keeps the JSON type of condition values', async () => {
+    const user = open()
+    await select(user, 'runs')
+    await add(user, 'Arrange: Filter')
+    await user.click(await screen.findByRole('button', { name: 'Add condition' }))
+    await enterText(user, screen.getByRole('combobox', { name: /Attribute or column 1/ }), 'param.size')
+    await choose(user, 'Operator 1', '≥ at least')
+    await enterText(user, screen.getByLabelText('Value 1'), '10')
+    expect((await shownSpec(user)).nodes.at(-1)).toMatchObject({
+      conditions: [{ attribute: 'param.size', op: '>=', value: 10 }],
+    })
+  })
+
+  it('connects the inputs of a match by name', async () => {
+    const user = open()
+    await select(user, 'stats')
+    await add(user, 'Merge: Match')
+    expect(await screen.findByText('stats → match (a)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add input' }))
+    expect(screen.getByText('runs → match (b)')).toBeInTheDocument()
+    const name = screen.getAllByLabelText('Name').at(-1) as HTMLElement
+    await user.clear(name)
+    await user.type(name, 'sut{Enter}')
+    expect(screen.getByText(/This name is taken by attributes/)).toBeInTheDocument()
+    await user.clear(name)
+    await user.type(name, 'ref{Enter}')
+    expect(screen.getByText('runs → match (ref)')).toBeInTheDocument()
+  })
+
+  it('switches a combine between functions and expressions', async () => {
+    const user = open()
+    await select(user, 'stats')
+    await add(user, 'Merge: Combine')
+    await user.click(await screen.findByRole('button', { name: 'Expressions' }))
+    expect(screen.getByLabelText('Expression 1')).toHaveValue('a - b')
+    const node = (await shownSpec(user)).nodes.at(-1)
+    expect(node).toMatchObject({ expressions: [{ name: 'difference', expression: 'a - b' }] })
+    expect(node).not.toHaveProperty('functions')
+  })
+
+  it('renames a node with the inputs that read it, and removes one', async () => {
+    const user = open()
+    await select(user, 'stats')
+    const id = await screen.findByLabelText('Id')
+    await user.clear(id)
+    await user.type(id, 'runs')
+    expect(screen.getByText('Another node has this id.')).toBeInTheDocument()
+    await user.clear(id)
+    await user.type(id, 'means{Enter}')
+    expect(screen.getByText('means → chart')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Remove means' }))
+    expect(screen.queryByText(/means/)).not.toBeInTheDocument()
+    expect(screen.queryByText('runs → means')).not.toBeInTheDocument()
+  })
+
+  it('offers only nodes as input that make no cycle', async () => {
+    const user = open()
+    await select(user, 'runs')
+    // A source reads nothing.
+    expect(screen.queryByRole('combobox', { name: 'Input' })).not.toBeInTheDocument()
+    await select(user, 'stats')
+    await user.click(await screen.findByRole('combobox', { name: 'Input' }))
+    expect(screen.getByRole('option', { name: 'runs (Source)' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^chart/ })).not.toBeInTheDocument()
+  })
+
+  it('declares variables with a type and a default', async () => {
+    const user = open()
+    await user.click(await screen.findByRole('button', { name: 'Add variable' }))
+    const names = screen.getAllByLabelText('Name')
+    const name = names.at(-1) as HTMLElement
+    await user.clear(name)
+    await user.type(name, 'branch')
+    await enterText(user, screen.getByLabelText('Default of branch'), 'main')
+    expect((await shownSpec(user)).variables.at(-1)).toEqual({
+      name: 'branch',
+      type: 'text',
+      default: 'main',
+    })
+    await user.click(screen.getByRole('checkbox', { name: 'Optional (branch)' }))
+    expect((await shownSpec(user)).variables.at(-1)).toEqual({
+      name: 'branch',
+      type: 'text',
+      optional: true,
+    })
+  })
+})
