@@ -89,7 +89,7 @@ export function axisInfo(
       if (kind === 'category') {
         // No value and a missing attribute have no place, not a category.
         if (value === null) continue
-        const key = categoryKey(value)
+        const key = categoryKey(value, own)
         if (!seen.has(key)) {
           seen.set(key, seen.size)
           info.categories.push(key)
@@ -172,7 +172,7 @@ export function place(
     return { at: null, why: column ? 'noValue' : 'missing' }
   }
   if (info.kind === 'category') {
-    const index = info.index.get(categoryKey(value))
+    const index = info.index.get(categoryKey(value, unit))
     return index === undefined
       ? { at: null, why: 'missing' }
       : { at: index, unit }

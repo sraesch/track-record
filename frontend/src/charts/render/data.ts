@@ -167,10 +167,14 @@ export function timeValue(value: RoleValue): number | null {
   return Number.isNaN(ms) ? null : ms
 }
 
-/** The value of a role on an axis of `kind`: a number, or a category key. */
+/**
+ * The value of a role on an axis of `kind`: a number, or a category key
+ * (of the value in `unit`).
+ */
 export function axisValue(
   kind: AxisKind,
   value: RoleValue,
+  unit = '',
 ): number | string | null {
   if (value === null) return null
   switch (kind) {
@@ -179,13 +183,17 @@ export function axisValue(
     case 'value':
       return typeof value === 'number' && Number.isFinite(value) ? value : null
     case 'category':
-      return categoryKey(value)
+      return categoryKey(value, unit)
   }
 }
 
-/** A stable key of a category value: `10` and `"10"` stay apart. */
-export function categoryKey(value: RoleValue): string {
-  return JSON.stringify(value)
+/**
+ * A stable key of a category value with its unit: `10` and `"10"` stay
+ * apart, and so do `10 MB` and `10 kB`, which the server does not convert
+ * on an axis of categories without a unit of its own.
+ */
+export function categoryKey(value: RoleValue, unit: string): string {
+  return JSON.stringify(unit ? [value, unit] : [value])
 }
 
 /** The distinct units of role `name` in the frames, in order. */

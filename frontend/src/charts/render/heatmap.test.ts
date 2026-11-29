@@ -39,6 +39,20 @@ describe('heatmaps', () => {
     expect(chart!.skipped.noValue).toBe(1)
   })
 
+  it('keep the same number in two units apart as two categories', () => {
+    // The server converts categories only where their axis names a unit.
+    const g = (unit: string, v: number) =>
+      frame({}, ['mean:ms'], [[v]], [{ 'device.name': 'a', 'param.w': { value: 10, unit } }])
+    const [chart] = buildCharts(
+      viz({ type: 'heatmap', x: 'param.w', y: 'device.name', value: 'mean' }),
+      frames(g('MB', 1), g('kB', 2)),
+      ctx,
+    )
+    expect(chart!.option.xAxis).toMatchObject({ data: ['10 MB', '10 kB'] })
+    const [cells] = series(chart!.option)
+    expect((cells!.data as number[][]).map((c) => c[0])).toEqual([0, 1])
+  })
+
   it('show a value without a unit without the unit of other cells', () => {
     const plain = frame({}, ['mean'], [[7]], [{ 'device.name': 'b', 'param.w': 10 }])
     const [chart] = buildCharts(

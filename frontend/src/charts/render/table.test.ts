@@ -46,6 +46,18 @@ describe('tables', () => {
     ])
   })
 
+  it('pivot the same number in two units into two columns', () => {
+    const g = (size: number, unit: string, v: number) =>
+      frame({ 'device.name': 'a', 'param.size': { value: size, unit } }, ['mean'], [[v]])
+    const [table] = tableModels(
+      viz({ type: 'table', columns: ['device.name', 'mean'], across: 'param.size' }),
+      frames(g(10, 'MB', 1), g(10, 'kB', 2)),
+      t,
+    )
+    expect(table!.headers.map((h) => h.name)).toEqual(['device.name', '10 MB', '10 kB'])
+    expect(texts(table!.rows)).toEqual([['a', '1', '2']])
+  })
+
   it('fill repeated rows of a pivot before opening another', () => {
     const [table] = tableModels(
       viz({ type: 'table', columns: ['device.name', 'mean'], across: 'param.codec' }),

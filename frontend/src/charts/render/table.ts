@@ -192,7 +192,7 @@ function tableOf(
   for (const s of panel.series) {
     for (let i = 0; i < s.frame.points.length; i++) {
       const a = roleValue(s.frame, i, across)
-      const ak = categoryKey(a.value)
+      const ak = categoryKey(a.value, a.unit)
       if (!values.some((v) => v.key === ak)) {
         values.push({ key: ak, label: formatValue(a.value, a.unit, t) })
       }
@@ -202,7 +202,10 @@ function tableOf(
       ]
       const rowKey = JSON.stringify([
         hasColor ? s.name : '',
-        ...keys.map((name) => categoryKey(roleValue(s.frame, i, name).value)),
+        ...keys.map((name) => {
+          const { value, unit } = roleValue(s.frame, i, name)
+          return categoryKey(value, unit)
+        }),
       ])
       const same = byKey.get(rowKey) ?? []
       byKey.set(rowKey, same)
