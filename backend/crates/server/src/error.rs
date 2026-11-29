@@ -1,5 +1,5 @@
 //! API errors as RFC 9457 problem details, and the mapping of database errors
-//! (the custom SQLSTATEs TR001–TR010 from db/README.md and the standard ones)
+//! (the custom SQLSTATEs TR001–TR012 from db/README.md and the standard ones)
 //! to HTTP status codes.
 
 use axum::extract::FromRequest;
@@ -120,10 +120,13 @@ pub fn map_sqlstate(code: &str) -> Option<(StatusCode, &'static str)> {
         "TR008" => (StatusCode::CONFLICT, "derived_metric_in_use"),
         "TR009" => (StatusCode::CONFLICT, "metric_definition_conflict"),
         "TR010" => (StatusCode::CONFLICT, "metric_in_use"),
+        // Dashboards say `dashboard_changed` (`service::dashboards`).
+        "TR011" => (StatusCode::CONFLICT, "chart_changed"),
+        "TR012" => (StatusCode::CONFLICT, "chart_in_use"),
         "23505" => (StatusCode::CONFLICT, "duplicate"),
         "23503" => (StatusCode::UNPROCESSABLE_ENTITY, "reference_not_found"),
         "23514" | "23502" => (StatusCode::UNPROCESSABLE_ENTITY, "check_violation"),
-        "22P02" | "22023" | "22007" | "22008" | "22003" => {
+        "22P02" | "22023" | "22007" | "22008" | "22003" | "22021" | "22P05" => {
             (StatusCode::UNPROCESSABLE_ENTITY, "invalid_value")
         }
         _ => return None,
@@ -241,6 +244,14 @@ mod tests {
         assert_eq!(
             map_sqlstate("TR008"),
             Some((StatusCode::CONFLICT, "derived_metric_in_use"))
+        );
+        assert_eq!(
+            map_sqlstate("TR011"),
+            Some((StatusCode::CONFLICT, "chart_changed"))
+        );
+        assert_eq!(
+            map_sqlstate("TR012"),
+            Some((StatusCode::CONFLICT, "chart_in_use"))
         );
         assert_eq!(
             map_sqlstate("23505"),

@@ -7,6 +7,7 @@ pub mod annotations;
 pub mod attachments;
 pub mod catalog;
 pub mod charts;
+pub mod dashboards;
 pub mod derived;
 pub mod ingest;
 pub mod lifecycle;

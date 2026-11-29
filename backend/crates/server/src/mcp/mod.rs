@@ -5,10 +5,11 @@
 //! (NFR-1). The route sits behind the same token middleware as `/api`; the
 //! token's scope decides which tools exist:
 //!
-//! - every scope gets the read tools,
+//! - every scope gets the read tools, charts and dashboards included,
 //! - `annotate` also gets the tag and annotation tools.
 //!
-//! There are no tools for uploads, invalidation or deletion. Every tool calls
+//! There are no tools for uploads, invalidation or deletion, and none that
+//! save charts or dashboards. Every tool calls
 //! `service::*`, so aliases, defaults (invalid runs and warmup samples
 //! excluded) and validation are the same as in the REST API.
 
@@ -39,6 +40,11 @@ use crate::service::analysis::compare::{self, CompareEvent, CompareRequest};
 use crate::service::analysis::{self as analysis, AggregatesRequest, TrendRequest};
 use crate::service::annotations::{self, AnnotationQuery, CreateAnnotation, UpdateAnnotation};
 use crate::service::catalog::{self, TestCaseQuery};
+use crate::service::charts::model::{ChartEvent, RunChart, ValidateChart};
+use crate::service::charts::run::{self as chart_run, RunOutput};
+use crate::service::charts::saved::{self as charts, RunSavedChart};
+use crate::service::charts::validate as chart_validate;
+use crate::service::dashboards;
 use crate::service::derived::{self, EvaluateRequest, ValidateExpression};
 use crate::service::metrics;
 use crate::service::runs::{self, CaseExecutionListQuery, RunFilter};
@@ -51,7 +57,10 @@ the list_* catalogue tools, then use aggregates, trend and compare for analysis.
 Metrics in analysis tools are DSL expressions: an uploaded metric name (`load_time`), \
 a derived metric (`derived.throughput`) or an expression; check one with \
 validate_derived_metric. Invalid runs and warmup samples are excluded by default. \
-Devices and parameter values are reported after aliases.";
+Devices and parameter values are reported after aliases. Saved charts (list_charts, \
+get_chart) are graphs of nodes from sources to a visualization (format 1 of ADR 0022); \
+run one, or a spec of your own, with run_chart and check a spec with validate_chart. \
+Dashboards arrange charts and pass their variables to them.";
 
 /// The tools of one request. Holds the shared routers and the app state;
 /// cheap to create per request.
@@ -189,6 +198,125 @@ pub struct EditAnnotation {
 #[serde(deny_unknown_fields)]
 pub struct AnnotationId {
     pub annotation_id: Uuid,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ChartId {
+    pub chart_id: i64,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DashboardId {
+    pub dashboard_id: i64,
+}
+
+/// Runs a saved chart or a spec. Give either `chart_id` or `spec`.
+///
+/// Unlike the other tools, this is not a REST request type: it joins
+/// `RunChart` (`POST /charts/run`) and `RunSavedChart`
+/// (`POST /charts/{chart_id}/run`) into one tool and leaves out `format`,
+/// since a tool returns the collected result, not an export file.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RunChartTool {
+    /// A saved chart; its current revision runs.
+    #[serde(default)]
+    pub chart_id: Option<i64>,
+    /// A spec that is not saved (format 1, ADR 0022).
+    #[serde(default)]
+    pub spec: Option<Value>,
+    /// Values of the chart's variables, by name. A variable without a value
+    /// takes its default.
+    #[serde(default)]
+    pub variables: std::collections::BTreeMap<String, Value>,
+    /// Stops at this node and returns its output instead of what reaches
+    /// the visualization.
+    #[serde(default)]
+    pub until: Option<String>,
+    /// Limits each source to the latest run that matches its filter. The
+    /// result is marked `partial`.
+    #[serde(default)]
+    pub preview: bool,
+    /// Most points per line (at least 2, default 2000).
+    #[serde(default)]
+    pub max_points: Option<usize>,
+}
+
+/// Runs a chart and collects its stream into one result: the sources with
+/// their samples, then the node, `partial`, the tree and `excluded` of the
+/// result. MCP has no streamed tool results; the REST endpoints stream the
+/// same events (NFR-7).
+async fn collect_chart_run(state: &AppState, p: RunChartTool) -> Result<CallToolResult, ErrorData> {
+    let run = RunSavedChart {
+        variables: p.variables,
+        until: p.until,
+        preview: p.preview,
+        max_points: p.max_points,
+        format: None,
+    };
+    let output = match (p.chart_id, p.spec) {
+        (Some(id), None) => charts::run(&state.pool, state.chart_limits, id, run).await,
+        (None, Some(spec)) => {
+            let req: RunChart = run.with_spec(spec);
+            chart_run::run(&state.pool, state.chart_limits, req).await
+        }
+        _ => Err(ApiError::bad_request("give either chart_id or spec")),
+    };
+    let mut rx = match output {
+        Ok(RunOutput::Events(rx)) => rx,
+        Ok(RunOutput::File { .. }) => {
+            return Err(ErrorData::internal_error(
+                "a chart run without format gave a file",
+                None,
+            ));
+        }
+        Err(err) => return Ok(tool_error(err)),
+    };
+    let mut result = json!({});
+    while let Some(event) = rx.recv().await {
+        match event {
+            ChartEvent::Progress { .. } => {}
+            ChartEvent::Start {
+                sources,
+                total_samples,
+                ..
+            } => {
+                result["sources"] = serde_json::to_value(&sources).expect("sources serialize");
+                result["total_samples"] = json!(total_samples);
+            }
+            ChartEvent::Result {
+                node,
+                partial,
+                tree,
+                excluded,
+            } => {
+                result["node"] = json!(node);
+                result["partial"] = json!(partial);
+                result["tree"] = serde_json::to_value(&tree).expect("the tree serializes");
+                result["excluded"] = serde_json::to_value(&excluded).expect("excluded serializes");
+            }
+            ChartEvent::Done => return Ok(CallToolResult::structured(result)),
+            ChartEvent::Error {
+                code,
+                detail,
+                node,
+                setting,
+            } => {
+                return Ok(CallToolResult::structured_error(json!({
+                    "code": code,
+                    "detail": detail,
+                    "node": node,
+                    "setting": setting,
+                })));
+            }
+        }
+    }
+    Err(ErrorData::internal_error(
+        "chart run ended without a done event",
+        None,
+    ))
 }
 
 /// Runs a comparison and collects its stream into one result: the `start`
@@ -435,6 +563,81 @@ impl McpServer {
         Parameters(req): Parameters<EvaluateRequest>,
     ) -> Result<CallToolResult, ErrorData> {
         respond(derived::evaluate(&self.state.pool, &req).await)
+    }
+
+    #[tool(
+        description = "Saved charts, sorted by title: id, current revision, title and \
+                       description. Built from a graph of nodes; see get_chart for the spec.",
+        annotations(read_only_hint = true)
+    )]
+    async fn list_charts(&self) -> Result<CallToolResult, ErrorData> {
+        respond(charts::list(&self.state.pool).await)
+    }
+
+    #[tool(
+        description = "A saved chart: its current revision with the spec (format 1: \
+                       variables and nodes from sources to one visualization), whether it can \
+                       run with the current metrics, and the dashboards that place it.",
+        annotations(read_only_hint = true)
+    )]
+    async fn get_chart(
+        &self,
+        Parameters(p): Parameters<ChartId>,
+    ) -> Result<CallToolResult, ErrorData> {
+        respond(charts::get(&self.state.pool, p.chart_id).await)
+    }
+
+    #[tool(
+        description = "Run a saved chart (`chart_id`) or a spec (`spec`) with values for its \
+                       variables. Returns the samples each source selected and the tree that \
+                       reaches the visualization (or the node `until` names): frames of points \
+                       with their columns and attributes, in groups. `preview` reads only the \
+                       latest run of each source. Own charts may pool runs or mix scenario \
+                       versions; nothing marks that.",
+        annotations(read_only_hint = true)
+    )]
+    async fn run_chart(
+        &self,
+        Parameters(p): Parameters<RunChartTool>,
+    ) -> Result<CallToolResult, ErrorData> {
+        collect_chart_run(&self.state, p).await
+    }
+
+    #[tool(
+        description = "Check a chart spec: whether it is well-formed and valid, its problems \
+                       per node and setting (with byte offsets in expressions), and the \
+                       columns, attributes and group levels of each node.",
+        annotations(read_only_hint = true)
+    )]
+    async fn validate_chart(
+        &self,
+        Parameters(req): Parameters<ValidateChart>,
+    ) -> Result<CallToolResult, ErrorData> {
+        respond(chart_validate::validate(&self.state.pool, &req).await)
+    }
+
+    #[tool(
+        description = "Dashboards, sorted by title: id, current revision, title and \
+                       description.",
+        annotations(read_only_hint = true)
+    )]
+    async fn list_dashboards(&self) -> Result<CallToolResult, ErrorData> {
+        respond(dashboards::list(&self.state.pool).await)
+    }
+
+    #[tool(
+        description = "A dashboard: its variables, the charts it places with their layout \
+                       and the values it passes to their variables (a literal or \
+                       {\"var\": \"<dashboard variable>\"}; a chart variable left out gets the \
+                       dashboard variable of the same name, else its default), and problems \
+                       of the placements.",
+        annotations(read_only_hint = true)
+    )]
+    async fn get_dashboard(
+        &self,
+        Parameters(p): Parameters<DashboardId>,
+    ) -> Result<CallToolResult, ErrorData> {
+        respond(dashboards::get(&self.state.pool, p.dashboard_id).await)
     }
 }
 

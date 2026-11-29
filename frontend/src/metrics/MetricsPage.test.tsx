@@ -21,6 +21,8 @@ const metric = (
   updated_at: '2026-11-01T08:00:00Z',
   has_results: true,
   used_by: [],
+  used_by_charts: [],
+  used_by_dashboards: [],
   ...fields,
 })
 

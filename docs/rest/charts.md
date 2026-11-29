@@ -2,11 +2,15 @@
 
 A chart is a graph of nodes that prepares frames and ends in one
 visualization (FR-22, [ADR 0022](../adr/0022-chart-and-dashboard-designer.md)).
-These endpoints run a chart spec and check one. Both are `POST` with a JSON
-body, need a token of **any scope**, and also exist on the UI port.
+These endpoints run a chart spec and check one, list, read and run saved
+charts, and list and read dashboards (FR-26, FR-27). They need a token of
+**any scope** and also exist on the UI port.
 
-Saved charts, dashboards and their MCP tools follow later
-([#32](https://github.com/sraesch/track-record/issues/32)).
+Charts and dashboards are **saved only in the web UI** (NFR-2): creating,
+changing, restoring and deleting them is not routed on the machine port.
+The MCP server has the same read tools: `list_charts`, `get_chart`,
+`run_chart` (a saved chart or a spec), `validate_chart`, `list_dashboards`
+and `get_dashboard`.
 
 ## The spec
 
@@ -265,3 +269,162 @@ curl -s -X POST "$TR_URL/api/v1/charts/validate" \
 | Status | Code | When |
 |---|---|---|
 | `422` | `invalid_request_body` | No `spec`, or an unknown field |
+
+## Saved charts
+
+A saved chart has **revisions**: every save in the web UI adds one, and the
+latest is the current definition. Reading and running a chart always use
+the current revision. A chart can be saved with problems (a later change
+to a metric can cause them anyway); it then cannot run until they are
+fixed, and says so in `valid` and `problems`.
+
+A chart uses the metrics and derived metrics that its metric expressions
+(the `metric` of sources and the defaults of `metric` variables) refer to,
+and the metric that a run filter names in its field `metric` as a
+literal. When a metric or derived metric is renamed, every chart that uses
+it gets a new revision with the new name; older revisions keep the old
+name, so restoring one brings it back. One that a chart uses cannot be
+deleted.
+
+A dashboard uses what the defaults of its variables and the literal values
+of its placements name, by type: a value of type `metric` is a metric
+expression, one of type `run_filter` names a metric in its field `metric`.
+A placement value has the type of the chart variable it is for. Renames
+save a new revision of each dashboard that uses the metric, and deletes are
+blocked by dashboards as by charts.
+
+### List charts
+
+```http
+GET /api/v1/charts
+```
+
+The saved charts, sorted by title. Response `ChartSummary`[]:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | integer | Chart id |
+| `revision` | integer | Number of the current revision, from 1 |
+| `title` | string | |
+| `description` | string | |
+| `created_at` | timestamp | When the chart was created |
+| `updated_at` | timestamp | When the current revision was saved |
+
+### Get a chart
+
+```http
+GET /api/v1/charts/{chart_id}
+```
+
+Response `Chart`: the fields of `ChartSummary` and
+
+| Field | Type | Meaning |
+|---|---|---|
+| `spec` | object | The spec of the current revision |
+| `valid` | boolean | The chart can run with the current metrics and derived metrics |
+| `problems` | `ChartProblem`[] | What keeps it from running, as [validate](#validate-a-chart) reports it |
+| `dashboards` | `{id, title}`[] | Dashboards whose current revision places the chart |
+
+```bash
+curl -s "$TR_URL/api/v1/charts/3" -H "Authorization: Bearer $TR_TOKEN"
+```
+
+```json
+{
+  "id": 3,
+  "revision": 2,
+  "title": "Load time per run",
+  "description": "",
+  "created_at": "2026-11-29T10:00:00Z",
+  "updated_at": "2026-11-29T11:30:00Z",
+  "spec": {"format": 1, "variables": [], "nodes": [...]},
+  "valid": true,
+  "problems": [],
+  "dashboards": [{"id": 1, "title": "Nightly"}]
+}
+```
+
+| Status | Code | When |
+|---|---|---|
+| `404` | `not_found` | No such chart |
+
+### Run a saved chart
+
+```http
+POST /api/v1/charts/{chart_id}/run
+```
+
+Runs the current revision of a chart. The request body is that of
+[run a chart](#run-a-chart) without `spec`: `variables`, `until`,
+`preview`, `max_points` and `format`, all optional. The response and its
+errors are the same, plus `404 not_found` for an unknown chart.
+
+```bash
+curl -sN -X POST "$TR_URL/api/v1/charts/3/run" \
+  -H "Authorization: Bearer $TR_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"variables": {"branch": "release"}}'
+```
+
+## Dashboards
+
+A dashboard arranges charts and passes its variables to them (FR-27). Like
+a chart it has revisions, and reading it gives the current one.
+
+### List dashboards
+
+```http
+GET /api/v1/dashboards
+```
+
+The dashboards, sorted by title. Response `DashboardSummary`[], with the
+same fields as `ChartSummary`.
+
+### Get a dashboard
+
+```http
+GET /api/v1/dashboards/{dashboard_id}
+```
+
+Response `Dashboard`: the fields of `DashboardSummary` and
+
+| Field | Type | Meaning |
+|---|---|---|
+| `variables` | `DashboardVariable`[] | `name`, `type`, `list` and `default`, as a chart declares its variables |
+| `placements` | `Placement`[] | The charts on the dashboard |
+| `charts` | `{id, title}`[] | The saved charts the placements name |
+| `problems` | `{setting, message}`[] | What keeps a placed chart from getting the values of its variables, e.g. a value of the wrong type or a variable without value and default. `setting` is a path such as `placements[0].variables.branch` |
+
+`Placement`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `chart` | object | `{"id": 3}` for a saved chart, `{"builtin": "trends"}` for a built-in one |
+| `layout` | object | `x`, `y`, `w`, `h`: position and size on the grid of the dashboard page, in cells |
+| `variables` | object | Values for variables of the chart, by name: a literal, or `{"var": "<name>"}` for a variable of the dashboard. A chart variable left out gets the dashboard variable of the same name, else its default |
+
+The same chart can be placed more than once, with other variables. To show
+a placement, run its chart with the values resolved this way.
+
+```json
+{
+  "id": 1,
+  "revision": 4,
+  "title": "Nightly",
+  "description": "",
+  "created_at": "2026-11-29T10:00:00Z",
+  "updated_at": "2026-11-29T12:00:00Z",
+  "variables": [{"name": "branch", "type": "text", "default": "main"}],
+  "placements": [
+    {"chart": {"id": 3}, "layout": {"x": 0, "y": 0, "w": 6, "h": 4}},
+    {"chart": {"id": 3}, "layout": {"x": 6, "y": 0, "w": 6, "h": 4},
+     "variables": {"branch": "release"}}
+  ],
+  "charts": [{"id": 3, "title": "Load time per run"}],
+  "problems": []
+}
+```
+
+| Status | Code | When |
+|---|---|---|
+| `404` | `not_found` | No such dashboard |

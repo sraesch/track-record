@@ -36,6 +36,8 @@ use uuid::Uuid;
 use crate::error::{ApiError, ApiResult};
 use crate::series_store;
 use crate::service::catalog;
+use crate::service::charts::saved::{self, ChartRef, MetricKind};
+use crate::service::dashboards::DashboardRef;
 
 // Loading ------------------------------------------------------------------------
 
@@ -660,6 +662,12 @@ pub struct DerivedMetric {
     pub updated_at: DateTime<Utc>,
     /// Names of the derived metrics the expression uses directly.
     pub uses: Vec<String>,
+    /// Saved charts whose current revision refers to the derived metric in
+    /// an expression.
+    pub used_by_charts: Vec<ChartRef>,
+    /// Dashboards whose current revision refers to the derived metric in a
+    /// variable's default or a placement's value.
+    pub used_by_dashboards: Vec<DashboardRef>,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -745,11 +753,19 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Deriv
     .bind(name)
     .fetch_all(pool)
     .await?;
+    let (mut charts, mut dashboards) = if rows.is_empty() {
+        (HashMap::new(), HashMap::new())
+    } else {
+        let (charts, dashboards) = saved::users(&mut *pool.acquire().await?).await?;
+        (charts.derived, dashboards.derived)
+    };
     Ok(rows
         .into_iter()
         .map(
             |(id, name, expression, unit, description, created_at, updated_at, uses)| {
                 DerivedMetric {
+                    used_by_charts: charts.remove(&name).unwrap_or_default(),
+                    used_by_dashboards: dashboards.remove(&name).unwrap_or_default(),
                     id,
                     name,
                     expression,
@@ -788,13 +804,18 @@ pub struct RenameDerivedMetric {
 pub struct RenamedDerivedMetric {
     /// Derived metrics whose expressions were changed to the new name.
     pub rewritten: Vec<String>,
+    /// Saved charts that got a new revision with the new name.
+    pub rewritten_charts: Vec<ChartRef>,
+    /// Dashboards that got a new revision with the new name.
+    pub rewritten_dashboards: Vec<DashboardRef>,
     #[serde(flatten)]
     pub metric: DerivedMetric,
 }
 
 /// Renames a derived metric (ADR 0017). The expressions of the derived
 /// metrics that use it are changed to the new name in the same
-/// transaction, so they keep working. Ad-hoc expressions elsewhere (e.g. in
+/// transaction, so they keep working, and the charts and dashboards that use it get a new
+/// revision with the new name (ADR 0022). Ad-hoc expressions elsewhere (e.g. in
 /// an analysis view's URL) that use the old name do not.
 pub async fn rename(
     pool: &PgPool,
@@ -805,6 +826,8 @@ pub async fn rename(
     if req.name == name {
         return Ok(RenamedDerivedMetric {
             rewritten: vec![],
+            rewritten_charts: vec![],
+            rewritten_dashboards: vec![],
             metric: get(pool, name).await?,
         });
     }
@@ -847,25 +870,43 @@ pub async fn rename(
             rewritten.push(user_name);
         }
     }
+    let saved = saved::rename_in_saved(&mut tx, MetricKind::Derived, name, &req.name).await?;
     tx.commit().await?;
     Ok(RenamedDerivedMetric {
         rewritten,
+        rewritten_charts: saved.charts,
+        rewritten_dashboards: saved.dashboards,
         metric: get(pool, &req.name).await?,
     })
 }
 
-/// Deletes a derived metric (ADR 0017). A metric that other derived metrics
-/// use cannot be deleted (409, `derived_metric_in_use`).
+/// Deletes a derived metric (ADR 0017). A metric that other derived metrics,
+/// charts or dashboards use cannot be deleted (409, `derived_metric_in_use`).
 pub async fn delete(pool: &PgPool, name: &str) -> ApiResult<()> {
+    let not_found = || ApiError::not_found(format!("derived metric {name} not found"));
+    let mut tx = pool.begin().await?;
+    // The lock of `delete_derived_metric()` first, then the one on charts,
+    // in the order renames take them.
+    sqlx::query("LOCK TABLE derived_metric IN SHARE ROW EXCLUSIVE MODE")
+        .execute(&mut *tx)
+        .await?;
+    let exists: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM derived_metric WHERE name = $1)")
+            .bind(name)
+            .fetch_one(&mut *tx)
+            .await?;
+    if !exists {
+        return Err(not_found());
+    }
+    saved::check_unused(&mut tx, MetricKind::Derived, name).await?;
     let deleted: bool = sqlx::query_scalar("SELECT delete_derived_metric($1)")
         .bind(name)
-        .fetch_one(pool)
+        .fetch_one(&mut *tx)
         .await?;
     if !deleted {
-        return Err(ApiError::not_found(format!(
-            "derived metric {name} not found"
-        )));
+        return Err(not_found());
     }
+    tx.commit().await?;
     Ok(())
 }
 

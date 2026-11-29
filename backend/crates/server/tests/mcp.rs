@@ -1,6 +1,7 @@
 //! MCP server on the machine port: tools per token scope, read tools give the
 //! same results as REST, tag and annotation tools write through the same
-//! services. No upload, invalidation or deletion tools exist.
+//! services. No upload, invalidation or deletion tools exist, and none that
+//! save charts or dashboards.
 
 mod common;
 
@@ -68,17 +69,23 @@ const READ_TOOLS: &[&str] = &[
     "compare",
     "evaluate_derived_metric",
     "get_case_execution",
+    "get_chart",
+    "get_dashboard",
     "get_run",
     "list_annotations",
     "list_case_executions",
+    "list_charts",
     "list_client_devices",
+    "list_dashboards",
     "list_derived_metrics",
     "list_metrics",
     "list_runs",
     "list_scenarios",
     "list_suites",
     "list_test_cases",
+    "run_chart",
     "trend",
+    "validate_chart",
     "validate_derived_metric",
 ];
 
@@ -116,6 +123,10 @@ async fn tools_depend_on_the_token_scope() {
         "delete_run",
         "token",
         "alias",
+        "save",
+        "restore",
+        "create_chart",
+        "dashboard_revision",
     ] {
         assert!(
             !names.iter().any(|n| n.contains(forbidden)),
@@ -431,4 +442,119 @@ async fn annotate_tools_write_tags_and_annotations() {
     call(&client, "delete_annotation", json!({"annotation_id": id})).await;
     let (status, _) = read.get(&app.m(&format!("/annotations/{id}"))).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+/// The mean of `load_time` per run.
+fn trend_spec() -> Value {
+    json!({
+        "format": 1,
+        "variables": [{"name": "branch", "type": "text", "default": "main"}],
+        "nodes": [
+            {"id": "runs", "type": "source", "metric": "load_time",
+             "filter": {"sut_branch": {"var": "branch"}}},
+            {"id": "per_run", "type": "group", "input": "runs", "by": ["run.id"]},
+            {"id": "samples", "type": "concatenate", "input": "per_run"},
+            {"id": "stats", "type": "reduce", "input": "samples", "functions": ["mean"]},
+            {"id": "chart", "type": "line", "input": "stats", "x": "run.started_at", "y": "mean"}
+        ]
+    })
+}
+
+#[tokio::test]
+async fn chart_tools_list_read_run_and_check_charts_with_every_scope() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    seed_run(&write, &app, "pixel-8", "2026-11-02T10:00:00Z").await;
+    let ui = app.ui_client();
+    let (status, chart) = ui
+        .post(
+            &app.u("/charts"),
+            &json!({"title": "Load time", "spec": trend_spec()}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{chart}");
+    let chart_id = chart["id"].as_i64().unwrap();
+    let (status, dashboard) = ui
+        .post(
+            &app.u("/dashboards"),
+            &json!({"title": "Overview",
+                    "variables": [{"name": "branch", "type": "text", "default": "main"}],
+                    "placements": [{"chart": {"id": chart_id},
+                                    "layout": {"x": 0, "y": 0, "w": 4, "h": 3}}]}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{dashboard}");
+    let dashboard_id = dashboard["id"].as_i64().unwrap();
+    let (_, rest_chart) = write.get(&app.m(&format!("/charts/{chart_id}"))).await;
+    let (_, rest_dashboard) = write
+        .get(&app.m(&format!("/dashboards/{dashboard_id}")))
+        .await;
+
+    for scope in [TokenScope::Read, TokenScope::Annotate, TokenScope::Write] {
+        let client = mcp(&app, scope).await;
+
+        let list = call(&client, "list_charts", json!({})).await;
+        assert_eq!(list["items"][0]["id"], chart_id, "{scope:?}");
+        let got = call(&client, "get_chart", json!({"chart_id": chart_id})).await;
+        assert_eq!(got, rest_chart);
+        let err = call_err(&client, "get_chart", json!({"chart_id": 999})).await;
+        assert_eq!(err["code"], "not_found");
+
+        let list = call(&client, "list_dashboards", json!({})).await;
+        assert_eq!(list["items"][0]["title"], "Overview");
+        let got = call(
+            &client,
+            "get_dashboard",
+            json!({"dashboard_id": dashboard_id}),
+        )
+        .await;
+        assert_eq!(got, rest_dashboard);
+
+        // A saved chart: the stream collected into one result.
+        let run = call(&client, "run_chart", json!({"chart_id": chart_id})).await;
+        assert_eq!(run["node"], "chart", "{run}");
+        assert_eq!(run["partial"], false);
+        assert_eq!(run["sources"], json!([{"id": "runs", "samples": 4}]));
+        assert_eq!(run["total_samples"], 4);
+        let points = run["tree"]["frames"][0]["points"].as_array().unwrap();
+        assert_eq!(points.len(), 2, "{run}");
+        assert_eq!(points[0]["values"][0], 1.375);
+        assert!(run["excluded"]["runs"].is_object());
+
+        // A spec of its own, with variables and `until`.
+        let run = call(
+            &client,
+            "run_chart",
+            json!({"spec": trend_spec(), "variables": {"branch": "main"}, "until": "runs"}),
+        )
+        .await;
+        assert_eq!(
+            (&run["node"], &run["partial"]),
+            (&json!("runs"), &json!(true))
+        );
+        assert_eq!(run["tree"]["frames"].as_array().unwrap().len(), 4);
+
+        let err = call_err(&client, "run_chart", json!({})).await;
+        assert_eq!(err["code"], "bad_request");
+        let err = call_err(
+            &client,
+            "run_chart",
+            json!({"chart_id": chart_id, "variables": {"nope": 1}}),
+        )
+        .await;
+        assert_eq!(err["code"], "invalid_chart");
+
+        let checked = call(&client, "validate_chart", json!({"spec": trend_spec()})).await;
+        assert_eq!(checked["valid"], true, "{checked}");
+        assert!(checked["nodes"]["stats"]["columns"].is_array());
+        let mut broken = trend_spec();
+        broken["nodes"][0]["metric"] = json!("load_time +");
+        let checked = call(&client, "validate_chart", json!({"spec": broken})).await;
+        assert_eq!(
+            (&checked["well_formed"], &checked["valid"]),
+            (&json!(true), &json!(false))
+        );
+        assert_eq!(checked["problems"][0]["node"], "runs");
+    }
 }

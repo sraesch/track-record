@@ -711,6 +711,30 @@
         }
       }
     },
+    "/api/v1/charts": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "The saved charts, sorted by title (FR-26).",
+        "operationId": "list_charts",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChartSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/charts/run": {
       "post": {
         "tags": [
@@ -820,6 +844,126 @@
         }
       }
     },
+    "/api/v1/charts/{chart_id}": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "A saved chart: the current revision with its spec, whether it can run\nwith the current metrics (`valid`, `problems`), and the dashboards that\nplace it.",
+        "operationId": "get_chart",
+        "parameters": [
+          {
+            "name": "chart_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chart"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/charts/{chart_id}/run": {
+      "post": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Run the current revision of a saved chart with values for its\nvariables (FR-22, FR-23, FR-25). The response is the same as for\n`POST /charts/run`.",
+        "operationId": "run_saved_chart",
+        "parameters": [
+          {
+            "name": "chart_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunSavedChart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "NDJSON stream of events; with `format`, the file of the data that reaches the visualization",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartLine"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.apache.parquet": {}
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/client-devices": {
       "get": {
         "tags": [
@@ -837,6 +981,72 @@
                   "items": {
                     "$ref": "#/components/schemas/ClientDevice"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboards": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "The dashboards, sorted by title (FR-27).",
+        "operationId": "list_dashboards",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DashboardSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboards/{dashboard_id}": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "A dashboard: the current revision with its variables and placements,\nthe saved charts it places, and what keeps a placed chart from getting\nthe values of its variables (`problems`).",
+        "operationId": "get_dashboard",
+        "parameters": [
+          {
+            "name": "dashboard_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -2996,6 +3206,51 @@
           }
         }
       },
+      "Chart": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ChartSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "spec",
+              "valid",
+              "problems",
+              "dashboards"
+            ],
+            "properties": {
+              "dashboards": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DashboardRef"
+                },
+                "description": "Dashboards whose current revision places the chart. It cannot be\ndeleted while there are any."
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ChartProblem"
+                },
+                "description": "What keeps it from running, per node and setting."
+              },
+              "spec": {
+                "type": "object",
+                "description": "The spec (format 1, ADR 0022).",
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                }
+              },
+              "valid": {
+                "type": "boolean",
+                "description": "The chart can run: its spec has no problems with the current\nmetrics and derived metrics."
+              }
+            }
+          }
+        ],
+        "description": "A saved chart: its current revision, whether it can run, and the\ndashboards that place it."
+      },
       "ChartColumn": {
         "type": "object",
         "description": "A column of a frame.",
@@ -3305,6 +3560,62 @@
             ],
             "description": "Byte offsets of the part of the setting's expression, as the DSL\nreports them.",
             "minimum": 0
+          }
+        }
+      },
+      "ChartRef": {
+        "type": "object",
+        "description": "A saved chart named by another object.",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the current revision."
+          }
+        }
+      },
+      "ChartSummary": {
+        "type": "object",
+        "description": "A saved chart in a list: its current revision without the spec.",
+        "required": [
+          "id",
+          "revision",
+          "title",
+          "description",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of the current revision; a change names it as `based_on`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the current revision was saved."
           }
         }
       },
@@ -3973,6 +4284,146 @@
         },
         "additionalProperties": false
       },
+      "Dashboard": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DashboardSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "variables",
+              "placements",
+              "charts",
+              "problems"
+            ],
+            "properties": {
+              "charts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ChartRef"
+                },
+                "description": "The saved charts the placements name, by id."
+              },
+              "placements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Placement"
+                }
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DashboardProblem"
+                }
+              },
+              "variables": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DashboardVariable"
+                }
+              }
+            }
+          }
+        ],
+        "description": "A dashboard: its current revision, the saved charts it places and the\nproblems of its placements."
+      },
+      "DashboardProblem": {
+        "type": "object",
+        "description": "Something about a placement that keeps a chart from getting the values\nit needs. It does not block a save.",
+        "required": [
+          "setting",
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "setting": {
+            "type": "string",
+            "description": "Path of the setting, e.g. `placements[0].variables.branch`."
+          }
+        }
+      },
+      "DashboardRef": {
+        "type": "object",
+        "description": "A dashboard named by another object.",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the current revision."
+          }
+        }
+      },
+      "DashboardSummary": {
+        "type": "object",
+        "description": "A dashboard in a list: its current revision without the content.",
+        "required": [
+          "id",
+          "revision",
+          "title",
+          "description",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of the current revision; a change names it as `based_on`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the current revision was saved."
+          }
+        }
+      },
+      "DashboardVariable": {
+        "type": "object",
+        "description": "A variable of a dashboard, declared as a chart declares one.",
+        "required": [
+          "name",
+          "type"
+        ],
+        "properties": {
+          "default": {},
+          "list": {
+            "type": "boolean",
+            "description": "A list of values of the type."
+          },
+          "name": {
+            "type": "string",
+            "description": "Letters, digits, `_` and `-`, as in the URL (`?v.<name>=`)."
+          },
+          "type": {
+            "$ref": "#/components/schemas/VariableType"
+          }
+        },
+        "additionalProperties": false
+      },
       "DefinitionVersion": {
         "type": "object",
         "required": [
@@ -4010,7 +4461,9 @@
           "description",
           "created_at",
           "updated_at",
-          "uses"
+          "uses",
+          "used_by_charts",
+          "used_by_dashboards"
         ],
         "properties": {
           "created_at": {
@@ -4037,6 +4490,20 @@
             "type": "string",
             "format": "date-time",
             "description": "When the definition was last changed."
+          },
+          "used_by_charts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartRef"
+            },
+            "description": "Saved charts whose current revision refers to the derived metric in\nan expression."
+          },
+          "used_by_dashboards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardRef"
+            },
+            "description": "Dashboards whose current revision refers to the derived metric in a\nvariable's default or a placement's value."
           },
           "uses": {
             "type": "array",
@@ -4409,6 +4876,41 @@
           "value": {}
         }
       },
+      "Layout": {
+        "type": "object",
+        "description": "Position and size on the grid of the dashboard page, in grid cells.",
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "properties": {
+          "h": {
+            "type": "integer",
+            "format": "int32",
+            "description": "At least 1.",
+            "minimum": 0
+          },
+          "w": {
+            "type": "integer",
+            "format": "int32",
+            "description": "At least 1.",
+            "minimum": 0
+          },
+          "x": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "y": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "LevelShape": {
         "oneOf": [
           {
@@ -4540,7 +5042,9 @@
           "created_at",
           "updated_at",
           "has_results",
-          "used_by"
+          "used_by",
+          "used_by_charts",
+          "used_by_dashboards"
         ],
         "properties": {
           "created_at": {
@@ -4579,6 +5083,20 @@
               "type": "string"
             },
             "description": "Names of the derived metrics whose expressions refer to the metric."
+          },
+          "used_by_charts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartRef"
+            },
+            "description": "Saved charts whose current revision refers to the metric in an\nexpression or a run filter."
+          },
+          "used_by_dashboards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardRef"
+            },
+            "description": "Dashboards whose current revision names the metric in a variable's\ndefault or a placement's value."
           },
           "value_type": {
             "$ref": "#/components/schemas/MetricValueType"
@@ -4821,6 +5339,59 @@
             "format": "double"
           }
         }
+      },
+      "PlacedChart": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "builtin"
+            ],
+            "properties": {
+              "builtin": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "description": "The chart of a placement: a saved chart by id, or a built-in chart by\nname."
+      },
+      "Placement": {
+        "type": "object",
+        "description": "A chart on a dashboard. The same chart can be placed more than once.",
+        "required": [
+          "chart",
+          "layout"
+        ],
+        "properties": {
+          "chart": {
+            "$ref": "#/components/schemas/PlacedChart"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/Layout"
+          },
+          "variables": {
+            "type": "object",
+            "description": "Values for variables of the chart, by name: a literal, or\n`{\"var\": \"<name>\"}` for a variable of the dashboard. A chart variable\nleft out gets the dashboard variable of the same name, else its\ndefault.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "Problem": {
         "type": "object",
@@ -5184,6 +5755,51 @@
             "$ref": "#/components/schemas/SutVersion"
           }
         }
+      },
+      "RunSavedChart": {
+        "type": "object",
+        "description": "Runs a saved chart: [`RunChart`] without the spec.",
+        "properties": {
+          "format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExportFormat",
+                "description": "Streams the data that reaches the visualization as a file instead of\nevents (FR-20)."
+              }
+            ]
+          },
+          "max_points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Most points per line for display (at least 2, default 2000).",
+            "minimum": 0
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "Limits each source to the latest run that matches its filter. The\nresult is marked `partial`."
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stops at this node and returns its output instead of what reaches\nthe visualization."
+          },
+          "variables": {
+            "type": "object",
+            "description": "Values of the chart's variables, by name. A variable without a value\ntakes its default; without one, the run is rejected.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "RunStatus": {
         "type": "string",
@@ -6272,6 +6888,19 @@
           "all"
         ]
       },
+      "VariableType": {
+        "type": "string",
+        "description": "The type of a variable (ADR 0022, \"Variables\").",
+        "enum": [
+          "text",
+          "number",
+          "boolean",
+          "time",
+          "metric",
+          "run_filter",
+          "attribute"
+        ]
+      },
       "VersionedDefinition": {
         "type": "object",
         "required": [
@@ -6332,7 +6961,7 @@
     },
     {
       "name": "charts",
-      "description": "Run and check charts (FR-20, FR-22 to FR-25)"
+      "description": "Run and check charts, saved charts and dashboards (FR-20, FR-22 to FR-27)"
     }
   ]
 }

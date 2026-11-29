@@ -59,6 +59,26 @@ change that they can see.
   the problems per node and setting, with positions inside expressions,
   and the columns, attributes and group levels of each node. See
   `docs/rest/charts.md`.
+- Saved charts and dashboards in the API (FR-26, FR-27, NFR-2,
+  [#32](https://github.com/sraesch/track-record/issues/32)):
+  `GET /charts`, `GET /charts/{id}`, `POST /charts/{id}/run`,
+  `GET /dashboards` and `GET /dashboards/{id}` on the machine port (any
+  token scope) and the UI port, and the MCP tools `list_charts`,
+  `get_chart`, `run_chart` (a saved chart or a spec), `validate_chart`,
+  `list_dashboards` and `get_dashboard`. Saving, restoring and deleting
+  exist only on the UI port, with the history of each chart and
+  dashboard (`GET /charts/{id}/revisions`, `POST /charts/{id}/restore`
+  and the same for `/dashboards`). A save needs a well-formed spec
+  (`422 malformed_chart`); other problems are reported with the chart
+  (`valid`, `problems`) and do not block it. A save on an old revision is
+  `409 chart_changed` (`dashboard_changed`), deleting a chart that a
+  dashboard places is `409 chart_in_use`. A dashboard reports how its
+  placements fit their charts in `problems`. Renaming a metric or derived
+  metric saves a new revision of each chart and dashboard that uses it
+  (`rewritten_charts`, `rewritten_dashboards`), one that a chart or
+  dashboard uses cannot be deleted, and the metric and derived metric
+  lists name them (`used_by_charts`, `used_by_dashboards`).
+  See `docs/rest/charts.md`.
 - Axis units of charts (FR-13, FR-24,
   [#34](https://github.com/sraesch/track-record/issues/34)): a chart run
   returns the values of each axis of its visualization in one unit, the
@@ -75,6 +95,8 @@ change that they can see.
 
 ### Fixed
 
+- A NUL character in a text or JSON value is rejected with
+  `422 invalid_value` on every endpoint instead of failing with `500`.
 - The OpenAPI documents (`backend/openapi/machine.json`, `ui.json`) declare
   error responses as `application/problem+json`, the media type the server
   sends, instead of `application/json`. Clients generated from them, such as

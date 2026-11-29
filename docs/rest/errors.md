@@ -109,7 +109,10 @@ budget of points while the sources load, in its `error` event.
 These codes belong to operations that the machine API does not offer; they
 are listed so a client sharing code with the UI knows them:
 `delete_not_allowed`, `derived_metric_in_use`, `metric_in_use`,
-`breaks_derived_metrics`.
+`breaks_derived_metrics`, `malformed_chart` (a chart save with a spec that
+is not well-formed), `chart_changed` and `dashboard_changed` (409: a save
+based on a revision that is no longer the latest), `chart_in_use` (409: a
+dashboard places the chart).
 
 ## Retrying
 
