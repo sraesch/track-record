@@ -697,111 +697,88 @@ struct Current {
     placements: Vec<Placement>,
 }
 
-/// The current revision of every dashboard, by id, and the specs of the
-/// current revisions of all charts.
-async fn current(conn: &mut PgConnection) -> ApiResult<(Vec<Current>, HashMap<i64, Spec>)> {
+/// The current revision of every dashboard, by id. One whose stored
+/// content does not parse is left out, as charts whose spec does not
+/// parse are: it names nothing that can be found.
+async fn current(conn: &mut PgConnection) -> ApiResult<Vec<Current>> {
     let rows: Vec<(i64, i32, String, String, Value, Value)> = sqlx::query_as(
         "SELECT dashboard_id, revision, title, description, variables, placements \
          FROM current_dashboard_revision ORDER BY dashboard_id",
     )
     .fetch_all(&mut *conn)
     .await?;
-    let dashboards = rows
+    Ok(rows
         .into_iter()
-        .map(
+        .filter_map(
             |(id, revision, title, description, variables, placements)| {
-                Ok(Current {
+                Some(Current {
                     dashboard: DashboardRef { id, title },
                     revision,
                     description,
-                    variables: json_column(variables, "variables")?,
-                    placements: json_column(placements, "placements")?,
+                    variables: serde_json::from_value(variables).ok()?,
+                    placements: serde_json::from_value(placements).ok()?,
                 })
             },
         )
-        .collect::<ApiResult<Vec<_>>>()?;
-    let specs = if places_charts(&dashboards) {
-        saved::current_specs(&mut *conn)
-            .await?
-            .into_iter()
-            .map(|(chart, _, _, spec)| (chart.id, spec))
-            .collect()
-    } else {
-        HashMap::new()
-    };
-    Ok((dashboards, specs))
+        .collect())
 }
 
-/// True if a dashboard places a saved chart.
-fn places_charts(dashboards: &[Current]) -> bool {
-    dashboards
-        .iter()
-        .any(|d| !placed_ids(&d.placements).is_empty())
-}
-
-/// The literal values of the placements with the types of the variables
-/// of their charts they are for. Values for a variable the chart does not
-/// have, and those of charts that do not exist, have no type.
-fn typed_values<'a>(
-    placements: &'a mut [Placement],
-    specs: &HashMap<i64, Spec>,
-) -> Vec<(VarType, &'a mut Value)> {
-    let mut out = Vec::new();
-    for p in placements {
-        let PlacedChart::Id(id) = p.chart else {
-            continue;
-        };
-        let Some(spec) = specs.get(&id) else {
-            continue;
-        };
-        for (name, value) in &mut p.variables {
-            if as_var(value).is_none()
-                && let Some(cv) = spec.variable(name)
-            {
-                out.push((cv.ty, value));
-            }
-        }
+/// The type of the variable `name` of the placed chart, for a literal
+/// value of a placement. A variable the chart does not have, and a chart
+/// that does not exist, give none. Built-in charts give none until they
+/// exist ([#36](https://github.com/sraesch/track-record/issues/36)).
+fn value_type(chart: &PlacedChart, name: &str, specs: &HashMap<i64, Spec>) -> Option<VarType> {
+    match chart {
+        PlacedChart::Id(id) => specs.get(id)?.variable(name).map(|v| v.ty),
+        PlacedChart::Builtin(_) => None,
     }
-    out
 }
 
-/// What the defaults of the variables and the placement values name.
-fn uses(current: &mut Current, specs: &HashMap<i64, Spec>) -> MetricUses {
+/// What the defaults of the variables and the literal placement values
+/// name.
+fn uses(d: &Current, specs: &HashMap<i64, Spec>) -> MetricUses {
     let mut uses = MetricUses::default();
-    for v in &current.variables {
+    for v in &d.variables {
         if let Some(default) = &v.default {
             uses.add_value(v.ty.into(), default);
         }
     }
-    for (ty, value) in typed_values(&mut current.placements, specs) {
-        uses.add_value(ty, value);
+    for p in &d.placements {
+        for (name, value) in &p.variables {
+            if as_var(value).is_none()
+                && let Some(ty) = value_type(&p.chart, name, specs)
+            {
+                uses.add_value(ty, value);
+            }
+        }
     }
     uses
 }
 
 /// For every metric and derived metric that dashboards use: those
-/// dashboards.
-pub async fn users(conn: &mut PgConnection) -> ApiResult<Users<DashboardRef>> {
-    let (dashboards, specs) = current(conn).await?;
+/// dashboards. `specs` are the current specs of the charts, by id.
+pub async fn users(
+    conn: &mut PgConnection,
+    specs: &HashMap<i64, Spec>,
+) -> ApiResult<Users<DashboardRef>> {
     let mut out = Users::default();
-    for mut d in dashboards {
-        let uses = uses(&mut d, &specs);
-        out.add(&d.dashboard, &uses);
+    for d in current(conn).await? {
+        out.add(&d.dashboard, &uses(&d, specs));
     }
     Ok(out)
 }
 
 /// Renames in the dashboards: a new revision of each that uses the old
 /// name. Takes [`lock_for_metrics`]; the caller has renamed in the charts
-/// already.
+/// already, so their specs are read after that.
 pub async fn rename_in_dashboards(
     conn: &mut PgConnection,
     rename: &Rename<'_>,
 ) -> ApiResult<Vec<DashboardRef>> {
     lock_for_metrics(conn).await?;
-    let (dashboards, specs) = current(conn).await?;
+    let specs = saved::spec_map(saved::current_specs(&mut *conn).await?);
     let mut rewritten = Vec::new();
-    for mut d in dashboards {
+    for mut d in current(conn).await? {
         let fail = |e: String| {
             ApiError::invalid(format!(
                 "dashboard {} ({}): {e}; shorten it or choose a shorter name",
@@ -814,8 +791,14 @@ pub async fn rename_in_dashboards(
                 changed |= rename.value(v.ty.into(), default).map_err(fail)?;
             }
         }
-        for (ty, value) in typed_values(&mut d.placements, &specs) {
-            changed |= rename.value(ty, value).map_err(fail)?;
+        for p in &mut d.placements {
+            for (name, value) in &mut p.variables {
+                if as_var(value).is_none()
+                    && let Some(ty) = value_type(&p.chart, name, &specs)
+                {
+                    changed |= rename.value(ty, value).map_err(fail)?;
+                }
+            }
         }
         if !changed {
             continue;

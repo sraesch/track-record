@@ -11,11 +11,11 @@
 //! - A change of the unit also reaches the derived metrics that use the
 //!   metric. One that would make such a derived metric invalid is rejected.
 //! - Renaming rewrites the expressions of the derived metrics and saves a
-//!   new revision of the charts that use the metric (ADR 0022). Uploads
-//!   identify a metric by its name, so the harness has to send the new name
-//!   from then on.
-//! - Only a metric without results that no derived metric and no chart
-//!   uses can be deleted (FR-8).
+//!   new revision of the charts and dashboards that use the metric (ADR
+//!   0022). Uploads identify a metric by its name, so the harness has to
+//!   send the new name from then on.
+//! - Only a metric without results that no derived metric, chart or
+//!   dashboard uses can be deleted (FR-8).
 
 use std::collections::HashMap;
 
@@ -29,7 +29,7 @@ use utoipa::ToSchema;
 use crate::db::{MetricDirection, MetricValueType};
 use crate::error::{ApiError, ApiResult};
 use crate::service::charts::saved::{self, ChartRef, MetricKind};
-use crate::service::dashboards::{self, DashboardRef};
+use crate::service::dashboards::DashboardRef;
 use crate::service::derived;
 
 /// An uploaded metric. It has one definition, which can be changed in the
@@ -87,12 +87,11 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Metri
         if rows.is_empty() {
             Default::default()
         } else {
+            let (charts, dashboards) = saved::users(&mut *pool.acquire().await?).await?;
             (
                 derived::metric_users(pool).await?,
-                saved::users(pool).await?.metrics,
-                dashboards::users(&mut *pool.acquire().await?)
-                    .await?
-                    .metrics,
+                charts.metrics,
+                dashboards.metrics,
             )
         };
     Ok(rows

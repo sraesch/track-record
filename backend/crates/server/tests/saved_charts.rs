@@ -788,6 +788,11 @@ async fn dashboards_follow_renames_and_keep_metrics_from_deletion() {
         .push(json!({"name": "m", "type": "metric", "default": "max(series.fps)"}));
     spec["nodes"][0]["metric"] = json!({"var": "m"});
     let chart_id = id(&create_chart(&app, "By variable", spec).await);
+    // A chart that uses `load_time` itself and takes a run filter.
+    let mut spec = trend("load_time");
+    spec["variables"] = json!([{"name": "runs", "type": "run_filter", "default": {}}]);
+    spec["nodes"][0]["filter"] = json!({"var": "runs"});
+    let filtered = id(&create_chart(&app, "Filtered", spec).await);
     let layout = json!({"x": 0, "y": 0, "w": 1, "h": 1});
     let create = async |body: Value| {
         let (status, dashboard) = ui.post(&app.u("/dashboards"), &body).await;
@@ -808,6 +813,15 @@ async fn dashboards_follow_renames_and_keep_metrics_from_deletion() {
         "placements": [{"chart": {"id": chart_id}, "layout": layout,
                         "variables": {"m": "derived.load_ms + load_time",
                                       "branch": "load_time", "nope": "load_time"}}]
+    }))
+    .await;
+    // A list of metric expressions, and a run filter passed to a chart.
+    let by_list = create(json!({
+        "title": "By list",
+        "variables": [{"name": "ms", "type": "metric", "list": true,
+                       "default": ["load_time", "max(series.fps)"]}],
+        "placements": [{"chart": {"id": filtered}, "layout": layout,
+                        "variables": {"runs": {"metric": "load_time", "suite": "nightly"}}}]
     }))
     .await;
     // A run filter's metric; `frames` has no results.
@@ -832,10 +846,14 @@ async fn dashboards_follow_renames_and_keep_metrics_from_deletion() {
         metric("load_time")["used_by_dashboards"],
         json!([
             {"id": by_default, "title": "By default"},
-            {"id": by_placement, "title": "By placement"}
+            {"id": by_placement, "title": "By placement"},
+            {"id": by_list, "title": "By list"}
         ])
     );
-    assert_eq!(metric("load_time")["used_by_charts"], json!([]));
+    assert_eq!(
+        metric("load_time")["used_by_charts"],
+        json!([{"id": filtered, "title": "Filtered"}])
+    );
     assert_eq!(
         metric("frames")["used_by_dashboards"],
         json!([{"id": by_filter, "title": "By filter"}])
@@ -858,7 +876,11 @@ async fn dashboards_follow_renames_and_keep_metrics_from_deletion() {
         renamed["rewritten_dashboards"],
         metric("load_time")["used_by_dashboards"]
     );
-    assert_eq!(renamed["rewritten_charts"], json!([]));
+    // The chart and the dashboard placing it, in one rename.
+    assert_eq!(
+        renamed["rewritten_charts"],
+        json!([{"id": filtered, "title": "Filtered"}])
+    );
     let dashboard = async |id: i64| ui.get(&app.u(&format!("/dashboards/{id}"))).await.1;
     let d = dashboard(by_default).await;
     assert_eq!(d["revision"], 2);
@@ -870,6 +892,17 @@ async fn dashboards_follow_renames_and_keep_metrics_from_deletion() {
         json!({"m": "derived.load_ms + `load time`",
                "branch": "load_time", "nope": "load_time"})
     );
+    let d = dashboard(by_list).await;
+    assert_eq!(d["revision"], 2);
+    assert_eq!(
+        d["variables"][0]["default"],
+        json!(["`load time`", "max(series.fps)"])
+    );
+    assert_eq!(
+        d["placements"][0]["variables"]["runs"],
+        json!({"metric": "load time", "suite": "nightly"})
+    );
+    assert_eq!(d["charts"], json!([{"id": filtered, "title": "Filtered"}]));
     assert_eq!(dashboard(by_filter).await["revision"], 1);
 
     // Renaming the derived metric too.
@@ -909,6 +942,47 @@ async fn dashboards_follow_renames_and_keep_metrics_from_deletion() {
     assert_eq!(ui.delete(&url).await.0, StatusCode::NO_CONTENT);
     let (status, problem) = ui.delete(&app.u("/metrics/frames")).await;
     assert_eq!(status, StatusCode::NO_CONTENT, "{problem}");
+}
+
+#[tokio::test]
+async fn a_rename_that_makes_a_dashboard_expression_too_long_changes_nothing() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    let ui = app.ui_client();
+    let chart_id = id(&create_chart(&app, "Uses", trend("load_time")).await);
+    // 4095 bytes; quoting the new name adds two more.
+    let expression = format!("load_time{}", " ".repeat(4086));
+    let (status, dashboard) = ui
+        .post(
+            &app.u("/dashboards"),
+            &json!({"title": "Long",
+                    "variables": [{"name": "m", "type": "metric", "default": expression}]}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{dashboard}");
+    let dashboard_id = id(&dashboard);
+
+    let (status, problem) = ui
+        .post(
+            &app.u("/metrics/load_time/rename"),
+            &json!({"name": "load time"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{problem}");
+    let detail = problem["detail"].as_str().unwrap();
+    assert!(
+        detail.contains(&format!("dashboard Long ({dashboard_id})")),
+        "{problem}"
+    );
+    assert!(detail.contains("longer than"), "{problem}");
+
+    // The chart renamed before the dashboard is rolled back too.
+    let (_, chart) = ui.get(&app.u(&format!("/charts/{chart_id}"))).await;
+    assert_eq!(chart["revision"], 1);
+    let (_, dashboard) = ui.get(&app.u(&format!("/dashboards/{dashboard_id}"))).await;
+    assert_eq!(dashboard["revision"], 1);
+    assert_eq!(dashboard["variables"][0]["default"], expression);
 }
 
 #[tokio::test]

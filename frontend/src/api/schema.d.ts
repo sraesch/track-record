@@ -582,8 +582,9 @@ export interface paths {
         put: operations["save_derived_metric"];
         post?: never;
         /**
-         * Delete a derived metric. Not possible while other derived metrics use
-         *     it. Cannot be undone; uploaded results are not affected.
+         * Delete a derived metric. Not possible while other derived metrics,
+         *     charts or dashboards use it. Cannot be undone; uploaded results are not
+         *     affected.
          */
         delete: operations["delete_derived_metric"];
         options?: never;
@@ -602,7 +603,9 @@ export interface paths {
         put?: never;
         /**
          * Rename a derived metric. The expressions of the derived metrics that use
-         *     it are changed to the new name (`rewritten`). Analysis views and other
+         *     it are changed to the new name (`rewritten`), and the charts and
+         *     dashboards that use it get a new revision with the new name
+         *     (`rewritten_charts`, `rewritten_dashboards`). Analysis views and other
          *     expressions that use the old name stop working.
          */
         post: operations["rename_derived_metric"];
@@ -668,7 +671,7 @@ export interface paths {
         post?: never;
         /**
          * Delete an uploaded metric. Only possible for a metric without results
-         *     that no derived metric uses. Cannot be undone.
+         *     that no derived metric, chart or dashboard uses. Cannot be undone.
          */
         delete: operations["delete_metric"];
         options?: never;
@@ -686,11 +689,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Rename an uploaded metric. Its results stay with it, and the expressions
-         *     of the derived metrics that use it are changed to the new name
-         *     (`rewritten`). Analysis views and other expressions that use the old
-         *     name stop working, and an upload under the old name creates a new
-         *     metric.
+         * Rename an uploaded metric. Its results stay with it, the expressions of
+         *     the derived metrics that use it are changed to the new name
+         *     (`rewritten`), and the charts and dashboards that use it get a new
+         *     revision with the new name (`rewritten_charts`, `rewritten_dashboards`).
+         *     Analysis views and other expressions that use the old name stop
+         *     working, and an upload under the old name creates a new metric.
          */
         post: operations["rename_metric"];
         delete?: never;
@@ -3877,7 +3881,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Other derived metrics use it */
+            /** @description Derived metrics, charts or dashboards use it */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3928,7 +3932,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid name */
+            /** @description Invalid name, or an expression of a derived metric, chart or dashboard would become too long */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4055,7 +4059,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The metric has results, or derived metrics use it */
+            /** @description The metric has results, or derived metrics, charts or dashboards use it */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4106,7 +4110,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid name */
+            /** @description Invalid name, or an expression of a derived metric, chart or dashboard would become too long */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -48,6 +48,7 @@ impl MetricUses {
 
     /// Adds what `value`, a value of a variable of type `ty`, names: the
     /// expressions of a metric (one or a list), the metric of a run filter.
+    /// A list of run filters names nothing: no setting takes one.
     pub fn add_value(&mut self, ty: VarType, value: &Value) {
         match (ty, value) {
             (VarType::Metric, Value::String(e)) => self.add_expression(e),

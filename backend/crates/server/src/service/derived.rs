@@ -37,7 +37,7 @@ use crate::error::{ApiError, ApiResult};
 use crate::series_store;
 use crate::service::catalog;
 use crate::service::charts::saved::{self, ChartRef, MetricKind};
-use crate::service::dashboards::{self, DashboardRef};
+use crate::service::dashboards::DashboardRef;
 
 // Loading ------------------------------------------------------------------------
 
@@ -756,12 +756,8 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Deriv
     let (mut charts, mut dashboards) = if rows.is_empty() {
         (HashMap::new(), HashMap::new())
     } else {
-        (
-            saved::users(pool).await?.derived,
-            dashboards::users(&mut *pool.acquire().await?)
-                .await?
-                .derived,
-        )
+        let (charts, dashboards) = saved::users(&mut *pool.acquire().await?).await?;
+        (charts.derived, dashboards.derived)
     };
     Ok(rows
         .into_iter()

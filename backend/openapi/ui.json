@@ -1828,7 +1828,7 @@
         "tags": [
           "ui"
         ],
-        "summary": "Delete a derived metric. Not possible while other derived metrics use\nit. Cannot be undone; uploaded results are not affected.",
+        "summary": "Delete a derived metric. Not possible while other derived metrics,\ncharts or dashboards use it. Cannot be undone; uploaded results are not\naffected.",
         "operationId": "delete_derived_metric",
         "parameters": [
           {
@@ -1855,7 +1855,7 @@
             }
           },
           "409": {
-            "description": "Other derived metrics use it",
+            "description": "Derived metrics, charts or dashboards use it",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1872,7 +1872,7 @@
         "tags": [
           "ui"
         ],
-        "summary": "Rename a derived metric. The expressions of the derived metrics that use\nit are changed to the new name (`rewritten`). Analysis views and other\nexpressions that use the old name stop working.",
+        "summary": "Rename a derived metric. The expressions of the derived metrics that use\nit are changed to the new name (`rewritten`), and the charts and\ndashboards that use it get a new revision with the new name\n(`rewritten_charts`, `rewritten_dashboards`). Analysis views and other\nexpressions that use the old name stop working.",
         "operationId": "rename_derived_metric",
         "parameters": [
           {
@@ -1926,7 +1926,7 @@
             }
           },
           "422": {
-            "description": "Invalid name",
+            "description": "Invalid name, or an expression of a derived metric, chart or dashboard would become too long",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2068,7 +2068,7 @@
         "tags": [
           "ui"
         ],
-        "summary": "Delete an uploaded metric. Only possible for a metric without results\nthat no derived metric uses. Cannot be undone.",
+        "summary": "Delete an uploaded metric. Only possible for a metric without results\nthat no derived metric, chart or dashboard uses. Cannot be undone.",
         "operationId": "delete_metric",
         "parameters": [
           {
@@ -2095,7 +2095,7 @@
             }
           },
           "409": {
-            "description": "The metric has results, or derived metrics use it",
+            "description": "The metric has results, or derived metrics, charts or dashboards use it",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2112,7 +2112,7 @@
         "tags": [
           "ui"
         ],
-        "summary": "Rename an uploaded metric. Its results stay with it, and the expressions\nof the derived metrics that use it are changed to the new name\n(`rewritten`). Analysis views and other expressions that use the old\nname stop working, and an upload under the old name creates a new\nmetric.",
+        "summary": "Rename an uploaded metric. Its results stay with it, the expressions of\nthe derived metrics that use it are changed to the new name\n(`rewritten`), and the charts and dashboards that use it get a new\nrevision with the new name (`rewritten_charts`, `rewritten_dashboards`).\nAnalysis views and other expressions that use the old name stop\nworking, and an upload under the old name creates a new metric.",
         "operationId": "rename_metric",
         "parameters": [
           {
@@ -2166,7 +2166,7 @@
             }
           },
           "422": {
-            "description": "Invalid name",
+            "description": "Invalid name, or an expression of a derived metric, chart or dashboard would become too long",
             "content": {
               "application/problem+json": {
                 "schema": {

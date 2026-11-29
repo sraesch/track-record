@@ -146,7 +146,9 @@ pub async fn save_derived_metric(
 }
 
 /// Rename a derived metric. The expressions of the derived metrics that use
-/// it are changed to the new name (`rewritten`). Analysis views and other
+/// it are changed to the new name (`rewritten`), and the charts and
+/// dashboards that use it get a new revision with the new name
+/// (`rewritten_charts`, `rewritten_dashboards`). Analysis views and other
 /// expressions that use the old name stop working.
 #[utoipa::path(post, path = "/derived-metrics/{name}/rename", tag = "ui",
     params(("name" = String, Path)),
@@ -155,7 +157,8 @@ pub async fn save_derived_metric(
               (status = 404, content_type = "application/problem+json", body = Problem),
               (status = 409, description = "The new name is taken",
                content_type = "application/problem+json", body = Problem),
-              (status = 422, description = "Invalid name",
+              (status = 422, description = "Invalid name, or an expression of a derived \
+                                            metric, chart or dashboard would become too long",
                content_type = "application/problem+json", body = Problem)))]
 pub async fn rename_derived_metric(
     State(state): State<AppState>,
@@ -165,13 +168,14 @@ pub async fn rename_derived_metric(
     Ok(Json(derived::rename(&state.pool, &name, &req).await?))
 }
 
-/// Delete a derived metric. Not possible while other derived metrics use
-/// it. Cannot be undone; uploaded results are not affected.
+/// Delete a derived metric. Not possible while other derived metrics,
+/// charts or dashboards use it. Cannot be undone; uploaded results are not
+/// affected.
 #[utoipa::path(delete, path = "/derived-metrics/{name}", tag = "ui",
     params(("name" = String, Path)),
     responses((status = 204),
               (status = 404, content_type = "application/problem+json", body = Problem),
-              (status = 409, description = "Other derived metrics use it",
+              (status = 409, description = "Derived metrics, charts or dashboards use it",
                content_type = "application/problem+json", body = Problem)))]
 pub async fn delete_derived_metric(
     State(state): State<AppState>,
@@ -202,11 +206,12 @@ pub async fn save_metric(
     Ok(Json(metrics::save(&state.pool, &name, &req).await?))
 }
 
-/// Rename an uploaded metric. Its results stay with it, and the expressions
-/// of the derived metrics that use it are changed to the new name
-/// (`rewritten`). Analysis views and other expressions that use the old
-/// name stop working, and an upload under the old name creates a new
-/// metric.
+/// Rename an uploaded metric. Its results stay with it, the expressions of
+/// the derived metrics that use it are changed to the new name
+/// (`rewritten`), and the charts and dashboards that use it get a new
+/// revision with the new name (`rewritten_charts`, `rewritten_dashboards`).
+/// Analysis views and other expressions that use the old name stop
+/// working, and an upload under the old name creates a new metric.
 #[utoipa::path(post, path = "/metrics/{name}/rename", tag = "ui",
     params(("name" = String, Path)),
     request_body = RenameMetric,
@@ -214,7 +219,8 @@ pub async fn save_metric(
               (status = 404, content_type = "application/problem+json", body = Problem),
               (status = 409, description = "The new name is taken",
                content_type = "application/problem+json", body = Problem),
-              (status = 422, description = "Invalid name",
+              (status = 422, description = "Invalid name, or an expression of a derived \
+                                            metric, chart or dashboard would become too long",
                content_type = "application/problem+json", body = Problem)))]
 pub async fn rename_metric(
     State(state): State<AppState>,
@@ -225,12 +231,13 @@ pub async fn rename_metric(
 }
 
 /// Delete an uploaded metric. Only possible for a metric without results
-/// that no derived metric uses. Cannot be undone.
+/// that no derived metric, chart or dashboard uses. Cannot be undone.
 #[utoipa::path(delete, path = "/metrics/{name}", tag = "ui",
     params(("name" = String, Path)),
     responses((status = 204),
               (status = 404, content_type = "application/problem+json", body = Problem),
-              (status = 409, description = "The metric has results, or derived metrics use it",
+              (status = 409, description = "The metric has results, or derived metrics, charts \
+                                            or dashboards use it",
                content_type = "application/problem+json", body = Problem)))]
 pub async fn delete_metric(
     State(state): State<AppState>,

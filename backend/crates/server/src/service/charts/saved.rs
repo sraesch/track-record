@@ -531,13 +531,24 @@ impl<R: Clone> Users<R> {
     }
 }
 
-/// For every metric and derived metric that charts use: those charts.
-pub async fn users<'e>(executor: impl sqlx::PgExecutor<'e>) -> ApiResult<Users<ChartRef>> {
-    let mut out = Users::default();
-    for (chart, _, _, spec) in current_specs(executor).await? {
-        out.add(&chart, &spec.metric_uses());
+/// The specs of [`current_specs`] by chart id.
+pub(crate) fn spec_map(specs: Vec<(ChartRef, i32, String, Spec)>) -> HashMap<i64, Spec> {
+    specs
+        .into_iter()
+        .map(|(chart, _, _, spec)| (chart.id, spec))
+        .collect()
+}
+
+/// For every metric and derived metric that charts or dashboards use:
+/// those charts and those dashboards.
+pub async fn users(conn: &mut PgConnection) -> ApiResult<(Users<ChartRef>, Users<DashboardRef>)> {
+    let specs = current_specs(&mut *conn).await?;
+    let mut charts = Users::default();
+    for (chart, _, _, spec) in &specs {
+        charts.add(chart, &spec.metric_uses());
     }
-    Ok(out)
+    let dashboards = dashboards::users(conn, &spec_map(specs)).await?;
+    Ok((charts, dashboards))
 }
 
 /// Fails with 409 (`metric_in_use`, `derived_metric_in_use`) if charts or
@@ -547,8 +558,8 @@ pub async fn users<'e>(executor: impl sqlx::PgExecutor<'e>) -> ApiResult<Users<C
 pub async fn check_unused(conn: &mut PgConnection, kind: MetricKind, name: &str) -> ApiResult<()> {
     lock_for_metrics(conn).await?;
     dashboards::lock_for_metrics(conn).await?;
-    let charts = users(&mut *conn).await?.of(kind, name);
-    let dashboards = dashboards::users(conn).await?.of(kind, name);
+    let (charts, dashboards) = users(conn).await?;
+    let (charts, dashboards) = (charts.of(kind, name), dashboards.of(kind, name));
     if charts.is_empty() && dashboards.is_empty() {
         return Ok(());
     }
