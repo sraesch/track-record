@@ -35,6 +35,7 @@ const metric = (
   updated_at: '2026-11-03T08:00:00Z',
   uses: [],
   used_by_charts: [],
+  used_by_dashboards: [],
   ...overrides,
 })
 

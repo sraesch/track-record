@@ -583,10 +583,12 @@ The settings that the sections above leave open, as
   name; restoring one brings it back. A metric or derived metric that a
   chart uses cannot be deleted. Other changes to a metric (unit, value type) can
   leave a chart invalid; the chart then says so.
-- Dashboards are not rewritten: a metric that a dashboard variable's
-  default or a placement's value names keeps its old name after a rename
-  and does not block a delete. The chart then reports no problem, but its
-  run fails on the unknown metric.
+- A dashboard uses what the defaults of its variables and the literal
+  values of its placements name: values of type `metric` are metric
+  expressions, values of type `run_filter` name a metric in `metric`. A
+  placement value has the type of the chart variable it is for. Renames
+  save a new revision of each dashboard that uses the metric too, and
+  deletes are blocked by dashboards as by charts.
 
 **Why a history here**, when metrics and derived metrics have none
 ([ADR 0017](0017-derived-metrics-without-versions.md),

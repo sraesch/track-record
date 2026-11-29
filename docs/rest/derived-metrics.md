@@ -34,6 +34,7 @@ All derived metrics, by name. Response: `DerivedMetric`[]:
 | `updated_at` | timestamp | When the definition was last changed |
 | `uses` | string[] | Names of the derived metrics the expression uses directly |
 | `used_by_charts` | `{id, title}`[] | [Saved charts](charts.md#saved-charts) whose current revision refers to it |
+| `used_by_dashboards` | `{id, title}`[] | [Dashboards](charts.md#dashboards) whose current revision names it in a variable or placement |
 
 ```json
 [
@@ -46,7 +47,8 @@ All derived metrics, by name. Response: `DerivedMetric`[]:
     "created_at": "2026-11-23T20:03:29.603612Z",
     "updated_at": "2026-11-23T20:03:29.603612Z",
     "uses": [],
-    "used_by_charts": []
+    "used_by_charts": [],
+    "used_by_dashboards": []
   },
   {
     "id": 2,
@@ -57,7 +59,8 @@ All derived metrics, by name. Response: `DerivedMetric`[]:
     "created_at": "2026-11-23T20:03:29.635439Z",
     "updated_at": "2026-11-23T20:03:29.635439Z",
     "uses": ["throughput"],
-    "used_by_charts": []
+    "used_by_charts": [],
+    "used_by_dashboards": []
   }
 ]
 ```

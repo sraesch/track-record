@@ -17,6 +17,23 @@
 //! defaults of its variables, the layout, charts that do not exist. How
 //! the placements fit their charts is reported as problems and does not
 //! block a save, since a chart can change after the dashboard is saved.
+//!
+//! A dashboard uses the metrics that the defaults of its variables and the
+//! literal values of its placements name, as a chart's do
+//! (`chart::expressions`): what a placement value is follows from the type
+//! of the chart's variable. Renaming a metric saves a new revision of each
+//! dashboard that uses it ([`rename_in_dashboards`]); one that a dashboard
+//! uses cannot be deleted.
+//!
+//! Locks, in this order: a save takes key share locks on the placed charts
+//! in id order, then `ROW EXCLUSIVE` on `dashboard_revision`
+//! ([`lock_for_save`]), then the dashboard row in `save_dashboard()`. A
+//! delete takes `ROW EXCLUSIVE` on `dashboard_revision` first. Renames and
+//! deletes of metrics take `SHARE ROW EXCLUSIVE` on it
+//! ([`lock_for_metrics`]) after the locks on `derived_metric`,
+//! `chart_revision` and the charts they rewrite. A save holds its chart
+//! locks before it waits for the table, so it never waits for a rename
+//! while holding something the rename needs.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -24,12 +41,13 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::{PgConnection, PgPool};
+use track_record_core::chart::expressions::{MetricUses, Rename};
 use track_record_core::chart::variables::{as_var, fits, valid_name};
 use track_record_core::chart::{Spec, VarType, Variable};
 use utoipa::ToSchema;
 
 use crate::error::{ApiError, ApiResult};
-use crate::service::charts::saved::{BUILTIN_CHARTS, ChartRef, check_title};
+use crate::service::charts::saved::{self, BUILTIN_CHARTS, ChartRef, Users, check_title};
 
 /// A dashboard named by another object.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
@@ -503,6 +521,58 @@ fn problems(
 
 // Saving --------------------------------------------------------------------------
 
+/// Takes the lock that saves and deletes of dashboards take, after the
+/// locks on the placed charts.
+async fn lock_for_save(conn: &mut PgConnection) -> ApiResult<()> {
+    sqlx::query("LOCK TABLE dashboard_revision IN ROW EXCLUSIVE MODE")
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+/// Takes the lock that keeps dashboards from changing until the commit:
+/// for renaming and deleting metrics and derived metrics.
+pub async fn lock_for_metrics(conn: &mut PgConnection) -> ApiResult<()> {
+    sqlx::query("LOCK TABLE dashboard_revision IN SHARE ROW EXCLUSIVE MODE")
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+/// Adds a revision with `save_dashboard()`; creates the dashboard without
+/// `id`. Returns its id.
+#[allow(clippy::too_many_arguments)]
+async fn save_revision(
+    conn: &mut PgConnection,
+    id: Option<i64>,
+    based_on: Option<i32>,
+    title: &str,
+    description: &str,
+    variables: &[DashboardVariable],
+    placements: &[Placement],
+) -> ApiResult<i64> {
+    // `save_dashboard()` takes key share locks on the placed charts in no
+    // particular order, and a rename saves charts in id order. Taking them
+    // in id order first keeps the two from deadlocking.
+    sqlx::query("SELECT 1 FROM chart WHERE id = ANY($1) ORDER BY id FOR KEY SHARE")
+        .bind(placed_ids(placements))
+        .execute(&mut *conn)
+        .await?;
+    lock_for_save(conn).await?;
+    let saved: Option<i64> =
+        sqlx::query_scalar("SELECT dashboard_id FROM save_dashboard($1, $2, $3, $4, $5, $6)")
+            .bind(id)
+            .bind(based_on)
+            .bind(title)
+            .bind(description)
+            .bind(to_json(&variables)?)
+            .bind(to_json(&placements)?)
+            .fetch_one(&mut *conn)
+            .await
+            .map_err(db_error)?;
+    saved.ok_or_else(|| not_found(id.unwrap_or_default()))
+}
+
 async fn save(
     pool: &PgPool,
     id: Option<i64>,
@@ -514,25 +584,16 @@ async fn save(
 ) -> ApiResult<Dashboard> {
     check(title, variables, placements)?;
     let mut tx = pool.begin().await?;
-    // `save_dashboard()` takes key share locks on the placed charts in no
-    // particular order, and a rename saves charts in id order. Taking them
-    // in id order first keeps the two from deadlocking.
-    sqlx::query("SELECT 1 FROM chart WHERE id = ANY($1) ORDER BY id FOR KEY SHARE")
-        .bind(placed_ids(placements))
-        .execute(&mut *tx)
-        .await?;
-    let saved: Option<i64> =
-        sqlx::query_scalar("SELECT dashboard_id FROM save_dashboard($1, $2, $3, $4, $5, $6)")
-            .bind(id)
-            .bind(based_on)
-            .bind(title)
-            .bind(description)
-            .bind(to_json(&variables)?)
-            .bind(to_json(&placements)?)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(db_error)?;
-    let id = saved.ok_or_else(|| not_found(id.unwrap_or_default()))?;
+    let id = save_revision(
+        &mut tx,
+        id,
+        based_on,
+        title,
+        description,
+        variables,
+        placements,
+    )
+    .await?;
     let dashboard = get_with(&mut tx, id).await?;
     tx.commit().await?;
     Ok(dashboard)
@@ -611,12 +672,165 @@ pub async fn restore(
 
 /// Deletes a dashboard with its revisions. The charts it places stay.
 pub async fn delete(pool: &PgPool, id: i64) -> ApiResult<()> {
+    let mut tx = pool.begin().await?;
+    // Before the dashboard row, which a rename locks after this table.
+    lock_for_save(&mut tx).await?;
     let deleted: bool = sqlx::query_scalar("SELECT delete_dashboard($1)")
         .bind(id)
-        .fetch_one(pool)
+        .fetch_one(&mut *tx)
         .await?;
     if !deleted {
         return Err(not_found(id));
     }
+    tx.commit().await?;
     Ok(())
+}
+
+// Metrics in dashboards ------------------------------------------------------------
+
+/// The current revision of a dashboard, for renames.
+struct Current {
+    dashboard: DashboardRef,
+    revision: i32,
+    description: String,
+    variables: Vec<DashboardVariable>,
+    placements: Vec<Placement>,
+}
+
+/// The current revision of every dashboard, by id, and the specs of the
+/// current revisions of all charts.
+async fn current(conn: &mut PgConnection) -> ApiResult<(Vec<Current>, HashMap<i64, Spec>)> {
+    let rows: Vec<(i64, i32, String, String, Value, Value)> = sqlx::query_as(
+        "SELECT dashboard_id, revision, title, description, variables, placements \
+         FROM current_dashboard_revision ORDER BY dashboard_id",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    let dashboards = rows
+        .into_iter()
+        .map(
+            |(id, revision, title, description, variables, placements)| {
+                Ok(Current {
+                    dashboard: DashboardRef { id, title },
+                    revision,
+                    description,
+                    variables: json_column(variables, "variables")?,
+                    placements: json_column(placements, "placements")?,
+                })
+            },
+        )
+        .collect::<ApiResult<Vec<_>>>()?;
+    let specs = if places_charts(&dashboards) {
+        saved::current_specs(&mut *conn)
+            .await?
+            .into_iter()
+            .map(|(chart, _, _, spec)| (chart.id, spec))
+            .collect()
+    } else {
+        HashMap::new()
+    };
+    Ok((dashboards, specs))
+}
+
+/// True if a dashboard places a saved chart.
+fn places_charts(dashboards: &[Current]) -> bool {
+    dashboards
+        .iter()
+        .any(|d| !placed_ids(&d.placements).is_empty())
+}
+
+/// The literal values of the placements with the types of the variables
+/// of their charts they are for. Values for a variable the chart does not
+/// have, and those of charts that do not exist, have no type.
+fn typed_values<'a>(
+    placements: &'a mut [Placement],
+    specs: &HashMap<i64, Spec>,
+) -> Vec<(VarType, &'a mut Value)> {
+    let mut out = Vec::new();
+    for p in placements {
+        let PlacedChart::Id(id) = p.chart else {
+            continue;
+        };
+        let Some(spec) = specs.get(&id) else {
+            continue;
+        };
+        for (name, value) in &mut p.variables {
+            if as_var(value).is_none()
+                && let Some(cv) = spec.variable(name)
+            {
+                out.push((cv.ty, value));
+            }
+        }
+    }
+    out
+}
+
+/// What the defaults of the variables and the placement values name.
+fn uses(current: &mut Current, specs: &HashMap<i64, Spec>) -> MetricUses {
+    let mut uses = MetricUses::default();
+    for v in &current.variables {
+        if let Some(default) = &v.default {
+            uses.add_value(v.ty.into(), default);
+        }
+    }
+    for (ty, value) in typed_values(&mut current.placements, specs) {
+        uses.add_value(ty, value);
+    }
+    uses
+}
+
+/// For every metric and derived metric that dashboards use: those
+/// dashboards.
+pub async fn users(conn: &mut PgConnection) -> ApiResult<Users<DashboardRef>> {
+    let (dashboards, specs) = current(conn).await?;
+    let mut out = Users::default();
+    for mut d in dashboards {
+        let uses = uses(&mut d, &specs);
+        out.add(&d.dashboard, &uses);
+    }
+    Ok(out)
+}
+
+/// Renames in the dashboards: a new revision of each that uses the old
+/// name. Takes [`lock_for_metrics`]; the caller has renamed in the charts
+/// already.
+pub async fn rename_in_dashboards(
+    conn: &mut PgConnection,
+    rename: &Rename<'_>,
+) -> ApiResult<Vec<DashboardRef>> {
+    lock_for_metrics(conn).await?;
+    let (dashboards, specs) = current(conn).await?;
+    let mut rewritten = Vec::new();
+    for mut d in dashboards {
+        let fail = |e: String| {
+            ApiError::invalid(format!(
+                "dashboard {} ({}): {e}; shorten it or choose a shorter name",
+                d.dashboard.title, d.dashboard.id
+            ))
+        };
+        let mut changed = false;
+        for v in &mut d.variables {
+            if let Some(default) = &mut v.default {
+                changed |= rename.value(v.ty.into(), default).map_err(fail)?;
+            }
+        }
+        for (ty, value) in typed_values(&mut d.placements, &specs) {
+            changed |= rename.value(ty, value).map_err(fail)?;
+        }
+        if !changed {
+            continue;
+        }
+        save_revision(
+            conn,
+            Some(d.dashboard.id),
+            Some(d.revision),
+            &d.dashboard.title,
+            &d.description,
+            &d.variables,
+            &d.placements,
+        )
+        .await?;
+        rewritten.push(d.dashboard);
+    }
+    Ok(rewritten)
 }

@@ -12,17 +12,19 @@
 //! chart and do not block a save: a later change to a metric can cause them
 //! anyway.
 //!
-//! Which metrics and derived metrics a chart uses is read from the
-//! expressions of its current revision ([`users`]). Renaming one saves a
-//! new revision of each chart that uses it ([`rename_in_charts`]); one that
-//! a chart uses cannot be deleted.
+//! Which metrics and derived metrics a chart uses is read from the metric
+//! expressions and run filters of its current revision ([`users`]); for
+//! dashboards see [`dashboards::users`]. Renaming one saves a new revision
+//! of each chart and dashboard that uses it ([`rename_in_saved`]); one that
+//! a chart or dashboard uses cannot be deleted ([`check_unused`]).
 //!
 //! Locks: saves and deletes of charts take `ROW EXCLUSIVE` on
 //! `chart_revision` before anything else ([`lock_for_save`]); renames and
 //! deletes of metrics take `SHARE ROW EXCLUSIVE` on it
-//! ([`lock_for_metrics`]), after the lock on `derived_metric`. So what uses
-//! a metric cannot change while it is renamed or deleted, and the two
-//! always lock in the same order.
+//! ([`lock_for_metrics`]), after the lock on `derived_metric`, and then on
+//! `dashboard_revision` (see `service::dashboards` for the order of
+//! dashboard saves). So what uses a metric cannot change while it is
+//! renamed or deleted, and the two always lock in the same order.
 
 use std::collections::HashMap;
 
@@ -31,6 +33,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::{PgConnection, PgPool};
+use track_record_core::chart::expressions::{MetricUses, Rename};
 use track_record_core::chart::{Graph, Problem, Spec};
 use utoipa::ToSchema;
 
@@ -39,7 +42,7 @@ use super::run::{self, RunOutput};
 use super::source::Limits;
 use super::validate;
 use crate::error::{ApiError, ApiResult};
-use crate::service::dashboards::DashboardRef;
+use crate::service::dashboards::{self, DashboardRef};
 use crate::service::table::ExportFormat;
 
 /// The names of the built-in charts. They ship with
@@ -446,7 +449,7 @@ pub async fn delete(pool: &PgPool, id: i64) -> ApiResult<()> {
     Ok(())
 }
 
-// Metrics in charts -----------------------------------------------------------------
+// Metrics in charts and dashboards ----------------------------------------------------
 
 /// What a metric reference names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -456,10 +459,20 @@ pub enum MetricKind {
     Derived,
 }
 
+impl MetricKind {
+    pub fn rename<'a>(self, old: &'a str, new: &'a str) -> Rename<'a> {
+        Rename {
+            derived: self == MetricKind::Derived,
+            old,
+            new,
+        }
+    }
+}
+
 /// The current revision of every chart: the chart, its revision,
 /// description and spec. Specs that do not parse are left out; saved ones
 /// always do.
-async fn current_specs<'e>(
+pub(crate) async fn current_specs<'e>(
     executor: impl sqlx::PgExecutor<'e>,
 ) -> ApiResult<Vec<(ChartRef, i32, String, Spec)>> {
     let rows: Vec<(i64, i32, String, String, Value)> = sqlx::query_as(
@@ -477,17 +490,39 @@ async fn current_specs<'e>(
         .collect())
 }
 
-/// Which charts use which metrics and derived metrics.
-#[derive(Debug, Default)]
-pub struct ChartUsers {
-    /// Uploaded metric → the charts that use it, by id.
-    pub metrics: HashMap<String, Vec<ChartRef>>,
-    /// Derived metric → the charts that use it, by id.
-    pub derived: HashMap<String, Vec<ChartRef>>,
+/// Which charts or dashboards (`R`) use which metrics and derived metrics.
+#[derive(Debug)]
+pub struct Users<R> {
+    /// Uploaded metric → what uses it, by id.
+    pub metrics: HashMap<String, Vec<R>>,
+    /// Derived metric → what uses it, by id.
+    pub derived: HashMap<String, Vec<R>>,
 }
 
-impl ChartUsers {
-    pub fn of(&self, kind: MetricKind, name: &str) -> Vec<ChartRef> {
+impl<R> Default for Users<R> {
+    fn default() -> Self {
+        Self {
+            metrics: HashMap::new(),
+            derived: HashMap::new(),
+        }
+    }
+}
+
+impl<R: Clone> Users<R> {
+    /// Records that `user` uses what `uses` names. Add users in id order.
+    pub fn add(&mut self, user: &R, uses: &MetricUses) {
+        for metric in uses.uploaded() {
+            self.metrics.entry(metric).or_default().push(user.clone());
+        }
+        for derived in uses.derived() {
+            self.derived
+                .entry(derived.clone())
+                .or_default()
+                .push(user.clone());
+        }
+    }
+
+    pub fn of(&self, kind: MetricKind, name: &str) -> Vec<R> {
         let map = match kind {
             MetricKind::Uploaded => &self.metrics,
             MetricKind::Derived => &self.derived,
@@ -497,55 +532,88 @@ impl ChartUsers {
 }
 
 /// For every metric and derived metric that charts use: those charts.
-pub async fn users<'e>(executor: impl sqlx::PgExecutor<'e>) -> ApiResult<ChartUsers> {
-    let mut out = ChartUsers::default();
+pub async fn users<'e>(executor: impl sqlx::PgExecutor<'e>) -> ApiResult<Users<ChartRef>> {
+    let mut out = Users::default();
     for (chart, _, _, spec) in current_specs(executor).await? {
-        for metric in spec.uploaded_metrics() {
-            out.metrics.entry(metric).or_default().push(chart.clone());
-        }
-        for derived in spec.metric_references().derived {
-            out.derived.entry(derived).or_default().push(chart.clone());
-        }
+        out.add(&chart, &spec.metric_uses());
     }
     Ok(out)
 }
 
-/// A 409 for a metric or derived metric that charts use.
-pub fn in_use(kind: MetricKind, name: &str, charts: &[ChartRef]) -> ApiError {
-    let list = charts
-        .iter()
-        .map(|c| format!("{} ({})", c.title, c.id))
-        .collect::<Vec<_>>()
-        .join(", ");
+/// Fails with 409 (`metric_in_use`, `derived_metric_in_use`) if charts or
+/// dashboards use the metric. Takes the locks of [`lock_for_metrics`] and
+/// [`dashboards::lock_for_metrics`], which keep that so until the commit;
+/// the caller holds the lock on `derived_metric` already.
+pub async fn check_unused(conn: &mut PgConnection, kind: MetricKind, name: &str) -> ApiResult<()> {
+    lock_for_metrics(conn).await?;
+    dashboards::lock_for_metrics(conn).await?;
+    let charts = users(&mut *conn).await?.of(kind, name);
+    let dashboards = dashboards::users(conn).await?.of(kind, name);
+    if charts.is_empty() && dashboards.is_empty() {
+        return Ok(());
+    }
+    let mut users = Vec::new();
+    let list = |refs: Vec<(i64, String)>| {
+        refs.into_iter()
+            .map(|(id, title)| format!("{title} ({id})"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    if !charts.is_empty() {
+        let refs = charts.into_iter().map(|c| (c.id, c.title)).collect();
+        users.push(format!("the charts {}", list(refs)));
+    }
+    if !dashboards.is_empty() {
+        let refs = dashboards.into_iter().map(|d| (d.id, d.title)).collect();
+        users.push(format!("the dashboards {}", list(refs)));
+    }
     let (code, what) = match kind {
         MetricKind::Uploaded => ("metric_in_use", "metric"),
         MetricKind::Derived => ("derived_metric_in_use", "derived metric"),
     };
-    ApiError::new(
+    Err(ApiError::new(
         StatusCode::CONFLICT,
         code,
-        format!("{what} {name} is used by the charts {list}; change or delete those first"),
-    )
+        format!(
+            "{what} {name} is used by {}; change or delete those first",
+            users.join(" and ")
+        ),
+    ))
 }
 
-/// Renames a metric or derived metric in the charts that use it: a new
-/// revision of each, with the expressions rewritten. Returns those charts.
-/// Takes [`lock_for_metrics`]; the caller holds the lock on
+/// What a rename saved a new revision of.
+#[derive(Debug, Default)]
+pub struct Rewritten {
+    pub charts: Vec<ChartRef>,
+    pub dashboards: Vec<DashboardRef>,
+}
+
+/// Renames a metric or derived metric in the charts and dashboards that
+/// use it: a new revision of each, with the new name. Charts first, since
+/// what a placement value is depends on the type of the chart's variable.
+/// Takes the locks of [`check_unused`]; the caller holds the lock on
 /// `derived_metric` already.
-pub async fn rename_in_charts(
+pub async fn rename_in_saved(
     conn: &mut PgConnection,
     kind: MetricKind,
     old: &str,
     new: &str,
+) -> ApiResult<Rewritten> {
+    let rename = kind.rename(old, new);
+    let charts = rename_in_charts(conn, &rename).await?;
+    let dashboards = dashboards::rename_in_dashboards(conn, &rename).await?;
+    Ok(Rewritten { charts, dashboards })
+}
+
+/// Renames in the charts: a new revision of each that uses the old name.
+async fn rename_in_charts(
+    conn: &mut PgConnection,
+    rename: &Rename<'_>,
 ) -> ApiResult<Vec<ChartRef>> {
     lock_for_metrics(conn).await?;
     let mut rewritten = Vec::new();
     for (chart, revision, description, mut spec) in current_specs(&mut *conn).await? {
-        let changed = match kind {
-            MetricKind::Uploaded => spec.rename_metric(old, new),
-            MetricKind::Derived => spec.rename_derived(old, new),
-        }
-        .map_err(|e| {
+        let changed = spec.rename(rename).map_err(|e| {
             ApiError::invalid(format!(
                 "chart {} ({}): {e}; shorten it or choose a shorter name",
                 chart.title, chart.id

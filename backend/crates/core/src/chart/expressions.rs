@@ -1,17 +1,23 @@
-//! The metric expressions of a spec (ADR 0022, "Storage and history"):
-//! which metrics and derived metrics a chart uses, and rewriting them when
-//! one is renamed.
+//! The metrics a spec names (ADR 0022, "Storage and history"): which
+//! metrics and derived metrics a chart or dashboard uses, and rewriting
+//! them when one is renamed.
 //!
-//! A spec holds metric expressions in two places: the literal `metric` of
-//! each source, and the defaults of variables of type `metric` (a source's
-//! `metric` can be such a variable). Derive and combine expressions read
-//! attributes and columns, never metrics.
+//! Metric expressions sit in two places: the literal `metric` of each
+//! source, and values of variables of type `metric` (a source's `metric`
+//! can be such a variable). Derive and combine expressions read attributes
+//! and columns, never metrics.
 //!
 //! A run filter names an uploaded metric too: its field `metric` (runs with
 //! results for that metric), a plain name and not an expression. It counts
 //! as a use and is renamed where it is a literal, in a source's filter or
-//! in the default of a variable of type `run_filter`. A text variable put
-//! into that field is text and is left alone.
+//! in a value of a variable of type `run_filter`. A text variable put into
+//! that field is text and is left alone.
+//!
+//! The values of variables are their defaults in a spec, and the defaults
+//! and placement values of a dashboard ([`MetricUses::add_value`],
+//! [`Rename::value`]).
+
+use std::collections::BTreeSet;
 
 use serde_json::Value;
 
@@ -20,160 +26,175 @@ use super::spec::Spec;
 use super::variables::{Setting, VarType};
 use crate::dsl::{self, MAX_SOURCE_LEN, References};
 
-impl Spec {
-    /// The metric expressions of the spec, in order: sources first, then
-    /// the defaults of metric variables.
-    pub fn metric_expressions(&self) -> Vec<&str> {
-        let mut out = Vec::new();
-        for node in &self.nodes {
-            if let NodeKind::Source(source) = &node.kind
-                && let Setting::Value(metric) = &source.metric
-            {
-                out.push(metric.as_str());
-            }
+/// What metric expressions and run filters name.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MetricUses {
+    /// What the expressions refer to directly. An expression that does not
+    /// parse refers to nothing.
+    pub expressions: References,
+    /// Metrics named in the field `metric` of run filters.
+    pub filter_metrics: BTreeSet<String>,
+}
+
+impl MetricUses {
+    pub fn add_expression(&mut self, expression: &str) {
+        if let Ok(expr) = dsl::parse(expression) {
+            let r = expr.references();
+            self.expressions.metrics.extend(r.metrics);
+            self.expressions.series.extend(r.series);
+            self.expressions.derived.extend(r.derived);
         }
-        for v in self.variables.iter().filter(|v| v.ty == VarType::Metric) {
-            match &v.default {
-                Some(Value::String(s)) => out.push(s.as_str()),
-                Some(Value::Array(items)) => out.extend(items.iter().filter_map(Value::as_str)),
-                _ => {}
-            }
-        }
-        out
     }
 
-    /// What the metric expressions of the spec refer to directly. An
-    /// expression that does not parse refers to nothing.
-    pub fn metric_references(&self) -> References {
-        let mut refs = References::default();
-        for expression in self.metric_expressions() {
-            if let Ok(expr) = dsl::parse(expression) {
-                let r = expr.references();
-                refs.metrics.extend(r.metrics);
-                refs.series.extend(r.series);
-                refs.derived.extend(r.derived);
+    /// Adds what `value`, a value of a variable of type `ty`, names: the
+    /// expressions of a metric (one or a list), the metric of a run filter.
+    pub fn add_value(&mut self, ty: VarType, value: &Value) {
+        match (ty, value) {
+            (VarType::Metric, Value::String(e)) => self.add_expression(e),
+            (VarType::Metric, Value::Array(items)) => {
+                for e in items.iter().filter_map(Value::as_str) {
+                    self.add_expression(e);
+                }
             }
+            (VarType::RunFilter, Value::Object(fields)) => {
+                if let Some(Value::String(metric)) = fields.get("metric") {
+                    self.filter_metrics.insert(metric.clone());
+                }
+            }
+            _ => {}
         }
-        refs
     }
 
-    /// The metrics that run filters of the spec name in their field
-    /// `metric`, in order: sources first, then the defaults of run filter
-    /// variables.
-    pub fn filter_metrics(&self) -> Vec<&str> {
-        let mut out = Vec::new();
-        for node in &self.nodes {
-            if let NodeKind::Source(source) = &node.kind
-                && let Some(Setting::Value(filter)) = &source.filter
-                && let Some(Setting::Value(Value::String(metric))) = filter.get("metric")
-            {
-                out.push(metric.as_str());
-            }
-        }
-        for v in self.variables.iter().filter(|v| v.ty == VarType::RunFilter) {
-            if let Some(Value::Object(fields)) = &v.default
-                && let Some(Value::String(metric)) = fields.get("metric")
-            {
-                out.push(metric.as_str());
-            }
-        }
-        out
-    }
-
-    /// The uploaded metrics the spec refers to, as scalar or as series, or
-    /// names in a run filter.
-    pub fn uploaded_metrics(&self) -> std::collections::BTreeSet<String> {
-        let refs = self.metric_references();
-        refs.metrics
-            .into_iter()
-            .chain(refs.series)
-            .chain(self.filter_metrics().into_iter().map(str::to_owned))
+    /// The uploaded metrics named, as scalar, as series or in a run filter.
+    pub fn uploaded(&self) -> BTreeSet<String> {
+        let r = &self.expressions;
+        r.metrics
+            .iter()
+            .chain(&r.series)
+            .chain(&self.filter_metrics)
+            .cloned()
             .collect()
     }
 
-    /// Changes every reference to the uploaded metric `old` into `new`, in
-    /// expressions and run filters. True if something changed. Fails if an
-    /// expression would become longer than the DSL allows; the spec is then
-    /// unchanged.
-    pub fn rename_metric(&mut self, old: &str, new: &str) -> Result<bool, String> {
-        let changed = self.rewrite(|e| dsl::rename_metric(e, old, new).ok().flatten())?;
-        Ok(self.rename_filter_metric(old, new) || changed)
+    /// The derived metrics named.
+    pub fn derived(&self) -> &BTreeSet<String> {
+        &self.expressions.derived
     }
+}
 
-    /// Changes the run filter field `metric` from `old` to `new` where it
-    /// is a literal. True if one changed.
-    fn rename_filter_metric(&mut self, old: &str, new: &str) -> bool {
-        let mut changed = false;
-        let mut apply = |metric: &mut String| {
-            if metric == old {
-                *metric = new.to_owned();
-                changed = true;
-            }
+/// A rename of an uploaded metric (`derived` false) or a derived metric.
+#[derive(Debug, Clone, Copy)]
+pub struct Rename<'a> {
+    pub derived: bool,
+    pub old: &'a str,
+    pub new: &'a str,
+}
+
+impl Rename<'_> {
+    /// The expression with the new name, if it refers to the old one.
+    /// Fails if it would become longer than the DSL allows. An expression
+    /// that does not parse refers to nothing.
+    pub fn expression(&self, expression: &str) -> Result<Option<String>, String> {
+        let renamed = if self.derived {
+            dsl::rename_derived(expression, self.old, self.new)
+        } else {
+            dsl::rename_metric(expression, self.old, self.new)
         };
-        for node in &mut self.nodes {
-            if let NodeKind::Source(source) = &mut node.kind
-                && let Some(Setting::Value(filter)) = &mut source.filter
-                && let Some(Setting::Value(Value::String(metric))) = filter.get_mut("metric")
-            {
-                apply(metric);
-            }
+        match renamed.ok().flatten() {
+            Some(new) if new.len() > MAX_SOURCE_LEN => Err(format!(
+                "the metric expression {expression:?} would become longer than \
+                 {MAX_SOURCE_LEN} bytes"
+            )),
+            other => Ok(other),
         }
-        for v in self
-            .variables
-            .iter_mut()
-            .filter(|v| v.ty == VarType::RunFilter)
-        {
-            if let Some(Value::Object(fields)) = &mut v.default
-                && let Some(Value::String(metric)) = fields.get_mut("metric")
-            {
-                apply(metric);
-            }
-        }
-        changed
     }
 
-    /// Changes every reference to the derived metric `old` into `new`, as
-    /// [`rename_metric`](Self::rename_metric) does.
-    pub fn rename_derived(&mut self, old: &str, new: &str) -> Result<bool, String> {
-        self.rewrite(|e| dsl::rename_derived(e, old, new).ok().flatten())
+    fn string(&self, expression: &mut String) -> Result<bool, String> {
+        Ok(match self.expression(expression)? {
+            Some(new) => {
+                *expression = new;
+                true
+            }
+            None => false,
+        })
     }
 
-    /// Replaces each metric expression by what `f` returns for it, if
-    /// anything.
-    fn rewrite(&mut self, mut f: impl FnMut(&str) -> Option<String>) -> Result<bool, String> {
-        let mut out = self.clone();
-        let mut changed = false;
-        let mut apply = |s: &mut String| -> Result<(), String> {
-            if let Some(new) = f(s) {
-                if new.len() > MAX_SOURCE_LEN {
-                    return Err(format!(
-                        "the metric expression {s:?} would become longer than {MAX_SOURCE_LEN} \
-                         bytes"
-                    ));
-                }
-                *s = new;
-                changed = true;
-            }
-            Ok(())
-        };
-        for node in &mut out.nodes {
-            if let NodeKind::Source(source) = &mut node.kind
-                && let Setting::Value(metric) = &mut source.metric
-            {
-                apply(metric)?;
-            }
+    fn filter_metric(&self, metric: &mut String) -> bool {
+        let renames = !self.derived && metric == self.old;
+        if renames {
+            *metric = self.new.to_owned();
         }
-        for v in out.variables.iter_mut().filter(|v| v.ty == VarType::Metric) {
-            match &mut v.default {
-                Some(Value::String(s)) => apply(s)?,
-                Some(Value::Array(items)) => {
-                    for item in items {
-                        if let Value::String(s) = item {
-                            apply(s)?;
-                        }
+        renames
+    }
+
+    /// Renames in `value`, a value of a variable of type `ty`. True if it
+    /// changed. On an error, part of a list may be changed already.
+    pub fn value(&self, ty: VarType, value: &mut Value) -> Result<bool, String> {
+        match (ty, value) {
+            (VarType::Metric, Value::String(e)) => self.string(e),
+            (VarType::Metric, Value::Array(items)) => {
+                let mut changed = false;
+                for item in items {
+                    if let Value::String(e) = item {
+                        changed |= self.string(e)?;
                     }
                 }
-                _ => {}
+                Ok(changed)
+            }
+            (VarType::RunFilter, Value::Object(fields)) => Ok(match fields.get_mut("metric") {
+                Some(Value::String(metric)) => self.filter_metric(metric),
+                _ => false,
+            }),
+            _ => Ok(false),
+        }
+    }
+}
+
+impl Spec {
+    /// What the metric expressions and run filters of the spec name.
+    pub fn metric_uses(&self) -> MetricUses {
+        let mut uses = MetricUses::default();
+        for node in &self.nodes {
+            if let NodeKind::Source(source) = &node.kind {
+                if let Setting::Value(metric) = &source.metric {
+                    uses.add_expression(metric);
+                }
+                if let Some(Setting::Value(filter)) = &source.filter
+                    && let Some(Setting::Value(Value::String(metric))) = filter.get("metric")
+                {
+                    uses.filter_metrics.insert(metric.clone());
+                }
+            }
+        }
+        for v in &self.variables {
+            if let Some(default) = &v.default {
+                uses.add_value(v.ty, default);
+            }
+        }
+        uses
+    }
+
+    /// Renames in the metric expressions and run filters of the spec. True
+    /// if something changed. Fails if an expression would become longer
+    /// than the DSL allows; the spec is then unchanged.
+    pub fn rename(&mut self, rename: &Rename) -> Result<bool, String> {
+        let mut out = self.clone();
+        let mut changed = false;
+        for node in &mut out.nodes {
+            if let NodeKind::Source(source) = &mut node.kind {
+                if let Setting::Value(metric) = &mut source.metric {
+                    changed |= rename.string(metric)?;
+                }
+                if let Some(Setting::Value(filter)) = &mut source.filter
+                    && let Some(Setting::Value(Value::String(metric))) = filter.get_mut("metric")
+                {
+                    changed |= rename.filter_metric(metric);
+                }
+            }
+        }
+        for v in &mut out.variables {
+            if let Some(default) = &mut v.default {
+                changed |= rename.value(v.ty, default)?;
             }
         }
         if changed {
@@ -217,39 +238,80 @@ mod tests {
         .unwrap()
     }
 
+    fn rename_metric(s: &mut Spec, old: &str, new: &str) -> Result<bool, String> {
+        s.rename(&Rename {
+            derived: false,
+            old,
+            new,
+        })
+    }
+
+    fn rename_derived(s: &mut Spec, old: &str, new: &str) -> Result<bool, String> {
+        s.rename(&Rename {
+            derived: true,
+            old,
+            new,
+        })
+    }
+
+    fn names(set: &BTreeSet<String>) -> Vec<&str> {
+        set.iter().map(String::as_str).collect()
+    }
+
     #[test]
-    fn references_come_from_sources_and_metric_defaults() {
-        let s = spec();
-        assert_eq!(
-            s.metric_expressions(),
-            [
-                "load_time / 2",
-                "load_time +",
-                "other",
-                "derived.score * load_time",
-                "max(series.fps)",
-                "other"
-            ]
-        );
-        let refs = s.metric_references();
-        assert_eq!(
-            refs.metrics.iter().collect::<Vec<_>>(),
-            ["load_time", "other"]
-        );
-        assert_eq!(refs.series.iter().collect::<Vec<_>>(), ["fps"]);
-        assert_eq!(refs.derived.iter().collect::<Vec<_>>(), ["score"]);
+    fn uses_come_from_sources_and_variable_defaults() {
+        let uses = spec().metric_uses();
+        // Expressions of sources and metric defaults; the one that does
+        // not parse refers to nothing.
+        assert_eq!(names(&uses.expressions.metrics), ["load_time", "other"]);
+        assert_eq!(names(&uses.expressions.series), ["fps"]);
+        assert_eq!(names(uses.derived()), ["score"]);
         // Run filters name metrics as literals only.
-        assert_eq!(s.filter_metrics(), ["load_time", "seen", "fps"]);
+        assert_eq!(names(&uses.filter_metrics), ["fps", "load_time", "seen"]);
         assert_eq!(
-            s.uploaded_metrics().into_iter().collect::<Vec<_>>(),
+            names(&uses.uploaded()),
             ["fps", "load_time", "other", "seen"]
         );
     }
 
     #[test]
+    fn values_of_variables_name_metrics_by_type() {
+        let mut uses = MetricUses::default();
+        uses.add_value(VarType::Metric, &json!("derived.a + b"));
+        uses.add_value(VarType::Metric, &json!(["max(series.c)", 1]));
+        uses.add_value(VarType::RunFilter, &json!({"metric": "d", "suite": "e"}));
+        uses.add_value(VarType::RunFilter, &json!({"metric": {"var": "f"}}));
+        uses.add_value(VarType::Text, &json!("g"));
+        assert_eq!(names(&uses.uploaded()), ["b", "c", "d"]);
+        assert_eq!(names(uses.derived()), ["a"]);
+
+        let rename = Rename {
+            derived: false,
+            old: "b",
+            new: "b 2",
+        };
+        let mut v = json!(["b * 2", "c"]);
+        assert_eq!(rename.value(VarType::Metric, &mut v), Ok(true));
+        assert_eq!(v, json!(["`b 2` * 2", "c"]));
+        let mut v = json!({"metric": "b", "suite": "b"});
+        assert_eq!(rename.value(VarType::RunFilter, &mut v), Ok(true));
+        assert_eq!(v, json!({"metric": "b 2", "suite": "b"}));
+        let mut v = json!("b");
+        assert_eq!(rename.value(VarType::Text, &mut v), Ok(false));
+        assert_eq!(v, json!("b"));
+        // A derived metric is never a run filter's metric.
+        let mut v = json!({"metric": "b"});
+        let derived = Rename {
+            derived: true,
+            ..rename
+        };
+        assert_eq!(derived.value(VarType::RunFilter, &mut v), Ok(false));
+    }
+
+    #[test]
     fn renames_rewrite_expressions_and_run_filters() {
         let mut s = spec();
-        assert_eq!(s.rename_metric("load_time", "load time"), Ok(true));
+        assert_eq!(rename_metric(&mut s, "load_time", "load time"), Ok(true));
         let json = serde_json::to_value(&s).unwrap();
         assert_eq!(json["nodes"][0]["metric"], "`load time` / 2");
         // A variable stays a variable, and its default is rewritten.
@@ -277,7 +339,7 @@ mod tests {
         assert_eq!(json["nodes"][4]["expression"], "param.width");
         assert_eq!(json["nodes"][0]["position"], json!({"x": 1.0, "y": 2.0}));
 
-        assert_eq!(s.rename_metric("fps", "frames"), Ok(true));
+        assert_eq!(rename_metric(&mut s, "fps", "frames"), Ok(true));
         let json = serde_json::to_value(&s).unwrap();
         assert_eq!(
             json["variables"][1]["default"],
@@ -286,13 +348,13 @@ mod tests {
         assert_eq!(json["variables"][3]["default"]["metric"], "frames");
 
         // A name only a run filter has is renamed too.
-        assert_eq!(s.rename_metric("seen", "watched"), Ok(true));
+        assert_eq!(rename_metric(&mut s, "seen", "watched"), Ok(true));
         let json = serde_json::to_value(&s).unwrap();
         assert_eq!(json["nodes"][3]["filter"]["metric"], "watched");
         // A derived metric is never a run filter's metric.
-        assert_eq!(s.rename_derived("watched", "else"), Ok(false));
+        assert_eq!(rename_derived(&mut s, "watched", "else"), Ok(false));
 
-        assert_eq!(s.rename_derived("score", "points"), Ok(true));
+        assert_eq!(rename_derived(&mut s, "score", "points"), Ok(true));
         let json = serde_json::to_value(&s).unwrap();
         assert_eq!(
             json["variables"][0]["default"],
@@ -300,8 +362,8 @@ mod tests {
         );
 
         let before = s.clone();
-        assert_eq!(s.rename_metric("nothing", "else"), Ok(false));
-        assert_eq!(s.rename_derived("load time", "else"), Ok(false));
+        assert_eq!(rename_metric(&mut s, "nothing", "else"), Ok(false));
+        assert_eq!(rename_derived(&mut s, "load time", "else"), Ok(false));
         assert_eq!(s, before);
     }
 
@@ -310,7 +372,7 @@ mod tests {
         let mut s = spec();
         let before = s.clone();
         let long = "x".repeat(MAX_SOURCE_LEN + 1);
-        let e = s.rename_metric("other", &long).unwrap_err();
+        let e = rename_metric(&mut s, "other", &long).unwrap_err();
         assert!(e.contains("longer than"), "{e}");
         assert_eq!(s, before);
     }

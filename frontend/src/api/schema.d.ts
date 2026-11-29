@@ -1628,6 +1628,11 @@ export interface components {
              *     an expression.
              */
             used_by_charts: components["schemas"]["ChartRef"][];
+            /**
+             * @description Dashboards whose current revision refers to the derived metric in a
+             *     variable's default or a placement's value.
+             */
+            used_by_dashboards: components["schemas"]["DashboardRef"][];
             /** @description Names of the derived metrics the expression uses directly. */
             uses: string[];
         };
@@ -1828,9 +1833,14 @@ export interface components {
             used_by: string[];
             /**
              * @description Saved charts whose current revision refers to the metric in an
-             *     expression.
+             *     expression or a run filter.
              */
             used_by_charts: components["schemas"]["ChartRef"][];
+            /**
+             * @description Dashboards whose current revision names the metric in a variable's
+             *     default or a placement's value.
+             */
+            used_by_dashboards: components["schemas"]["DashboardRef"][];
             value_type: components["schemas"]["MetricValueType"];
         };
         /** @enum {string} */
@@ -1944,12 +1954,16 @@ export interface components {
             rewritten: string[];
             /** @description Saved charts that got a new revision with the new name. */
             rewritten_charts: components["schemas"]["ChartRef"][];
+            /** @description Dashboards that got a new revision with the new name. */
+            rewritten_dashboards: components["schemas"]["DashboardRef"][];
         };
         RenamedMetric: components["schemas"]["Metric"] & {
             /** @description Derived metrics whose expressions were changed to the new name. */
             rewritten: string[];
             /** @description Saved charts that got a new revision with the new name. */
             rewritten_charts: components["schemas"]["ChartRef"][];
+            /** @description Dashboards that got a new revision with the new name. */
+            rewritten_dashboards: components["schemas"]["DashboardRef"][];
         };
         /** @description Saves the content of an old revision as a new one. */
         RestoreRevision: {

@@ -29,6 +29,7 @@ const metric = (
   has_results: true,
   used_by: [],
   used_by_charts: [],
+  used_by_dashboards: [],
   ...fields,
 })
 

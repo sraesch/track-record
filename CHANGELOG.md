@@ -74,9 +74,10 @@ change that they can see.
   `409 chart_changed` (`dashboard_changed`), deleting a chart that a
   dashboard places is `409 chart_in_use`. A dashboard reports how its
   placements fit their charts in `problems`. Renaming a metric or derived
-  metric saves a new revision of each chart that uses it
-  (`rewritten_charts`), one that a chart uses cannot be deleted, and the
-  metric and derived metric lists name those charts (`used_by_charts`).
+  metric saves a new revision of each chart and dashboard that uses it
+  (`rewritten_charts`, `rewritten_dashboards`), one that a chart or
+  dashboard uses cannot be deleted, and the metric and derived metric
+  lists name them (`used_by_charts`, `used_by_dashboards`).
   See `docs/rest/charts.md`.
 - Axis units of charts (FR-13, FR-24,
   [#34](https://github.com/sraesch/track-record/issues/34)): a chart run

@@ -127,6 +127,7 @@ change it. Response: `Metric`[]:
 | `has_results` | boolean | Measurements or series of the metric are stored |
 | `used_by` | string[] | Names of the derived metrics whose expressions refer to it |
 | `used_by_charts` | `{id, title}`[] | [Saved charts](charts.md#saved-charts) whose current revision refers to it |
+| `used_by_dashboards` | `{id, title}`[] | [Dashboards](charts.md#dashboards) whose current revision names it in a variable or placement |
 
 ```json
 [
@@ -141,7 +142,8 @@ change it. Response: `Metric`[]:
     "updated_at": "2026-11-23T19:57:13.401757Z",
     "has_results": true,
     "used_by": [],
-    "used_by_charts": [{"id": 3, "title": "Load time per run"}]
+    "used_by_charts": [{"id": 3, "title": "Load time per run"}],
+    "used_by_dashboards": []
   }
 ]
 ```

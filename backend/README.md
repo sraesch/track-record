@@ -134,7 +134,7 @@ A metric has one definition and no versions; `GET /metrics` lists them with
   expressions of the derived metrics that use it (`rewritten`). An upload
   under the old name creates a new metric.
 - `DELETE /ui/api/v1/metrics/{name}` deletes a metric without results that
-  no derived metric uses; otherwise 409 `metric_in_use`.
+  no derived metric, chart or dashboard uses; otherwise 409 `metric_in_use`.
 
 ### Derived metrics and analysis
 
@@ -154,7 +154,8 @@ Derived metrics are DSL expressions over the metrics of one sample
 - `POST /ui/api/v1/derived-metrics/{name}/rename` renames a derived metric
   and rewrites the expressions of the derived metrics that use it
   (`rewritten`); `DELETE /ui/api/v1/derived-metrics/{name}` deletes one,
-  409 `derived_metric_in_use` while others use it. UI port only.
+  409 `derived_metric_in_use` while derived metrics, charts or dashboards
+  use it. UI port only.
 - `POST /derived-metrics/evaluate` evaluates an expression or a saved derived
   metric on the samples of one case execution.
 
@@ -192,8 +193,8 @@ graphs of nodes from sources to one visualization:
   for `/dashboards`. A save needs a well-formed spec; other problems are
   reported with the chart.
 - Renaming a metric or derived metric saves a new revision of each chart
-  that uses it (`rewritten_charts`); one that a chart uses cannot be
-  deleted.
+  and dashboard that uses it (`rewritten_charts`, `rewritten_dashboards`);
+  one that a chart or dashboard uses cannot be deleted.
 
 ## MCP
 

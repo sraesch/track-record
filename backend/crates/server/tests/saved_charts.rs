@@ -767,6 +767,151 @@ async fn a_rename_that_makes_a_chart_expression_too_long_changes_nothing() {
 }
 
 #[tokio::test]
+async fn dashboards_follow_renames_and_keep_metrics_from_deletion() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    let ui = app.ui_client();
+    let (status, body) = ui
+        .put(
+            &app.u("/derived-metrics/load_ms"),
+            &json!({"expression": "load_time", "unit": "ms"}),
+        )
+        .await;
+    assert!(status.is_success(), "{body}");
+    // The chart reads its metric from a variable; its own default uses
+    // neither `load_time` nor `load_ms`.
+    let mut spec = trend("max(series.fps)");
+    spec["variables"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"name": "m", "type": "metric", "default": "max(series.fps)"}));
+    spec["nodes"][0]["metric"] = json!({"var": "m"});
+    let chart_id = id(&create_chart(&app, "By variable", spec).await);
+    let layout = json!({"x": 0, "y": 0, "w": 1, "h": 1});
+    let create = async |body: Value| {
+        let (status, dashboard) = ui.post(&app.u("/dashboards"), &body).await;
+        assert_eq!(status, StatusCode::CREATED, "{dashboard}");
+        id(&dashboard)
+    };
+    // A dashboard variable's default.
+    let by_default = create(json!({
+        "title": "By default",
+        "variables": [{"name": "m", "type": "metric", "default": "load_time * 2"}],
+        "placements": [{"chart": {"id": chart_id}, "layout": layout}]
+    }))
+    .await;
+    // A placement's value for a metric variable; text stays text, and a
+    // value for a variable the chart does not have names nothing.
+    let by_placement = create(json!({
+        "title": "By placement",
+        "placements": [{"chart": {"id": chart_id}, "layout": layout,
+                        "variables": {"m": "derived.load_ms + load_time",
+                                      "branch": "load_time", "nope": "load_time"}}]
+    }))
+    .await;
+    // A run filter's metric; `frames` has no results.
+    let by_filter = create(json!({
+        "title": "By filter",
+        "variables": [{"name": "runs", "type": "run_filter",
+                       "default": {"metric": "frames"}}]
+    }))
+    .await;
+
+    let (_, metrics) = ui.get(&app.u("/metrics")).await;
+    let metric = |name: &str| {
+        metrics
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["name"] == name)
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(
+        metric("load_time")["used_by_dashboards"],
+        json!([
+            {"id": by_default, "title": "By default"},
+            {"id": by_placement, "title": "By placement"}
+        ])
+    );
+    assert_eq!(metric("load_time")["used_by_charts"], json!([]));
+    assert_eq!(
+        metric("frames")["used_by_dashboards"],
+        json!([{"id": by_filter, "title": "By filter"}])
+    );
+    let (_, derived) = ui.get(&app.u("/derived-metrics/load_ms")).await;
+    assert_eq!(
+        derived["used_by_dashboards"],
+        json!([{"id": by_placement, "title": "By placement"}])
+    );
+
+    // Renaming the metric saves a new revision of the dashboards using it.
+    let (status, renamed) = ui
+        .post(
+            &app.u("/metrics/load_time/rename"),
+            &json!({"name": "load time"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{renamed}");
+    assert_eq!(
+        renamed["rewritten_dashboards"],
+        metric("load_time")["used_by_dashboards"]
+    );
+    assert_eq!(renamed["rewritten_charts"], json!([]));
+    let dashboard = async |id: i64| ui.get(&app.u(&format!("/dashboards/{id}"))).await.1;
+    let d = dashboard(by_default).await;
+    assert_eq!(d["revision"], 2);
+    assert_eq!(d["variables"][0]["default"], "`load time` * 2");
+    let d = dashboard(by_placement).await;
+    assert_eq!(d["revision"], 2);
+    assert_eq!(
+        d["placements"][0]["variables"],
+        json!({"m": "derived.load_ms + `load time`",
+               "branch": "load_time", "nope": "load_time"})
+    );
+    assert_eq!(dashboard(by_filter).await["revision"], 1);
+
+    // Renaming the derived metric too.
+    let (status, renamed) = ui
+        .post(
+            &app.u("/derived-metrics/load_ms/rename"),
+            &json!({"name": "load_millis"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{renamed}");
+    assert_eq!(
+        renamed["rewritten_dashboards"],
+        json!([{"id": by_placement, "title": "By placement"}])
+    );
+    let d = dashboard(by_placement).await;
+    assert_eq!(d["revision"], 3);
+    assert_eq!(
+        d["placements"][0]["variables"]["m"],
+        "derived.load_millis + `load time`"
+    );
+
+    // What a dashboard uses cannot be deleted.
+    let (status, problem) = ui.delete(&app.u("/derived-metrics/load_millis")).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{problem}");
+    assert_eq!(problem["code"], "derived_metric_in_use");
+    let (status, problem) = ui.delete(&app.u("/metrics/frames")).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{problem}");
+    assert_eq!(problem["code"], "metric_in_use");
+    assert!(
+        problem["detail"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("the dashboards By filter ({by_filter})")),
+        "{problem}"
+    );
+    let url = app.u(&format!("/dashboards/{by_filter}"));
+    assert_eq!(ui.delete(&url).await.0, StatusCode::NO_CONTENT);
+    let (status, problem) = ui.delete(&app.u("/metrics/frames")).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{problem}");
+}
+
+#[tokio::test]
 async fn a_metric_that_a_chart_uses_cannot_be_deleted() {
     let app = app!();
     let write = app.as_scope(TokenScope::Write).await;

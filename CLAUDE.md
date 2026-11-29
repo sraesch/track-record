@@ -124,13 +124,17 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   `service::table::TableWriter`, shared by analysis and chart export.
 - Saved charts and dashboards (`service::charts::saved`,
   `service::dashboards`) keep revisions; a save names the revision it is
-  based on. Which metrics a chart uses is read from the metric expressions
-  and literal run filter `metric` fields of its current revision
-  (`Spec::uploaded_metrics`, `Spec::metric_references`); renames of metrics
-  and derived metrics save a new revision of each chart that uses them
-  (`saved::rename_in_charts`). Chart saves and deletes lock
-  `chart_revision` first (`ROW EXCLUSIVE`); metric renames and deletes take
-  `SHARE ROW EXCLUSIVE` on it after the lock on `derived_metric`.
+  based on. Which metrics a chart or dashboard uses is read from the metric
+  expressions and literal run filter `metric` fields of its current
+  revision (`chart::expressions`: `Spec::metric_uses`, and per variable
+  value `MetricUses::add_value`); renames of metrics and derived metrics
+  save a new revision of each chart and dashboard that uses them
+  (`saved::rename_in_saved`), deletes check both (`saved::check_unused`).
+  Lock order: chart saves and deletes lock `chart_revision` first
+  (`ROW EXCLUSIVE`); dashboard saves lock their charts (`FOR KEY SHARE`,
+  id order), then `dashboard_revision`; metric renames and deletes take
+  `derived_metric`, then `SHARE ROW EXCLUSIVE` on `chart_revision`, the
+  charts they rewrite, then `dashboard_revision`.
 - Derived metrics have no versions
   ([ADR 0017](docs/adr/0017-derived-metrics-without-versions.md)): `PUT`
   creates one or changes its definition, and `derived.<name>` is resolved by

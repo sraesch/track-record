@@ -284,8 +284,14 @@ and the metric that a run filter names in its field `metric` as a
 literal. When a metric or derived metric is renamed, every chart that uses
 it gets a new revision with the new name; older revisions keep the old
 name, so restoring one brings it back. One that a chart uses cannot be
-deleted. Dashboards are not rewritten: a metric named in a dashboard
-variable or placement keeps its old name.
+deleted.
+
+A dashboard uses what the defaults of its variables and the literal values
+of its placements name, by type: a value of type `metric` is a metric
+expression, one of type `run_filter` names a metric in its field `metric`.
+A placement value has the type of the chart variable it is for. Renames
+save a new revision of each dashboard that uses the metric, and deletes are
+blocked by dashboards as by charts.
 
 ### List charts
 

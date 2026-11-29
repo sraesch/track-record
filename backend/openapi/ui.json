@@ -5013,7 +5013,8 @@
           "created_at",
           "updated_at",
           "uses",
-          "used_by_charts"
+          "used_by_charts",
+          "used_by_dashboards"
         ],
         "properties": {
           "created_at": {
@@ -5047,6 +5048,13 @@
               "$ref": "#/components/schemas/ChartRef"
             },
             "description": "Saved charts whose current revision refers to the derived metric in\nan expression."
+          },
+          "used_by_dashboards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardRef"
+            },
+            "description": "Dashboards whose current revision refers to the derived metric in a\nvariable's default or a placement's value."
           },
           "uses": {
             "type": "array",
@@ -5569,7 +5577,8 @@
           "updated_at",
           "has_results",
           "used_by",
-          "used_by_charts"
+          "used_by_charts",
+          "used_by_dashboards"
         ],
         "properties": {
           "created_at": {
@@ -5614,7 +5623,14 @@
             "items": {
               "$ref": "#/components/schemas/ChartRef"
             },
-            "description": "Saved charts whose current revision refers to the metric in an\nexpression."
+            "description": "Saved charts whose current revision refers to the metric in an\nexpression or a run filter."
+          },
+          "used_by_dashboards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardRef"
+            },
+            "description": "Dashboards whose current revision names the metric in a variable's\ndefault or a placement's value."
           },
           "value_type": {
             "$ref": "#/components/schemas/MetricValueType"
@@ -5935,7 +5951,8 @@
             "type": "object",
             "required": [
               "rewritten",
-              "rewritten_charts"
+              "rewritten_charts",
+              "rewritten_dashboards"
             ],
             "properties": {
               "rewritten": {
@@ -5951,6 +5968,13 @@
                   "$ref": "#/components/schemas/ChartRef"
                 },
                 "description": "Saved charts that got a new revision with the new name."
+              },
+              "rewritten_dashboards": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DashboardRef"
+                },
+                "description": "Dashboards that got a new revision with the new name."
               }
             }
           }
@@ -5965,7 +5989,8 @@
             "type": "object",
             "required": [
               "rewritten",
-              "rewritten_charts"
+              "rewritten_charts",
+              "rewritten_dashboards"
             ],
             "properties": {
               "rewritten": {
@@ -5981,6 +6006,13 @@
                   "$ref": "#/components/schemas/ChartRef"
                 },
                 "description": "Saved charts that got a new revision with the new name."
+              },
+              "rewritten_dashboards": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DashboardRef"
+                },
+                "description": "Dashboards that got a new revision with the new name."
               }
             }
           }
