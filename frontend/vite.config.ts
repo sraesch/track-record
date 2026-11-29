@@ -52,6 +52,12 @@ export default defineConfig({
             { name: 'markdown', test: markdownPackages },
             // ECharts is loaded with the first chart (ADR 0015).
             { name: 'charts', test: /node_modules[\\/](echarts|zrender)[\\/]/ },
+            // The grid of dashboards is loaded with the first dashboard
+            // (ADR 0023).
+            {
+              name: 'grid',
+              test: /node_modules[\\/](react-grid-layout|react-draggable|react-resizable|fast-equals|resize-observer-polyfill)[\\/]/,
+            },
             // CodeMirror is loaded with the first expression editor
             // (ADR 0016).
             {

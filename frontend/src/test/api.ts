@@ -58,3 +58,21 @@ export function problem(status: number, code: string, detail: string) {
     { status, headers: { 'content-type': 'application/problem+json' } },
   )
 }
+
+/** An NDJSON stream, as a chart run sends it: one JSON value per line. */
+export function ndjson(lines: readonly unknown[]) {
+  return new Response(lines.map((line) => JSON.stringify(line)).join('\n'), {
+    status: 200,
+    headers: { 'content-type': 'application/x-ndjson' },
+  })
+}
+
+/** The events of a chart run that ends with `tree` as its result. */
+export function chartRunEvents(tree: unknown, total = 2) {
+  return [
+    { type: 'start', node: 'chart', partial: false, sources: [], total_samples: total },
+    { type: 'progress', done: total, total },
+    { type: 'result', node: 'chart', partial: false, tree, excluded: {} },
+    { type: 'done' },
+  ]
+}

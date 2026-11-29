@@ -84,6 +84,17 @@ change that they can see.
   returns the values of each axis of its visualization in one unit, the
   unit set in `axes` or else the first one found, in the result and in the
   export. Bands, error bars and `compare` follow their axis.
+- Chart and dashboard pages in the web UI (FR-21, FR-25, FR-26, NFR-7,
+  [#35](https://github.com/sraesch/track-record/issues/35)): `/charts`
+  lists, creates, duplicates and deletes charts; `/charts/:id` runs one
+  with the values of its variables in the URL (`?v.<name>=`), shows the
+  progress of the run, says why a chart cannot run, exports its data as
+  CSV, JSON or Parquet and restores earlier revisions. Until the node
+  editor exists, a spec is edited as JSON and checked while typing.
+  `/dashboards` and `/dashboards/:id` place charts on a grid, pass the
+  dashboard's variables to them and edit placements by drag and drop or
+  with fields ([ADR 0023](docs/adr/0023-dashboard-grid.md),
+  react-grid-layout).
 
 ### Changed
 

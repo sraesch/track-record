@@ -1,0 +1,135 @@
+import { RotateCcw } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
+import { Button, Stack } from '../../ui'
+import { varErrorText } from './errors'
+import { VariableInput } from './VariableInput'
+import {
+  type Draft,
+  draftOf,
+  emptyDraft,
+  parseDraft,
+  prefix,
+  urlDraft,
+  type Values,
+  type VarError,
+  type Variable,
+  withValues,
+} from './variables'
+import './variables.css'
+
+type Props = {
+  variables: readonly Variable[]
+  /** Names the form for screen readers, e.g. "Variables of Load time". */
+  label: string
+}
+
+/**
+ * The values of the variables of a chart or dashboard (FR-25). They live
+ * in the URL (`?v.<name>=`, FR-21): Apply writes them there, which runs
+ * the chart again, and a link shows the same view. A value equal to the
+ * default is left out of the URL.
+ */
+export function VariableForm({ variables, label }: Props) {
+  const [searchParams] = useSearchParams()
+  // The form starts again from the URL whenever its values change there
+  // (Apply, Back, a link).
+  const own = useMemo(() => {
+    const params = new URLSearchParams()
+    for (const [key, value] of searchParams) {
+      if (key.startsWith(prefix)) params.append(key, value)
+    }
+    return params.toString()
+  }, [searchParams])
+  return <Form key={own} variables={variables} label={label} />
+}
+
+function initialDraft(variable: Variable, params: URLSearchParams): Draft {
+  return (
+    urlDraft(variable, params) ??
+    (variable.default !== undefined
+      ? draftOf(variable, variable.default)
+      : emptyDraft(variable))
+  )
+}
+
+function Form({ variables, label }: Props) {
+  const { t } = useTranslation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [drafts, setDrafts] = useState<Record<string, Draft>>(() =>
+    Object.fromEntries(
+      variables.map((v) => [v.name, initialDraft(v, searchParams)]),
+    ),
+  )
+  // Errors show once Apply was tried, then follow the typing.
+  const [tried, setTried] = useState(false)
+  const errors = useMemo(() => {
+    const out: Record<string, VarError> = {}
+    for (const variable of variables) {
+      const parsed = parseDraft(variable, drafts[variable.name] ?? '')
+      if ('error' in parsed) out[variable.name] = parsed.error
+    }
+    return out
+  }, [variables, drafts])
+  const hasUrlValues = [...searchParams.keys()].some((key) =>
+    key.startsWith(prefix),
+  )
+
+  const apply = () => {
+    setTried(true)
+    if (Object.keys(errors).length > 0) return
+    const values: Values = {}
+    for (const variable of variables) {
+      const parsed = parseDraft(variable, drafts[variable.name] ?? '')
+      if ('value' in parsed) values[variable.name] = parsed.value
+    }
+    setSearchParams(withValues(searchParams, variables, values))
+  }
+
+  return (
+    <form
+      className="tr-variables"
+      aria-label={label}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        apply()
+      }}
+    >
+      <div className="tr-variables-fields">
+        {variables.map((variable) => {
+          const error = errors[variable.name]
+          return (
+            <div key={variable.name} className="tr-variables-field">
+              <VariableInput
+                variable={variable}
+                draft={drafts[variable.name] ?? emptyDraft(variable)}
+                onChange={(draft) =>
+                  setDrafts((d) => ({ ...d, [variable.name]: draft }))
+                }
+                error={tried && error ? varErrorText(t, error) : undefined}
+                required={variable.default === undefined}
+              />
+            </div>
+          )
+        })}
+      </div>
+      <Stack row gap={2}>
+        <Button type="submit" variant="primary" size="sm">
+          {t('variables.apply')}
+        </Button>
+        {hasUrlValues && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={RotateCcw}
+            onClick={() => setSearchParams(withValues(searchParams, [], {}))}
+          >
+            {t('variables.reset')}
+          </Button>
+        )}
+      </Stack>
+    </form>
+  )
+}

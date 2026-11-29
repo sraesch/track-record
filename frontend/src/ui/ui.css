@@ -117,6 +117,7 @@ a.ui-chip-link:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 .ui-progress { position: relative; height: 2px; overflow: hidden; background: var(--accent-subtle); border-radius: var(--radius-full); }
 .ui-progress::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: var(--accent); border-radius: inherit; animation: ui-progress 1.2s ease-in-out infinite; }
 @keyframes ui-progress { from { left: -40%; } to { left: 100%; } }
+.ui-progress-value::after { left: 0; width: var(--ui-progress, 0%); animation: none; transition: width 0.2s ease-out; }
 .ui-spinner { animation: ui-spin 0.8s linear infinite; flex: none; }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
 .ui-skeleton { display: block; background: var(--bg-300); border-radius: var(--radius-md); animation: ui-pulse 1.5s ease-in-out infinite; }

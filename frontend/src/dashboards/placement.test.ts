@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import type { Variable } from '../charts/variables/variables'
+import {
+  clampLayout,
+  type DashboardVariable,
+  nextFreeSlot,
+  type Placement,
+  placementValues,
+  readingOrder,
+} from './placement'
+
+const layout = { x: 0, y: 0, w: 6, h: 4 }
+const chartVars: Variable[] = [
+  { name: 'branch', type: 'text' },
+  { name: 'metric', type: 'metric', default: 'load_time' },
+  { name: 'device', type: 'text' },
+  { name: 'n', type: 'number' },
+]
+const dashboardVars: DashboardVariable[] = [
+  { name: 'branch', type: 'text', default: 'main' },
+  { name: 'dev', type: 'text' },
+]
+
+describe('placementValues', () => {
+  it('takes literals, named dashboard variables and those of the same name', () => {
+    const placement: Placement = {
+      chart: { id: 1 },
+      layout,
+      variables: { device: { var: 'dev' }, n: 3 },
+    }
+    expect(
+      placementValues(placement, chartVars, dashboardVars, { dev: 'phone' }),
+    ).toEqual({
+      // branch: the dashboard default; metric: left to the chart's default
+      values: { branch: 'main', device: 'phone', n: 3 },
+      invalid: [],
+    })
+  })
+
+  it('prefers the value in the URL and leaves out a dashboard variable without one', () => {
+    const placement: Placement = {
+      chart: { id: 1 },
+      layout,
+      variables: { device: { var: 'dev' } },
+    }
+    expect(
+      placementValues(placement, chartVars, dashboardVars, { branch: 'dev' }),
+    ).toEqual({ values: { branch: 'dev' }, invalid: [] })
+  })
+
+  it('marks chart variables whose dashboard value does not fit', () => {
+    const placement: Placement = { chart: { id: 1 }, layout }
+    expect(
+      placementValues(placement, chartVars, dashboardVars, {}, ['branch']),
+    ).toEqual({ values: {}, invalid: ['branch'] })
+  })
+})
+
+describe('layout', () => {
+  it('finds the first free place, row by row', () => {
+    expect(nextFreeSlot([])).toEqual({ x: 0, y: 0, w: 6, h: 5 })
+    expect(nextFreeSlot([{ x: 0, y: 0, w: 6, h: 4 }])).toEqual({ x: 6, y: 0, w: 6, h: 5 })
+    expect(
+      nextFreeSlot([
+        { x: 0, y: 0, w: 6, h: 4 },
+        { x: 6, y: 0, w: 6, h: 2 },
+      ]),
+    ).toEqual({ x: 6, y: 2, w: 6, h: 5 })
+    expect(nextFreeSlot([{ x: 0, y: 0, w: 12, h: 3 }], 6, 4)).toEqual({ x: 0, y: 3, w: 6, h: 4 })
+  })
+
+  it('keeps a layout on the grid', () => {
+    expect(clampLayout({ x: 10, y: -1, w: 20, h: 0 })).toEqual({ x: 0, y: 0, w: 12, h: 1 })
+    expect(clampLayout({ x: 9, y: 2.4, w: 6, h: Number.NaN })).toEqual({ x: 6, y: 2, w: 6, h: 1 })
+  })
+
+  it('orders placements by row, then column', () => {
+    const items = [
+      { id: 'c', layout: { x: 0, y: 4, w: 6, h: 4 } },
+      { id: 'b', layout: { x: 6, y: 0, w: 6, h: 4 } },
+      { id: 'a', layout: { x: 0, y: 0, w: 6, h: 4 } },
+    ]
+    expect(readingOrder(items).map((i) => i.id)).toEqual(['a', 'b', 'c'])
+  })
+})

@@ -1,0 +1,7 @@
+/* The chart pages: the list of charts and one chart (FR-21, FR-26). */
+.tr-chart-list-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; margin-bottom: var(--space-2); }
+.tr-chart-list-progress { height: 2px; margin-bottom: var(--space-2); }
+.tr-chart-list-count { margin-top: var(--space-2); }
+.tr-chart-back { margin-bottom: var(--space-2); margin-left: calc(-1 * var(--space-2)); }
+.tr-chart-dashboards { display: inline-flex; flex-wrap: wrap; column-gap: var(--space-3); row-gap: var(--space-1); }
+.tr-chart-spec textarea { min-height: 280px; font-size: 12px; line-height: 18px; }

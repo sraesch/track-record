@@ -6,6 +6,10 @@ import { MetricsPage } from './metrics/MetricsPage'
 import { AppLayout } from './layout/AppLayout'
 import { aboutPath, homePath, type NavItemId, navItems } from './navigation'
 import { AttachmentPage } from './attachments/AttachmentPage'
+import { ChartPage } from './charts/pages/ChartPage'
+import { ChartsPage } from './charts/pages/ChartsPage'
+import { DashboardPage } from './dashboards/DashboardPage'
+import { DashboardsPage } from './dashboards/DashboardsPage'
 import { CaseExecutionPage } from './runs/case/CaseExecutionPage'
 import { DerivedMetricsPage } from './derived/DerivedMetricsPage'
 import { ErrorPage } from './pages/ErrorPage'
@@ -20,6 +24,8 @@ import { TokensPage } from './tokens/TokensPage'
 // placeholder until they are built.
 const pages: Partial<Record<NavItemId, ReactElement>> = {
   runs: <RunListPage />,
+  charts: <ChartsPage />,
+  dashboards: <DashboardsPage />,
   suites: <SuitesPage />,
   metrics: <MetricsPage />,
   aliases: <AliasesPage />,
@@ -50,6 +56,8 @@ export const routes: RouteObject[] = [
         path: '/runs/:runId/attachments/:attachmentId',
         element: <AttachmentPage />,
       },
+      { path: '/charts/:chartId', element: <ChartPage /> },
+      { path: '/dashboards/:dashboardId', element: <DashboardPage /> },
       { path: aboutPath, element: <AboutPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

@@ -1,0 +1,345 @@
+// Values of the variables of a chart or dashboard (ADR 0022, "Variables",
+// FR-21, FR-25): how they are typed into a form and how they live in the
+// URL, so that a link shows the same view again.
+//
+// In the URL a value is `v.<name>=…` (names have no dots):
+// - text, number, boolean, time, metric and attribute: the value as text;
+//   a time in RFC 3339;
+// - a list: the parameter once per item; an empty list is one empty
+//   parameter (`v.<name>=`);
+// - a run filter: one parameter per field, `v.<name>.<field>=…`, a list
+//   field once per item; an empty filter is `v.<name>=`;
+// - a list of run filters: each filter as JSON.
+// A variable without a parameter takes its default, so a value equal to
+// the default is left out of the URL.
+import type { components } from '../../api/schema'
+import { runFilterField } from './runFilterFields'
+
+export type VariableType = components['schemas']['VariableType']
+
+/** A variable as a spec or a dashboard declares it. */
+export type Variable = {
+  name: string
+  type: VariableType
+  list?: boolean
+  default?: unknown
+}
+
+/** Values of variables by name, as a run takes them. */
+export type Values = Record<string, unknown>
+
+/**
+ * A value as a form edits it: text for a single value (so that a number
+ * can be half typed), texts for a list, texts per field for a run filter.
+ */
+export type Draft = string | string[] | Record<string, string | string[]>
+
+/** Why a draft is not a value; the form says it in words. */
+export type VarError =
+  | { kind: 'number' | 'boolean' | 'time' | 'empty' | 'json'; value?: string }
+  | { kind: 'field' | 'integer' | 'option' | 'uuid' | 'param'; field: string; value?: string }
+
+export type Parsed = { value: unknown } | { error: VarError }
+
+export const prefix = 'v.'
+
+/** The variables a chart spec declares; what is not one is left out. */
+export function variablesOf(spec: { variables?: unknown }): Variable[] {
+  if (!Array.isArray(spec.variables)) return []
+  return (spec.variables as unknown[]).filter(
+    (v): v is Variable =>
+      typeof v === 'object' &&
+      v !== null &&
+      typeof (v as Variable).name === 'string' &&
+      typeof (v as Variable).type === 'string',
+  )
+}
+
+// RFC 3339 with seconds, as the server parses it.
+const rfc3339 =
+  /^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Turns a time into RFC 3339 without milliseconds that are zero. */
+export function toRfc3339(date: Date): string {
+  return date.toISOString().replace('.000Z', 'Z')
+}
+
+function parseScalar(type: VariableType, text: string): Parsed {
+  switch (type) {
+    case 'number': {
+      const n = Number(text)
+      return text.trim() === '' || !Number.isFinite(n)
+        ? { error: { kind: 'number', value: text } }
+        : { value: n }
+    }
+    case 'boolean':
+      return text === 'true' || text === 'false'
+        ? { value: text === 'true' }
+        : { error: { kind: 'boolean', value: text } }
+    case 'time':
+      return rfc3339.test(text.trim())
+        ? { value: text.trim() }
+        : { error: { kind: 'time', value: text } }
+    case 'metric':
+    case 'attribute':
+      return text.trim() === ''
+        ? { error: { kind: 'empty' } }
+        : { value: text.trim() }
+    case 'text':
+      return { value: text }
+    case 'run_filter':
+      return parseFilterJson(text)
+  }
+}
+
+function parseFilterJson(text: string): Parsed {
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch {
+    return { error: { kind: 'json', value: text } }
+  }
+  if (!isObject(value)) return { error: { kind: 'json', value: text } }
+  return parseFilter(filterDraft(value))
+}
+
+/** The fields of a run filter as a form edits them. */
+export function filterDraft(
+  filter: Record<string, unknown>,
+): Record<string, string | string[]> {
+  const draft: Record<string, string | string[]> = {}
+  for (const [name, value] of Object.entries(filter)) {
+    draft[name] = Array.isArray(value)
+      ? value.map((item) => String(item))
+      : String(value)
+  }
+  return draft
+}
+
+function parseFilter(draft: Record<string, string | string[]>): Parsed {
+  const filter: Record<string, unknown> = {}
+  for (const [name, raw] of Object.entries(draft)) {
+    const field = runFilterField(name)
+    if (!field) return { error: { kind: 'field', field: name } }
+    const items = (Array.isArray(raw) ? raw : [raw])
+      .map((item) => item.trim())
+      .filter((item) => item !== '')
+    // An empty field filters nothing: it is left out.
+    if (items.length === 0) continue
+    const values: unknown[] = []
+    for (const item of items) {
+      if (field.type === 'number') {
+        const n = Number(item)
+        if (!Number.isInteger(n) || n < (field.min ?? -Infinity)) {
+          return { error: { kind: 'integer', field: name, value: item } }
+        }
+        values.push(n)
+      } else if (field.type === 'time') {
+        if (!rfc3339.test(item)) {
+          return { error: { kind: 'time', value: item } }
+        }
+        values.push(item)
+      } else {
+        if (field.options && !field.options.includes(item)) {
+          return { error: { kind: 'option', field: name, value: item } }
+        }
+        if (name === 'run_id' && !uuid.test(item)) {
+          return { error: { kind: 'uuid', field: name, value: item } }
+        }
+        if (name === 'param' && !/^[^=]*\S[^=]*=/.test(item)) {
+          return { error: { kind: 'param', field: name, value: item } }
+        }
+        values.push(item)
+      }
+    }
+    filter[name] = field.list ? values : values[0]
+  }
+  return { value: filter }
+}
+
+/** The value of a draft, or why it is none. */
+export function parseDraft(variable: Variable, draft: Draft): Parsed {
+  if (variable.list) {
+    const items = Array.isArray(draft) ? draft : [String(draft)]
+    const values: unknown[] = []
+    for (const item of items) {
+      const parsed = parseScalar(variable.type, item)
+      if ('error' in parsed) return parsed
+      values.push(parsed.value)
+    }
+    return { value: values }
+  }
+  if (variable.type === 'run_filter') {
+    return isObject(draft)
+      ? parseFilter(draft as Record<string, string | string[]>)
+      : { error: { kind: 'json', value: String(draft) } }
+  }
+  return parseScalar(variable.type, Array.isArray(draft) ? '' : String(draft))
+}
+
+/** A value as a form edits it. */
+export function draftOf(variable: Variable, value: unknown): Draft {
+  const one = (item: unknown): string =>
+    variable.type === 'run_filter'
+      ? JSON.stringify(item)
+      : item === undefined || item === null
+        ? ''
+        : String(item)
+  if (variable.list) return Array.isArray(value) ? value.map(one) : []
+  if (variable.type === 'run_filter') {
+    return isObject(value) ? filterDraft(value) : {}
+  }
+  return one(value)
+}
+
+/** The empty draft of a variable without a value or default. */
+export function emptyDraft(variable: Variable): Draft {
+  if (variable.list) return []
+  if (variable.type === 'run_filter') return {}
+  if (variable.type === 'boolean') return 'false'
+  return ''
+}
+
+/** Equal JSON values; the order of object keys does not count. */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, i) => sameValue(item, b[i]))
+    )
+  }
+  if (isObject(a) || isObject(b)) {
+    if (!isObject(a) || !isObject(b)) return false
+    const keys = Object.keys(a)
+    return (
+      keys.length === Object.keys(b).length &&
+      keys.every((key) => key in b && sameValue(a[key], b[key]))
+    )
+  }
+  return a === b
+}
+
+/** The URL parameters of one value, `v.` and the name included. */
+export function valueEntries(
+  variable: Variable,
+  value: unknown,
+): [string, string][] {
+  const key = prefix + variable.name
+  const draft = draftOf(variable, value)
+  if (Array.isArray(draft)) {
+    return draft.length === 0 ? [[key, '']] : draft.map((item) => [key, item])
+  }
+  if (typeof draft === 'string') return [[key, draft]]
+  const entries: [string, string][] = []
+  for (const [field, raw] of Object.entries(draft)) {
+    for (const item of Array.isArray(raw) ? raw : [raw]) {
+      entries.push([`${key}.${field}`, item])
+    }
+  }
+  return entries.length === 0 ? [[key, '']] : entries
+}
+
+/** The draft a variable has in the URL, or undefined if it has none. */
+export function urlDraft(
+  variable: Variable,
+  params: URLSearchParams,
+): Draft | undefined {
+  const key = prefix + variable.name
+  const own = params.getAll(key)
+  if (variable.type === 'run_filter' && !variable.list) {
+    const fields: Record<string, string | string[]> = {}
+    let found = own.length > 0
+    for (const [name, value] of params) {
+      if (!name.startsWith(`${key}.`)) continue
+      found = true
+      const field = name.slice(key.length + 1)
+      const info = runFilterField(field)
+      const before = fields[field]
+      if (info?.list) {
+        fields[field] = [...(Array.isArray(before) ? before : []), value]
+      } else {
+        fields[field] = value
+      }
+    }
+    // `v.<name>=` alone is the empty filter; text in it is not a filter.
+    if (own.some((value) => value !== '')) return own[0]
+    return found ? fields : undefined
+  }
+  if (own.length === 0) return undefined
+  if (variable.list) {
+    return own.length === 1 && own[0] === '' ? [] : own
+  }
+  return own[0]
+}
+
+export type UrlValues = {
+  /** The values the URL gives, by name; others take their default. */
+  values: Values
+  /** Values in the URL that do not fit their variable. */
+  invalid: Record<string, VarError>
+}
+
+/** Reads the values of the variables from a URL query. */
+export function parseValues(
+  variables: readonly Variable[],
+  params: URLSearchParams,
+): UrlValues {
+  const values: Values = {}
+  const invalid: Record<string, VarError> = {}
+  for (const variable of variables) {
+    const draft = urlDraft(variable, params)
+    if (draft === undefined) continue
+    const parsed = parseDraft(variable, draft)
+    if ('error' in parsed) invalid[variable.name] = parsed.error
+    else values[variable.name] = parsed.value
+  }
+  return { values, invalid }
+}
+
+/**
+ * The URL query with the given values in place of the old ones. Other
+ * parameters stay; a value equal to the default is left out.
+ */
+export function withValues(
+  params: URLSearchParams,
+  variables: readonly Variable[],
+  values: Values,
+): URLSearchParams {
+  const next = new URLSearchParams()
+  for (const [key, value] of params) {
+    if (!key.startsWith(prefix)) next.append(key, value)
+  }
+  for (const variable of variables) {
+    if (!(variable.name in values)) continue
+    const value = values[variable.name]
+    if (variable.default !== undefined && sameValue(value, variable.default)) {
+      continue
+    }
+    for (const [key, item] of valueEntries(variable, value)) {
+      next.append(key, item)
+    }
+  }
+  return next
+}
+
+/** The query of a URL that carries values, e.g. to link to a chart. */
+export function valuesQuery(variables: readonly Variable[], values: Values) {
+  const query = withValues(new URLSearchParams(), variables, values).toString()
+  return query === '' ? '' : `?${query}`
+}
+
+/** The variables that have neither a value nor a default: a run needs them. */
+export function missingValues(
+  variables: readonly Variable[],
+  values: Values,
+): string[] {
+  return variables
+    .filter((v) => !(v.name in values) && v.default === undefined)
+    .map((v) => v.name)
+}

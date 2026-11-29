@@ -1,0 +1,164 @@
+// Placements of charts on a dashboard (ADR 0022, "Variables", "Storage and
+// history"): which values each placed chart gets, and where it sits on the
+// grid of the page (ADR 0023).
+import type { components } from '../api/schema'
+import {
+  type Values,
+  type Variable,
+} from '../charts/variables/variables'
+
+type Schemas = components['schemas']
+export type Placement = Schemas['Placement']
+export type PlacedChart = Schemas['PlacedChart']
+export type Layout = Schemas['Layout']
+export type DashboardVariable = Schemas['DashboardVariable']
+
+/** Columns of the dashboard grid. */
+export const gridColumns = 12
+
+/** Size of a chart added to a dashboard, in grid cells. */
+export const defaultSize = { w: 6, h: 5 } as const
+
+/** A placement value that takes a variable of the dashboard. */
+export type VarRef = { var: string }
+
+export function isVarRef(value: unknown): value is VarRef {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 1 &&
+    typeof (value as { var?: unknown }).var === 'string'
+  )
+}
+
+/** The id of a saved chart, or undefined for a built-in one. */
+export function placedId(chart: PlacedChart): number | undefined {
+  return 'id' in chart ? chart.id : undefined
+}
+
+/**
+ * Where each variable of a placed chart takes its value from: the
+ * placement's literal, or a variable of the dashboard (the one the
+ * placement names, else the one of the same name). Variables that get
+ * neither are left out: the chart's default applies.
+ */
+export type ValueSource = { literal: unknown } | { dashboard: string }
+
+export function valueSources(
+  placement: Placement,
+  chartVariables: readonly Variable[],
+  dashboardVariables: readonly DashboardVariable[],
+): Record<string, ValueSource> {
+  const out: Record<string, ValueSource> = {}
+  const given = placement.variables ?? {}
+  for (const { name } of chartVariables) {
+    if (name in given) {
+      const value = given[name]
+      out[name] = isVarRef(value)
+        ? { dashboard: value.var }
+        : { literal: value }
+    } else if (dashboardVariables.some((v) => v.name === name)) {
+      out[name] = { dashboard: name }
+    }
+  }
+  return out
+}
+
+export type PlacementValues = {
+  /** The values the chart runs with; the others take its defaults. */
+  values: Values
+  /** Chart variables whose dashboard variable has a value that does not fit. */
+  invalid: string[]
+}
+
+/**
+ * The values a placed chart runs with (ADR 0022, "Variables"). A value
+ * from the dashboard is the one in the URL, else the default of the
+ * dashboard variable; without either the chart's default applies.
+ */
+export function placementValues(
+  placement: Placement,
+  chartVariables: readonly Variable[],
+  dashboardVariables: readonly DashboardVariable[],
+  dashboardValues: Values,
+  invalidDashboardValues: readonly string[] = [],
+): PlacementValues {
+  const values: Values = {}
+  const invalid: string[] = []
+  const sources = valueSources(placement, chartVariables, dashboardVariables)
+  for (const [name, source] of Object.entries(sources)) {
+    if ('literal' in source) {
+      values[name] = source.literal
+      continue
+    }
+    const from = source.dashboard
+    if (invalidDashboardValues.includes(from)) invalid.push(name)
+    else if (from in dashboardValues) values[name] = dashboardValues[from]
+    else {
+      const declared = dashboardVariables.find((v) => v.name === from)
+      if (declared?.default !== undefined) values[name] = declared.default
+    }
+  }
+  return { values, invalid }
+}
+
+/** Placements in reading order: by row, then by column. */
+export function readingOrder<T extends { layout: Layout }>(
+  items: readonly T[],
+): T[] {
+  return [...items].sort(
+    (a, b) => a.layout.y - b.layout.y || a.layout.x - b.layout.x,
+  )
+}
+
+function overlaps(a: Layout, b: Layout): boolean {
+  return (
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  )
+}
+
+/**
+ * Where a chart of the given size fits: the first free place, row by row,
+ * left to right, below the charts if nothing above is free.
+ */
+export function nextFreeSlot(
+  taken: readonly Layout[],
+  w: number = defaultSize.w,
+  h: number = defaultSize.h,
+): Layout {
+  const width = Math.min(Math.max(w, 1), gridColumns)
+  const bottom = taken.reduce((max, l) => Math.max(max, l.y + l.h), 0)
+  for (let y = 0; y <= bottom; y++) {
+    for (let x = 0; x + width <= gridColumns; x++) {
+      const slot = { x, y, w: width, h }
+      if (!taken.some((l) => overlaps(l, slot))) return slot
+    }
+  }
+  return { x: 0, y: bottom, w: width, h }
+}
+
+/** A layout kept within the grid: whole cells, at least one, 12 columns. */
+export function clampLayout(layout: Layout): Layout {
+  const whole = (n: number, min: number) =>
+    Number.isFinite(n) ? Math.max(min, Math.round(n)) : min
+  const w = Math.min(whole(layout.w, 1), gridColumns)
+  return {
+    x: Math.min(whole(layout.x, 0), gridColumns - w),
+    y: whole(layout.y, 0),
+    w,
+    h: whole(layout.h, 1),
+  }
+}
+
+/** The key of the n-th placement on the grid. */
+export const placementKey = (index: number) => `p${index}`
+
+/** The ids of the saved charts that placements name, each once, in order. */
+export function placedIds(placements: readonly Placement[]): number[] {
+  const ids = placements.flatMap((p) => {
+    const id = placedId(p.chart)
+    return id === undefined ? [] : [id]
+  })
+  return [...new Set(ids)]
+}
