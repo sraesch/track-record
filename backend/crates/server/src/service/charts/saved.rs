@@ -138,7 +138,7 @@ pub struct RestoreRevision {
 }
 
 /// Runs a saved chart: [`RunChart`] without the spec.
-#[derive(Debug, Clone, Default, Deserialize, ToSchema, schemars::JsonSchema)]
+#[derive(Debug, Clone, Default, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RunSavedChart {
     /// Values of the chart's variables, by name. A variable without a value
@@ -500,14 +500,10 @@ impl ChartUsers {
 pub async fn users<'e>(executor: impl sqlx::PgExecutor<'e>) -> ApiResult<ChartUsers> {
     let mut out = ChartUsers::default();
     for (chart, _, _, spec) in current_specs(executor).await? {
-        let refs = spec.metric_references();
-        for metric in refs.metrics.into_iter().chain(refs.series) {
-            let users = out.metrics.entry(metric).or_default();
-            if users.last() != Some(&chart) {
-                users.push(chart.clone());
-            }
+        for metric in spec.uploaded_metrics() {
+            out.metrics.entry(metric).or_default().push(chart.clone());
         }
-        for derived in refs.derived {
+        for derived in spec.metric_references().derived {
             out.derived.entry(derived).or_default().push(chart.clone());
         }
     }

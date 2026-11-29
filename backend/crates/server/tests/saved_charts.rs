@@ -192,6 +192,16 @@ async fn charts_are_saved_with_a_history() {
         assert_eq!(problem["code"], "not_found");
     }
 
+    // A NUL character is a bad value, not a server error.
+    let (status, problem) = ui
+        .post(
+            &app.u("/charts"),
+            &json!({"title": "a\u{0}b", "spec": trend("load_time")}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{problem}");
+    assert_eq!(problem["code"], "invalid_value");
+
     // Deleting removes the chart with its history.
     assert_eq!(ui.delete(&url).await.0, StatusCode::NO_CONTENT);
     assert_eq!(ui.get(&url).await.0, StatusCode::NOT_FOUND);
@@ -477,6 +487,16 @@ async fn dashboards_place_charts_and_pass_variables() {
             "reference_not_found",
         ),
         (
+            json!([{"chart": {"id": 0}, "layout": layout}]),
+            json!([]),
+            "check_violation",
+        ),
+        (
+            json!([{"chart": {"id": -1}, "layout": layout}]),
+            json!([]),
+            "check_violation",
+        ),
+        (
             json!([{"chart": {"builtin": "trends"}, "layout": layout}]),
             json!([]),
             "validation_failed",
@@ -572,6 +592,24 @@ async fn dashboards_place_charts_and_pass_variables() {
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{problem}");
 
+    // Unknown dashboards.
+    for (status, problem) in [
+        ui.put(
+            &app.u("/dashboards/999"),
+            &json!({"based_on": 1, "title": "x"}),
+        )
+        .await,
+        ui.get(&app.u("/dashboards/999/revisions")).await,
+        ui.post(
+            &app.u("/dashboards/999/restore"),
+            &json!({"revision": 1, "based_on": 1}),
+        )
+        .await,
+    ] {
+        assert_eq!(status, StatusCode::NOT_FOUND, "{problem}");
+        assert_eq!(problem["code"], "not_found");
+    }
+
     // Deleting a dashboard keeps its charts and frees them.
     assert_eq!(ui.delete(&url).await.0, StatusCode::NO_CONTENT);
     assert_eq!(ui.get(&url).await.0, StatusCode::NOT_FOUND);
@@ -596,6 +634,10 @@ async fn renaming_a_metric_rewrites_the_charts_that_use_it() {
         .push(json!({"name": "m", "type": "metric", "default": "load_time"}));
     by_variable["nodes"][0]["metric"] = json!({"var": "m"});
     let variable = id(&create_chart(&app, "By variable", by_variable).await);
+    // A run filter names the metric too.
+    let mut filtered = trend("max(series.fps)");
+    filtered["nodes"][0]["filter"]["metric"] = json!("load_time");
+    let filtered = id(&create_chart(&app, "Filtered", filtered).await);
     let other = id(&create_chart(&app, "Other", trend("max(series.fps)")).await);
 
     let (_, metric) = ui.get(&app.u("/metrics")).await;
@@ -607,7 +649,11 @@ async fn renaming_a_metric_rewrites_the_charts_that_use_it() {
         .unwrap();
     assert_eq!(
         load_time["used_by_charts"],
-        json!([{"id": uses, "title": "Uses"}, {"id": variable, "title": "By variable"}])
+        json!([
+            {"id": uses, "title": "Uses"},
+            {"id": variable, "title": "By variable"},
+            {"id": filtered, "title": "Filtered"}
+        ])
     );
 
     let (status, renamed) = ui
@@ -619,7 +665,11 @@ async fn renaming_a_metric_rewrites_the_charts_that_use_it() {
     assert_eq!(status, StatusCode::OK, "{renamed}");
     assert_eq!(
         renamed["rewritten_charts"],
-        json!([{"id": uses, "title": "Uses"}, {"id": variable, "title": "By variable"}])
+        json!([
+            {"id": uses, "title": "Uses"},
+            {"id": variable, "title": "By variable"},
+            {"id": filtered, "title": "Filtered"}
+        ])
     );
     assert_eq!(
         renamed["used_by_charts"], renamed["rewritten_charts"],
@@ -639,6 +689,9 @@ async fn renaming_a_metric_rewrites_the_charts_that_use_it() {
         chart["spec"]["nodes"][0]["position"],
         json!({"x": 10.0, "y": 20.0})
     );
+    let (_, chart) = ui.get(&app.u(&format!("/charts/{filtered}"))).await;
+    assert_eq!(chart["revision"], 2);
+    assert_eq!(chart["spec"]["nodes"][0]["filter"]["metric"], "load time");
     let (_, chart) = ui.get(&app.u(&format!("/charts/{other}"))).await;
     assert_eq!(chart["revision"], 1);
 
@@ -659,10 +712,58 @@ async fn renaming_a_metric_rewrites_the_charts_that_use_it() {
     // "By variable" reads `fps` nowhere: its source is the variable.
     assert_eq!(
         renamed["rewritten_charts"],
-        json!([{"id": other, "title": "Other"}])
+        json!([{"id": filtered, "title": "Filtered"}, {"id": other, "title": "Other"}])
     );
     let (_, chart) = ui.get(&app.u(&format!("/charts/{other}"))).await;
     assert_eq!(chart["spec"], trend("max(series.frame_rate)"));
+}
+
+#[tokio::test]
+async fn a_rename_that_makes_a_chart_expression_too_long_changes_nothing() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    let ui = app.ui_client();
+    let (status, body) = ui
+        .put(
+            &app.u("/derived-metrics/load_ms"),
+            &json!({"expression": "load_time", "unit": "ms"}),
+        )
+        .await;
+    assert!(status.is_success(), "{body}");
+    // 4095 bytes; quoting the new name adds two more.
+    let expression = format!("load_time{}", " ".repeat(4086));
+    let chart_id = id(&create_chart(&app, "Long", trend(&expression)).await);
+
+    let (status, problem) = ui
+        .post(
+            &app.u("/metrics/load_time/rename"),
+            &json!({"name": "load time"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{problem}");
+    assert!(
+        problem["detail"].as_str().unwrap().contains("longer than"),
+        "{problem}"
+    );
+
+    // Neither the metric, the derived metric nor the chart changed.
+    let (_, metrics) = ui.get(&app.u("/metrics")).await;
+    let load_time = metrics
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["name"] == "load_time")
+        .expect("load_time keeps its name");
+    assert_eq!(
+        load_time["used_by_charts"],
+        json!([{"id": chart_id, "title": "Long"}])
+    );
+    let (_, derived) = ui.get(&app.u("/derived-metrics/load_ms")).await;
+    assert_eq!(derived["expression"], "load_time", "{derived}");
+    let (_, chart) = ui.get(&app.u(&format!("/charts/{chart_id}"))).await;
+    assert_eq!(chart["revision"], 1);
+    assert_eq!(chart["spec"], trend(&expression));
 }
 
 #[tokio::test]

@@ -151,8 +151,10 @@ By design (NFR-2), no API token can:
 - save, rename or delete derived metrics,
 - save, restore or delete charts and dashboards, or read their history.
 
-These exist only on the UI port. Their paths are not routed on the machine
-port at all and answer `404 not_found`.
+These exist only on the UI port. They are not routed on the machine port
+at all: a path that exists only there answers `404 not_found`, another
+method on a path the machine port reads (such as `PUT` on
+`/api/v1/charts/{chart_id}`) `405`.
 
 The same tokens also authenticate the MCP server at `/mcp` on the machine
 port; see [backend/README.md](../../backend/README.md#mcp).

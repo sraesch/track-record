@@ -126,7 +126,7 @@ pub fn map_sqlstate(code: &str) -> Option<(StatusCode, &'static str)> {
         "23505" => (StatusCode::CONFLICT, "duplicate"),
         "23503" => (StatusCode::UNPROCESSABLE_ENTITY, "reference_not_found"),
         "23514" | "23502" => (StatusCode::UNPROCESSABLE_ENTITY, "check_violation"),
-        "22P02" | "22023" | "22007" | "22008" | "22003" => {
+        "22P02" | "22023" | "22007" | "22008" | "22003" | "22021" | "22P05" => {
             (StatusCode::UNPROCESSABLE_ENTITY, "invalid_value")
         }
         _ => return None,

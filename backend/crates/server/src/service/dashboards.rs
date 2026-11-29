@@ -331,12 +331,9 @@ pub async fn revisions(pool: &PgPool, id: i64) -> ApiResult<Vec<DashboardRevisio
         .collect()
 }
 
-/// The current revision of each saved chart that the placements name.
-async fn placed_specs(
-    conn: &mut PgConnection,
-    placements: &[Placement],
-) -> ApiResult<HashMap<i64, (ChartRef, Option<Spec>)>> {
-    let ids: Vec<i64> = placements
+/// The saved charts the placements name, by id, ascending, each once.
+fn placed_ids(placements: &[Placement]) -> Vec<i64> {
+    placements
         .iter()
         .filter_map(|p| match p.chart {
             PlacedChart::Id(id) => Some(id),
@@ -344,7 +341,15 @@ async fn placed_specs(
         })
         .collect::<BTreeSet<_>>()
         .into_iter()
-        .collect();
+        .collect()
+}
+
+/// The current revision of each saved chart that the placements name.
+async fn placed_specs(
+    conn: &mut PgConnection,
+    placements: &[Placement],
+) -> ApiResult<HashMap<i64, (ChartRef, Option<Spec>)>> {
+    let ids = placed_ids(placements);
     if ids.is_empty() {
         return Ok(HashMap::new());
     }
@@ -509,6 +514,13 @@ async fn save(
 ) -> ApiResult<Dashboard> {
     check(title, variables, placements)?;
     let mut tx = pool.begin().await?;
+    // `save_dashboard()` takes key share locks on the placed charts in no
+    // particular order, and a rename saves charts in id order. Taking them
+    // in id order first keeps the two from deadlocking.
+    sqlx::query("SELECT 1 FROM chart WHERE id = ANY($1) ORDER BY id FOR KEY SHARE")
+        .bind(placed_ids(placements))
+        .execute(&mut *tx)
+        .await?;
     let saved: Option<i64> =
         sqlx::query_scalar("SELECT dashboard_id FROM save_dashboard($1, $2, $3, $4, $5, $6)")
             .bind(id)

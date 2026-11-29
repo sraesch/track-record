@@ -125,7 +125,8 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
 - Saved charts and dashboards (`service::charts::saved`,
   `service::dashboards`) keep revisions; a save names the revision it is
   based on. Which metrics a chart uses is read from the metric expressions
-  of its current revision (`Spec::metric_references`); renames of metrics
+  and literal run filter `metric` fields of its current revision
+  (`Spec::uploaded_metrics`, `Spec::metric_references`); renames of metrics
   and derived metrics save a new revision of each chart that uses them
   (`saved::rename_in_charts`). Chart saves and deletes lock
   `chart_revision` first (`ROW EXCLUSIVE`); metric renames and deletes take

@@ -575,12 +575,17 @@ The settings that the sections above leave open, as
 - Writes go through database functions (`save_chart()`, `delete_chart()`
   and the same for dashboards), like the other definitions.
 - Which metrics a chart uses is read from the expressions of its current
-  revision by the backend, as for derived metrics (`metric_users`).
+  revision by the backend, as for derived metrics (`metric_users`), and
+  from the field `metric` of its run filters where that is a literal.
   Renaming a metric or derived metric saves a new revision of each chart
-  that uses it, with the expressions rewritten (`dsl::rename_metric`). A
-  metric or derived metric that a chart uses cannot be deleted. Other
-  changes to a metric (unit, value type) can leave a chart invalid; the
-  chart then says so.
+  that uses it, with the expressions and filters rewritten
+  (`dsl::rename_metric`). A metric or derived metric that a chart uses
+  cannot be deleted. Other changes to a metric (unit, value type) can
+  leave a chart invalid; the chart then says so.
+- Dashboards are not rewritten: a metric that a dashboard variable's
+  default or a placement's value names keeps its old name after a rename
+  and does not block a delete. The chart then reports no problem, but its
+  run fails on the unknown metric.
 
 **Why a history here**, when metrics and derived metrics have none
 ([ADR 0017](0017-derived-metrics-without-versions.md),
