@@ -65,8 +65,6 @@ async fn call_err(client: &Client, name: &str, args: Value) -> Value {
 }
 
 const READ_TOOLS: &[&str] = &[
-    "aggregates",
-    "compare",
     "evaluate_derived_metric",
     "get_case_execution",
     "get_chart",
@@ -84,7 +82,6 @@ const READ_TOOLS: &[&str] = &[
     "list_suites",
     "list_test_cases",
     "run_chart",
-    "trend",
     "validate_chart",
     "validate_derived_metric",
 ];
@@ -268,38 +265,32 @@ async fn read_tools_return_what_rest_returns() {
     let metrics = call(&client, "list_metrics", json!({})).await;
     assert_eq!(metrics["items"].as_array().unwrap().len(), 3);
 
-    let req = json!({"metric": "load_time", "unit": "ms"});
-    let aggregates = call(&client, "aggregates", req.clone()).await;
-    let (status, rest) = read.post(&app.m("/analysis/aggregates"), &req).await;
-    assert_eq!(status, StatusCode::OK, "{rest}");
-    assert_eq!(aggregates, rest);
-
-    let test_case_id = ce["test_case"]["id"].clone();
-    let req = json!({"test_case_id": test_case_id, "client_device": "pixel-8",
-                     "metric": "load_time"});
-    let trend = call(&client, "trend", req.clone()).await;
-    let (status, rest) = read.post(&app.m("/analysis/trend"), &req).await;
-    assert_eq!(status, StatusCode::OK, "{rest}");
-    assert_eq!(trend, rest);
-
-    // The comparison stream collected into one result.
+    // Analysis is a built-in chart: the comparison stream collected into
+    // one result, with the tree of the REST run.
+    let variables = json!({"metric": "load_time", "along": ["device.name"],
+                           "reference": {"client_device": "pixel-8"}});
     let compare = call(
         &client,
-        "compare",
-        json!({"metric": "load_time", "dimension": "client_device",
-               "values": ["pixel-8", "iphone-16"]}),
+        "run_chart",
+        json!({"chart_id": "compare", "variables": variables}),
     )
     .await;
-    assert_eq!(compare["dimension"], "client_device");
-    assert_eq!(compare["reference"], "pixel-8");
-    let rows = compare["rows"].as_array().unwrap();
-    assert_eq!(rows.len(), 1, "{compare}");
-    let cells = rows[0]["cells"].as_array().unwrap();
-    assert_eq!(cells.len(), 2);
-    assert_eq!(cells[0]["is_reference"], true);
-    // Same SUT version and environment: nothing is marked.
-    assert_eq!(cells[1]["sut_version_differs"], false);
-    assert!(compare["excluded"].is_object());
+    let (status, events) = ndjson(
+        &read,
+        &app.m("/charts/compare/run"),
+        &json!({"variables": variables}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{events:?}");
+    let rest = events.iter().find(|e| e["type"] == "result").unwrap();
+    assert_eq!(compare["tree"], rest["tree"]);
+    assert_eq!(compare["excluded"], rest["excluded"]);
+    assert!(
+        compare["tree"]["groups"]
+            .as_array()
+            .is_some_and(|g| !g.is_empty()),
+        "{compare}"
+    );
 
     // Derived metric DSL is the same as in the API.
     let ok = call(
@@ -340,16 +331,13 @@ async fn tool_errors_carry_the_api_error_code() {
         (Some("validation_failed"), Some(422))
     );
 
-    let err = call_err(&client, "aggregates", json!({"metric": "nope"})).await;
-    assert_eq!(err["status"], 422, "{err}");
-
     let err = call_err(
         &client,
-        "compare",
-        json!({"metric": "load_time", "dimension": "parameters"}),
+        "run_chart",
+        json!({"chart_id": "trends", "variables": {"metric": "nope"}}),
     )
     .await;
-    assert_eq!(err["code"], "bad_request");
+    assert_eq!(err["status"], 422, "{err}");
 
     // Arguments are checked against the schema; a mismatch is a tool error.
     let result = call_raw(&client, "get_run", json!({"run_id": "not-a-uuid"})).await;

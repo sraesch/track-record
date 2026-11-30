@@ -1,8 +1,8 @@
 # ADR 0009: Derived metric DSL and analysis
 
-**Status:** proposed · **Date:** 2026-11-21 · the analysis views are to be
-replaced by charts ([ADR 0022](0022-chart-and-dashboard-designer.md)); the
-DSL stays
+**Status:** proposed · **Date:** 2026-11-21 · the analysis views were
+replaced by charts ([ADR 0022](0022-chart-and-dashboard-designer.md)) and
+their endpoints removed (#37); the DSL stays
 
 ## Context
 
@@ -18,9 +18,11 @@ the versions it used. [ADR 0017](0017-derived-metrics-without-versions.md)
 removed the versions; the section on composition below describes the current
 state.
 
-The analysis endpoints (FR-12, FR-16, FR-18 to FR-21) need one way to name the
-metric of a view, and long operations must stream (NFR-7,
-[ADR 0008](0008-backend-service.md)).
+Analysis (FR-12, FR-16, FR-18 to FR-21) needs one way to name the metric of
+a view, and long operations must stream (NFR-7,
+[ADR 0008](0008-backend-service.md)). This ADR first served fixed analysis
+endpoints; charts replaced them, and the section on analysis below describes
+the current state.
 
 ## Decision
 
@@ -106,7 +108,7 @@ metric invalid is rejected.
   `log10` of a negative number) is no value. A threshold never reached is no
   value.
 - A sample that lacks an input of the expression is **missing**: it is left
-  out of the analysis and counted in `excluded.missing`, not as no value.
+  out of the chart and counted in `excluded.missing`, not as no value.
 - Points of a series with a non-finite y count as missing points: reductions
   skip them and they are dropped from series results.
 
@@ -134,36 +136,37 @@ Series never grow during evaluation, so memory is bounded by the inputs.
 
 ### Analysis
 
-- **The metric of every view is a DSL expression**: an uploaded metric
+The fixed analysis endpoints this ADR first decided (aggregates, trend,
+compare, series overlay and aggregate, export, each with a JSON view spec)
+were replaced by the charts of [ADR 0022](0022-chart-and-dashboard-designer.md)
+and removed (#37). What they decided holds for charts:
+
+- **The metric of every source is a DSL expression**: an uploaded metric
   (`load_time`), a derived metric (`derived.throughput`) or any expression.
   An optional `unit` converts results (FR-13). Without it, results are in the
   unit the expression has with the latest units.
-- **View specs are JSON bodies of POST requests** (aggregates, trend,
-  compare, series overlay and aggregate, export). They contain the run filter
-  of the run list (FR-11, plus `run_id`), so the UI can keep a spec in its URL
-  (FR-21). They are read-only and available with every token scope.
-- **Grouping** is by run × case × client device. The case key is the scenario
-  version, the asset ids and the parameters after aliases with their units.
-  Devices are grouped by their name after aliases. Samples of different runs
-  are never pooled.
-- **Comparisons stream NDJSON** events: `start`, `progress`, one `row` per
-  matching key, then `done` or `error`. Request errors are returned as
-  problem details before the stream starts. **Exports stream the file**
-  (CSV, NDJSON, Parquet with one row group per chunk of 2000 samples).
-- Analyses touch at most 2 million samples; larger selections must be
+- A source takes the run filter of the run list (FR-11, plus `run_id`), so
+  the UI keeps a chart's variables in its URL (FR-21). Running a chart is
+  read-only and available with every token scope.
+- **Grouping** in the built-in charts is by run × case × client device. The
+  case key is the scenario version, the assets and the parameters after
+  aliases with their units. Devices are grouped by their name after aliases.
+  Samples of different runs are never pooled.
+- **Chart runs stream NDJSON** events: `start`, `progress`, the `result`,
+  then `done` or `error`. Request errors are returned as problem details
+  before the stream starts. **Exports stream the file** (CSV, NDJSON,
+  Parquet).
+- A source reads at most 2 million samples; larger selections must be
   narrowed.
-- Evaluation runs on the request's task and yields between chunks. If
-  comparisons of full runs turn out to block other requests, they can move
-  to a blocking thread pool without changing the API.
 
 ## Consequences
 
-- One expression language serves saved metrics, ad-hoc analysis and (later)
-  MCP, so a view spec can name anything the user can write.
+- One expression language serves saved metrics, chart sources and MCP, so a
+  chart can name anything the user can write.
 - Checking units per sample costs a compile per combination of input units,
   which in practice is one per run.
 - Unitless numbers are convenient but depend on the unit of their context;
   the UI should suggest `[unit]` annotations where the meaning matters.
-- No cache of series reductions yet: a comparison loads every series it needs
+- No cache of series reductions yet: a chart run loads every series it needs
   through the series store. NFR-6 targets are to be measured on the reference
   deployment before adding one.

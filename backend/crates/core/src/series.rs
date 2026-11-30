@@ -418,46 +418,6 @@ pub fn grid(from: f64, to: f64, points: usize) -> Vec<f64> {
     }
 }
 
-/// The x range covered by any of the series, or `None` if all are empty.
-pub fn extent<'a>(series: impl IntoIterator<Item = &'a Series>) -> Option<(f64, f64)> {
-    series
-        .into_iter()
-        .filter_map(|s| Some((*s.x.first()?, *s.x.last()?)))
-        .reduce(|(a, b), (c, d)| (a.min(c), b.max(d)))
-}
-
-/// Aggregate of several resampled series on one grid: per grid point the
-/// number of series with a value and the requested percentiles.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Band {
-    pub n: Vec<usize>,
-    /// One vector per requested percentile, each with one value per grid
-    /// point.
-    pub percentiles: Vec<Vec<Option<f64>>>,
-}
-
-/// Aggregates resampled series across samples (FR-19), e.g. the median
-/// series with a percentile band.
-pub fn aggregate_across(rows: &[Vec<Option<f64>>], percentiles: &[f64]) -> Band {
-    let len = rows.iter().map(Vec::len).max().unwrap_or(0);
-    let mut band = Band {
-        n: Vec::with_capacity(len),
-        percentiles: vec![Vec::with_capacity(len); percentiles.len()],
-    };
-    let mut column = Vec::with_capacity(rows.len());
-    for i in 0..len {
-        column.clear();
-        column.extend(rows.iter().filter_map(|r| r.get(i).copied().flatten()));
-        column.retain(|v| v.is_finite());
-        column.sort_by(f64::total_cmp);
-        band.n.push(column.len());
-        for (k, p) in percentiles.iter().enumerate() {
-            band.percentiles[k].push(crate::stats::percentile_sorted(&column, *p));
-        }
-    }
-    band
-}
-
 #[cfg(test)]
 mod tests {
     use proptest::prelude::*;
@@ -570,8 +530,7 @@ mod tests {
     }
 
     #[test]
-    fn resample_and_aggregate() {
-        let a = s(&[(0.0, 0.0), (2.0, 2.0)]);
+    fn grid_and_resample() {
         let b = s(&[(0.0, 2.0), (1.0, 4.0)]);
         // The ends are exact, also where rounding would miss them.
         let g = grid(0.2, 1.0, 4);
@@ -606,16 +565,10 @@ mod tests {
         }
         let g = grid(0.0, 2.0, 3);
         assert_eq!(g, vec![0.0, 1.0, 2.0]);
-        let rows = vec![
-            a.resample(&g, Interp::Linear),
+        assert_eq!(
             b.resample(&g, Interp::Linear),
-        ];
-        assert_eq!(rows[1], vec![Some(2.0), Some(4.0), None]);
-        let band = aggregate_across(&rows, &[50.0, 100.0]);
-        assert_eq!(band.n, vec![2, 2, 1]);
-        assert_eq!(band.percentiles[0], vec![Some(1.0), Some(2.5), Some(2.0)]);
-        assert_eq!(band.percentiles[1], vec![Some(2.0), Some(4.0), Some(2.0)]);
-        assert_eq!(extent([&a, &b, &Series::default()]), Some((0.0, 2.0)));
+            vec![Some(2.0), Some(4.0), None]
+        );
     }
 
     #[test]

@@ -36,8 +36,6 @@ use crate::AppState;
 use crate::auth::Authenticated;
 use crate::db::TokenScope;
 use crate::error::ApiError;
-use crate::service::analysis::compare::{self, CompareEvent, CompareRequest};
-use crate::service::analysis::{self as analysis, AggregatesRequest, TrendRequest};
 use crate::service::annotations::{self, AnnotationQuery, CreateAnnotation, UpdateAnnotation};
 use crate::service::catalog::{self, TestCaseQuery};
 use crate::service::charts::model::{ChartEvent, RunChart, ValidateChart};
@@ -53,15 +51,15 @@ const INSTRUCTIONS: &str = "\
 track-record stores benchmark results. A run (one harness invocation) has case \
 executions: a test case (scenario version + assets + parameters) on a client device, \
 with samples (repetitions) that hold measurements and series. Start with list_runs or \
-the list_* catalogue tools, then use aggregates, trend and compare for analysis. \
-Metrics in analysis tools are DSL expressions: an uploaded metric name (`load_time`), \
-a derived metric (`derived.throughput`) or an expression; check one with \
+the list_* catalogue tools. Analysis across runs is done with charts: graphs of nodes \
+from sources to a visualization (format 1 of ADR 0022). The built-in charts trends, \
+compare and series are the trend, comparison and series views; run one with run_chart \
+(`chart_id`: its name, `variables`: `metric`, and `reference` for compare; get_chart \
+lists the variables), run a spec of your own, and check a spec with validate_chart. \
+list_charts and get_chart show the saved charts. Metrics are DSL expressions: an uploaded metric name \
+(`load_time`), a derived metric (`derived.throughput`) or an expression; check one with \
 validate_derived_metric. Invalid runs and warmup samples are excluded by default. \
-Devices and parameter values are reported after aliases. Charts (list_charts, \
-get_chart) are graphs of nodes from sources to a visualization (format 1 of ADR 0022); \
-the built-in charts trends, compare and series are the trend, comparison and series \
-views; run one, or a spec of your own, with run_chart and check a spec with \
-validate_chart. \
+Devices and parameter values are reported after aliases. \
 Dashboards arrange charts and pass their variables to them.";
 
 /// The tools of one request. Holds the shared routers and the app state;
@@ -332,57 +330,6 @@ async fn collect_chart_run(state: &AppState, p: RunChartTool) -> Result<CallTool
     ))
 }
 
-/// Runs a comparison and collects its stream into one result: the `start`
-/// fields, all rows and the `done` fields. MCP has no streamed tool results;
-/// the REST endpoint streams the same events (NFR-7).
-async fn collect_comparison(
-    state: &AppState,
-    req: CompareRequest,
-) -> Result<CallToolResult, ErrorData> {
-    let mut rx = match compare::compare(state.pool.clone(), req).await {
-        Ok(rx) => rx,
-        Err(err) => return Ok(tool_error(err)),
-    };
-    let mut result = json!({});
-    let mut rows = Vec::new();
-    while let Some(event) = rx.recv().await {
-        match event {
-            CompareEvent::Progress { .. } => {}
-            CompareEvent::Start {
-                metric,
-                dimension,
-                values,
-                reference,
-                total_samples,
-            } => {
-                result = json!({
-                    "metric": metric,
-                    "dimension": dimension,
-                    "values": values,
-                    "reference": reference,
-                    "total_samples": total_samples,
-                });
-            }
-            CompareEvent::Row(row) => rows.push(row),
-            CompareEvent::Done { excluded, .. } => {
-                result["rows"] = serde_json::to_value(&rows).expect("rows serialize");
-                result["excluded"] = serde_json::to_value(&excluded).expect("excluded serializes");
-                return Ok(CallToolResult::structured(result));
-            }
-            CompareEvent::Error { code, detail } => {
-                return Ok(CallToolResult::structured_error(json!({
-                    "code": code,
-                    "detail": detail,
-                })));
-            }
-        }
-    }
-    Err(ErrorData::internal_error(
-        "comparison ended without a done event",
-        None,
-    ))
-}
-
 // Read tools -------------------------------------------------------------------------
 
 #[tool_router(router = read_tools, vis = "pub(crate)")]
@@ -506,50 +453,6 @@ impl McpServer {
         Parameters(query): Parameters<AnnotationQuery>,
     ) -> Result<CallToolResult, ErrorData> {
         respond(annotations::list(&self.state.pool, &query).await)
-    }
-
-    #[tool(
-        description = "Statistics across samples per run, case and client device: n, \
-                       no-value count, mean, median, percentiles, stddev, min, max and a \
-                       confidence interval (FR-12). `metric` is a DSL expression; `unit` \
-                       converts the values.",
-        annotations(read_only_hint = true)
-    )]
-    async fn aggregates(
-        &self,
-        Parameters(req): Parameters<AggregatesRequest>,
-    ) -> Result<CallToolResult, ErrorData> {
-        respond(analysis::aggregates(&self.state.pool, &req).await)
-    }
-
-    #[tool(
-        description = "Trend of one case (identified by any of its test cases), metric \
-                       and client device across runs, one aggregate per run, with markers \
-                       for device detail changes, shared environment changes and \
-                       annotations (FR-18). Optionally normalized to a reference run.",
-        annotations(read_only_hint = true)
-    )]
-    async fn trend(
-        &self,
-        Parameters(req): Parameters<TrendRequest>,
-    ) -> Result<CallToolResult, ErrorData> {
-        respond(analysis::trend(&self.state.pool, &req).await)
-    }
-
-    #[tool(
-        description = "Compare side by side along a dimension: runs, client devices or \
-                       case parameters (FR-16). Everything else is the matching key. Each \
-                       cell has one aggregate per run (samples of different runs are \
-                       never pooled); differences use the latest run against the \
-                       reference, and cells with another SUT version or shared environment \
-                       than the reference are marked.",
-        annotations(read_only_hint = true)
-    )]
-    async fn compare(
-        &self,
-        Parameters(req): Parameters<CompareRequest>,
-    ) -> Result<CallToolResult, ErrorData> {
-        collect_comparison(&self.state, req).await
     }
 
     #[tool(

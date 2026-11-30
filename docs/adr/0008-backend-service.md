@@ -69,24 +69,27 @@ missing or revoked token gets 401 before MCP is involved.
 - **Read tools:** `list_runs`, `get_run`, `list_case_executions`,
   `get_case_execution`, `list_suites`, `list_scenarios`, `list_test_cases`,
   `list_metrics`, `list_client_devices`, `list_derived_metrics`,
-  `list_annotations`, `aggregates`, `trend`, `compare`,
-  `validate_derived_metric`, `evaluate_derived_metric`. They are marked
-  read-only.
+  `list_annotations`, `validate_derived_metric`, `evaluate_derived_metric`,
+  and the chart tools of [ADR 0022](0022-chart-and-dashboard-designer.md)
+  (`list_charts`, `get_chart`, `run_chart`, `validate_chart`,
+  `list_dashboards`, `get_dashboard`). They are marked read-only. The
+  analysis tools `aggregates`, `trend` and `compare` were replaced by
+  `run_chart` on the built-in charts and removed (#37).
 - **Annotate tools:** `add_run_tag`, `remove_run_tag`, `add_test_case_tag`,
   `remove_test_case_tag`, `create_annotation`, `update_annotation`,
   `delete_annotation`.
 - There are **no tools for uploads, invalidation, deletion, tokens, aliases
   or saving derived metrics**.
 - Tool parameters are the REST request types (they derive `JsonSchema` next
-  to `ToSchema`), so a view spec means the same in both. Results are the REST
+  to `ToSchema`), so a request means the same in both. Results are the REST
   response bodies as structured content; lists are wrapped in
   `{"items": [...]}` because structured content must be an object.
 - Service errors become **tool errors** (`isError`) with the REST `status`,
   `code` and `detail`, so the model sees them. Invalid arguments are tool
   errors as well.
-- `compare` collects the NDJSON stream into one result (`start` fields, all
-  rows, `excluded`). MCP has no streamed tool results; very large comparisons
-  should use the REST endpoint.
+- `run_chart` collects the NDJSON stream of a chart run into one result
+  (`start` fields, the tree, `excluded`). MCP has no streamed tool results;
+  very large runs should use the REST endpoint.
 - The `Host` check that rmcp applies against DNS rebinding is off unless
   `TR_MCP_ALLOWED_HOSTS` lists hosts: the bearer token already keeps browsers
   out, and the public hostname is only known at deployment.
@@ -134,7 +137,7 @@ missing or revoked token gets 401 before MCP is involved.
 - **Stale-run job:** every replica runs `abort_stale_runs(timeout)` at the
   check interval inside `pg_try_advisory_xact_lock`. At most one replica does
   the work at a time, and no replica holds state.
-- **Long operations** (comparisons, exports; NFR-7) **stream** their
+- **Long operations** (chart runs, exports; NFR-7) **stream** their
   results (NDJSON with progress events, streamed files) instead of running
   as stored jobs. That keeps the backend stateless and needs no job table.
 - **Image:** `backend/Dockerfile` builds from the repository root (the build
@@ -173,5 +176,6 @@ a missing database a failure instead.
 ## Left for later
 
 Image publishing for the server and the Helm chart. The
-derived metric DSL and the analysis endpoints are in
-[ADR 0009](0009-derived-metric-dsl-and-analysis.md).
+derived metric DSL is in [ADR 0009](0009-derived-metric-dsl-and-analysis.md),
+analysis across runs in the charts of
+[ADR 0022](0022-chart-and-dashboard-designer.md).

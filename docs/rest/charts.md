@@ -279,10 +279,12 @@ instead of an id (FR-27): `trends` (FR-18), `compare` (FR-16) and
 (`GET /api/v1/charts/trends`, `POST /api/v1/charts/trends/run`), and
 cannot be changed, restored or deleted (`409 builtin_chart` on the UI
 port); they have no revisions. A copy saved as an own chart can be
-changed. Their variables are the fields of the analysis views they
-replace; `GET` returns the spec with them.
+changed. Their variables are the fields of the analysis endpoints they
+replaced ([how the old requests map](analysis.md#from-the-analysis-endpoints-to-charts));
+`GET` returns the spec with them.
 
-They keep the rules of the analysis views by how they are built: samples
+They keep the rules of the trend, comparison and series views by how they
+are built: samples
 of different runs are never pooled, a changed scenario version is another
 case, and every aggregate has `n` and `n_no_value`.
 

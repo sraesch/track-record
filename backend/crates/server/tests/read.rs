@@ -510,3 +510,31 @@ async fn missing_things_are_not_found_as_problem_json() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(problem["code"], "invalid_path");
 }
+
+#[tokio::test]
+async fn series_points_are_downsampled_for_display() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    let ui = app.ui_client();
+    let (_, ce) = seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    let (_, detail) = ui.get(&app.u(&format!("/case-executions/{ce}"))).await;
+    let series_id = detail["samples"][0]["series"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let (_, all) = ui.get(&app.u(&format!("/series/{series_id}/points"))).await;
+    assert!(all["y"].as_array().unwrap().len() > 2, "{all}");
+    let (status, points) = ui
+        .get(&app.u(&format!("/series/{series_id}/points?max_points=2")))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{points}");
+    assert_eq!(points["y"].as_array().unwrap().len(), 2, "{points}");
+    assert!(
+        points["y"].as_array().unwrap().contains(&json!(60.0)),
+        "keeps the maximum: {points}"
+    );
+    let (status, _) = ui
+        .get(&app.u(&format!("/series/{series_id}/points?max_points=1")))
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}

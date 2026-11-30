@@ -29,11 +29,10 @@ per operation (`401`, `403`, `415`, `500` and some `400`s, see
 Internal errors (`500`, code `internal`) never reveal details; the server
 logs them.
 
-Errors of [compare](analysis.md#compare) and of a
-[chart run](charts.md#run-a-chart) that happen after the stream has started
-arrive as an `error` event in the stream instead; an
-[export](analysis.md#export) that fails after it has started is cut off, as
-is the [export of a chart](charts.md#export).
+Errors of a [chart run](charts.md#run-a-chart) that happen after the
+stream has started arrive as an `error` event in the stream instead; an
+[export of a chart](charts.md#export) that fails after it has started is
+cut off.
 
 ## Status codes
 
@@ -63,7 +62,7 @@ is the [export of a chart](charts.md#export).
 | `invalid_path` | 400 | A path parameter is not a valid UUID or integer. A chart (`chart_id`) is an id or the name of a built-in chart; another text is `404 not_found` |
 | `invalid_query` | 400 | A query parameter has the wrong type or an unknown value, or is unknown |
 | `invalid_request_body` | 400, 415, 422 | 400: the body is not valid JSON. 415: `Content-Type` is not `application/json`. 422: the JSON does not match the schema (missing or unknown field, wrong type, unknown enum value) or the body is larger than the limit |
-| `bad_request` | 400 | An option is out of range or inconsistent, e.g. `limit must be between 1 and 500`, `invalid cursor`, `max_points must be at least 2`, `percentiles must be at most 20 values between 0 and 100`, `give either expression or name` |
+| `bad_request` | 400 | An option is out of range or inconsistent, e.g. `limit must be between 1 and 500`, `invalid cursor`, `max_points must be at least 2`, `give either expression or name` |
 | `validation_failed` | 422 | A validation rule failed, e.g. an empty name, a parameter that is not a scalar or whose name contains a backtick, a measurement that does not fit its value type, an annotation with more than one target. `detail` names the rule |
 | `internal` | 500 | Unexpected server error |
 
@@ -84,13 +83,12 @@ is the [export of a chart](charts.md#export).
 | `invalid_value` | 422 | The database rejected a value, e.g. a number out of range |
 | `immutable` | 409 | An attempt to change a stored result (should not happen through this API) |
 
-### Derived metrics and analysis
+### Derived metrics and chart sources
 
 | Code | Status | Meaning |
 |---|---|---|
-| `invalid_expression` | 422 | The metric expression of an analysis or evaluation does not parse, refers to unknown metrics or has inconsistent units. `detail` lists the problems. Use [`validate`](derived-metrics.md#validate-an-expression) to get them with positions |
-| `validation_failed` | 422 | E.g. a series where a scalar is needed (`series.fps is a series; this view needs a scalar metric, e.g. max(series.fps)`), a reference run that is not in the trend, or more than 2,000,000 samples |
-| `bad_request` | 400 | E.g. `limit and cursor apply to the run list, not to analysis`, an invalid grid, `dimension parameters needs the compared parameters in \`parameters\`` |
+| `invalid_expression` | 422 | The metric expression of a chart source or an evaluation does not parse, refers to unknown metrics or has inconsistent units. `detail` lists the problems. Use [`validate`](derived-metrics.md#validate-an-expression) to get them with positions |
+| `validation_failed` | 422 | E.g. a run filter whose `since_tag` no run has, or a source that selects more than 2,000,000 samples |
 | `derived_metric_cycle` | 422 | Derived metrics would refer to each other in a cycle |
 
 ### Charts
@@ -100,7 +98,7 @@ is the [export of a chart](charts.md#export).
 | `invalid_chart` | 422 | The spec of a [chart run](charts.md#run-a-chart) is not well-formed or not valid, a variable has no value or one of the wrong type, or `until` names no node. `detail` lists the problems; [validate](charts.md#validate-a-chart) gives them per node and setting |
 | `chart_failed` | — | In the `error` event of a chart run: the data does not fit a node (e.g. two partners with one key in a match), or the run would hold more points than its budget. `node` and `setting` say where |
 
-A chart's source can also fail with the codes of an analysis
+A chart's source can also fail with the codes above
 (`invalid_expression`, `validation_failed`), before the stream or, for the
 budget of points while the sources load, in its `error` event.
 

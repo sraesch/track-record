@@ -1,7 +1,12 @@
 //! The built-in charts (FR-27, ADR 0022, "Data rules and built-in charts")
-//! return the numbers of the analysis views they replace, on the same data:
+//! return the numbers of the analysis views they replaced, on the same data:
 //! the trend (FR-18), the comparison (FR-16) and the series views (FR-19).
 //! And they never pool the samples of two runs.
+//!
+//! The analysis endpoints are gone (#37). What they answered on the data of
+//! these tests is kept in `tests/fixtures/builtin_charts/`: per view the
+//! path, the request and the response, with the IDs of runs written as
+//! `<label>` and other generated IDs and times as `<uuid>` and `<time>`.
 
 mod common;
 
@@ -131,6 +136,25 @@ fn assert_stats(p: &Pt, stats: &Value, ctx: &str) {
     }
 }
 
+/// What the analysis view at `path` answered to `request` before it was
+/// removed: the response kept in `tests/fixtures/builtin_charts/<name>.json`,
+/// with the IDs of `ids` put in for their labels. The fixture's request must
+/// be `request`, so a changed test cannot silently use old numbers.
+fn old_view(name: &str, path: &str, request: &Value, ids: &[(&str, Uuid)]) -> Value {
+    let file = format!(
+        "{}/tests/fixtures/builtin_charts/{name}.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut text = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{file}: {e}"));
+    for (label, id) in ids {
+        text = text.replace(&format!("\"<{label}>\""), &format!("\"{id}\""));
+    }
+    let mut fixture: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(fixture["path"], path, "{file}");
+    assert_eq!(fixture["request"], *request, "{file}");
+    fixture["response"].take()
+}
+
 // Trend ---------------------------------------------------------------------------------
 
 #[tokio::test]
@@ -214,8 +238,13 @@ async fn trends_return_the_numbers_of_the_trend_view() {
             req["reference_run_id"] = json!(r);
             vars["reference_run"] = json!([r]);
         }
-        let (status, old) = ui.post(&app.u("/analysis/trend"), &req).await;
-        assert_eq!(status, StatusCode::OK, "{old}");
+        let name = if unit.is_some() {
+            "trend-ms-reference"
+        } else {
+            "trend"
+        };
+        let ids = [("r1", r1), ("r2", r2), ("r3", r3), ("r4", r4)];
+        let old = old_view(name, "/analysis/trend", &req, &ids);
         let result = run_builtin(&ui, &app, "trends", vars).await;
         let all = points(&result);
         // The line of the case: the one with the points of r1.
@@ -261,27 +290,20 @@ async fn trends_return_the_numbers_of_the_trend_view() {
                 assert_eq!(json!(markers), o["markers"], "{ctx}");
             }
         }
-        let ids = |list: &Value| {
-            let mut ids: Vec<String> = list
-                .as_array()
+        let bodies = |list: &Value| -> Vec<String> {
+            list.as_array()
                 .unwrap()
                 .iter()
-                .map(|a| a["id"].as_str().unwrap().to_owned())
-                .collect();
-            ids.sort();
-            ids
+                .map(|a| a["body"].as_str().unwrap().to_owned())
+                .collect()
         };
         // The chart also covers the other scenario version's run.
-        let chart_ids = ids(&result["annotations"]);
-        for id in ids(&old["annotations"]) {
-            assert!(chart_ids.contains(&id), "{ctx}: annotation {id}");
+        let bodies = bodies(&result["annotations"]);
+        for body in old["annotations"].as_array().unwrap() {
+            let body = body["body"].as_str().unwrap();
+            assert!(bodies.iter().any(|b| b == body), "{ctx}: annotation {body}");
         }
-        let bodies: Vec<&str> = result["annotations"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|a| a["body"].as_str().unwrap())
-            .collect();
+        let bodies: Vec<&str> = bodies.iter().map(String::as_str).collect();
         assert!(!bodies.contains(&"outside"), "{ctx}: {bodies:?}");
         assert!(bodies.contains(&"case note"), "{ctx}: {bodies:?}");
     }
@@ -353,15 +375,16 @@ async fn compare_data(app: &TestApp) -> (Uuid, Uuid) {
 /// belongs to an old row; `column` gives the old column value of a point.
 async fn assert_same_comparison(
     app: &TestApp,
+    name: &str,
+    ids: &[(&str, Uuid)],
     old_req: Value,
     vars: Value,
     row: impl Fn(&Pt, &Value) -> bool,
     column: impl Fn(&Pt) -> Value,
 ) {
     let ui = app.ui_client();
-    let (status, events) = ndjson(&ui, &app.u("/analysis/compare"), &old_req).await;
-    assert_eq!(status, StatusCode::OK, "{events:?}");
-    let rows: Vec<&Value> = events.iter().filter(|e| e["type"] == "row").collect();
+    let old = old_view(name, "/analysis/compare", &old_req, ids);
+    let rows: Vec<&Value> = old["rows"].as_array().unwrap().iter().collect();
     let result = run_builtin(&ui, app, "compare", vars).await;
     let all = points(&result);
     let mut matched = 0;
@@ -451,11 +474,14 @@ fn same_parameters(p: &Pt, row: &Value) -> bool {
 #[tokio::test]
 async fn compare_returns_the_numbers_of_the_comparison_view() {
     let app = app!();
-    let (a, _) = compare_data(&app).await;
+    let (a, b) = compare_data(&app).await;
+    let ids = [("a", a), ("b", b)];
 
     // Run against run.
     assert_same_comparison(
         &app,
+        "compare-run",
+        &ids,
         json!({"metric": "load_time", "dimension": "run"}),
         json!({"metric": "load_time", "reference": {"run_id": [a]}}),
         |p, r| same_parameters(p, r) && p.attr("device.name") == r["client_device"],
@@ -466,6 +492,8 @@ async fn compare_returns_the_numbers_of_the_comparison_view() {
     // Device against device: one value per run in a cell.
     assert_same_comparison(
         &app,
+        "compare-device",
+        &ids,
         json!({"metric": "load_time", "dimension": "client_device", "reference": "pixel-8",
                "filter": {"param": ["pipeline=classic"]}}),
         json!({"metric": "load_time", "along": ["device.name"],
@@ -479,6 +507,8 @@ async fn compare_returns_the_numbers_of_the_comparison_view() {
     // Parameter against parameter, the size out of the matching key.
     assert_same_comparison(
         &app,
+        "compare-parameter",
+        &ids,
         json!({"metric": "load_time", "dimension": "parameters", "parameters": ["pipeline"],
                "filter": {"run_id": [a]}, "exclude_from_key": ["size_mb"],
                "reference": {"pipeline": "classic"}}),
@@ -493,6 +523,8 @@ async fn compare_returns_the_numbers_of_the_comparison_view() {
     // No value: counted, and the difference is not computable.
     assert_same_comparison(
         &app,
+        "compare-no-value",
+        &ids,
         json!({"metric": "time_to(series.fps, 1000)", "dimension": "run"}),
         json!({"metric": "time_to(series.fps, 1000)", "reference": {"run_id": [a]}}),
         |p, r| same_parameters(p, r) && p.attr("device.name") == r["client_device"],
@@ -511,7 +543,7 @@ fn fps(repetition: i64, ys: [f64; 5]) -> Value {
     v
 }
 
-async fn series_data(app: &TestApp) {
+async fn series_data(app: &TestApp) -> (Uuid, Uuid) {
     let write = app.as_scope(TokenScope::Write).await;
     let a = new_run(&write, app, "2026-11-01T10:00:00Z", "abc").await;
     add_ce(
@@ -549,12 +581,14 @@ async fn series_data(app: &TestApp) {
         ]),
     )
     .await;
+    (a, b)
 }
 
 #[tokio::test]
 async fn series_return_the_numbers_of_the_series_views() {
     let app = app!();
-    series_data(&app).await;
+    let (a, b) = series_data(&app).await;
+    let ids = [("a", a), ("b", b)];
     let ui = app.ui_client();
 
     // The median with a band: one group per run, case and device.
@@ -571,8 +605,12 @@ async fn series_return_the_numbers_of_the_series_views() {
         if step {
             req["interp"] = json!("step");
         }
-        let (status, old) = ui.post(&app.u("/analysis/series/aggregate"), &req).await;
-        assert_eq!(status, StatusCode::OK, "{old}");
+        let name = if step {
+            "series-aggregate-step"
+        } else {
+            "series-aggregate"
+        };
+        let old = old_view(name, "/analysis/series/aggregate", &req, &ids);
         let mut v = vars.clone();
         v["metric"] = json!("series.fps");
         let result = run_builtin(&ui, &app, "series", v).await;
@@ -614,14 +652,13 @@ async fn series_return_the_numbers_of_the_series_views() {
     }
 
     // The overlay on a common grid: one line per sample.
-    let (status, old) = ui
-        .post(
-            &app.u("/analysis/series/overlay"),
-            &json!({"metric": "series.fps", "x_unit": "ms",
-                    "grid": {"from": 0, "to": 2000, "points": 9}}),
-        )
-        .await;
-    assert_eq!(status, StatusCode::OK, "{old}");
+    let old = old_view(
+        "series-overlay",
+        "/analysis/series/overlay",
+        &json!({"metric": "series.fps", "x_unit": "ms",
+                "grid": {"from": 0, "to": 2000, "points": 9}}),
+        &ids,
+    );
     let result = run_builtin(
         &ui,
         &app,
@@ -635,29 +672,33 @@ async fn series_return_the_numbers_of_the_series_views() {
     let series = old["series"].as_array().unwrap();
     assert_eq!(all.len(), series.len());
     for s in series {
+        // A sample is its run, device and repetition.
+        let ctx = format!(
+            "run {}, {}, repetition {}",
+            s["run"]["id"], s["client_device"], s["repetition"]
+        );
         let (_, frame) = all
             .iter()
             .find(|(keys, f)| {
-                f["attributes"]
-                    .get("sample.id")
-                    .map(|a| a["value"].clone())
-                    .or_else(|| keys.get("sample.id").cloned())
-                    == Some(s["sample_id"].clone())
+                let attr = |n: &str| {
+                    f["attributes"]
+                        .get(n)
+                        .map(|a| a["value"].clone())
+                        .or_else(|| keys.get(n).cloned())
+                };
+                attr("run.id") == Some(s["run"]["id"].clone())
+                    && attr("device.name") == Some(s["client_device"].clone())
+                    && attr("sample.repetition").is_some_and(|r| same(&r, &s["repetition"]))
             })
-            .unwrap_or_else(|| panic!("no line for sample {}", s["sample_id"]));
+            .unwrap_or_else(|| panic!("no line for {ctx}"));
         for (i, y) in s["y"].as_array().unwrap().iter().enumerate() {
             let p = Pt {
                 keys: Map::new(),
                 frame,
                 i,
             };
-            assert_same!(
-                p.col("x"),
-                old["grid"][i],
-                "sample {}: x[{i}]",
-                s["sample_id"]
-            );
-            assert_same!(p.col("p50"), *y, "sample {}: y[{i}]", s["sample_id"]);
+            assert_same!(p.col("x"), old["grid"][i], "{ctx}: x[{i}]");
+            assert_same!(p.col("p50"), *y, "{ctx}: y[{i}]");
         }
     }
 }

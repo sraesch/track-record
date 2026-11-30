@@ -28,7 +28,7 @@ metrics and derived metrics). That API is not covered here.
 | [Definitions](definitions.md) | Suites, scenarios, test cases, metrics, units, devices, environments, SUT versions, assets, aliases |
 | [Tags and annotations](annotations.md) | Tags on runs and test cases, free-text annotations |
 | [Derived metrics](derived-metrics.md) | Listing, validating and evaluating derived metrics; the expression language |
-| [Analysis](analysis.md) | Run filter, aggregates, trends, comparisons, series views, export |
+| [Analysis](analysis.md) | Run filter, the built-in charts for trends, comparisons and series, and how the removed analysis endpoints map to them |
 | [Charts](charts.md) | Running and checking chart specs, export of their data, saved charts and dashboards |
 
 ## Quick start
@@ -117,17 +117,6 @@ token of any scope.
 | `POST` | [`/api/v1/derived-metrics/validate`](derived-metrics.md#validate-an-expression) | read | Validate an expression |
 | `POST` | [`/api/v1/derived-metrics/evaluate`](derived-metrics.md#evaluate-an-expression) | read | Evaluate an expression on a case execution |
 
-### Analysis
-
-| Method | Path | Scope | Purpose |
-|---|---|---|---|
-| `POST` | [`/api/v1/analysis/aggregates`](analysis.md#aggregates) | read | Statistics per run, case and device |
-| `POST` | [`/api/v1/analysis/trend`](analysis.md#trend) | read | One case, metric and device across runs |
-| `POST` | [`/api/v1/analysis/compare`](analysis.md#compare) | read | Side-by-side comparison, streamed as NDJSON |
-| `POST` | [`/api/v1/analysis/series/overlay`](analysis.md#series-overlay) | read | Series of many samples, optionally on a common grid |
-| `POST` | [`/api/v1/analysis/series/aggregate`](analysis.md#series-aggregate) | read | Percentile bands of series per grid point |
-| `POST` | [`/api/v1/analysis/export`](analysis.md#export) | read | CSV, NDJSON or Parquet export, streamed |
-
 ### Charts
 
 | Method | Path | Scope | Purpose |
@@ -136,7 +125,7 @@ token of any scope.
 | `POST` | [`/api/v1/charts/validate`](charts.md#validate-a-chart) | read | Check a chart spec: problems and the output of each node |
 | `GET` | [`/api/v1/charts`](charts.md#list-charts) | read | Saved charts |
 | `GET` | [`/api/v1/charts/{chart_id}`](charts.md#get-a-chart) | read | A saved chart with its spec |
-| `POST` | [`/api/v1/charts/{chart_id}/run`](charts.md#run-a-saved-chart) | read | Run a saved chart, streamed as NDJSON, or export its data |
+| `POST` | [`/api/v1/charts/{chart_id}/run`](charts.md#run-a-saved-chart) | read | Run a saved chart, or a [built-in one](analysis.md#run-a-built-in-chart) (`trends`, `compare`, `series`), streamed as NDJSON, or export its data |
 | `GET` | [`/api/v1/dashboards`](charts.md#list-dashboards) | read | Dashboards |
 | `GET` | [`/api/v1/dashboards/{dashboard_id}`](charts.md#get-a-dashboard) | read | A dashboard with its placements |
 

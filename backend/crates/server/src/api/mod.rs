@@ -11,9 +11,9 @@
 //!
 //! Both serve `/healthz` and `/readyz`, and their own OpenAPI document.
 
-pub mod analysis;
 pub mod annotate;
 pub mod charts;
+pub mod derived;
 pub mod read;
 pub mod stream;
 pub mod ui;
@@ -33,6 +33,7 @@ use utoipa_axum::routes;
 use crate::AppState;
 use crate::auth::{require_annotate, require_read, require_write};
 use crate::error::Problem;
+use crate::service::runs::Validity;
 
 pub const MACHINE_PREFIX: &str = "/api/v1";
 pub const UI_PREFIX: &str = "/ui/api/v1";
@@ -44,14 +45,15 @@ pub const UI_PREFIX: &str = "/ui/api/v1";
         description = "Benchmark results store. See docs/requirements.md for the FR/NFR ids \
                        referenced in operation descriptions."
     ),
-    components(schemas(Problem)),
+    // `Validity` is a query parameter of the run list; utoipa does not
+    // register the schemas of query parameters on its own.
+    components(schemas(Problem, Validity)),
     tags(
         (name = "ingestion", description = "Incremental, idempotent upload of results (FR-1 to FR-5)"),
         (name = "runs", description = "Runs and their results"),
         (name = "definitions", description = "Definitions and dimensions"),
         (name = "annotations", description = "Tags and annotations"),
-        (name = "analysis", description = "Aggregates, trends, comparisons, series views and export (FR-12 to FR-20)"),
-        (name = "charts", description = "Run and check charts, saved charts and dashboards (FR-20, FR-22 to FR-27)"),
+        (name = "charts", description = "Analysis across runs: run and check charts, built-in, saved charts and dashboards, export (FR-12 to FR-20, FR-22 to FR-27)"),
         (name = "ui", description = "Web UI only: never reachable with an API token"),
     )
 )]
@@ -81,16 +83,10 @@ fn read_routes() -> OpenApiRouter<AppState> {
         .routes(routes!(read::list_aliases))
         .routes(routes!(read::list_annotations))
         .routes(routes!(read::get_annotation))
-        .routes(routes!(analysis::list_derived_metrics))
-        .routes(routes!(analysis::get_derived_metric))
-        .routes(routes!(analysis::validate_expression))
-        .routes(routes!(analysis::evaluate_expression))
-        .routes(routes!(analysis::aggregates))
-        .routes(routes!(analysis::trend))
-        .routes(routes!(analysis::compare))
-        .routes(routes!(analysis::series_overlay))
-        .routes(routes!(analysis::series_aggregate))
-        .routes(routes!(analysis::export))
+        .routes(routes!(derived::list_derived_metrics))
+        .routes(routes!(derived::get_derived_metric))
+        .routes(routes!(derived::validate_expression))
+        .routes(routes!(derived::evaluate_expression))
         .routes(routes!(charts::run_chart))
         .routes(routes!(charts::validate_chart))
         .routes(routes!(charts::list_charts))

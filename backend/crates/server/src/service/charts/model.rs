@@ -11,8 +11,8 @@ use utoipa::openapi::schema::{AdditionalProperties, AnyOfBuilder, ObjectBuilder,
 use utoipa::openapi::{Ref, RefOr};
 use utoipa::{PartialSchema, ToSchema};
 
-use crate::service::analysis::Excluded;
 use crate::service::annotations::Annotation;
+use crate::service::dataset::Excluded;
 use crate::service::table::ExportFormat;
 
 /// Runs a chart spec that is not saved (FR-22, FR-23).

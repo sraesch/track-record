@@ -1,11 +1,11 @@
 //! The source of a chart (ADR 0022, "Sources", FR-11, FR-12a, FR-14): a run
 //! filter and a metric expression give one frame per sample.
 //!
-//! A source uses what the analysis uses: the run filter and the selection
-//! of samples ([`load_dataset_up_to`]: invalid runs and warmup samples are
-//! left out unless asked for, superseded case executions never count,
-//! aliases are applied), and the evaluation of the expression per sample
-//! (`service::derived`), with series read through the series store.
+//! A source reads the samples of its run filter ([`load_dataset`]: invalid
+//! runs and warmup samples are left out unless asked for, superseded case
+//! executions never count, aliases are applied) and evaluates the
+//! expression per sample (`service::derived`), with series read through the
+//! series store.
 //!
 //! - A scalar gives a frame with one point and the column `y`; a derived
 //!   scalar without a value is that point with no value. A series gives the
@@ -27,9 +27,8 @@ use track_record_core::dsl::{Kind, References};
 use uuid::Uuid;
 
 use crate::error::{ApiError, ApiResult};
-use crate::service::analysis::{
-    CHUNK, Dataset, Excluded, MAX_SAMPLES, Restrict, RunRef, SampleRow, TestCaseRow,
-    load_dataset_up_to,
+use crate::service::dataset::{
+    CHUNK, Dataset, Excluded, MAX_SAMPLES, RunRef, SampleRow, TestCaseRow, load_dataset,
 };
 use crate::service::derived::{self, Prepared};
 use crate::service::query::Aliases;
@@ -225,16 +224,9 @@ pub async fn select(
         )));
     }
     let aliases = Aliases::load(&mut *conn).await?;
-    let ds = load_dataset_up_to(
-        conn,
-        &filter,
-        include_warmup,
-        &Restrict::default(),
-        &aliases,
-        limits.max_samples,
-    )
-    .await
-    .map_err(|e| e.context(&format!("source {id}")))?;
+    let ds = load_dataset(conn, &filter, include_warmup, &aliases, limits.max_samples)
+        .await
+        .map_err(|e| e.context(&format!("source {id}")))?;
     let attrs = SampleAttributes::load(conn, &ds, id, &prepared.expression).await?;
     Ok(Selected {
         id: id.to_owned(),
