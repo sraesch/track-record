@@ -100,6 +100,31 @@ describe('node forms', () => {
     })
   })
 
+  it('leaves run filter conditions without a value out of the spec', async () => {
+    // Issue 52: "" filtered for runs with an empty value.
+    const user = open()
+    await select(user, 'runs')
+    await choose(user, 'Add a condition', 'Since the run tagged')
+    const field = screen.getByLabelText('Since the run tagged')
+    expect((await shownSpec(user)).nodes[0].filter).toBeUndefined()
+
+    await enterText(user, field, 'v1.0')
+    expect((await shownSpec(user)).nodes[0].filter).toEqual({ since_tag: 'v1.0' })
+
+    await user.clear(screen.getByLabelText('Since the run tagged'))
+    // The row stays, so that a value can be typed again.
+    expect(screen.getByLabelText('Since the run tagged')).toBeInTheDocument()
+    expect((await shownSpec(user)).nodes[0].filter).toEqual({})
+
+    const variable = screen.getByRole('switch', { name: 'Use a variable for Since the run tagged' })
+    await user.click(variable)
+    await user.click(variable)
+    expect((await shownSpec(user)).nodes[0].filter).toEqual({})
+
+    await user.click(screen.getByRole('button', { name: 'Remove the condition on Since the run tagged' }))
+    expect(screen.queryByLabelText('Since the run tagged')).not.toBeInTheDocument()
+  })
+
   it('connects the inputs of a match by name', async () => {
     const user = open()
     await select(user, 'stats')

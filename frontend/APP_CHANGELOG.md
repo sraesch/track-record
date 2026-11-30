@@ -41,6 +41,10 @@
 
 ### Fixes
 
+- Chart editor: a run filter condition you add or clear without a value
+  no longer filters for an empty value. It filters nothing until you
+  type one, and a chart that still has an empty condition says so.
+
 - Derived metrics can combine metrics in your own units with spaces or
   digits in their names, such as `render passes` or `1000 ops`: the unit
   of the result now stays that unit, instead of one that fits nothing

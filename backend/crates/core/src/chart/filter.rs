@@ -68,8 +68,8 @@ pub fn type_of(name: &str) -> Expect {
 }
 
 /// Checks what the server's run filter takes beyond the type of a field:
-/// whole numbers of at least 1, run ids, parameters as `name=value`, and
-/// the values of enumerations.
+/// texts that are not empty, whole numbers of at least 1, run ids,
+/// parameters as `name=value`, and the values of enumerations.
 /// The value has the field's type already.
 pub fn check(name: &str, value: &Value) -> Result<(), String> {
     let one_of = |allowed: &[&str], v: &Value| match v.as_str() {
@@ -77,6 +77,13 @@ pub fn check(name: &str, value: &Value) -> Result<(), String> {
         _ => Err(format!("{v} is not one of {}", allowed.join(", "))),
     };
     let items = || value.as_array().map(Vec::as_slice).unwrap_or_default();
+    // An empty text would filter for runs with an empty value, which none
+    // has (and an empty `since_tag` fails the run): it is a mistake, not a
+    // filter. A field that filters nothing is left out.
+    let blank = |v: &Value| v.as_str().is_some_and(|s| s.trim().is_empty());
+    if blank(value) || items().iter().any(blank) {
+        return Err("the text is empty: leave the field out to filter nothing".into());
+    }
     match name {
         "started_within_days" | "latest_runs" => match value.as_i64() {
             Some(n) if n >= 1 => Ok(()),
@@ -156,5 +163,21 @@ mod tests {
         assert!(!ok("validity", json!("both")));
         assert!(ok("sut_branch", json!("main")));
         assert!(!ok("sut_branch", json!(5)));
+    }
+
+    #[test]
+    fn empty_texts_are_not_filters() {
+        // Issue 52: "" filtered for runs with an empty branch.
+        for (name, value) in [
+            ("sut_branch", json!("")),
+            ("since_tag", json!("  ")),
+            ("tag", json!(["nightly", ""])),
+            ("status", json!([""])),
+        ] {
+            let err = fits(field(name).unwrap(), &value).unwrap_err();
+            assert!(err.contains("empty"), "{name}: {err}");
+        }
+        // An empty list is no condition at all, and stays allowed.
+        assert!(fits(field("tag").unwrap(), &json!([])).is_ok());
     }
 }

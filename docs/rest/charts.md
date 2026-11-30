@@ -44,7 +44,9 @@ mean of each run:
 A source takes a [run filter](analysis.md#run-filter) and a metric
 expression in the [expression language](derived-metrics.md). It gives one
 frame per sample, with the attributes of the sample's run, SUT version,
-environment, case, client device and sample.
+environment, case, client device and sample. A text in the filter, or in
+one of its lists, must not be empty: leave out a field that should filter
+nothing. An empty one is a problem of `filter.<field>`.
 
 **Limits:**
 - 100 nodes and 8 sources per graph.

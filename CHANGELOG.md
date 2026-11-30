@@ -202,6 +202,12 @@ change that they can see.
   on its own. Before, a group by an attribute both inputs share (such as
   `device.name`) pooled them, and a later `a.mean - b.mean` was no value
   everywhere without an error, although validation accepted it.
+- Run filters of chart sources (FR-11, FR-23, [#52](https://github.com/sraesch/track-record/issues/52)):
+  the chart editor leaves a condition without a value out of the spec
+  instead of saving `""`, which filtered for runs with an empty value (and
+  an empty `since_tag` failed every run). Validation reports an empty text
+  in a source filter or a run filter value as a problem of
+  `filter.<field>`.
 
 ## [0.1.0] - 2026-11-23
 

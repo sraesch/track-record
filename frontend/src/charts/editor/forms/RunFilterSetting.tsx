@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton, Select } from '../../../ui'
 import { fieldLabel } from '../../variables/errors'
@@ -38,6 +39,16 @@ function valueOf(field: RunFilterField, draft: Draft): unknown {
 }
 
 /**
+ * True for a value that filters nothing: an empty text or list. The spec
+ * leaves such a field out, as the variable form does (`parseFilter`); the
+ * server would read `""` as runs with an empty value.
+ */
+function filtersNothing(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length === 0
+  return typeof value === 'string' && value.trim() === ''
+}
+
+/**
  * The run filter of a source (FR-11): the fields it sets, one input each,
  * and a field to add another. Each field can be a variable of the field's
  * type (`{"sut_branch": {"var": "branch"}}`).
@@ -49,13 +60,26 @@ export function RunFilterSetting({ label, value, onChange }: Props) {
     typeof value === 'object' && value !== null && !Array.isArray(value) && !isVar(value)
       ? (value as Record<string, unknown>)
       : {}
-  const used = Object.keys(filter)
+  // Fields added here that have no value yet: shown, but not in the spec.
+  const [pending, setPending] = useState<string[]>([])
+  const used = [...Object.keys(filter), ...pending.filter((name) => !(name in filter))]
   const free = runFilterFields.filter((f) => !used.includes(f.name))
-  const set = (name: string, next: unknown) => onChange({ ...filter, [name]: next })
-  const remove = (name: string) => {
+  const without = (name: string) => {
     const next = { ...filter }
     delete next[name]
-    onChange(next)
+    return next
+  }
+  const set = (name: string, next: unknown) => {
+    if (filtersNothing(next)) {
+      setPending((p) => (p.includes(name) ? p : [...p, name]))
+      if (name in filter) onChange(without(name))
+    } else {
+      onChange({ ...filter, [name]: next })
+    }
+  }
+  const remove = (name: string) => {
+    setPending((p) => p.filter((n) => n !== name))
+    if (name in filter) onChange(without(name))
   }
   return (
     <fieldset className="tr-editor-list">
@@ -109,7 +133,7 @@ export function RunFilterSetting({ label, value, onChange }: Props) {
             ...free.map((f) => ({ value: f.name, label: fieldLabel(t, f.name) })),
           ]}
           onChange={(name) => {
-            if (name) set(name, runFilterField(name)?.list ? [] : '')
+            if (name) setPending((p) => [...p, name])
           }}
         />
       )}
