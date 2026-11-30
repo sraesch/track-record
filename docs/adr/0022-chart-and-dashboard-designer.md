@@ -370,6 +370,11 @@ The settings that the sections above leave open, as
   `in` that it contains one of the values, and `!=` and `not in` the
   opposite. Comparisons take numbers and times (RFC 3339).
 - **select_latest:** frames, or points, without `run.id` are dropped.
+  On the groups of a match it chooses the latest runs of each input on its
+  own, as a group there keeps the inputs apart: otherwise a reference run
+  older than the frame of `a` would lose its frame, and a combine after it
+  would find no partner anywhere. To keep only the latest runs of one
+  input, select them before the match.
 - **derive:** the expression reads attributes by name (`param.width`) and
   calls only the scalar functions `abs`, `log10`, `sqrt`, `min` and `max`
   of two or more values, and `clamp`, with their argument counts checked

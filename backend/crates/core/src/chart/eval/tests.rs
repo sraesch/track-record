@@ -2193,6 +2193,68 @@ fn statistics_beyond_the_range_of_f64_are_no_value() {
     assert_eq!(col(f, "n"), [Some(3.0)]);
 }
 
+// select_latest inside a match keeps the inputs apart ------------------------------------
+
+/// A frame of `source` in run `run`, started on day `day`, on the device `pc`.
+fn dated_frame(source: &str, run: &str, day: u32, ys: &[Option<f64>]) -> Frame {
+    frame(
+        &[
+            ("source", text(source)),
+            ("run.id", text(run)),
+            ("run.started_at", time(day)),
+            ("device.name", text("pc")),
+        ],
+        ys,
+    )
+}
+
+#[test]
+fn select_latest_inside_a_match_keeps_the_inputs_apart() {
+    // The reference run r0 is older than r1 and r2. In each match group,
+    // select_latest keeps the latest run of each input: b's frame stays.
+    let (spec, graph) = bound_spec(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "latest", "type": "select_latest", "input": "pairs"},
+        {"id": "diff", "type": "combine", "input": "latest",
+         "expressions": [{"name": "d", "expression": "a - b"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    let sources = BTreeMap::from([
+        (
+            "runs".to_owned(),
+            Tree::Frames(vec![
+                dated_frame("runs", "r1", 10, &[Some(4.0), Some(6.0)]),
+                dated_frame("runs", "r2", 12, &[Some(7.0)]),
+            ]),
+        ),
+        (
+            "ref".to_owned(),
+            Tree::Frames(vec![dated_frame("ref", "r0", 1, &[Some(2.0), Some(4.0)])]),
+        ),
+    ]);
+    let out = run(&spec, &graph, sources, None, &catalogue(), usize::MAX).unwrap();
+    let ds: Vec<Vec<Option<f64>>> = frames(&out).iter().map(|f| col(f, "d")).collect();
+    assert_eq!(ds, [[Some(2.0), Some(2.0)], [Some(5.0), Some(3.0)]]);
+}
+
+#[test]
+fn select_latest_after_the_match_level_is_flattened_selects_across_inputs() {
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "flat", "type": "flatten", "input": "pairs"},
+        {"id": "latest", "type": "select_latest", "input": "flat"},
+        {"id": "chart", "type": "table", "input": "latest", "columns": ["y"]}
+    ]));
+    // Without a start, the greater run id is the later run: r1 of runs.
+    assert_eq!(run_ids(frames(&out)), ["r1"]);
+}
+
 // Cross-review of #29, round 2 -------------------------------------------------------------
 
 #[test]

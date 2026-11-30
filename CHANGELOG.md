@@ -45,8 +45,8 @@ change that they can see.
   FR-19, [#29](https://github.com/sraesch/track-record/issues/29)):
   `reduce` and `combine` with the statistics of the analysis (also `sum`,
   `geomean`, `first` and `last`), `resample` onto a common grid, `match`
-  of frames with the same key (a group inside a match keeps its inputs
-  apart, [#52](https://github.com/sraesch/track-record/issues/52)), and `combine` expressions such as
+  of frames with the same key (a group or a `select_latest` inside a
+  match keeps its inputs apart, [#52](https://github.com/sraesch/track-record/issues/52)), and `combine` expressions such as
   `a.mean / b.mean` with units checked and inferred, also when a chart is
   validated. No value is counted, never computed with.
 - Endpoints that run and check charts (FR-20, FR-22, FR-23,

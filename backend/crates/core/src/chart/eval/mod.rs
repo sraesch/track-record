@@ -139,6 +139,19 @@ pub fn run(
                     structure::group(&node.id, n, tree)?
                 }
             }
+            NodeKind::SelectLatest(n) => {
+                let tree = inputs
+                    .into_iter()
+                    .next()
+                    .map(|(_, t)| t)
+                    .unwrap_or_default();
+                // As a group: inside a match, the latest runs of each input.
+                if match_inputs(spec, graph, i, &match_columns).is_some() {
+                    structure::select_latest_in_match(&node.id, n, tree)?
+                } else {
+                    structure::select_latest(&node.id, n, tree)?
+                }
+            }
             kind => evaluate(&node.id, kind, inputs, catalogue, limit)?,
         };
         debug_assert!(out.check().is_ok(), "{}: {:?}", node.id, out.check());
@@ -217,7 +230,8 @@ fn match_inputs(
     }
 }
 
-/// Evaluates one node other than a source or a combine on its inputs.
+/// Evaluates one node other than a source, a group, a select_latest or a
+/// combine on its inputs.
 /// Inputs come with the names of a match's inputs, `a` first.
 fn evaluate(
     id: &str,
@@ -241,12 +255,11 @@ fn evaluate(
         NodeKind::Source(_) => unreachable!("sources are loaded by the server"),
         NodeKind::Filter(n) => structure::filter(id, n, input),
         NodeKind::Derive(n) => derive::derive(id, n, input, catalogue),
-        NodeKind::Group(_) | NodeKind::Combine(_) => {
+        NodeKind::Group(_) | NodeKind::Combine(_) | NodeKind::SelectLatest(_) => {
             unreachable!("evaluated in run, which knows the match above")
         }
         NodeKind::Flatten(n) => Ok(structure::flatten(n, input)),
         NodeKind::Sort(n) => structure::sort(id, n, input),
-        NodeKind::SelectLatest(n) => structure::select_latest(id, n, input),
         NodeKind::Concatenate(_) => structure::concatenate(id, input),
         NodeKind::Resample(n) => compute::resample(id, n, input, catalogue, limit),
         NodeKind::Reduce(n) => compute::reduce(id, n, input, catalogue),
