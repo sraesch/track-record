@@ -25,14 +25,9 @@ const validation = (spec: Spec, problems: unknown[] = []) => {
 const validates = (problems: unknown[] = []) => async (_: URL, request: Request) =>
   validation(((await request.json()) as { spec: Spec }).spec, problems)
 
-/** Picks an option of a select with the keyboard only. */
-async function chooseWithKeys(user: UserEvent, combobox: HTMLElement, option: string) {
-  combobox.focus()
-  await user.keyboard('{Enter}')
-  const wanted = await screen.findByRole('option', { name: option })
-  for (let i = 0; i < 60 && combobox.getAttribute('aria-activedescendant') !== wanted.id; i++) {
-    await user.keyboard('{ArrowDown}')
-  }
+/** Presses a button with the keyboard only. */
+async function pressWithKeys(user: UserEvent, button: HTMLElement) {
+  button.focus()
   await user.keyboard('{Enter}')
 }
 
@@ -68,13 +63,9 @@ describe('chart editor', () => {
     expect(screen.getByText('The graph is empty. Add a source to start.')).toBeInTheDocument()
 
     await typeWithKeys(user, screen.getByLabelText(/^Title/), 'Mine')
-    await chooseWithKeys(user, screen.getByRole('combobox', { name: 'Add node' }), 'Source: Source')
+    await pressWithKeys(user, screen.getByRole('button', { name: 'Add Source' }))
     await typeWithKeys(user, await screen.findByLabelText('Metric'), 'load_time')
-    await chooseWithKeys(
-      user,
-      screen.getByRole('combobox', { name: 'Add node' }),
-      'Visualization: Table',
-    )
+    await pressWithKeys(user, screen.getByRole('button', { name: 'Add Table' }))
     const columns = await screen.findByRole('combobox', { name: 'Add to Columns' })
     await typeWithKeys(user, columns, 'y')
     await user.keyboard('{Enter}')
@@ -234,8 +225,7 @@ describe('chart editor', () => {
     const user = userEvent.setup()
     renderApp('/charts/new')
     await enterText(user, await screen.findByLabelText(/^Title/), 'Broken')
-    await user.click(screen.getByRole('combobox', { name: 'Add node' }))
-    await user.click(await screen.findByRole('option', { name: 'Source: Source' }))
+    await user.click(screen.getByRole('button', { name: 'Add Source' }))
     expect(
       await screen.findByText('The graph cannot be saved until it is complete: see the problems.'),
     ).toBeInTheDocument()
@@ -337,5 +327,29 @@ describe('chart editor', () => {
     })
     const router = renderApp('/charts/trends/edit')
     await waitFor(() => expect(router.state.location.pathname).toBe('/trends'))
+  })
+
+  it('finds node types, shows a selected node in the Node tab and hides the preview', async () => {
+    mockApi({ [path]: () => load, [validate]: validates() })
+    const user = userEvent.setup()
+    renderApp('/charts/1/edit')
+    expect(await screen.findByRole('tab', { name: 'Chart', selected: true })).toBeInTheDocument()
+
+    await enterText(user, screen.getByRole('searchbox', { name: 'Find a node' }), 'sca')
+    expect(screen.getByRole('button', { name: 'Add Scatter plot' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add Table' })).not.toBeInTheDocument()
+    const nodes = screen.getByRole('region', { name: 'Nodes' })
+    expect(within(nodes).getByText('No node of the chart matches.')).toBeInTheDocument()
+    await user.clear(screen.getByRole('searchbox', { name: 'Find a node' }))
+
+    await user.click(within(nodes).getByRole('button', { name: /^stats/ }))
+    expect(screen.getByRole('tab', { name: 'Node', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Reduce stats' })).toBeInTheDocument()
+
+    const hide = screen.getByRole('button', { name: 'Hide the preview' })
+    expect(hide).toHaveAttribute('aria-expanded', 'true')
+    await user.click(hide)
+    expect(screen.getByRole('button', { name: 'Show the preview' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('separator', { name: 'Resize the preview' })).not.toBeInTheDocument()
   })
 })

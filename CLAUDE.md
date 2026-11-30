@@ -245,7 +245,11 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   `graph/GraphCanvas.tsx` imports React Flow (lazy chunk `graph`); tests
   replace it with `src/test/fakeGraph.tsx`. The node list and the forms
   are the accessible way to build a chart: everything the canvas does
-  must stay possible there. Previews run `POST /charts/run` with `until`
+  must stay possible there. The editor fills the window
+  (`.tr-page:has(> .tr-workspace)`): `NodeList.tsx` (nodes and the
+  palette, whose types can be dragged onto the canvas) on the left, the
+  canvas and `preview/PreviewDock.tsx` in the middle, inspector tabs on
+  the right. Previews run `POST /charts/run` with `until`
   and `preview`; a save sends the revision the edit started from.
 - DSL expressions are edited with CodeMirror 6
   ([ADR 0016](docs/adr/0016-expression-editor.md)) through

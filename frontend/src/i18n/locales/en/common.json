@@ -1057,15 +1057,17 @@
     "discardText": "The changes to this chart are not saved and will be lost.",
     "saveNeedsTitle": "Give the chart a title to save it.",
     "saveNeedsWellFormed": "The graph cannot be saved until it is complete: see the problems.",
-    "chartSettings": "Chart settings",
     "specProblems": "Problems of the chart",
     "nodes": "Nodes",
+    "paletteLabel": "Nodes and node types",
+    "findNode": "Find a node",
+    "noNodeMatches": "No node of the chart matches.",
+    "noTypeMatches": "No node type matches.",
     "emptyGraph": "The graph is empty. Add a source to start.",
     "addNode": "Add node",
-    "addNodePlaceholder": "Choose a node type…",
-    "addNodeHelp": "A new node is placed on its own; choose its input in its form.",
+    "addType": "Add {{type}}",
+    "addNodeHelp": "Click a type to add it, or drag it onto the canvas.",
     "addNodeAfter": "The new node reads {{id}}; a source reads nothing.",
-    "addOption": "{{family}}: {{type}}",
     "nodeTitle": "{{type}} {{id}}",
     "nodeOption": "{{id}} ({{type}})",
     "problemCount_one": "{{count}} problem",
@@ -1094,7 +1096,7 @@
     "variable": "Variable",
     "useVariable": "Use a variable for {{setting}}",
     "chooseVariable": "Choose a variable…",
-    "noFittingVariable": "No variable of this type yet; add one in the chart settings.",
+    "noFittingVariable": "No variable of this type yet; add one under Variables.",
     "variableEntry": "variable {{name}}",
     "emptyList": "None yet.",
     "addTo": "Add to {{setting}}",
@@ -1352,8 +1354,18 @@
       "points": "Points of frame {{n}}",
       "more_one": "and {{count}} more",
       "more_other": "and {{count}} more",
-      "noKey": "(no key)"
-    }
+      "noKey": "(no key)",
+      "resize": "Resize the preview",
+      "collapse": "Hide the preview",
+      "expand": "Show the preview"
+    },
+    "inspectorLabel": "Settings",
+    "tabs": {
+      "node": "Node",
+      "chart": "Chart",
+      "variables": "Variables"
+    },
+    "selectNode": "Select a node on the canvas or in the list of nodes to change its settings."
   },
   "dashboards": {
     "create": "New dashboard",

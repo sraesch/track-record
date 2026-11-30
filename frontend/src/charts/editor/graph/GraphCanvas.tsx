@@ -13,13 +13,17 @@ import {
   type NodeProps,
   Position as Side,
   ReactFlow,
+  type ReactFlowInstance,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { type KeyboardEvent, useMemo, useState } from 'react'
+import { type DragEvent, type KeyboardEvent, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isVisualization, nodeTypeInfo } from '../model/catalogue'
 import { connectable, edgesOf } from '../model/graph'
+import { isNodeType } from '../model/catalogue'
 import type { NodeType, Position } from '../model/types'
+import { nodeDragType } from '../NodeList'
+import { nodeIcons } from '../nodeIcons'
 import type { GraphViewProps } from './GraphView'
 import './graph.css'
 
@@ -39,6 +43,7 @@ const newInput = '__new'
 
 function ChartNode({ data, selected }: NodeProps<ChartFlowNode>) {
   const info = nodeTypeInfo(data.type)
+  const Icon = nodeIcons[data.type]
   return (
     <div
       className="tr-editor-node"
@@ -57,7 +62,10 @@ function ChartNode({ data, selected }: NodeProps<ChartFlowNode>) {
             style={{ top: `${((index + 1) / (all.length + 1)) * 100}%` }}
           />
         ))}
-      <span className="tr-editor-node-type">{data.typeLabel}</span>
+      <span className="tr-editor-node-type">
+        <Icon size={12} aria-hidden />
+        {data.typeLabel}
+      </span>
       <span className="tr-editor-node-id">{data.id}</span>
       {data.problems > 0 && (
         <span className="tr-editor-node-problems" title={data.problemLabel}>
@@ -79,9 +87,11 @@ export function GraphCanvas({
   onMove,
   onConnect,
   onRemove,
+  onDrop,
   label,
 }: GraphViewProps) {
   const { t } = useTranslation()
+  const [flow, setFlow] = useState<ReactFlowInstance<ChartFlowNode>>()
   const fromSpec = useMemo(
     (): ChartFlowNode[] =>
       spec.nodes.map((node) => {
@@ -158,6 +168,20 @@ export function GraphCanvas({
     }
   }
 
+  // A node type dragged from the palette is added where it is dropped.
+  const onDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!onDrop || !event.dataTransfer.types.includes(nodeDragType)) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+  }
+  const onDropType = (event: DragEvent<HTMLDivElement>) => {
+    const type = event.dataTransfer.getData(nodeDragType)
+    if (!onDrop || !flow || !isNodeType(type)) return
+    event.preventDefault()
+    const at = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY })
+    onDrop(type, { x: Math.round(at.x), y: Math.round(at.y) })
+  }
+
   const ariaLabelConfig: Partial<AriaLabelConfig> = {
     'node.a11yDescription.default': t('chartEditor.graph.nodeHelp'),
     'node.a11yDescription.keyboardDisabled': t('chartEditor.graph.nodeHelp'),
@@ -180,6 +204,9 @@ export function GraphCanvas({
         edges={edges}
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
+        onInit={setFlow}
+        onDragOver={onDragOver}
+        onDrop={onDropType}
         onPaneClick={() => onSelect(undefined)}
         onConnect={(connection) =>
           onConnect(

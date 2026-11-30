@@ -39,9 +39,8 @@ async function select(user: UserEvent, id: string) {
   await user.click(within(nodes).getByRole('button', { name: new RegExp(`^${id}`) }))
 }
 
-async function add(user: UserEvent, option: string) {
-  await user.click(screen.getByRole('combobox', { name: 'Add node' }))
-  await user.click(await screen.findByRole('option', { name: option }))
+async function add(user: UserEvent, type: string) {
+  await user.click(screen.getByRole('button', { name: `Add ${type}` }))
 }
 
 async function choose(user: UserEvent, name: string, option: string) {
@@ -72,7 +71,7 @@ describe('node forms', () => {
   it('adds a node after the selected one and builds its key from suggestions and variables', async () => {
     const user = open()
     await select(user, 'runs')
-    await add(user, 'Arrange: Group')
+    await add(user, 'Group')
     const field = await screen.findByRole('combobox', { name: 'Add to By' })
     await user.type(field, 'device')
     await user.click(await screen.findByRole('option', { name: 'device.name' }))
@@ -90,7 +89,7 @@ describe('node forms', () => {
   it('keeps the JSON type of condition values', async () => {
     const user = open()
     await select(user, 'runs')
-    await add(user, 'Arrange: Filter')
+    await add(user, 'Filter')
     await user.click(await screen.findByRole('button', { name: 'Add condition' }))
     await enterText(user, screen.getByRole('combobox', { name: /Attribute or column 1/ }), 'param.size')
     await choose(user, 'Operator 1', '≥ at least')
@@ -191,7 +190,7 @@ describe('node forms', () => {
   it('connects the inputs of a match by name', async () => {
     const user = open()
     await select(user, 'stats')
-    await add(user, 'Merge: Match')
+    await add(user, 'Match')
     expect(await screen.findByText('stats → match (a)')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add input' }))
     expect(screen.getByText('runs → match (b)')).toBeInTheDocument()
@@ -207,7 +206,7 @@ describe('node forms', () => {
   it('switches a combine between functions and expressions', async () => {
     const user = open()
     await select(user, 'stats')
-    await add(user, 'Merge: Combine')
+    await add(user, 'Combine')
     await user.click(await screen.findByRole('button', { name: 'Expressions' }))
     expect(screen.getByLabelText('Expression 1')).toHaveValue('a - b')
     const node = (await shownSpec(user)).nodes.at(-1)
@@ -251,7 +250,7 @@ describe('node forms', () => {
     const user = userEvent.setup()
     renderApp('/charts/1/edit')
     await select(user, 'stats')
-    await add(user, 'Arrange: Sort')
+    await add(user, 'Sort')
     expect(await screen.findByText('sort needs at least one key')).toBeInTheDocument()
   })
 
@@ -259,7 +258,7 @@ describe('node forms', () => {
     const user = open()
     await select(user, 'runs')
     await user.click(await screen.findByRole('switch', { name: 'Use a variable for Metric' }))
-    await user.click(screen.getByRole('button', { name: 'Chart settings' }))
+    await user.click(screen.getByRole('tab', { name: /^Variables/ }))
     const name = screen.getByLabelText('Name of variable 1')
     await user.clear(name)
     // A name another variable has is not taken.
@@ -286,6 +285,7 @@ describe('node forms', () => {
     })
     const user = userEvent.setup()
     renderApp('/charts/1/edit')
+    await user.click(await screen.findByRole('tab', { name: /^Variables/ }))
     expect(await screen.findByLabelText('Default of a')).toHaveValue('main')
     await user.click(screen.getByRole('button', { name: 'Remove variable a' }))
     // `b` moves into the first row and shows its own default.
@@ -306,6 +306,7 @@ describe('node forms', () => {
 
   it('declares variables with a type and a default', async () => {
     const user = open()
+    await user.click(await screen.findByRole('tab', { name: /^Variables/ }))
     await user.click(await screen.findByRole('button', { name: 'Add variable' }))
     const name = screen.getByLabelText('Name of variable 3')
     await user.clear(name)
