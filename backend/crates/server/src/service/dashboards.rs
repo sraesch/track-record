@@ -743,13 +743,53 @@ fn value_type(chart: &PlacedChart, name: &str, specs: &HashMap<i64, Spec>) -> Op
     spec.variable(name).map(|v| v.ty)
 }
 
+/// The types of the chart variables each dashboard variable feeds, by
+/// `{"var"}` or by name, other than its own. A dashboard variable of type
+/// `text` that feeds a `metric` variable still names a metric: the chart
+/// runs with it, so it counts as a use and is renamed with the metric.
+fn fed_types(d: &Current, specs: &HashMap<i64, Spec>) -> HashMap<String, Vec<VarType>> {
+    let own: HashMap<&str, VarType> = d
+        .variables
+        .iter()
+        .map(|v| (v.name.as_str(), v.ty.into()))
+        .collect();
+    let mut out: HashMap<String, Vec<VarType>> = HashMap::new();
+    for p in &d.placements {
+        let spec = match &p.chart {
+            PlacedChart::Id(id) => specs.get(id),
+            PlacedChart::Builtin(b) => builtin::get(b).map(|b| b.spec()),
+        };
+        let Some(spec) = spec else { continue };
+        for c in &spec.variables {
+            let fed = match p.variables.get(&c.name) {
+                Some(value) => as_var(value),
+                None => Some(c.name.as_str()),
+            };
+            let Some(fed) = fed else { continue };
+            if let Some(&ty) = own.get(fed)
+                && ty != c.ty
+            {
+                let types = out.entry(fed.to_owned()).or_default();
+                if !types.contains(&c.ty) {
+                    types.push(c.ty);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// What the defaults of the variables and the literal placement values
 /// name.
 fn uses(d: &Current, specs: &HashMap<i64, Spec>) -> MetricUses {
     let mut uses = MetricUses::default();
+    let fed = fed_types(d, specs);
     for v in &d.variables {
         if let Some(default) = &v.default {
             uses.add_value(v.ty.into(), default);
+            for &ty in fed.get(&v.name).into_iter().flatten() {
+                uses.add_value(ty, default);
+            }
         }
     }
     for p in &d.placements {
@@ -795,9 +835,13 @@ pub async fn rename_in_dashboards(
             ))
         };
         let mut changed = false;
+        let fed = fed_types(&d, &specs);
         for v in &mut d.variables {
             if let Some(default) = &mut v.default {
                 changed |= rename.value(v.ty.into(), default).map_err(fail)?;
+                for &ty in fed.get(&v.name).into_iter().flatten() {
+                    changed |= rename.value(ty, default).map_err(fail)?;
+                }
             }
         }
         for p in &mut d.placements {

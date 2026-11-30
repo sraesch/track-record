@@ -5,7 +5,7 @@
 -- Two other sessions (dblink) do the saves, so their rows are committed.
 -- This file runs last and removes them again.
 BEGIN;
-SELECT plan(5);
+SELECT plan(7);
 
 CREATE EXTENSION dblink;
 
@@ -84,6 +84,26 @@ SELECT is(
     (SELECT n FROM dblink('setup', format('SELECT count(*) FROM dashboard_revision WHERE dashboard_id = %s', :d))
         AS t(n bigint)),
     2::bigint, 'only the first of the two dashboard saves added a revision');
+
+-- A chart is deleted while a dashboard save that places it is not yet
+-- committed: the delete waits for it (the key share lock of dashboard_chart)
+-- and then refuses (TR012). A placed chart is never deleted.
+SELECT t.state FROM dblink('first', 'BEGIN') AS t(state text);
+SELECT p FROM dblink('first', format(
+    $$ SELECT dashboard_id FROM save_dashboard(NULL, NULL, 'Placing', '', '[]',
+           '[{"chart": {"id": %s}}]') $$, :c)) AS t(p bigint) \gset
+SELECT dblink_send_query('second', format('SELECT pg_temp.sqlstate_of(%L)',
+    format('SELECT delete_chart(%s)', :c)));
+SELECT dblink_exec('first', 'COMMIT');
+SELECT is(
+    (SELECT state FROM dblink_get_result('second') AS t(state text)),
+    'TR012', 'deleting a chart waits for a dashboard save placing it, then refuses');
+SELECT * FROM dblink_get_result('second') AS t(state text);
+SELECT is(
+    (SELECT n FROM dblink('setup', format('SELECT count(*) FROM chart WHERE id = %s', :c))
+        AS t(n bigint)),
+    1::bigint, 'the placed chart is still there');
+SELECT FROM dblink('setup', format('SELECT delete_dashboard(%s)', :p)) AS t(ok boolean);
 
 -- Clean up what the other sessions committed.
 SELECT ok(dashboard_deleted AND chart_deleted, 'the committed rows are removed again')
