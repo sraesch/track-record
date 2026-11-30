@@ -292,13 +292,24 @@ async fn a_source_stops_at_its_limits() {
     assert_eq!(err.status(), StatusCode::UNPROCESSABLE_ENTITY);
     assert!(err.to_string().contains("more than 1 samples"), "{err}");
 
-    // The points of all sources count against one budget.
+    // The points of all sources count against one budget, each frame with
+    // its attributes (issue 52): two series of 5 points cost far more
+    // than 10.
+    let fps = node(json!({"metric": "series.fps"}));
+    let cost = load_with(&app, json!({"metric": "series.fps"}), Limits::default())
+        .await
+        .unwrap()
+        .tree
+        .cost();
+    assert!(
+        cost > 10 + 2 * 15 * track_record_core::chart::frame::ATTRIBUTE_POINTS,
+        "{cost}"
+    );
     let points = Limits {
-        max_points: 12,
+        max_points: cost + 2,
         ..Limits::default()
     };
     let mut budget = Budget::new(points.max_points);
-    let fps = node(json!({"metric": "series.fps"}));
     source::load(
         &mut app.pool.acquire().await.unwrap(),
         "a",
@@ -309,7 +320,7 @@ async fn a_source_stops_at_its_limits() {
     )
     .await
     .unwrap();
-    assert_eq!(budget.used(), 10);
+    assert_eq!(budget.used(), cost);
     let err = source::load(
         &mut app.pool.acquire().await.unwrap(),
         "b",
@@ -355,7 +366,7 @@ async fn a_source_stops_at_its_limits() {
     let scalars = node(json!({"metric": "max(series.fps)"}));
     let mut budget = Budget::new(points.max_points);
     let mut seen = Vec::new();
-    source::load(
+    let out = source::load(
         &mut app.pool.acquire().await.unwrap(),
         "c",
         &scalars,
@@ -365,7 +376,9 @@ async fn a_source_stops_at_its_limits() {
     )
     .await
     .unwrap();
-    assert_eq!((budget.used(), seen), (2, vec![2]));
+    // Two frames of one point, charged with their attributes.
+    assert_eq!((budget.used(), seen), (out.tree.cost(), vec![2]));
+    assert!(out.tree.cost() > 2);
 }
 
 #[tokio::test]
@@ -682,7 +695,15 @@ async fn a_sample_without_the_metric_needs_no_room() {
     let body = case_execution_body("pixel-8", 10, json!([sample(0, 1.0), lacking]));
     add_ce(&write, &app, run, &body).await;
     let limits = Limits::default();
-    let mut budget = Budget::new(1);
+    // What the frame of the first sample costs, attributes included.
+    let cost = load_with(&app, json!({"metric": "load_time"}), limits)
+        .await
+        .unwrap()
+        .tree
+        .cost();
+    // ADR 0022 and docs/rest/charts.md say about 180 points.
+    assert!((120..=260).contains(&cost), "{cost}");
+    let mut budget = Budget::new(cost);
     let out = source::load(
         &mut app.pool.acquire().await.unwrap(),
         "a",
@@ -695,5 +716,5 @@ async fn a_sample_without_the_metric_needs_no_room() {
     .unwrap();
     assert_eq!(frames(&out.tree).len(), 1);
     assert_eq!(out.excluded.missing, 1);
-    assert_eq!(budget.used(), 1);
+    assert_eq!(budget.used(), cost);
 }

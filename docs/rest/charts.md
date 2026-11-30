@@ -44,13 +44,23 @@ mean of each run:
 A source takes a [run filter](analysis.md#run-filter) and a metric
 expression in the [expression language](derived-metrics.md). It gives one
 frame per sample, with the attributes of the sample's run, SUT version,
-environment, case, client device and sample.
+environment, case, client device and sample. A text in the filter, or in
+one of its lists, must not be empty or only spaces: leave out a field that
+should filter nothing. An empty one is a problem of `filter.<field>`. The
+same holds for the value of a variable that stands for a filter field, and
+for the fields of a `run_filter` variable's value: an empty text there
+fails the run with `422 invalid_chart`.
 
 **Limits:**
 - 100 nodes and 8 sources per graph.
 - 2,000,000 samples per source.
 - A budget of points that one run may hold, over all its sources and
-  nodes: 10 million by default, set with `TR_CHART_MAX_POINTS`.
+  nodes: 10 million by default, set with `TR_CHART_MAX_POINTS`. The
+  attributes of a frame count as points too, about 180 for the frame of
+  one sample, so a source of scalars fits about 55,000 samples at the
+  default, and half of that when two nodes read it, as in the built-in
+  trend. The 2,000,000 samples a source may select are checked before the
+  run streams; the budget fails while the run loads.
 
 A run over a limit fails with a message that says how to stay below it:
 narrow the filter of a source, or reduce the series in the metric

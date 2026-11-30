@@ -34,8 +34,9 @@ pub type Result<T> = std::result::Result<T, Problem>;
 /// reaches the visualization, or the output of `until`.
 ///
 /// `max_points` is the budget of points the run may hold at once (ADR
-/// 0022, "Limits"): the sources and every result that a node still needs.
-/// Nodes that make points (resample, and a match that repeats a partner)
+/// 0022, "Limits"): the sources and every result that a node still needs,
+/// each frame with what its attributes cost ([`Frame::cost`]). Nodes that
+/// make points or frames (resample, and a match that repeats a partner)
 /// check it before they allocate; a run over it fails at that node.
 pub fn run(
     spec: &Spec,
@@ -60,14 +61,15 @@ pub fn run(
         }
     }
     let mut results: Vec<Option<Tree>> = vec![None; spec.nodes.len()];
-    // Points held by the sources and the results still needed.
-    let mut held: usize = sources.values().map(points).sum();
+    // What the sources and the results still needed cost (points and
+    // attributes).
+    let mut held: usize = sources.values().map(Tree::cost).sum();
     // The columns of the inputs of each match when it ran, by node.
     let mut match_columns: HashMap<usize, BTreeMap<String, Vec<Column>>> = HashMap::new();
     for &i in &needed {
         let node = &spec.nodes[i];
         let mut inputs = Vec::new();
-        // Points of the inputs this node consumes, its own copies
+        // The cost of the inputs this node consumes, its own copies
         // included: freed by it.
         let mut freed = 0;
         for (name, j) in graph.inputs(i) {
@@ -77,11 +79,11 @@ pub fn run(
             } else {
                 // A copy for this reader: held as well until it is used.
                 let copy = results[*j].clone();
-                held = held.saturating_add(copy.as_ref().map_or(0, points));
+                held = held.saturating_add(copy.as_ref().map_or(0, Tree::cost));
                 copy
             };
             let tree = tree.expect("inputs are evaluated before their readers");
-            freed += points(&tree);
+            freed += tree.cost();
             inputs.push((name.clone(), tree));
         }
         if held > max_points {
@@ -110,7 +112,7 @@ pub fn run(
                     Problem::node(&node.id, "the data of this source was not loaded")
                 })?;
                 // Counted when it was loaded.
-                held -= points(&tree);
+                held -= tree.cost();
                 tree
             }
             NodeKind::Combine(n) => {
@@ -122,10 +124,25 @@ pub fn run(
                 let found = match_inputs(spec, graph, i, &match_columns);
                 compute::combine(&node.id, n, tree, found.as_ref(), catalogue)?
             }
+            NodeKind::Group(n) => {
+                let tree = inputs
+                    .into_iter()
+                    .next()
+                    .map(|(_, t)| t)
+                    .unwrap_or_default();
+                // A group whose innermost groups are those of a match keeps
+                // the inputs apart: a merge after it merges each input on
+                // its own (the same walk as for a combine).
+                if match_inputs(spec, graph, i, &match_columns).is_some() {
+                    structure::group_in_match(&node.id, n, tree)?
+                } else {
+                    structure::group(&node.id, n, tree)?
+                }
+            }
             kind => evaluate(&node.id, kind, inputs, catalogue, limit)?,
         };
         debug_assert!(out.check().is_ok(), "{}: {:?}", node.id, out.check());
-        held = held.saturating_add(points(&out));
+        held = held.saturating_add(out.cost());
         if held > max_points {
             return Err(over_budget(&node.id, max_points));
         }
@@ -134,17 +151,13 @@ pub fn run(
     Ok(results[target].take().expect("the target was evaluated"))
 }
 
-/// The number of points of all frames of a tree.
-fn points(tree: &Tree) -> usize {
-    tree.frames().iter().map(|f| f.len()).sum()
-}
-
 fn over_budget(id: &str, max_points: usize) -> Problem {
     Problem::node(
         id,
         format!(
-            "the chart would hold more than {max_points} points here; narrow the filter of a \
-             source, or reduce the frames earlier"
+            "the chart would hold more than {max_points} points here (the attributes of a \
+             frame count as points too); narrow the filter of a source, or reduce the \
+             frames earlier"
         ),
     )
 }
@@ -228,14 +241,15 @@ fn evaluate(
         NodeKind::Source(_) => unreachable!("sources are loaded by the server"),
         NodeKind::Filter(n) => structure::filter(id, n, input),
         NodeKind::Derive(n) => derive::derive(id, n, input, catalogue),
-        NodeKind::Group(n) => structure::group(id, n, input),
+        NodeKind::Group(_) | NodeKind::Combine(_) => {
+            unreachable!("evaluated in run, which knows the match above")
+        }
         NodeKind::Flatten(n) => Ok(structure::flatten(n, input)),
         NodeKind::Sort(n) => structure::sort(id, n, input),
         NodeKind::SelectLatest(n) => structure::select_latest(id, n, input),
         NodeKind::Concatenate(_) => structure::concatenate(id, input),
         NodeKind::Resample(n) => compute::resample(id, n, input, catalogue, limit),
         NodeKind::Reduce(n) => compute::reduce(id, n, input, catalogue),
-        NodeKind::Combine(n) => compute::combine(id, n, input, None, catalogue),
         NodeKind::Match(_) => unreachable!("matched above"),
         // The visualization draws what reaches it, each axis in one unit.
         NodeKind::Line(_)

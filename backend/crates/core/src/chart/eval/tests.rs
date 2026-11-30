@@ -6,7 +6,9 @@ use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
 
 use super::*;
-use crate::chart::frame::{Attr, AttrValue, Attributes, Column, Frame, Group, Tree};
+use crate::chart::frame::{
+    ATTRIBUTE_POINTS, Attr, AttrValue, Attributes, Column, Frame, Group, Tree,
+};
 use crate::chart::spec::{
     CombineNode, DeriveNode, FilterNode, FlattenNode, GroupNode, MatchNode, ReduceNode,
     ResampleNode, SelectLatestNode, SortNode,
@@ -1923,9 +1925,12 @@ fn nodes_that_make_points_stay_within_the_budget() {
     let b = Tree::Frames(vec![case_frame("ref", "ref", num(10), &[Some(1.0); 10])]);
     let spec = node::<MatchNode>(json!({"except": ["run"]}));
     let inputs = || vec![("a".to_owned(), a.clone()), ("b".to_owned(), b.clone())];
-    let err = compute::match_frames("m", &spec, inputs(), 32).unwrap_err();
+    // Each of the three groups costs a's frame and a copy of b's, with
+    // their attributes.
+    let all = 3 * (frames(&a)[0].cost() + frames(&b)[0].cost());
+    let err = compute::match_frames("m", &spec, inputs(), all - 1).unwrap_err();
     assert!(err.message.contains("budget"), "{err}");
-    assert!(compute::match_frames("m", &spec, inputs(), 33).is_ok());
+    assert!(compute::match_frames("m", &spec, inputs(), all).is_ok());
 
     // A run counts its sources and fails at the node that goes over.
     let (spec, graph) = bound_spec(json!([
@@ -2038,6 +2043,141 @@ fn a_merge_inside_a_match_group_keeps_the_input() {
     assert_eq!(col(&frames(&out)[0], "d"), [Some(2.0)]);
 }
 
+// Issue 52: a group inside a match keeps the inputs apart ---------------------------------
+
+/// A frame of `source` in run `run` on the device `pc`.
+fn device_frame(source: &str, run: &str, ys: &[Option<f64>]) -> Frame {
+    frame(
+        &[
+            ("source", text(source)),
+            ("run.id", text(run)),
+            ("device.name", text("pc")),
+        ],
+        ys,
+    )
+}
+
+/// Runs a graph over `runs` (4 and 6 ms in run r1) and `ref` (2 and 4 ms
+/// in run r0), both on the device `pc`.
+fn run_on_devices(nodes: Value) -> Tree {
+    let (spec, graph) = bound_spec(nodes);
+    let sources = BTreeMap::from([
+        (
+            "runs".to_owned(),
+            Tree::Frames(vec![device_frame("runs", "r1", &[Some(4.0), Some(6.0)])]),
+        ),
+        (
+            "ref".to_owned(),
+            Tree::Frames(vec![device_frame("ref", "r0", &[Some(2.0), Some(4.0)])]),
+        ),
+    ]);
+    run(&spec, &graph, sources, None, &catalogue(), usize::MAX).unwrap()
+}
+
+#[test]
+fn a_group_inside_a_match_keeps_the_inputs_apart() {
+    // Both frames of the match group are on `pc`: the group must not put
+    // them into one subgroup, or the reduce pools a and b.
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "by_device", "type": "group", "input": "pairs", "by": ["device.name"]},
+        {"id": "stats", "type": "reduce", "input": "by_device", "functions": ["mean"]},
+        {"id": "diff", "type": "combine", "input": "stats",
+         "expressions": [{"name": "d", "expression": "a.mean - b.mean"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    assert_eq!(col(&frames(&out)[0], "d"), [Some(2.0)]);
+}
+
+#[test]
+fn a_group_by_source_keeps_inputs_of_one_source_node_apart() {
+    // Both inputs read `runs`, so both frames have the source `runs`.
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "runs"},
+         "except": ["run"]},
+        {"id": "by_source", "type": "group", "input": "pairs", "by": ["source"]},
+        {"id": "stats", "type": "reduce", "input": "by_source", "functions": ["mean"]},
+        {"id": "diff", "type": "combine", "input": "stats",
+         "expressions": [{"name": "d", "expression": "a.mean - b.mean"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    assert_eq!(col(&frames(&out)[0], "d"), [Some(0.0)]);
+}
+
+#[test]
+fn a_concatenate_after_a_group_inside_a_match_keeps_the_inputs_apart() {
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "by_device", "type": "group", "input": "pairs", "by": ["device.name"]},
+        {"id": "merged", "type": "concatenate", "input": "by_device"},
+        {"id": "diff", "type": "combine", "input": "merged",
+         "expressions": [{"name": "d", "expression": "a - b"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    assert_eq!(col(&frames(&out)[0], "d"), [Some(2.0), Some(2.0)]);
+}
+
+#[test]
+fn a_combine_finds_the_match_through_a_flatten() {
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "by_device", "type": "group", "input": "pairs", "by": ["device.name"]},
+        {"id": "by_run", "type": "group", "input": "by_device", "by": ["run.id"]},
+        {"id": "stats", "type": "reduce", "input": "by_run", "functions": ["mean"]},
+        {"id": "flat", "type": "flatten", "input": "stats"},
+        {"id": "diff", "type": "combine", "input": "flat",
+         "expressions": [{"name": "d", "expression": "a.mean - b.mean"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    assert_eq!(col(&frames(&out)[0], "d"), [Some(2.0)]);
+}
+
+#[test]
+fn a_combine_finds_the_match_through_a_combine_with_functions() {
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "by_device", "type": "group", "input": "pairs", "by": ["device.name"]},
+        {"id": "merged", "type": "combine", "input": "by_device", "functions": ["mean"]},
+        {"id": "diff", "type": "combine", "input": "merged",
+         "expressions": [{"name": "d", "expression": "a.mean - b.mean"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    assert_eq!(col(&frames(&out)[0], "d"), [Some(2.0), Some(2.0)]);
+}
+
+#[test]
+fn a_group_after_the_match_level_is_flattened_merges_the_inputs() {
+    // Without the match level, the frames are frames like any others: one
+    // subgroup, reduced to one frame with a point per frame.
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "flat", "type": "flatten", "input": "pairs"},
+        {"id": "by_device", "type": "group", "input": "flat", "by": ["device.name"]},
+        {"id": "stats", "type": "reduce", "input": "by_device", "functions": ["mean"]},
+        {"id": "chart", "type": "table", "input": "stats", "columns": ["mean"]}
+    ]));
+    let [f] = frames(&out) else { panic!() };
+    assert_eq!(col(f, "mean"), [Some(5.0), Some(3.0)]);
+    assert_eq!(f.input, None);
+}
+
 #[test]
 fn statistics_beyond_the_range_of_f64_are_no_value() {
     let out = reduced(
@@ -2102,9 +2242,10 @@ fn copies_for_several_readers_count_against_the_budget() {
         )])
     };
     // The first filter gets a copy while the source is still needed.
-    let err = run(&spec, &graph, sources(), None, &catalogue(), 19).unwrap_err();
+    let both = 2 * sample("r1", 1, &[1.0; 10]).cost();
+    let err = run(&spec, &graph, sources(), None, &catalogue(), both - 1).unwrap_err();
     assert_eq!(err.node.as_deref(), Some("a"));
-    assert!(run(&spec, &graph, sources(), None, &catalogue(), 20).is_ok());
+    assert!(run(&spec, &graph, sources(), None, &catalogue(), both).is_ok());
 }
 
 #[test]
@@ -2745,4 +2886,68 @@ fn a_category_without_a_unit_follows_another_axis_of_its_column() {
     .unwrap();
     assert_eq!(col(&frames(&out)[0], "y"), [Some(1.5)]);
     assert_eq!(frames(&out)[0].columns[0].unit, "s");
+}
+
+// Issue 52: attributes count against the budget -----------------------------------------
+
+#[test]
+fn a_frame_costs_its_points_and_its_attributes() {
+    let bare = frame(&[], &[Some(1.0), Some(2.0)]);
+    assert_eq!(bare.cost(), 2);
+    // Each attribute costs ATTRIBUTE_POINTS, and a point per 16 bytes of
+    // its name, value and unit.
+    let one = frame(&[("run.id", text("r1"))], &[Some(1.0)]);
+    assert_eq!(one.cost(), 1 + ATTRIBUTE_POINTS);
+    let long = frame(&[("metric", text(&"x".repeat(100)))], &[Some(1.0)]);
+    assert_eq!(long.cost(), 1 + ATTRIBUTE_POINTS + (6 + 100) / 16);
+    // Items of a list cost 2 points each besides their texts.
+    let tags = frame(
+        &[(
+            "run.tags",
+            AttrValue::List(vec![text("a"), text("b"), text("c")]),
+        )],
+        &[Some(1.0)],
+    );
+    // The name and the texts take 11 bytes: no point of their own.
+    assert_eq!(tags.cost(), 1 + ATTRIBUTE_POINTS + 3 * 2);
+    // Point attributes count too.
+    let mut points = frame(&[], &[Some(1.0), Some(2.0)]);
+    points.point_attrs = Some(vec![
+        Attributes::from([("run.id".to_owned(), Attr::new(text("r1")))]),
+        Attributes::new(),
+    ]);
+    assert_eq!(points.cost(), 2 + ATTRIBUTE_POINTS);
+}
+
+#[test]
+fn frames_of_one_point_with_many_attributes_fill_the_budget() {
+    // A scalar source: one point per frame, but each frame carries the
+    // attributes of its sample, which take far more memory.
+    let (spec, graph) = bound_spec(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "chart", "type": "table", "input": "runs", "columns": ["y"]}
+    ]));
+    let scalars: Vec<Frame> = (0..100)
+        .map(|i| sample(&format!("r{i}"), 1, &[1.0]))
+        .collect();
+    let cost: usize = scalars.iter().map(Frame::cost).sum();
+    assert!(cost > 100 * ATTRIBUTE_POINTS, "{cost}");
+    let sources = || BTreeMap::from([("runs".to_owned(), Tree::Frames(scalars.clone()))]);
+    // 100 points would fit the old count; their attributes do not.
+    let err = run(&spec, &graph, sources(), None, &catalogue(), 100 * 2).unwrap_err();
+    assert!(err.message.contains("attributes"), "{err}");
+    assert!(run(&spec, &graph, sources(), None, &catalogue(), cost).is_ok());
+}
+
+#[test]
+fn resample_is_not_charged_for_the_point_attributes_it_drops() {
+    let mut f = series_frame(&[], "s", &[0.0, 1.0], &[Some(0.0), Some(1.0)]);
+    f.point_attrs = Some(vec![
+        Attributes::from([("run.id".to_owned(), Attr::new(text("r1")))]),
+        Attributes::from([("run.id".to_owned(), Attr::new(text("r2")))]),
+    ]);
+    let spec = node::<ResampleNode>(json!({"points": 3}));
+    // Three grid points, and no attributes left on the frame.
+    let out = compute::resample("g", &spec, Tree::Frames(vec![f]), &catalogue(), 3).unwrap();
+    assert_eq!(frames(&out)[0].point_attrs, None);
 }

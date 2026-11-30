@@ -35,7 +35,7 @@ import {
   type validities,
 } from './runFilterFields'
 import { fieldLabel } from './errors'
-import { type Draft, toRfc3339, type Variable } from './variables'
+import { type Draft, metricSuggestions, toRfc3339, type Variable } from './variables'
 
 type Props = {
   variable: Variable
@@ -204,10 +204,11 @@ function MetricInput({ label, value, onChange, help, error, required }: FieldPro
   const metrics = useMetricNames()
   const derived = useDerivedMetrics()
   const options = useMemo(
-    () => [
-      ...(metrics.data ?? []),
-      ...(derived.data ?? []).map((d) => `derived.${d.name}`),
-    ],
+    () =>
+      metricSuggestions(
+        metrics.data ?? [],
+        (derived.data ?? []).map((d) => d.name),
+      ),
     [metrics.data, derived.data],
   )
   return (

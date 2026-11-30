@@ -143,6 +143,19 @@ fn time(json: &Value) -> Option<DateTime<Utc>> {
 /// frames without a value for an attribute last); the frames keep their
 /// order.
 pub fn group(id: &str, n: &GroupNode, tree: Tree) -> Result<Tree> {
+    group_frames(id, n, tree, false)
+}
+
+/// [`group`] where the innermost groups are the groups of a match: frames
+/// of different inputs never share a subgroup, whatever their key. A merge
+/// below the match level (reduce, concatenate, combine with functions)
+/// then merges the frames of each input on their own, as validation
+/// expects (`merged_inside_match` in `infer`).
+pub fn group_in_match(id: &str, n: &GroupNode, tree: Tree) -> Result<Tree> {
+    group_frames(id, n, tree, true)
+}
+
+fn group_frames(id: &str, n: &GroupNode, tree: Tree, inputs_apart: bool) -> Result<Tree> {
     let by = bound_names(id, "by", &n.by)?;
     let except = match &n.except {
         Some(s) => bound_names(id, "except", s)?,
@@ -152,10 +165,12 @@ pub fn group(id: &str, n: &GroupNode, tree: Tree) -> Result<Tree> {
         by: &by,
         except: &except,
     };
-    map_innermost(tree, &mut |frames| Ok(Tree::Groups(split(&key, frames))))
+    map_innermost(tree, &mut |frames| {
+        Ok(Tree::Groups(split(&key, frames, inputs_apart)))
+    })
 }
 
-fn split(key: &Key, frames: Vec<Frame>) -> Vec<Group> {
+fn split(key: &Key, frames: Vec<Frame>, inputs_apart: bool) -> Vec<Group> {
     // Each frame's key holds the attributes it has that the key includes,
     // and the attributes the key names: sparse, so that families with many
     // parameters or assets cost only what the frames carry.
@@ -171,10 +186,29 @@ fn split(key: &Key, frames: Vec<Frame>) -> Vec<Group> {
                 .collect()
         })
         .collect();
-    let cmp = |a: &[(String, Option<Attr>)], b: &[(String, Option<Attr>)]| cmp_keys(key, a, b);
+    // With the inputs kept apart, the input is part of the key: inputs in
+    // the order their first frame has. Otherwise all frames count as one.
+    let input_of: Vec<usize> = if inputs_apart {
+        // A match has a few inputs: a short list of those seen is enough.
+        let mut seen: Vec<&Option<String>> = Vec::new();
+        frames
+            .iter()
+            .map(|f| match seen.iter().position(|i| **i == f.input) {
+                Some(i) => i,
+                None => {
+                    seen.push(&f.input);
+                    seen.len() - 1
+                }
+            })
+            .collect()
+    } else {
+        vec![0; frames.len()]
+    };
+    let cmp =
+        |a: usize, b: usize| cmp_keys(key, &keys[a], &keys[b]).then(input_of[a].cmp(&input_of[b]));
     let mut order: Vec<usize> = (0..frames.len()).collect();
     // Stable: frames with the same key keep their order.
-    order.sort_by(|&a, &b| cmp(&keys[a], &keys[b]));
+    order.sort_by(|&a, &b| cmp(a, b));
 
     let mut frames: Vec<Option<Frame>> = frames.into_iter().map(Some).collect();
     let mut groups: Vec<Group> = Vec::new();
@@ -182,7 +216,7 @@ fn split(key: &Key, frames: Vec<Frame>) -> Vec<Group> {
     for i in order {
         let frame = frames[i].take().expect("each frame once");
         match last {
-            Some(l) if cmp(&keys[l], &keys[i]) == Ordering::Equal => {
+            Some(l) if cmp(l, i) == Ordering::Equal => {
                 let Tree::Frames(members) = &mut groups.last_mut().expect("a group").tree else {
                     unreachable!("subgroups hold frames")
                 };

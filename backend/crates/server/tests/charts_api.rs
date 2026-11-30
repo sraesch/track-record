@@ -475,8 +475,31 @@ async fn too_many_samples_are_rejected_before_the_stream() {
 
 #[tokio::test]
 async fn a_run_over_the_budget_of_points_fails_and_says_why() {
-    // Four series of five points: more than the chart may hold.
-    let app = app!(|s: &mut track_record_server::AppState| s.chart_limits.max_points = 12);
+    // What the four frames of the source reduced to scalars cost, their
+    // attributes included (issue 52), on data like the run's.
+    let probe = app!();
+    seed(&probe).await;
+    let reduced: track_record_core::chart::spec::SourceNode =
+        serde_json::from_value(json!({"metric": "max(series.fps)"})).unwrap();
+    let limits = source::Limits::default();
+    let mut budget = source::Budget::new(limits.max_points);
+    let scalars = source::load(
+        &mut probe.pool.acquire().await.unwrap(),
+        "fps",
+        &reduced,
+        &limits,
+        &mut budget,
+        &mut |_| {},
+    )
+    .await
+    .unwrap()
+    .tree
+    .cost();
+    // Four series of five points cost 16 points more: more than the chart
+    // may hold.
+    let app = app!(move |s: &mut track_record_server::AppState| {
+        s.chart_limits.max_points = scalars + 8
+    });
     seed(&app).await;
     let (status, events) = ndjson(
         &app.ui_client(),

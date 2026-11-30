@@ -46,8 +46,9 @@ pub const BATCH_POINTS: usize = 1_000_000;
 pub struct Limits {
     /// Samples per source.
     pub max_samples: i64,
-    /// Points over all sources: the frames made and the input points of the
-    /// batch being loaded.
+    /// Points over all sources: the frames made, each with what its
+    /// attributes cost (`Frame::cost`), and the input points of the batch
+    /// being loaded.
     pub max_points: usize,
     /// Points of input series loaded at a time, at most what the budget has
     /// left; a sample with more is loaded alone.
@@ -99,8 +100,9 @@ impl Budget {
 
     fn exceeded(&self, source: &str) -> ApiError {
         ApiError::invalid(format!(
-            "source {source}: the chart reads more than {} points; narrow the filter of a \
-             source, or reduce its series in the metric expression, e.g. max(series.fps)",
+            "source {source}: the chart reads more than {} points (the attributes of each \
+             sample count as points too); narrow the filter of a source, or reduce its series \
+             in the metric expression, e.g. max(series.fps)",
             self.max
         ))
     }
@@ -328,10 +330,7 @@ impl Selected {
                     };
                     let x = || Column::x(x_unit.clone(), out.signature.x_dimension.clone());
                     let (columns, values) = match out.value {
-                        DslValue::Scalar(v) => {
-                            budget.take(id, 1)?;
-                            (vec![y.clone()], vec![vec![v]])
-                        }
+                        DslValue::Scalar(v) => (vec![y.clone()], vec![vec![v]]),
                         DslValue::Series(None) => (vec![x(), y.clone()], vec![vec![], vec![]]),
                         DslValue::Series(Some(mut points)) => {
                             if factor != 1.0 {
@@ -346,7 +345,6 @@ impl Selected {
                                 )));
                                 continue;
                             }
-                            budget.take(id, points.len())?;
                             (
                                 vec![x(), y.clone()],
                                 vec![
@@ -356,7 +354,11 @@ impl Selected {
                             )
                         }
                     };
-                    frames.push(Frame::new(attrs, columns, values));
+                    // Charged with its attributes, which take more memory
+                    // than the point of a scalar (ADR 0022, "Limits").
+                    let frame = Frame::new(attrs, columns, values);
+                    budget.take(id, frame.cost())?;
+                    frames.push(frame);
                 }
                 tokio::task::yield_now().await;
             }
@@ -404,7 +406,8 @@ async fn point_counts(
 }
 
 /// What a sample takes of the budget while its batch is loaded: its input
-/// points, at least the one point it makes when it has none (a scalar).
+/// points, at least one point when it has none (a scalar). The frame it
+/// makes is charged with its attributes when it is made (`Frame::cost`).
 fn cost(points: usize) -> usize {
     points.max(1)
 }

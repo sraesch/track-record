@@ -893,6 +893,27 @@ fn binding_replaces_variables_by_values_or_defaults() {
 }
 
 #[test]
+fn an_empty_text_in_a_source_filter_is_a_problem() {
+    // Issue 52: "" filtered for runs with an empty branch.
+    let p = problems(json!({"format": 1, "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time",
+         "filter": {"sut_branch": ""}},
+        {"id": "chart", "type": "table", "input": "runs", "columns": ["y"]}
+    ]}));
+    assert_problem(&p, Some("runs"), Some("filter.sut_branch"), "empty");
+
+    // So is an empty value of a variable that stands for a filter field.
+    let spec = Spec::from_json(&adr_example()).unwrap();
+    let p = spec.bind(&values(json!({"branch": ""}))).unwrap_err();
+    assert_problem(
+        &p,
+        Some("runs"),
+        Some("filter.sut_branch"),
+        "variable \"branch\"",
+    );
+}
+
+#[test]
 fn binding_needs_a_value_for_every_variable() {
     let value = json!({
       "format": 1,
@@ -1611,6 +1632,28 @@ fn a_reduce_inside_a_match_updates_the_columns_of_its_inputs() {
          "except": ["run"]},
         {"id": "by_source", "type": "group", "input": "pairs", "by": ["source"]},
         {"id": "stats", "type": "reduce", "input": "by_source", "functions": ["mean"]},
+        {"id": "diff", "type": "combine", "input": "stats",
+         "expressions": [{"name": "d", "expression": "a.mean - b.mean"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]}));
+    assert!(v.problems.is_empty(), "{:#?}", v.problems);
+    assert_eq!(
+        v.shapes["diff"].column("d").unwrap().unit.as_deref(),
+        Some("ms")
+    );
+}
+
+#[test]
+fn a_reduce_inside_a_match_by_a_shared_attribute_keeps_its_inputs() {
+    // Issue 52: grouped by an attribute that both inputs have, the frames
+    // of a and b stay apart (`group_in_match`), so b.mean is known.
+    let v = validation(json!({"format": 1, "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "by_device", "type": "group", "input": "pairs", "by": ["device.name"]},
+        {"id": "stats", "type": "reduce", "input": "by_device", "functions": ["mean"]},
         {"id": "diff", "type": "combine", "input": "stats",
          "expressions": [{"name": "d", "expression": "a.mean - b.mean"}]},
         {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}

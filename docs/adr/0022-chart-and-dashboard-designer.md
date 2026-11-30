@@ -441,15 +441,25 @@ The settings that the sections above leave open, as
   (where the nodes on the way keep columns); an input without any frame
   adds none, since evaluation takes columns from the data. A merge inside
   a match group (a group, then a concatenate or reduce) keeps the input of
-  its frames. Units are checked per group, with the units that group has,
+  its frames: a group whose innermost groups are those of a match never
+  puts frames of different inputs into one subgroup, whatever its key, so
+  the merge never mixes inputs. Such subgroups can have the same key (the
+  input is not part of it), so a visualization that shows that level as
+  panels or colors shows them under one label. Units are checked per group, with the units that group has,
   also in a group without points (from its columns and frame attributes),
   so that an expression is not accepted only because a group is empty. A
   name the group lacks (a missing partner) takes its unit over the inputs,
   so that the names it has keep theirs.
 - **Budget at run time:** the run counts the points of its sources, of
   every result that a node still needs, and of the copies a result gets
-  for a second reader. resample and match, which make
-  points, check what is left before they allocate; a run over the budget
+  for a second reader. A frame also counts its attributes and those of its
+  points (`Frame::cost`, issue 52): each attribute 6 points, one more
+  per 16 bytes of its name, value and unit, and 2 per item of a list, since a point takes 16 to 32
+  bytes and an attribute's map entry about 100 before its texts. A frame
+  of one scalar with the 25 or so attributes of its sample costs about
+  180 points, so the budget bounds the memory of a run, not only its
+  points. resample and match, which make
+  points and frames, check what is left before they allocate; a run over the budget
   fails at the node that goes over it. The budget limits what the run
   holds between nodes; a node may briefly hold its input and its output,
   bounded by what the budget already allowed.
@@ -467,9 +477,10 @@ The settings that the sections above leave open, as
   made and the input points being loaded: input series are loaded in
   batches that aim at a million points (a sample with more is a batch of
   its own) and never take more than the budget has left; a sample without
-  input series counts one point, the one it may make, and is a batch of
-  its own when there is no room for it (the budget fails only if it does
-  make one). The inputs of a sample
+  input series counts one point for the batch, and is a batch of its own
+  when there is no room for it. The frame a sample makes is charged with
+  its attributes when it is made, so the budget fails only if it does
+  make one. The inputs of a sample
   are dropped once it is evaluated, and a sample whose input series alone
   have more points than the budget has left fails before they are loaded.
   Units from the data are read to a nesting of 64 parentheses or square
@@ -717,8 +728,24 @@ Only on the UI port (NFR-2): `POST /charts`, `PUT /charts/{id}`,
   rules protect.
 - The result of a run arrives in one piece, with progress before it.
   Today's comparison sends its rows as they are computed; that is lost.
-- Memory per run is bounded by the point budget. Charts over raw series of
-  whole runs do not fit; they have to reduce in the metric expression.
+- The frames of a run are bounded by the point budget, attributes
+  included: about 16 to 32 bytes per point of the budget (160 to 320 MB
+  at the default). On top come the result while it is converted into the
+  response and sent (up to twice the frames, three times for MCP, which
+  converts it once more), and the rows of the selected samples, which
+  every source holds from its selection until it is loaded and which the
+  budget does not count: about 120 bytes per sample, so up to 240 MB for
+  a source at the limit of 2,000,000 samples and eight times that for a
+  graph of eight such sources. A source that selects more samples than
+  the budget can hold frames for passes the selection and fails while it
+  loads, after its progress events. Charts over raw series of
+  whole runs do not fit; they have to reduce in the metric expression. A
+  scalar source fits about 55,000 samples at the default budget, and half
+  of that when two nodes read it (the built-in trend reads its source for
+  the lines and the reference), well below the 2,000,000 samples a source
+  may select; raise `TR_CHART_MAX_POINTS` with the memory of the server
+  for more. The cost is an estimate: the frame itself, its columns and its
+  lists of values add a few hundred bytes that it leaves out.
 - A saved chart can stop working when a metric changes. Renames are
   followed, deletes are blocked, other changes are reported by the chart.
 - A URL shows the current definition, not the one the chart had when the
