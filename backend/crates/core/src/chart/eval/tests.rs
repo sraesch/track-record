@@ -2110,6 +2110,22 @@ fn a_group_by_source_keeps_inputs_of_one_source_node_apart() {
 }
 
 #[test]
+fn a_concatenate_after_a_group_inside_a_match_keeps_the_inputs_apart() {
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "by_device", "type": "group", "input": "pairs", "by": ["device.name"]},
+        {"id": "merged", "type": "concatenate", "input": "by_device"},
+        {"id": "diff", "type": "combine", "input": "merged",
+         "expressions": [{"name": "d", "expression": "a - b"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    assert_eq!(col(&frames(&out)[0], "d"), [Some(2.0), Some(2.0)]);
+}
+
+#[test]
 fn a_combine_finds_the_match_through_a_flatten() {
     let out = run_on_devices(json!([
         {"id": "runs", "type": "source", "metric": "load_time"},
@@ -2884,6 +2900,16 @@ fn a_frame_costs_its_points_and_its_attributes() {
     assert_eq!(one.cost(), 1 + ATTRIBUTE_POINTS);
     let long = frame(&[("metric", text(&"x".repeat(100)))], &[Some(1.0)]);
     assert_eq!(long.cost(), 1 + ATTRIBUTE_POINTS + (6 + 100) / 16);
+    // Items of a list cost 2 points each besides their texts.
+    let tags = frame(
+        &[(
+            "run.tags",
+            AttrValue::List(vec![text("a"), text("b"), text("c")]),
+        )],
+        &[Some(1.0)],
+    );
+    // The name and the texts take 11 bytes: no point of their own.
+    assert_eq!(tags.cost(), 1 + ATTRIBUTE_POINTS + 3 * 2);
     // Point attributes count too.
     let mut points = frame(&[], &[Some(1.0), Some(2.0)]);
     points.point_attrs = Some(vec![

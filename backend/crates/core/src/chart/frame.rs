@@ -227,6 +227,9 @@ pub const ATTRIBUTE_POINTS: usize = 6;
 /// Bytes of an attribute's texts that cost one more point.
 const TEXT_BYTES_PER_POINT: usize = 16;
 
+/// What each item of a list costs besides its texts: a value of 32 bytes.
+const LIST_ITEM_POINTS: usize = 2;
+
 impl AttrValue {
     /// Bytes of text the value owns.
     fn text_len(&self) -> usize {
@@ -236,19 +239,30 @@ impl AttrValue {
             AttrValue::Bool(_) | AttrValue::Number(_) | AttrValue::Time(_) => 0,
         }
     }
+
+    /// Items of the value's lists, those of nested lists included.
+    fn items(&self) -> usize {
+        match self {
+            AttrValue::List(items) => {
+                items.len() + items.iter().map(AttrValue::items).sum::<usize>()
+            }
+            _ => 0,
+        }
+    }
 }
 
 /// What the attributes cost in the budget of a run, in points: each one
-/// [`ATTRIBUTE_POINTS`] and a point per 16 bytes of its name, value and
-/// unit.
+/// [`ATTRIBUTE_POINTS`], a point per 16 bytes of its name, value and unit,
+/// and 2 points per item of a list (tags, assets).
 pub fn attributes_cost(attrs: &Attributes) -> usize {
     attrs
         .iter()
         .map(|(name, a)| {
             ATTRIBUTE_POINTS
+                + LIST_ITEM_POINTS * a.value.items()
                 + (name.len() + a.value.text_len() + a.unit.len()) / TEXT_BYTES_PER_POINT
         })
-        .sum()
+        .fold(0, usize::saturating_add)
 }
 
 /// The attributes that all frames share: same value and unit. A frame

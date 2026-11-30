@@ -453,8 +453,8 @@ The settings that the sections above leave open, as
 - **Budget at run time:** the run counts the points of its sources, of
   every result that a node still needs, and of the copies a result gets
   for a second reader. A frame also counts its attributes and those of its
-  points (`Frame::cost`, issue 52): each attribute 6 points and one more
-  per 16 bytes of its name, value and unit, since a point takes 16 to 32
+  points (`Frame::cost`, issue 52): each attribute 6 points, one more
+  per 16 bytes of its name, value and unit, and 2 per item of a list, since a point takes 16 to 32
   bytes and an attribute's map entry about 100 before its texts. A frame
   of one scalar with the 25 or so attributes of its sample costs about
   180 points, so the budget bounds the memory of a run, not only its

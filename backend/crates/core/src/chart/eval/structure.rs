@@ -189,13 +189,16 @@ fn split(key: &Key, frames: Vec<Frame>, inputs_apart: bool) -> Vec<Group> {
     // With the inputs kept apart, the input is part of the key: inputs in
     // the order their first frame has. Otherwise all frames count as one.
     let input_of: Vec<usize> = if inputs_apart {
+        // A match has a few inputs: a short list of those seen is enough.
+        let mut seen: Vec<&Option<String>> = Vec::new();
         frames
             .iter()
-            .map(|f| {
-                frames
-                    .iter()
-                    .position(|g| g.input == f.input)
-                    .expect("the frame itself")
+            .map(|f| match seen.iter().position(|i| **i == f.input) {
+                Some(i) => i,
+                None => {
+                    seen.push(&f.input);
+                    seen.len() - 1
+                }
             })
             .collect()
     } else {

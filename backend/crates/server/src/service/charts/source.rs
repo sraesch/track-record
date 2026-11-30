@@ -406,7 +406,8 @@ async fn point_counts(
 }
 
 /// What a sample takes of the budget while its batch is loaded: its input
-/// points, at least the one point it makes when it has none (a scalar).
+/// points, at least one point when it has none (a scalar). The frame it
+/// makes is charged with its attributes when it is made (`Frame::cost`).
 fn cost(points: usize) -> usize {
     points.max(1)
 }
