@@ -151,8 +151,10 @@ function previewValues(
   const errors: Record<string, VarError> = {}
   for (const variable of variables) {
     if (variable.default !== undefined || variable.optional) continue
-    const draft = drafts[variable.name]
-    if (draft === undefined || isEmptyDraft(variable, draft)) continue
+    // The input shows the empty draft until it is changed (an unchecked
+    // box is `false`).
+    const draft = drafts[variable.name] ?? emptyDraft(variable)
+    if (isEmptyDraft(variable, draft)) continue
     const parsed = parseDraft(variable, draft)
     if ('value' in parsed) values[variable.name] = parsed.value
     else errors[variable.name] = parsed.error

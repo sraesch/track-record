@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Chip, Select } from '../../ui'
-import { families, nodeTypeInfo, nodeTypes } from './model/catalogue'
+import { families, isVisualization, nodeTypeInfo, nodeTypes } from './model/catalogue'
 import { nodesHeading } from './editorState'
 import type { EditorSpec, NodeType } from './model/types'
 
@@ -41,7 +41,8 @@ export function NodeList({ spec, selected, problemCounts, onSelect, onAdd }: Pro
         onChange={(type) => type && onAdd(type as NodeType)}
         options={[{ value: '', label: t('chartEditor.addNodePlaceholder') }, ...byFamily]}
         help={
-          selected
+          // A visualization is read by nothing: the new node stands alone.
+          selected && !isVisualization(spec.nodes.find((n) => n.id === selected)?.type ?? 'table')
             ? t('chartEditor.addNodeAfter', { id: selected })
             : t('chartEditor.addNodeHelp')
         }

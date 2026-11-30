@@ -46,7 +46,8 @@ export type SpecNode = {
 export const envelopeKeys = ['id', 'type', 'input', 'inputs', 'position'] as const
 
 export type EditorSpec = {
-  format: 1
+  /** 1; another one is kept, so that validation reports it. */
+  format: number
   variables?: Variable[]
   nodes: SpecNode[]
 }

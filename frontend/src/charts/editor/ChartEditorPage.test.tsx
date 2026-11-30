@@ -130,6 +130,33 @@ describe('chart editor', () => {
     expect(previewed).toBe(false)
   })
 
+  it('previews with the value an input shows for a variable without a default', async () => {
+    const previews: Record<string, unknown>[] = []
+    const spec = {
+      ...trendSpec,
+      variables: [{ name: 'warmup', type: 'boolean' }],
+      nodes: trendSpec.nodes.map((n) =>
+        n.id === 'runs' ? { ...n, include_warmup: { var: 'warmup' } } : n,
+      ),
+    }
+    mockApi({
+      [path]: () => chart(1, 'Load time', { revision: 2, spec }),
+      [validate]: validates(),
+      [preview]: async (_, request) => {
+        previews.push((await request.json()) as Record<string, unknown>)
+        return ndjson(chartRunEvents(trendTree))
+      },
+    })
+    const user = userEvent.setup()
+    renderApp('/charts/1/edit')
+    const nodes = await screen.findByRole('region', { name: 'Nodes' })
+    await user.click(within(nodes).getByRole('button', { name: /^stats/ }))
+    // The box is unchecked: false, and the preview runs with it.
+    expect(screen.getByRole('checkbox', { name: 'warmup' })).not.toBeChecked()
+    await waitFor(() => expect(previews).toHaveLength(1))
+    expect(previews[0]).toMatchObject({ until: 'stats', variables: { warmup: false } })
+  })
+
   it('saves a change based on the revision it started from', async () => {
     const puts: unknown[] = []
     mockApi({

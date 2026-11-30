@@ -35,7 +35,7 @@ export function toEditorSpec(value: unknown): EditorSpec | undefined {
   if (variables !== undefined && !Array.isArray(variables)) return undefined
   return {
     ...rest,
-    format: 1,
+    format: typeof rest.format === 'number' ? rest.format : 1,
     ...(variables ? { variables: variables as Variable[] } : {}),
     nodes: nodes as SpecNode[],
   } as EditorSpec

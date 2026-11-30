@@ -1064,7 +1064,7 @@
     "addNode": "Add node",
     "addNodePlaceholder": "Choose a node type…",
     "addNodeHelp": "A new node is placed on its own; choose its input in its form.",
-    "addNodeAfter": "The new node reads {{id}}.",
+    "addNodeAfter": "The new node reads {{id}}; a source reads nothing.",
     "addOption": "{{family}}: {{type}}",
     "nodeTitle": "{{type}} {{id}}",
     "nodeOption": "{{id}} ({{type}})",

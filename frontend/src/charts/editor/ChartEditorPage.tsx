@@ -87,12 +87,19 @@ function Loaded({
   }
   const { title, description } = named(data, chartKey, t)
   return (
-    <ChartEditor
+    <DuplicateSnapshot
       key={String(chartKey)}
-      initial={{ title: t('chartPages.copyOf', { title }), description, spec }}
-      back={chartsPath}
+      title={t('chartPages.copyOf', { title })}
+      description={description}
+      spec={spec}
     />
   )
+}
+
+/** A copy starts from the chart as it was loaded; a refetch changes nothing. */
+function DuplicateSnapshot(props: { title: string; description: string; spec: EditorSpec }) {
+  const [initial] = useState(props)
+  return <ChartEditor initial={initial} back={chartsPath} />
 }
 
 /**
@@ -101,15 +108,14 @@ function Loaded({
  * the work: the save stays based on the revision the edit started from.
  */
 function EditSnapshot({ chart, spec }: { chart: Saved<Chart>; spec: EditorSpec }) {
-  const [snapshot] = useState(() => ({ chart, spec }))
+  const [snapshot] = useState(() => ({
+    chart,
+    initial: { title: chart.title, description: chart.description, spec },
+  }))
   return (
     <ChartEditor
       base={snapshot.chart}
-      initial={{
-        title: snapshot.chart.title,
-        description: snapshot.chart.description,
-        spec: snapshot.spec,
-      }}
+      initial={snapshot.initial}
       back={chartHref(snapshot.chart.id)}
     />
   )

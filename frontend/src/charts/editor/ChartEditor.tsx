@@ -61,6 +61,7 @@ export function ChartEditor({ base, initial, back }: Props) {
   const [state, dispatch] = useReducer(editorReducer, initial, (i) =>
     initialState(i.title, i.description, i.spec),
   )
+  // `initial` is frozen by the page, so the baseline of "changed" stays.
   const start = useMemo(() => saved(initialState(initial.title, initial.description, initial.spec)), [initial])
   const dirty = saved(state) !== start
   const [jsonOpen, setJsonOpen] = useState<number>()

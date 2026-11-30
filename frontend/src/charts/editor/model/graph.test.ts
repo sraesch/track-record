@@ -43,6 +43,11 @@ describe('toEditorSpec', () => {
     expect(spec?.nodes[0]).toEqual({ id: 'a', type: 'source', metric: 'x', extra: 1 })
   })
 
+  it('keeps another format, so that validation reports it', () => {
+    expect(toEditorSpec({ format: 2, nodes: [] })?.format).toBe(2)
+    expect(toEditorSpec({ nodes: [] })?.format).toBe(1)
+  })
+
   it('rejects what is not a chart', () => {
     expect(toEditorSpec(null)).toBeUndefined()
     expect(toEditorSpec([])).toBeUndefined()
