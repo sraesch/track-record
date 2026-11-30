@@ -13,6 +13,7 @@
 // A variable without a parameter takes its default, so a value equal to
 // the default is left out of the URL.
 import type { components } from '../../api/schema'
+import { derivedReference, quoteName } from '../../dsl/syntax'
 import { runFilterField } from './runFilterFields'
 
 export type VariableType = components['schemas']['VariableType']
@@ -204,6 +205,14 @@ export function parseDraft(variable: Variable, draft: Draft): Parsed {
       : { error: { kind: 'json', value: String(draft) } }
   }
   return parseScalar(variable.type, Array.isArray(draft) ? '' : String(draft))
+}
+
+/**
+ * The suggestions of a `metric` value: expressions, so names that are not
+ * plain DSL names are quoted (`` `frame-time` ``, `` derived.`load time` ``).
+ */
+export function metricSuggestions(metrics: string[], derived: string[]): string[] {
+  return [...metrics.map(quoteName), ...derived.map(derivedReference)]
 }
 
 /** A value as a form edits it. */

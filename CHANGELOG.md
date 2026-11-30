@@ -208,6 +208,11 @@ change that they can see.
   an empty `since_tag` failed every run). Validation reports an empty text
   in a source filter or a run filter value as a problem of
   `filter.<field>`.
+- Metric variables of charts (FR-25, FR-27, [#52](https://github.com/sraesch/track-record/issues/52)):
+  the suggestions quote names that are not plain DSL names
+  (`` `frame-time` ``, `` derived.`load time` ``). Picking such a metric,
+  for example on `/trends`, gave an expression that read as `frame - time`
+  or did not parse.
 
 ## [0.1.0] - 2026-11-23
 

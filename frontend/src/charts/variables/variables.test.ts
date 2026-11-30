@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  metricSuggestions,
   missingValues,
   parseDraft,
   parseValues,
@@ -121,5 +122,15 @@ describe('missingValues', () => {
   it('does not need a value for an optional variable', () => {
     const vars = [v('unit', 'text', { optional: true }), v('m', 'metric')]
     expect(missingValues(vars, {})).toEqual(['m'])
+  })
+
+  it('suggests metrics as expressions, quoted where the name needs it', () => {
+    // Issue 52: `frame-time` was suggested as is and read as frame - time.
+    expect(metricSuggestions(['fps', 'frame-time'], ['speed', 'load time'])).toEqual([
+      'fps',
+      '`frame-time`',
+      'derived.speed',
+      'derived.`load time`',
+    ])
   })
 })
