@@ -60,14 +60,18 @@ export function RunFilterSetting({ label, value, onChange }: Props) {
     typeof value === 'object' && value !== null && !Array.isArray(value) && !isVar(value)
       ? (value as Record<string, unknown>)
       : {}
-  // Fields added here that have no value yet: shown, but not in the spec.
-  // They belong to one node: the form stays mounted when another node
-  // takes the place of this one.
-  const [added, setAdded] = useState<{ node: string; names: string[] }>({ node, names: [] })
-  const pending = added.node === node ? added.names : []
-  const setPending = (change: (names: string[]) => string[]) =>
-    setAdded((a) => ({ node, names: change(a.node === node ? a.names : []) }))
-  const used = [...Object.keys(filter), ...pending.filter((name) => !(name in filter))]
+  // The rows in the order they are shown, kept here: a field without a
+  // value is not in the spec but keeps its row, and a row keeps its place
+  // (and the focus) when its value is cleared or typed again. Rows belong
+  // to one node: the form stays mounted when another node takes the place
+  // of this one. Fields of the spec that the rows lack come last.
+  const [rows, setRows] = useState<{ node: string; names: string[] }>(() => ({
+    node,
+    names: Object.keys(filter),
+  }))
+  const own = rows.node === node ? rows.names : []
+  const used = [...own, ...Object.keys(filter).filter((name) => !own.includes(name))]
+  const setUsed = (names: string[]) => setRows({ node, names })
   const free = runFilterFields.filter((f) => !used.includes(f.name))
   const without = (name: string) => {
     const next = { ...filter }
@@ -75,15 +79,15 @@ export function RunFilterSetting({ label, value, onChange }: Props) {
     return next
   }
   const set = (name: string, next: unknown) => {
+    setUsed(used)
     if (filtersNothing(next)) {
-      setPending((p) => (p.includes(name) ? p : [...p, name]))
       if (name in filter) onChange(without(name))
     } else {
       onChange({ ...filter, [name]: next })
     }
   }
   const remove = (name: string) => {
-    setPending((p) => p.filter((n) => n !== name))
+    setUsed(used.filter((n) => n !== name))
     if (name in filter) onChange(without(name))
   }
   return (
@@ -138,7 +142,7 @@ export function RunFilterSetting({ label, value, onChange }: Props) {
             ...free.map((f) => ({ value: f.name, label: fieldLabel(t, f.name) })),
           ]}
           onChange={(name) => {
-            if (name) setPending((p) => [...p, name])
+            if (name) setUsed([...used, name])
           }}
         />
       )}

@@ -2093,6 +2093,23 @@ fn a_group_inside_a_match_keeps_the_inputs_apart() {
 }
 
 #[test]
+fn a_group_by_source_keeps_inputs_of_one_source_node_apart() {
+    // Both inputs read `runs`, so both frames have the source `runs`.
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "runs"},
+         "except": ["run"]},
+        {"id": "by_source", "type": "group", "input": "pairs", "by": ["source"]},
+        {"id": "stats", "type": "reduce", "input": "by_source", "functions": ["mean"]},
+        {"id": "diff", "type": "combine", "input": "stats",
+         "expressions": [{"name": "d", "expression": "a.mean - b.mean"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    assert_eq!(col(&frames(&out)[0], "d"), [Some(0.0)]);
+}
+
+#[test]
 fn a_combine_finds_the_match_through_a_flatten() {
     let out = run_on_devices(json!([
         {"id": "runs", "type": "source", "metric": "load_time"},

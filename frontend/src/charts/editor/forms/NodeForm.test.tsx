@@ -125,6 +125,28 @@ describe('node forms', () => {
     expect(screen.queryByLabelText('Since the run tagged')).not.toBeInTheDocument()
   })
 
+  it('keeps the place and the focus of a run filter condition that is cleared', async () => {
+    const user = open()
+    await select(user, 'runs')
+    await choose(user, 'Add a condition', 'Since the run tagged')
+    await enterText(user, screen.getByLabelText('Since the run tagged'), 'v1.0')
+    await choose(user, 'Add a condition', 'Latest runs')
+    await enterText(user, screen.getByLabelText('Latest runs'), '5')
+    expect((await shownSpec(user)).nodes[0]?.filter).toEqual({ since_tag: 'v1.0', latest_runs: 5 })
+
+    const tag = screen.getByLabelText('Since the run tagged')
+    await user.click(tag)
+    await user.keyboard('{Backspace}{Backspace}{Backspace}{Backspace}')
+    // Still the first row, still focused: the next keys go into it.
+    const order = screen
+      .getByLabelText('Since the run tagged')
+      .compareDocumentPosition(screen.getByLabelText('Latest runs'))
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByLabelText('Since the run tagged')).toHaveFocus()
+    await user.keyboard('v2')
+    expect((await shownSpec(user)).nodes[0]?.filter).toEqual({ since_tag: 'v2', latest_runs: 5 })
+  })
+
   it('connects the inputs of a match by name', async () => {
     const user = open()
     await select(user, 'stats')

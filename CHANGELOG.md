@@ -37,8 +37,8 @@ change that they can see.
   compute with attributes such as `param.width`. One run of a chart may
   load at most `TR_CHART_MAX_POINTS` points (10 million by default), the
   attributes of each frame counting as points too (about 180 for the frame
-  of one sample). An empty text in the run filter of a source is a
-  problem, not a filter ([#52](https://github.com/sraesch/track-record/issues/52)). The
+  of one sample). An empty text (or one of spaces) in the run filter
+  of a source is a problem, not a filter ([#52](https://github.com/sraesch/track-record/issues/52)). The
   endpoints that run charts follow with
   [#30](https://github.com/sraesch/track-record/issues/30).
 - The chart nodes that compute values (FR-22, FR-12, FR-12a, FR-13,
