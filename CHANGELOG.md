@@ -17,7 +17,7 @@ change that they can see.
   [#25](https://github.com/sraesch/track-record/issues/25)):
   `started_within_days`, `latest_runs`, `since_tag` and `since_sut_tag`, so
   a saved view can follow new runs. They work in `GET /runs` on both ports,
-  in the MCP tool `list_runs` and in every analysis view. A marked run is
+  in the MCP tool `list_runs` and in every chart source. A marked run is
   looked up among all runs, the earliest one counts, and a tag that no run
   has is a `422 validation_failed`.
 - Database tables for saved charts and dashboards with their history
@@ -143,6 +143,31 @@ change that they can see.
   such a parameter could not be read in a chart's derive expression. An
   identical retry of a case execution stored before keeps returning 200
   (FR-3).
+
+### Removed
+
+- **Breaking:** the analysis endpoints of the machine API and the MCP
+  analysis tools (FR-12, FR-16, FR-18 to FR-20, FR-27,
+  [#37](https://github.com/sraesch/track-record/issues/37)). The built-in
+  charts return their numbers; run them with
+  `POST /api/v1/charts/{name}/run` (MCP `run_chart` with `chart_id`).
+  [docs/rest/analysis.md](docs/rest/analysis.md) maps every old field.
+  Also gone on the UI port (`/ui/api/v1/analysis/*`).
+  - `POST /api/v1/analysis/aggregates`: `trends`, whose points carry the
+    statistics `a.*` per run, case and device.
+  - `POST /api/v1/analysis/trend`: `trends`, narrowed to the case and
+    device with `filter`; `reference_run` for `reference_run_id`, `x:
+    "sut.commit"` for `order_by: sut_version`.
+  - `POST /api/v1/analysis/compare`: `compare`, with `along` for the
+    dimension and a run filter as `reference`.
+  - `POST /api/v1/analysis/series/aggregate`: `series`.
+  - `POST /api/v1/analysis/series/overlay`: `series` with
+    `split: ["sample.id"]`; without a grid, a spec of a source and a line.
+  - `POST /api/v1/analysis/export`: `format` on a chart run; `trends` for
+    `level: aggregates`, a spec of a source and a table for
+    `level: samples`.
+  - MCP `aggregates`, `trend` and `compare`: `run_chart` with `chart_id`
+    `trends` or `compare`.
 
 ### Fixed
 

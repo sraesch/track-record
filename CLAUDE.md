@@ -13,9 +13,9 @@ design notes when a change implements or affects one.
 **Status:** database schema, tests and database image exist
 ([db/](db/README.md)). The Rust backend ([backend/](backend/README.md)) has
 ingestion, retrieval, tags/annotations, aliases, tokens, the UI-only
-operations, the derived metric DSL and analysis (aggregates, trends,
-comparisons, series views, export), charts (run and validate a spec, saved
-charts and dashboards with their history) and the MCP server. The frontend
+operations, the derived metric DSL, charts for analysis across runs (run
+and validate a spec, export, the built-in trends, compare and series,
+saved charts and dashboards with their history) and the MCP server. The frontend
 ([frontend/](frontend/README.md)) is built on the Graphite design system and
 has the shell (title bar, side menu, routes for every view, color modes), the run list and the run detail (tags,
 annotations, case executions, attachments with previews, invalidation,
@@ -39,12 +39,13 @@ with the secret shown once, revoke) and the About page (the app changelog,
 The Helm chart ([deploy/helm/](deploy/helm/README.md)) deploys the whole
 stack from the published images. Add build, test and run commands here as they appear. Do not invent commands that don't exist in the repo.
 
-**Planned:** the rest of the chart and dashboard designer (FR-22 to FR-27,
+The chart and dashboard designer (FR-22 to FR-27,
 [ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md),
-[issue 23](https://github.com/sraesch/track-record/issues/23)): the chart
-endpoints will replace the analysis endpoints and the MCP analysis tools;
-until that switch, the analysis endpoints stay as they are, and tests hold
-the built-in charts to their numbers (`tests/builtin_charts.rs`).
+[issue 23](https://github.com/sraesch/track-record/issues/23)) replaced the
+analysis endpoints (`/analysis/*`) and the MCP tools `aggregates`, `trend`
+and `compare` (#37). Their answers on the test data are kept as fixtures
+(`backend/crates/server/tests/fixtures/builtin_charts/`), and
+`tests/builtin_charts.rs` holds the built-in charts to those numbers.
 
 ## Commands
 
@@ -100,7 +101,7 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   [ADR 0009](docs/adr/0009-derived-metric-dsl-and-analysis.md). The DSL
   (parse, unit check, evaluation) lives in `track-record-core::dsl` without
   I/O; `service::derived` loads definitions and sample inputs. The metric of
-  every analysis view is a DSL expression.
+  every chart source is a DSL expression.
 - Charts ([ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md), section
   "Format 1"): the frame model, the spec and its checks live in
   `track-record-core::chart` without I/O. Well-formed is `Spec::from_json` +
@@ -110,8 +111,9 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   field goes there too.
 - What nodes compute is pure code in `track-record-core::chart::eval`
   (`eval::run` evaluates a bound spec on the trees of its sources). Sources
-  are the only I/O: `service::charts::source` loads one frame per sample
-  with the selection and evaluation the analysis uses. Derive expressions
+  are the only I/O: `service::charts::source` loads one frame per sample:
+  `service::dataset` selects the samples (run filter, validity, warmup,
+  aliases), `service::derived` evaluates the metric on them. Derive expressions
   are parsed with `dsl::parse_attributes`, which reads attribute names;
   metric expressions (`dsl::parse`) keep rejecting them.
   Combine expressions are parsed with `dsl::parse_columns` (bare names
@@ -119,7 +121,7 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   evaluated per point as derive is (`chart::eval::compute`).
 - A chart run (`service::charts::run`, `POST /charts/run`) reads all its
   sources in one read-only `REPEATABLE READ` transaction
-  (`charts::snapshot`), so the read path of sources and analysis takes a
+  (`charts::snapshot`), so the read path of sources takes a
   `&mut PgConnection`, not the pool. `source::select` picks the samples
   (request errors come before the stream), `Selected::load` the points.
   `eval::run` runs in `spawn_blocking` after the snapshot ends. The API
@@ -130,9 +132,11 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   `service::charts::saved`): listed first, run like saved charts, never
   changed (409 `builtin_chart`). Their tests in `chart::builtin` check the
   rules by construction; `tests/builtin_charts.rs` checks them against the
-  analysis endpoints. A change to a spec must keep both passing.
+  numbers of the removed analysis endpoints (fixtures in
+  `tests/fixtures/builtin_charts/`). A change to a spec must keep both
+  passing; never regenerate the fixtures from the charts themselves.
 - Files of an export (CSV, NDJSON, Parquet) go through
-  `service::table::TableWriter`, shared by analysis and chart export.
+  `service::table::TableWriter`.
 - Saved charts and dashboards (`service::charts::saved`,
   `service::dashboards`) keep revisions; a save names the revision it is
   based on. Which metrics a chart or dashboard uses is read from the metric
@@ -358,7 +362,7 @@ The tag's CI run also publishes the Helm chart to
 The chart and dashboard designer is decided in
 [ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md): frames and their
 attributes, the nodes of a graph, the JSON spec, variables, the built-in
-charts, storage with a history, and the endpoints that replace the analysis
+charts, storage with a history, and the endpoints that replaced the analysis
 endpoints. The library of its node editor is
 [ADR 0024](docs/adr/0024-node-graph-editor.md); the grid of dashboards is
 [ADR 0023](docs/adr/0023-dashboard-grid.md).
@@ -457,7 +461,7 @@ only in code.
   different runs are related in the graph of a chart (FR-22); comparison
   against a reference is done through normalization (FR-13).
 - **Designer (FR-22 to FR-27, ADR 0022):** three rules above hold in the
-  analysis views and in the built-in charts only: never pool samples of
+  built-in charts only: never pool samples of
   different runs, never mix scenario versions in one trend, always show and
   count no value. An own chart may break them, and nothing marks it. Don't add
   checks or marks for own charts, and don't weaken the rules in the built-in

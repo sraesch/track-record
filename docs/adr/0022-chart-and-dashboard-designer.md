@@ -538,7 +538,7 @@ The settings that the sections above leave open, as
 - The **built-in charts** `trends`, `compare` and `series` are specs that
   ship with the server. They are listed with the saved charts, cannot be
   changed or deleted, and can be duplicated as own charts. Their variables
-  are the fields of today's view specs.
+  are the fields of the view specs they replace.
 - They keep the rules by how they are built:
   - They group by `run.id` before the first node that merges frames, so
     samples of different runs are never pooled. Runs meet only as points
@@ -546,9 +546,9 @@ The settings that the sections above leave open, as
   - They group and match by `case`, never by `scenario.name`.
   - Their tables and tooltips show `n` and `n_no_value`, and a difference
     against no value is shown as not computable.
-- Tests hold them to that. Until the analysis endpoints are removed, each
-  built-in chart and its endpoint run on the same data and must return the
-  same numbers.
+- Tests hold them to that. Each built-in chart runs on the data of its
+  endpoint's tests and must return the numbers the endpoint returned; since
+  the endpoints were removed (#37), those numbers are kept as fixtures.
 - How they are built (`track-record-core::chart::builtin`, variables in
   `docs/rest/charts.md`):
   - **`trends`**: one line per case and client device of the filter, one
@@ -675,12 +675,12 @@ Only on the UI port (NFR-2): `POST /charts`, `PUT /charts/{id}`,
 - **MCP** gets the read tools `list_charts`, `get_chart`, `run_chart` (a
   saved or built-in chart, or a spec), `validate_chart`, `list_dashboards` and
   `get_dashboard`, for every scope. `run_chart` collects the stream into
-  one result, as `compare` does today. There are no tools to save.
+  one result, as the `compare` tool did. There are no tools to save.
 - **Replaced:** `/analysis/aggregates`, `/analysis/trend`,
   `/analysis/compare`, `/analysis/series/overlay`,
   `/analysis/series/aggregate` and `/analysis/export` on both ports, and
-  the MCP tools `aggregates`, `trend` and `compare`. The section "Analysis"
-  of ADR 0009 ends with them; its DSL sections stay. The endpoints for
+  the MCP tools `aggregates`, `trend` and `compare` (removed in #37). The
+  section "Analysis" of ADR 0009 ends with them; its DSL sections stay. The endpoints for
   validating and evaluating derived metrics stay.
 - **Order of the switch:** the old endpoints stay until the built-in charts
   return the same results in tests. They are removed in one release, with

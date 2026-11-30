@@ -4,7 +4,7 @@ A derived metric is a named expression over the measurements and series of
 **one sample** (FR-17), e.g. throughput from bytes and load time, or the
 time until a frame rate is reached. It is computed when it is read, so a new
 or changed derived metric applies to all stored runs. Every
-[analysis](analysis.md) view takes its metric as such an expression, saved
+[chart source](charts.md#the-spec) takes its metric as such an expression, saved
 or ad hoc.
 
 Derived metrics have **one** definition and no versions
