@@ -198,7 +198,7 @@ chart.
 
 | `/analysis/trend` | `trends` |
 |---|---|
-| `test_case_id` | `filter`: `scenario` and `param` of the case. A changed scenario version is a line of its own |
+| `test_case_id` | `filter`: `scenario`, `asset` and `param` of the case. A changed scenario version is a line of its own |
 | `client_device` | `filter.client_device` |
 | `metric`, `unit`, `include_warmup`, `confidence`, `filter` | The variables of the same names |
 | `order_by: sut_version` | `x: "sut.commit"` (or another `sut.*` attribute) |
@@ -216,7 +216,7 @@ chart.
 | `dimension: client_device` | `along: ["device.name"]` |
 | `dimension: parameters`, `parameters: ["codec"]` | `along: ["param.codec"]` |
 | `exclude_from_key: ["preset"]` | `exclude: ["param.preset"]` |
-| `reference` | `reference`: a run filter that repeats the fields of `filter` and adds the compared value: `{"run_id": [...]}`, `{"client_device": "pixel-8"}` or `{"param": ["codec=h264"]}` |
+| `reference` | `reference`: a run filter that repeats the fields of `filter` and adds the compared value: `{"run_id": [...]}`, `{"client_device": "pixel-8"}` or `{"param": ["codec=h264"]}`. It has no default: the old default, the first value, must be named, or the run is a `422 invalid_chart` |
 | `metric`, `unit`, `include_warmup`, `confidence`, `filter` | The variables of the same names |
 | `row` events | The groups of the result: one per case and device |
 | `cells[].runs[]` | The points of a column, one per run in time order, with the columns `a.*` |

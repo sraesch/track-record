@@ -1,5 +1,5 @@
-//! Tables written as CSV, NDJSON or Parquet (FR-20): the files of the
-//! analysis export and of chart exports, written chunk by chunk (NFR-7).
+//! Tables written as CSV, NDJSON or Parquet (FR-20): the files of chart
+//! exports, written chunk by chunk (NFR-7).
 
 use std::sync::Arc;
 

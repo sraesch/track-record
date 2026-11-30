@@ -47,8 +47,8 @@ impl Column {
 
 /// The value of an attribute. Parameters keep their JSON type: `10` is not
 /// `"10"`. Numbers stay JSON numbers, so that integers beyond the precision
-/// of `f64` stay apart, and they compare as the analysis compares
-/// parameters (`serde_json::Value` equality).
+/// of `f64` stay apart, and they compare as JSON values do
+/// (`serde_json::Value` equality).
 #[derive(Debug, Clone, PartialEq)]
 pub enum AttrValue {
     Bool(bool),
