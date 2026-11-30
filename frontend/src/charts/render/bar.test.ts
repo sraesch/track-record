@@ -55,6 +55,8 @@ describe('bar charts', () => {
     expect(h264Errors).toMatchObject({ type: 'custom', data: [[0, 9, 11]] })
     expect(av1).toMatchObject({ name: 'param.codec: av1', color: '#c2' })
     expect(chart!.skipped.noValue).toBe(1)
+    // Hiding a bar would leave the error bars at the old places.
+    expect(option.legend).toMatchObject({ show: true, selectedMode: false })
   })
 
   it('keep a value a log scale cannot show, without its error bar', () => {

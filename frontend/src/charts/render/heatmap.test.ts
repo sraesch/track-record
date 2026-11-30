@@ -39,6 +39,22 @@ describe('heatmaps', () => {
     expect(chart!.skipped.noValue).toBe(1)
   })
 
+  it('call a computed value without a value not computable, as lines and tables do', () => {
+    const [chart] = buildCharts(
+      {
+        ...viz({ type: 'heatmap', x: 'param.w', y: 'device.name', value: 'mean' }),
+        computed: ['mean'],
+      },
+      frames(f([['a', 10, null]])),
+      ctx,
+    )
+    const [, empty] = series(chart!.option)
+    const label = (empty!.label as { formatter: (p: unknown) => string }).formatter
+    expect(label({ value: [0, 0, 0, null, 0, 0] })).toBe('not computable')
+    const tip = [chart!.option.tooltip].flat()[0] as { formatter: (p: unknown) => string }
+    expect(tip.formatter({ value: [0, 0, 0, null, 0] })).toContain('not computable')
+  })
+
   it('keep the same number in two units apart as two categories', () => {
     // The server converts categories only where their axis names a unit.
     const g = (unit: string, v: number) =>

@@ -43,6 +43,8 @@ export function heatmapOption(
   { colors, t }: RenderContext,
 ): PanelOption {
   const skipped = noneSkipped()
+  // A computed value without a partner is not computable (FR-12a).
+  const computed = viz.computed?.includes(viz.value) ?? false
   // [x, y, color, value, unit] with the index of the unit in the axis'
   // units; cells without a color have 0 as their color and the reason
   // after the unit: 0 for no value, 1 for off the log scale.
@@ -97,7 +99,7 @@ export function heatmapOption(
         formatter: (p) =>
           (p.value as unknown[])[5] === 1
             ? t('charts.offScaleCell')
-            : t('charts.noValue'),
+            : t(computed ? 'charts.notComputable' : 'charts.noValue'),
         color: colors.secondaryText,
       },
     },
@@ -126,6 +128,7 @@ export function heatmapOption(
                 unitAt(axes.value, unit),
                 { n: null, noValue: null },
                 t,
+                computed,
               ),
             },
           ],

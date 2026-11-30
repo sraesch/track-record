@@ -24,7 +24,7 @@ const shapes = {
   stats: { attributes: ['run.id', 'device.name'], columns: [{ name: 'mean', unit: 'ms' }], levels: [] },
 }
 
-function open(saved: object = spec) {
+function open(saved: Record<string, unknown> = spec) {
   mockApi({
     '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec: saved }),
     '/ui/api/v1/charts/validate': () => ({ well_formed: true, valid: true, problems: [], nodes: shapes }),

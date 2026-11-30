@@ -135,8 +135,13 @@ export function barOption(
   })
   const names = new Set(panel.series.map((s) => s.name))
   const base = baseOption(colors, names.size > 1 || [...names][0] !== '')
+  // The error bars sit at the offsets of all k bars: hiding a bar from the
+  // legend would lay the others out again, but not their error bars. With
+  // error bars the legend only names the colors.
+  const hasErrors = series.some((s) => s.type === 'custom')
   const option: ChartOption = {
     ...base,
+    legend: hasErrors ? { ...base.legend, selectedMode: false } : base.legend,
     tooltip: {
       ...base.tooltip,
       trigger: 'axis',
@@ -163,6 +168,7 @@ export function barOption(
                 units[j] ?? axes.value.unit,
                 { n: n ?? null, noValue: nNo ?? null },
                 t,
+                viz.computed?.includes(viz.value) ?? false,
               ),
             }
           })

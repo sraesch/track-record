@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ChartOption, LineSeriesOption } from '../echarts'
 import { niceRange, noneSkipped } from './axes'
 import { buildCharts } from './build'
-import { annotationMarks, changes, counts } from './line'
+import { annotationMarks, changes, counts, symbolSizes } from './line'
 import { layoutPanels } from './layout'
 import { axisInfo } from './axes'
 import { ctx, frame, frames, group, groups, trendFrame, viz } from './testData'
@@ -64,6 +64,32 @@ describe('line charts', () => {
     expect(chart!.label).toBe(
       'Line chart of mean of load_time (ms) over run.started_at; 2 series',
     )
+  })
+
+  it('keep a dot for an isolated point on a long line', () => {
+    const values = Array.from({ length: 100 }, (_, i) =>
+      i === 50 ? 7 : i > 40 && i < 60 ? null : i,
+    )
+    const long = frame(
+      {},
+      ['mean:ms'],
+      values.map((v) => [v]),
+      values.map((_, i) => ({
+        'run.started_at': new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString(),
+      })),
+    )
+    const [chart] = buildCharts(trend, frames(long), ctx)
+    const line = series(chart!.option).find((s) => String(s.id).startsWith('line:'))!
+    expect(line.showSymbol).toBe(true)
+    const size = line.symbolSize as (v: unknown, p: { dataIndex: number }) => number
+    // Between two points without a value: no segment, so a dot.
+    expect(size(null, { dataIndex: 50 })).toBe(5)
+    // Inside the line: no dot on more than 60 points.
+    expect(size(null, { dataIndex: 10 })).toBe(0)
+    expect(size(null, { dataIndex: 45 })).toBe(0)
+    // On short lines every point with a value has one.
+    const all = symbolSizes([[0, 1], [1, null], [2, 3]], true)
+    expect([0, 1, 2].map((i) => all(null, { dataIndex: i }))).toEqual([5, 0, 5])
   })
 
   it('show no value and the counts of a point in the tooltip', () => {

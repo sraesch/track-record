@@ -36,6 +36,20 @@ export type LineAxes = { x: AxisInfo; y: AxisInfo }
 /** Lines with up to this many points show a dot per point. */
 const dotsUpTo = 60
 
+/**
+ * The size of the dot of each point of a line: 5 for every point with a
+ * value where `all`, else only for isolated points (a drawn y with no
+ * drawn y next to it), 0 for the others.
+ */
+export function symbolSizes(
+  data: readonly (readonly (number | null)[])[],
+  all: boolean,
+): (value: unknown, params: { dataIndex: number }) => number {
+  const drawn = (i: number) => data[i] !== undefined && data[i]![1] !== null
+  return (_, { dataIndex: i }) =>
+    drawn(i) && (all || (!drawn(i - 1) && !drawn(i + 1))) ? 5 : 0
+}
+
 /** Opacity of a band. */
 const bandOpacity = 0.18
 
@@ -203,8 +217,12 @@ export function lineOption(
       name: s.name,
       data,
       encode: { x: 0, y: 1 },
-      showSymbol: data.length <= dotsUpTo,
-      symbolSize: 5,
+      // Dots on short lines; on long ones only where a point has no drawn
+      // neighbour, which would otherwise be drawn neither as a segment nor
+      // as a dot (connectNulls is off).
+      showSymbol: true,
+      showAllSymbol: true,
+      symbolSize: symbolSizes(data, data.length <= dotsUpTo),
       connectNulls: false,
       color,
       lineStyle: { width: 2, type: lineType(colors, s.colorIndex) },
