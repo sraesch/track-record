@@ -1,0 +1,376 @@
+{
+  "path": "/analysis/series/overlay",
+  "request": {
+    "grid": {
+      "from": 0,
+      "points": 9,
+      "to": 2000
+    },
+    "metric": "series.fps",
+    "x_unit": "ms"
+  },
+  "response": {
+    "excluded": {
+      "errors": 0,
+      "first_error": null,
+      "missing": 0
+    },
+    "grid": [
+      0.0,
+      250.0,
+      500.0,
+      750.0,
+      1000.0,
+      1250.0,
+      1500.0,
+      1750.0,
+      2000.0
+    ],
+    "metric": {
+      "expression": "series.fps",
+      "kind": "series",
+      "unit": "fps"
+    },
+    "series": [
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "case_execution_id": "<uuid>",
+        "client_device": "pixel-8",
+        "is_warmup": false,
+        "repetition": 0,
+        "run": {
+          "id": "<a>",
+          "is_valid": true,
+          "shared_environment_id": 1,
+          "started_at": "2026-11-01T10:00:00Z",
+          "status": "running",
+          "sut_version": {
+            "branch": "main",
+            "build_config": "release",
+            "commit": "abc",
+            "id": 1,
+            "tag": null
+          }
+        },
+        "sample_id": "<uuid>",
+        "x": null,
+        "y": [
+          10.0,
+          15.0,
+          20.0,
+          25.0,
+          30.0,
+          35.0,
+          40.0,
+          45.0,
+          50.0
+        ]
+      },
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "case_execution_id": "<uuid>",
+        "client_device": "pixel-8",
+        "is_warmup": false,
+        "repetition": 1,
+        "run": {
+          "id": "<a>",
+          "is_valid": true,
+          "shared_environment_id": 1,
+          "started_at": "2026-11-01T10:00:00Z",
+          "status": "running",
+          "sut_version": {
+            "branch": "main",
+            "build_config": "release",
+            "commit": "abc",
+            "id": 1,
+            "tag": null
+          }
+        },
+        "sample_id": "<uuid>",
+        "x": null,
+        "y": [
+          12.0,
+          15.0,
+          18.0,
+          25.5,
+          33.0,
+          37.0,
+          41.0,
+          46.5,
+          52.0
+        ]
+      },
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "case_execution_id": "<uuid>",
+        "client_device": "pixel-8",
+        "is_warmup": false,
+        "repetition": 2,
+        "run": {
+          "id": "<a>",
+          "is_valid": true,
+          "shared_environment_id": 1,
+          "started_at": "2026-11-01T10:00:00Z",
+          "status": "running",
+          "sut_version": {
+            "branch": "main",
+            "build_config": "release",
+            "commit": "abc",
+            "id": 1,
+            "tag": null
+          }
+        },
+        "sample_id": "<uuid>",
+        "x": null,
+        "y": [
+          9.0,
+          17.0,
+          25.0,
+          27.0,
+          29.0,
+          33.5,
+          38.0,
+          43.5,
+          49.0
+        ]
+      },
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "case_execution_id": "<uuid>",
+        "client_device": "pixel-8",
+        "is_warmup": false,
+        "repetition": 0,
+        "run": {
+          "id": "<b>",
+          "is_valid": true,
+          "shared_environment_id": 1,
+          "started_at": "2026-11-02T10:00:00Z",
+          "status": "running",
+          "sut_version": {
+            "branch": "main",
+            "build_config": "release",
+            "commit": "def",
+            "id": 2,
+            "tag": null
+          }
+        },
+        "sample_id": "<uuid>",
+        "x": null,
+        "y": [
+          100.0,
+          100.0,
+          100.0,
+          105.0,
+          110.0,
+          115.0,
+          120.0,
+          125.0,
+          130.0
+        ]
+      },
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "case_execution_id": "<uuid>",
+        "client_device": "iphone",
+        "is_warmup": false,
+        "repetition": 0,
+        "run": {
+          "id": "<b>",
+          "is_valid": true,
+          "shared_environment_id": 1,
+          "started_at": "2026-11-02T10:00:00Z",
+          "status": "running",
+          "sut_version": {
+            "branch": "main",
+            "build_config": "release",
+            "commit": "def",
+            "id": 2,
+            "tag": null
+          }
+        },
+        "sample_id": "<uuid>",
+        "x": null,
+        "y": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0
+        ]
+      },
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "case_execution_id": "<uuid>",
+        "client_device": "iphone",
+        "is_warmup": false,
+        "repetition": 1,
+        "run": {
+          "id": "<b>",
+          "is_valid": true,
+          "shared_environment_id": 1,
+          "started_at": "2026-11-02T10:00:00Z",
+          "status": "running",
+          "sut_version": {
+            "branch": "main",
+            "build_config": "release",
+            "commit": "def",
+            "id": 2,
+            "tag": null
+          }
+        },
+        "sample_id": "<uuid>",
+        "x": null,
+        "y": [
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0
+        ]
+      }
+    ],
+    "truncated": false,
+    "x_dimension": "time",
+    "x_unit": "ms"
+  }
+}

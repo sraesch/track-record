@@ -1,0 +1,208 @@
+{
+  "path": "/analysis/compare",
+  "request": {
+    "dimension": "client_device",
+    "filter": {
+      "param": [
+        "pipeline=classic"
+      ]
+    },
+    "metric": "load_time",
+    "reference": "pixel-8"
+  },
+  "response": {
+    "rows": [
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "cells": [
+          {
+            "difference": {
+              "absolute": 6.0,
+              "ratio": 2.5,
+              "relative": 1.5
+            },
+            "is_reference": false,
+            "not_computable": false,
+            "runs": [
+              {
+                "excluded_parameters": [],
+                "run": {
+                  "id": "<b>",
+                  "is_valid": true,
+                  "shared_environment_id": 1,
+                  "started_at": "2026-11-02T10:00:00Z",
+                  "status": "running",
+                  "sut_version": {
+                    "branch": "main",
+                    "build_config": "release",
+                    "commit": "def",
+                    "id": 2,
+                    "tag": null
+                  }
+                },
+                "stats": {
+                  "ci_high": null,
+                  "ci_low": null,
+                  "max": 10.0,
+                  "mean": 10.0,
+                  "median": 10.0,
+                  "min": 10.0,
+                  "n": 1,
+                  "n_no_value": 0,
+                  "percentiles": [
+                    {
+                      "p": 5.0,
+                      "value": 10.0
+                    },
+                    {
+                      "p": 25.0,
+                      "value": 10.0
+                    },
+                    {
+                      "p": 75.0,
+                      "value": 10.0
+                    },
+                    {
+                      "p": 95.0,
+                      "value": 10.0
+                    }
+                  ],
+                  "stddev": null
+                }
+              }
+            ],
+            "shared_environment_differs": false,
+            "sut_version_differs": false,
+            "value": "iphone"
+          },
+          {
+            "difference": null,
+            "is_reference": true,
+            "not_computable": false,
+            "runs": [
+              {
+                "excluded_parameters": [],
+                "run": {
+                  "id": "<a>",
+                  "is_valid": true,
+                  "shared_environment_id": 1,
+                  "started_at": "2026-11-01T10:00:00Z",
+                  "status": "running",
+                  "sut_version": {
+                    "branch": "main",
+                    "build_config": "release",
+                    "commit": "abc",
+                    "id": 1,
+                    "tag": null
+                  }
+                },
+                "stats": {
+                  "ci_high": 4.484137711750301,
+                  "ci_low": -0.48413771175030096,
+                  "max": 3.0,
+                  "mean": 2.0,
+                  "median": 2.0,
+                  "min": 1.0,
+                  "n": 3,
+                  "n_no_value": 0,
+                  "percentiles": [
+                    {
+                      "p": 5.0,
+                      "value": 1.1
+                    },
+                    {
+                      "p": 25.0,
+                      "value": 1.5
+                    },
+                    {
+                      "p": 75.0,
+                      "value": 2.5
+                    },
+                    {
+                      "p": 95.0,
+                      "value": 2.9
+                    }
+                  ],
+                  "stddev": 1.0
+                }
+              },
+              {
+                "excluded_parameters": [],
+                "run": {
+                  "id": "<b>",
+                  "is_valid": true,
+                  "shared_environment_id": 1,
+                  "started_at": "2026-11-02T10:00:00Z",
+                  "status": "running",
+                  "sut_version": {
+                    "branch": "main",
+                    "build_config": "release",
+                    "commit": "def",
+                    "id": 2,
+                    "tag": null
+                  }
+                },
+                "stats": {
+                  "ci_high": 16.70620473617464,
+                  "ci_low": -8.70620473617464,
+                  "max": 5.0,
+                  "mean": 4.0,
+                  "median": 4.0,
+                  "min": 3.0,
+                  "n": 2,
+                  "n_no_value": 0,
+                  "percentiles": [
+                    {
+                      "p": 5.0,
+                      "value": 3.1
+                    },
+                    {
+                      "p": 25.0,
+                      "value": 3.5
+                    },
+                    {
+                      "p": 75.0,
+                      "value": 4.5
+                    },
+                    {
+                      "p": 95.0,
+                      "value": 4.9
+                    }
+                  ],
+                  "stddev": 1.4142135623730951
+                }
+              }
+            ],
+            "shared_environment_differs": false,
+            "sut_version_differs": false,
+            "value": "pixel-8"
+          }
+        ],
+        "client_device": null,
+        "type": "row"
+      }
+    ]
+  }
+}
