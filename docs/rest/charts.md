@@ -334,7 +334,7 @@ one column per compared value, one point per run in time order.
 | `filter` | run filter | `{}` | The runs |
 | `along` | list of attributes | `["run.id"]` | What is compared: `["run.id"]`, `["device.name"]` or case parameters (`["param.codec"]`) |
 | `reference` | run filter | | The reference: repeat the fields of `filter` and add the compared value, e.g. `{"run_id": [...]}`, `{"client_device": "pixel-8"}` or `{"param": ["codec=h264"]}`. Its latest run per row is the reference. It is read on its own, not within `filter`. A reference with several compared values in one row is an error of the node `pairs`, never a mix of them |
-| `exclude` | list of attributes | `[]` | Parameters taken out of the matching key (`["param.preset"]`) |
+| `exclude` | list of attributes | `[]` | Parameters taken out of the matching key (`["param.preset"]`). Only `param.<name>`: another attribute is `422 invalid_chart` |
 | `unit`, `include_warmup`, `confidence` | | | As for `trends` |
 
 Each point has the statistics of `trends` (`a.*`), the reference mean

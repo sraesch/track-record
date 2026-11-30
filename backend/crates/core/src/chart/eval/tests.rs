@@ -2412,6 +2412,54 @@ fn a_merge_inside_a_match_keeps_the_names_of_inputs_without_frames() {
     assert_eq!(col(&frames(&out)[0], "d"), [None]);
 }
 
+/// The other ways `match_inputs` walks up to the match: a combine with
+/// functions and a flatten add a level below it, as a concatenate does
+/// (review of the designer branch).
+#[test]
+fn a_combine_with_functions_or_a_flatten_inside_a_match_keeps_the_names_of_inputs() {
+    for (between, expression) in [
+        (
+            json!([
+                {"id": "by_source", "type": "group", "input": "pairs", "by": ["source"]},
+                {"id": "merged", "type": "combine", "input": "by_source", "functions": ["mean"]},
+            ]),
+            "a.mean - b.mean",
+        ),
+        (
+            json!([
+                {"id": "by_source", "type": "group", "input": "pairs", "by": ["source"]},
+                {"id": "by_run", "type": "group", "input": "by_source", "by": ["run.id"]},
+                {"id": "merged", "type": "flatten", "input": "by_run", "levels": 2},
+            ]),
+            "a - b",
+        ),
+    ] {
+        let mut nodes = vec![
+            json!({"id": "runs", "type": "source", "metric": "load_time"}),
+            json!({"id": "ref", "type": "source", "metric": "load_time"}),
+            json!({"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+                   "except": ["run"], "unmatched": "keep"}),
+        ];
+        nodes.extend(between.as_array().unwrap().iter().cloned());
+        nodes.extend([
+            json!({"id": "diff", "type": "combine", "input": "merged",
+                   "expressions": [{"name": "d", "expression": expression}]}),
+            json!({"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}),
+        ]);
+        let (spec, graph) = bound_spec(json!(nodes));
+        let sources = BTreeMap::from([
+            (
+                "runs".to_owned(),
+                Tree::Frames(vec![case_frame("runs", "r1", num(10), &[Some(5.0)])]),
+            ),
+            ("ref".to_owned(), Tree::Frames(vec![])),
+        ]);
+        let out = run(&spec, &graph, sources, None, &catalogue(), usize::MAX)
+            .unwrap_or_else(|e| panic!("{between}: {e}"));
+        assert_eq!(col(&frames(&out)[0], "d"), [None], "{between}");
+    }
+}
+
 #[test]
 fn a_reduce_inside_a_match_gives_the_inputs_its_columns() {
     let (spec, graph) = bound_spec(json!([

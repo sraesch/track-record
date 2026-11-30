@@ -380,6 +380,22 @@ fn nodes_off_the_path_are_allowed_and_checked() {
     );
 }
 
+#[test]
+fn a_pattern_is_not_the_name_of_an_attribute() {
+    // `param.*` stands for the parameters a frame may have; no frame has an
+    // attribute of that name (review of the designer branch).
+    let p = problems(spec_with(json!([
+        {"id": "g", "type": "group", "input": "runs", "by": ["param.*"]},
+        {"id": "chart", "type": "line", "input": "g", "x": "asset.*", "y": "y"},
+    ])));
+    assert_problem(&p, Some("g"), Some("by[0]"), "neither an attribute");
+    assert!(
+        p.iter()
+            .any(|p| p.node.as_deref() == Some("chart") && p.setting.as_deref() == Some("x")),
+        "{p:?}"
+    );
+}
+
 // Valid -------------------------------------------------------------------------------
 
 #[test]

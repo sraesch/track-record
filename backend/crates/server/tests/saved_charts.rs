@@ -947,6 +947,70 @@ async fn dashboards_follow_renames_and_keep_metrics_from_deletion() {
     assert_eq!(status, StatusCode::NO_CONTENT, "{problem}");
 }
 
+/// A dashboard variable of another type that feeds a chart's metric
+/// variable is run as a metric, so it counts as a use and is renamed
+/// (review of the designer branch).
+#[tokio::test]
+async fn a_text_variable_feeding_a_metric_variable_is_a_use() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    let ui = app.ui_client();
+    let mut spec = trend("max(series.fps)");
+    spec["variables"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"name": "m", "type": "metric", "default": "max(series.fps)"}));
+    spec["nodes"][0]["metric"] = json!({"var": "m"});
+    let chart_id = id(&create_chart(&app, "By variable", spec).await);
+    let layout = json!({"x": 0, "y": 0, "w": 1, "h": 1});
+    let mut ids = Vec::new();
+    for (title, placement) in [
+        // By name, and through `{"var"}`.
+        ("By name", json!({})),
+        ("By var", json!({"m": {"var": "t"}})),
+    ] {
+        let name = if placement.as_object().unwrap().is_empty() {
+            "m"
+        } else {
+            "t"
+        };
+        let (status, d) = ui
+            .post(
+                &app.u("/dashboards"),
+                &json!({"title": title,
+                        "variables": [{"name": name, "type": "text", "default": "load_time"}],
+                        "placements": [{"chart": {"id": chart_id}, "layout": layout,
+                                        "variables": placement}]}),
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED, "{d}");
+        ids.push(id(&d));
+    }
+    let (_, metrics) = ui.get(&app.u("/metrics")).await;
+    let load_time = metrics
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["name"] == "load_time")
+        .unwrap();
+    assert_eq!(
+        load_time["used_by_dashboards"],
+        json!([{"id": ids[0], "title": "By name"}, {"id": ids[1], "title": "By var"}])
+    );
+    let (status, renamed) = ui
+        .post(
+            &app.u("/metrics/load_time/rename"),
+            &json!({"name": "load"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{renamed}");
+    for id in ids {
+        let (_, d) = ui.get(&app.u(&format!("/dashboards/{id}"))).await;
+        assert_eq!(d["variables"][0]["default"], "load", "{d}");
+    }
+}
+
 #[tokio::test]
 async fn a_rename_that_makes_a_dashboard_expression_too_long_changes_nothing() {
     let app = app!();
@@ -1151,6 +1215,26 @@ async fn builtin_charts_are_listed_and_run_but_never_change() {
     let (status, events) = ndjson(&read, &app.m("/charts/trends/run"), &json!({})).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{events:?}");
     assert_eq!(events[0]["code"], "invalid_chart");
+    // Compare takes only parameters out of its matching key (FR-16).
+    for exclude in [
+        json!(["scenario.version"]),
+        json!(["device.name"]),
+        json!(["param.*"]),
+    ] {
+        let body = json!({"variables": {"metric": "load_time", "exclude": exclude,
+                                         "reference": {"sut_branch": "main"}}});
+        let (status, events) = ndjson(&read, &app.m("/charts/compare/run"), &body).await;
+        assert_eq!(
+            status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{exclude}: {events:?}"
+        );
+        assert_eq!(events[0]["code"], "invalid_chart");
+    }
+    let body = json!({"variables": {"metric": "load_time", "exclude": ["param.preset"],
+                                     "reference": {"sut_branch": "main"}}});
+    let (status, events) = ndjson(&read, &app.m("/charts/compare/run"), &body).await;
+    assert_eq!(status, StatusCode::OK, "{events:?}");
 
     // Never changed, restored or deleted; no history.
     let spec = chart["spec"].clone();

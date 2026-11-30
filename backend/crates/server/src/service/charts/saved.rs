@@ -421,9 +421,42 @@ pub async fn run(
 ) -> ApiResult<RunOutput> {
     let spec = match key {
         ChartKey::Id(id) => current(&mut *pool.acquire().await?, *id).await?.1,
-        ChartKey::Builtin(name) => named(name)?.json(),
+        ChartKey::Builtin(name) => {
+            if name == "compare" {
+                check_compare_exclude(&req)?;
+            }
+            named(name)?.json()
+        }
     };
     run::run(pool, limits, req.with_spec(spec)).await
+}
+
+/// The built-in `compare` matches by everything that is not compared; only
+/// case parameters may be taken out of that key (FR-16). Another attribute
+/// in `exclude` (`scenario.version`, `device.name`) would compare results
+/// of different cases or devices with one reference.
+fn check_compare_exclude(req: &RunSavedChart) -> ApiResult<()> {
+    let Some(exclude) = req.variables.get("exclude") else {
+        return Ok(());
+    };
+    let names: Vec<&Value> = match exclude {
+        Value::Array(a) => a.iter().collect(),
+        other => vec![other],
+    };
+    match names.iter().find(|n| {
+        !n.as_str()
+            .is_some_and(|n| n.starts_with("param.") && n.len() > 6 && !n.ends_with('*'))
+    }) {
+        None => Ok(()),
+        Some(n) => Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_chart",
+            format!(
+                "the chart cannot run: variable exclude: {n} is not a case parameter; \
+                 compare takes only parameters (param.<name>) out of the matching key"
+            ),
+        )),
+    }
 }
 
 /// The id of a saved chart; a built-in one cannot be changed.

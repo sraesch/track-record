@@ -102,8 +102,12 @@ impl Shape {
 }
 
 /// True if the attribute `name` is in `set`, directly or through a pattern
-/// such as `param.*`.
+/// such as `param.*`. A pattern is never a name itself: no frame has an
+/// attribute `param.*`.
 fn has(set: &BTreeSet<String>, name: &str) -> bool {
+    if name.ends_with('*') {
+        return false;
+    }
     set.contains(name)
         || set.iter().any(|a| {
             a.strip_suffix('*').is_some_and(|p| {
