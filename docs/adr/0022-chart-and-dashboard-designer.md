@@ -441,7 +441,9 @@ The settings that the sections above leave open, as
   (where the nodes on the way keep columns); an input without any frame
   adds none, since evaluation takes columns from the data. A merge inside
   a match group (a group, then a concatenate or reduce) keeps the input of
-  its frames. Units are checked per group, with the units that group has,
+  its frames: a group whose innermost groups are those of a match never
+  puts frames of different inputs into one subgroup, whatever its key, so
+  the merge never mixes inputs. Units are checked per group, with the units that group has,
   also in a group without points (from its columns and frame attributes),
   so that an expression is not accepted only because a group is empty. A
   name the group lacks (a missing partner) takes its unit over the inputs,

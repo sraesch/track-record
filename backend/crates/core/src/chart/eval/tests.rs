@@ -2038,6 +2038,108 @@ fn a_merge_inside_a_match_group_keeps_the_input() {
     assert_eq!(col(&frames(&out)[0], "d"), [Some(2.0)]);
 }
 
+// Issue 52: a group inside a match keeps the inputs apart ---------------------------------
+
+/// A frame of `source` in run `run` on the device `pc`.
+fn device_frame(source: &str, run: &str, ys: &[Option<f64>]) -> Frame {
+    frame(
+        &[
+            ("source", text(source)),
+            ("run.id", text(run)),
+            ("device.name", text("pc")),
+        ],
+        ys,
+    )
+}
+
+/// Runs a graph over `runs` (4 and 6 ms in run r1) and `ref` (2 and 4 ms
+/// in run r0), both on the device `pc`.
+fn run_on_devices(nodes: Value) -> Tree {
+    let (spec, graph) = bound_spec(nodes);
+    let sources = BTreeMap::from([
+        (
+            "runs".to_owned(),
+            Tree::Frames(vec![device_frame("runs", "r1", &[Some(4.0), Some(6.0)])]),
+        ),
+        (
+            "ref".to_owned(),
+            Tree::Frames(vec![device_frame("ref", "r0", &[Some(2.0), Some(4.0)])]),
+        ),
+    ]);
+    run(&spec, &graph, sources, None, &catalogue(), usize::MAX).unwrap()
+}
+
+#[test]
+fn a_group_inside_a_match_keeps_the_inputs_apart() {
+    // Both frames of the match group are on `pc`: the group must not put
+    // them into one subgroup, or the reduce pools a and b.
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "by_device", "type": "group", "input": "pairs", "by": ["device.name"]},
+        {"id": "stats", "type": "reduce", "input": "by_device", "functions": ["mean"]},
+        {"id": "diff", "type": "combine", "input": "stats",
+         "expressions": [{"name": "d", "expression": "a.mean - b.mean"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    assert_eq!(col(&frames(&out)[0], "d"), [Some(2.0)]);
+}
+
+#[test]
+fn a_combine_finds_the_match_through_a_flatten() {
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "by_device", "type": "group", "input": "pairs", "by": ["device.name"]},
+        {"id": "by_run", "type": "group", "input": "by_device", "by": ["run.id"]},
+        {"id": "stats", "type": "reduce", "input": "by_run", "functions": ["mean"]},
+        {"id": "flat", "type": "flatten", "input": "stats"},
+        {"id": "diff", "type": "combine", "input": "flat",
+         "expressions": [{"name": "d", "expression": "a.mean - b.mean"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    assert_eq!(col(&frames(&out)[0], "d"), [Some(2.0)]);
+}
+
+#[test]
+fn a_combine_finds_the_match_through_a_combine_with_functions() {
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "by_device", "type": "group", "input": "pairs", "by": ["device.name"]},
+        {"id": "merged", "type": "combine", "input": "by_device", "functions": ["mean"]},
+        {"id": "diff", "type": "combine", "input": "merged",
+         "expressions": [{"name": "d", "expression": "a.mean - b.mean"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    assert_eq!(col(&frames(&out)[0], "d"), [Some(2.0), Some(2.0)]);
+}
+
+#[test]
+fn a_group_after_the_match_level_is_flattened_merges_the_inputs() {
+    // Without the match level, the frames are frames like any others: one
+    // subgroup, reduced to one frame with a point per frame.
+    let out = run_on_devices(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "flat", "type": "flatten", "input": "pairs"},
+        {"id": "by_device", "type": "group", "input": "flat", "by": ["device.name"]},
+        {"id": "stats", "type": "reduce", "input": "by_device", "functions": ["mean"]},
+        {"id": "chart", "type": "table", "input": "stats", "columns": ["mean"]}
+    ]));
+    let [f] = frames(&out) else { panic!() };
+    assert_eq!(col(f, "mean"), [Some(5.0), Some(3.0)]);
+    assert_eq!(f.input, None);
+}
+
 #[test]
 fn statistics_beyond_the_range_of_f64_are_no_value() {
     let out = reduced(

@@ -122,6 +122,21 @@ pub fn run(
                 let found = match_inputs(spec, graph, i, &match_columns);
                 compute::combine(&node.id, n, tree, found.as_ref(), catalogue)?
             }
+            NodeKind::Group(n) => {
+                let tree = inputs
+                    .into_iter()
+                    .next()
+                    .map(|(_, t)| t)
+                    .unwrap_or_default();
+                // A group whose innermost groups are those of a match keeps
+                // the inputs apart: a merge after it merges each input on
+                // its own (the same walk as for a combine).
+                if match_inputs(spec, graph, i, &match_columns).is_some() {
+                    structure::group_in_match(&node.id, n, tree)?
+                } else {
+                    structure::group(&node.id, n, tree)?
+                }
+            }
             kind => evaluate(&node.id, kind, inputs, catalogue, limit)?,
         };
         debug_assert!(out.check().is_ok(), "{}: {:?}", node.id, out.check());
@@ -228,14 +243,15 @@ fn evaluate(
         NodeKind::Source(_) => unreachable!("sources are loaded by the server"),
         NodeKind::Filter(n) => structure::filter(id, n, input),
         NodeKind::Derive(n) => derive::derive(id, n, input, catalogue),
-        NodeKind::Group(n) => structure::group(id, n, input),
+        NodeKind::Group(_) | NodeKind::Combine(_) => {
+            unreachable!("evaluated in run, which knows the match above")
+        }
         NodeKind::Flatten(n) => Ok(structure::flatten(n, input)),
         NodeKind::Sort(n) => structure::sort(id, n, input),
         NodeKind::SelectLatest(n) => structure::select_latest(id, n, input),
         NodeKind::Concatenate(_) => structure::concatenate(id, input),
         NodeKind::Resample(n) => compute::resample(id, n, input, catalogue, limit),
         NodeKind::Reduce(n) => compute::reduce(id, n, input, catalogue),
-        NodeKind::Combine(n) => compute::combine(id, n, input, None, catalogue),
         NodeKind::Match(_) => unreachable!("matched above"),
         // The visualization draws what reaches it, each axis in one unit.
         NodeKind::Line(_)

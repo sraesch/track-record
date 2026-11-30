@@ -196,6 +196,12 @@ change that they can see.
 - Units are read to a nesting of 64 parentheses or square roots; a deeper
   unit from the data is a custom unit as it is instead of exhausting the
   server's stack (FR-13a).
+- Charts (FR-22, FR-12a, [#52](https://github.com/sraesch/track-record/issues/52)):
+  a group inside a match keeps the frames of different inputs apart, so a
+  reduce, concatenate or combine with functions after it merges each input
+  on its own. Before, a group by an attribute both inputs share (such as
+  `device.name`) pooled them, and a later `a.mean - b.mean` was no value
+  everywhere without an error, although validation accepted it.
 
 ## [0.1.0] - 2026-11-23
 
