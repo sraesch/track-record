@@ -91,7 +91,7 @@ impl AttrValue {
 
     /// The order in which nodes sort and group values: numbers, times,
     /// texts, booleans, lists; within a type by value. Numbers compare by
-    /// value, as the analysis compares parameters: `10` equals `10.0`, and
+    /// value, as jsonb compares parameters: `10` equals `10.0`, and
     /// integers beyond the precision of `f64` stay apart.
     pub fn total_cmp(&self, other: &AttrValue) -> Ordering {
         use AttrValue as V;

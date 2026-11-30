@@ -17,7 +17,6 @@ use track_record_core::dsl::eval::EvalError;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::db::RunStatus;
 use crate::error::{ApiError, ApiResult};
 use crate::service::query::Aliases;
 use crate::service::runs::{
@@ -30,13 +29,13 @@ pub const MAX_SAMPLES: i64 = 2_000_000;
 /// Samples whose inputs are loaded and evaluated at a time.
 pub const CHUNK: usize = 2_000;
 
-#[derive(Debug, Clone, Serialize, ToSchema)]
+/// The run of a sample, with what its attributes need beyond the run's
+/// own fields.
+#[derive(Debug, Clone)]
 pub struct RunRef {
     pub id: Uuid,
     /// Measured start time.
     pub started_at: DateTime<Utc>,
-    pub status: RunStatus,
-    pub is_valid: bool,
     pub sut_version: SutVersion,
     pub shared_environment_id: i64,
 }
@@ -70,10 +69,8 @@ impl Excluded {
 
 #[derive(Debug, Clone)]
 pub struct TestCaseRow {
-    pub id: i64,
     pub scenario: String,
     pub scenario_version: i32,
-    pub scenario_version_id: i64,
     /// Parameters after aliases.
     pub parameters: serde_json::Map<String, Value>,
     pub parameter_units: serde_json::Map<String, Value>,
@@ -197,8 +194,6 @@ async fn load_runs(
     let rows: Vec<(
         Uuid,
         DateTime<Utc>,
-        RunStatus,
-        bool,
         i64,
         i64,
         String,
@@ -206,7 +201,7 @@ async fn load_runs(
         Option<String>,
         Option<String>,
     )> = sqlx::query_as(
-        "SELECT r.id, r.started_at, r.status, r.is_valid, r.shared_environment_id, \
+        "SELECT r.id, r.started_at, r.shared_environment_id, \
                 sut.id, sut.commit, sut.branch, sut.build_config, sut.tag \
          FROM run r JOIN sut_version sut ON sut.id = r.sut_version_id WHERE r.id = ANY($1)",
     )
@@ -216,25 +211,12 @@ async fn load_runs(
     Ok(rows
         .into_iter()
         .map(
-            |(
-                id,
-                started_at,
-                status,
-                is_valid,
-                shared_environment_id,
-                sut,
-                commit,
-                branch,
-                build_config,
-                tag,
-            )| {
+            |(id, started_at, shared_environment_id, sut, commit, branch, build_config, tag)| {
                 (
                     id,
                     RunRef {
                         id,
                         started_at,
-                        status,
-                        is_valid,
                         shared_environment_id,
                         sut_version: SutVersion {
                             id: sut,
@@ -255,8 +237,8 @@ async fn load_test_cases(
     ids: &[i64],
     aliases: &Aliases,
 ) -> ApiResult<HashMap<i64, TestCaseRow>> {
-    let rows: Vec<(i64, String, i32, i64, Value, Value)> = sqlx::query_as(
-        "SELECT tc.id, sc.name, scv.version, scv.id, tc.parameters, tc.parameter_units \
+    let rows: Vec<(i64, String, i32, Value, Value)> = sqlx::query_as(
+        "SELECT tc.id, sc.name, scv.version, tc.parameters, tc.parameter_units \
          FROM test_case tc JOIN scenario_version scv ON scv.id = tc.scenario_version_id \
          JOIN scenario sc ON sc.id = scv.scenario_id WHERE tc.id = ANY($1)",
     )
@@ -266,25 +248,21 @@ async fn load_test_cases(
     let mut assets = test_case_assets(&mut *conn, ids).await?;
     Ok(rows
         .into_iter()
-        .map(
-            |(id, scenario, scenario_version, scenario_version_id, parameters, units)| {
-                let object = |v: Value| match v {
-                    Value::Object(m) => m,
-                    _ => serde_json::Map::new(),
-                };
-                (
-                    id,
-                    TestCaseRow {
-                        id,
-                        scenario,
-                        scenario_version,
-                        scenario_version_id,
-                        parameters: object(aliases.resolve_parameters(&parameters)),
-                        parameter_units: object(units),
-                        assets: assets.remove(&id).unwrap_or_default(),
-                    },
-                )
-            },
-        )
+        .map(|(id, scenario, scenario_version, parameters, units)| {
+            let object = |v: Value| match v {
+                Value::Object(m) => m,
+                _ => serde_json::Map::new(),
+            };
+            (
+                id,
+                TestCaseRow {
+                    scenario,
+                    scenario_version,
+                    parameters: object(aliases.resolve_parameters(&parameters)),
+                    parameter_units: object(units),
+                    assets: assets.remove(&id).unwrap_or_default(),
+                },
+            )
+        })
         .collect())
 }

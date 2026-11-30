@@ -1021,7 +1021,8 @@ async fn sources_select_runs_relative_to_now_and_to_marked_runs() {
     let (status, out) = read
         .post(&app.m("/charts/run"), &chart(json!({"latest_runs": 0})))
         .await;
-    assert!(status.is_client_error(), "{out}");
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{out}");
+    assert_eq!(out["code"], "invalid_chart");
 }
 
 #[tokio::test]

@@ -76,7 +76,8 @@ or to a marked run instead of by fixed timestamps:
 - All given lower bounds must hold, so the latest of `started_after`,
   `started_within_days`, `since_tag` and `since_sut_tag` wins.
 - A value below 1 for `started_within_days` or `latest_runs` is a
-  `400 bad_request`.
+  `400 bad_request` in `GET /runs` and a `422 invalid_chart` in a chart
+  source.
 
 
 ## Samples and statistics
@@ -179,8 +180,9 @@ and the device (`device.name`, `device.details`) are attributes of the
 frames, groups and points; the numbers are their columns. Fields of the old
 requests that are not listed below have no counterpart: `percentiles` (the
 built-in charts have `p5`, `p25`, `p75`, `p95`, and `series` the 25th,
-50th and 75th), `order_by`, `values`, `max_series` and `max_points` of
-the overlay. Narrow the filter, or change a copy of the chart.
+50th and 75th), `order_by: started_at` (the default order of `trends`),
+`values` and `max_series`. Narrow the filter, or change a copy of the
+chart.
 
 ### Aggregates
 

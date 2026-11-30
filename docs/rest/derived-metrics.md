@@ -324,8 +324,8 @@ expression from the [unit catalogue](definitions.md#units):
   `100` is in the unit of `load_time`; in `bytes_received / 1000` it is a
   plain factor. Write `100[ms]` where the meaning matters.
 - A saved derived metric declares its unit; the inferred unit must convert
-  to it, and values are converted to it. Analysis views can convert results
-  to any convertible unit with their `unit` field (FR-13).
+  to it, and values are converted to it. A chart source can convert results
+  to any convertible unit with its `unit` field (FR-13).
 
 Units are checked when an expression is validated and again per sample
 when it is evaluated, because the x unit of a series can differ between
