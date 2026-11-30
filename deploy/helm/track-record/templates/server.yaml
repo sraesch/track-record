@@ -70,6 +70,10 @@ spec:
             - name: TR_DATABASE_MAX_CONNECTIONS
               value: {{ . | quote }}
             {{- end }}
+            {{- with $c.chartMaxPoints }}
+            - name: TR_CHART_MAX_POINTS
+              value: {{ . | quote }}
+            {{- end }}
             {{- with $c.mcpAllowedHosts }}
             - name: TR_MCP_ALLOWED_HOSTS
               value: {{ join "," . | quote }}
