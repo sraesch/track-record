@@ -8,11 +8,6 @@ type Props = {
   dashboards: readonly Ref[]
 }
 
-/** Whether saved charts or dashboards use a metric (FR-26). */
-export function hasSavedUses({ charts, dashboards }: Props): boolean {
-  return charts.length > 0 || dashboards.length > 0
-}
-
 /**
  * The saved charts and dashboards that use a metric or derived metric, as
  * links. Renders nothing when there are none.

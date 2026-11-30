@@ -24,9 +24,9 @@ const shapes = {
   stats: { attributes: ['run.id', 'device.name'], columns: [{ name: 'mean', unit: 'ms' }], levels: [] },
 }
 
-function open() {
+function open(saved: object = spec) {
   mockApi({
-    '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec }),
+    '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec: saved }),
     '/ui/api/v1/charts/validate': () => ({ well_formed: true, valid: true, problems: [], nodes: shapes }),
   })
   const user = userEvent.setup()
@@ -123,6 +123,47 @@ describe('node forms', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove the condition on Since the run tagged' }))
     expect(screen.queryByLabelText('Since the run tagged')).not.toBeInTheDocument()
+  })
+
+  it('binds a run filter condition to a variable, switches back and removes it', async () => {
+    const user = open({
+      ...spec,
+      variables: [...spec.variables, { name: 'branch', type: 'text', default: 'main' }],
+    })
+    await select(user, 'runs')
+    await choose(user, 'Add a condition', 'Branch')
+    await enterText(user, screen.getByLabelText('Branch'), 'main')
+    // A number that does not parse is kept, so that the server says why.
+    await choose(user, 'Add a condition', 'Latest runs')
+    await enterText(user, screen.getByLabelText('Latest runs'), 'ten')
+    expect((await shownSpec(user)).nodes[0]?.filter).toEqual({
+      sut_branch: 'main',
+      latest_runs: 'ten',
+    })
+
+    const variable = screen.getByRole('switch', { name: 'Use a variable for Branch' })
+    await user.click(variable)
+    expect((await shownSpec(user)).nodes[0]?.filter).toMatchObject({
+      sut_branch: { var: 'branch' },
+    })
+    await user.click(screen.getByRole('switch', { name: 'Use a variable for Branch' }))
+    expect((await shownSpec(user)).nodes[0]?.filter).toEqual({ latest_runs: 'ten' })
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove the condition on Latest runs' }),
+    )
+    expect((await shownSpec(user)).nodes[0]?.filter).toEqual({})
+  })
+
+  it('says when no variable fits a setting that is switched to one', async () => {
+    const user = open()
+    await select(user, 'runs')
+    await choose(user, 'Add a condition', 'Since the run tagged')
+    await user.click(
+      screen.getByRole('switch', { name: 'Use a variable for Since the run tagged' }),
+    )
+    expect(screen.getByText(/No variable of this type yet/)).toBeInTheDocument()
+    expect((await shownSpec(user)).nodes[0]?.filter).toEqual({ since_tag: { var: '' } })
   })
 
   it('keeps the place and the focus of a run filter condition that is cleared', async () => {

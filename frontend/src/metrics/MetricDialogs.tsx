@@ -10,8 +10,8 @@ import type {
 import { quoteName } from '../dsl/syntax'
 import { ConfirmDialog } from '../pages/ConfirmDialog'
 import { Alert, Select, SuggestField, TextArea } from '../ui'
-import { deleteBlocker, isValidMetricName } from './metricModel'
-import { SavedUses, hasSavedUses } from './SavedUses'
+import { deleteBlocker, hasSavedUses, isValidMetricName } from './metricModel'
+import { SavedUses } from './SavedUses'
 import { useDeleteMetric, useRenameMetric, useSaveMetric } from './queries'
 
 export type MetricAction = 'edit' | 'rename' | 'delete'

@@ -9,6 +9,7 @@ import {
   runFilterFields,
 } from '../../variables/runFilterFields'
 import { FilterFieldInput } from '../../variables/VariableInput'
+import { parseFilterField } from '../../variables/variables'
 import { problemsAt } from '../model/problems'
 import { isVar } from '../model/types'
 import { problemText, useFormContext } from './FormContext'
@@ -28,24 +29,19 @@ function draftOf(value: unknown): Draft {
   return value === undefined || value === null ? '' : String(value)
 }
 
-/** A typed value as the spec holds it: numbers as numbers, lists as lists. */
-function valueOf(field: RunFilterField, draft: Draft): unknown {
-  if (field.list) return Array.isArray(draft) ? draft : draft === '' ? [] : [draft]
-  const text = Array.isArray(draft) ? (draft[0] ?? '') : draft
-  if (field.type === 'number' && text.trim() !== '' && Number.isFinite(Number(text))) {
-    return Number(text)
-  }
-  return text
-}
-
 /**
- * True for a value that filters nothing: an empty text or list. The spec
- * leaves such a field out, as the variable form does (`parseFilter`); the
- * server would read `""` as runs with an empty value.
+ * A typed value as the spec holds it, by the rules of the variable form
+ * (`parseFilterField`): numbers as numbers, lists without blank items, and
+ * an empty field as undefined (left out; the server would read `""` as
+ * runs with an empty value). A value those rules reject is kept as typed,
+ * so that the server's check shows the problem at the field and nothing
+ * typed is lost.
  */
-function filtersNothing(value: unknown): boolean {
-  if (Array.isArray(value)) return value.length === 0
-  return typeof value === 'string' && value.trim() === ''
+function valueOf(field: RunFilterField, draft: Draft): unknown {
+  const parsed = parseFilterField(field.name, draft)
+  if ('value' in parsed) return parsed.value
+  if (field.list) return Array.isArray(draft) ? draft : [draft]
+  return Array.isArray(draft) ? (draft[0] ?? '') : draft
 }
 
 /**
@@ -80,7 +76,7 @@ export function RunFilterSetting({ label, value, onChange }: Props) {
   }
   const set = (name: string, next: unknown) => {
     setUsed(used)
-    if (filtersNothing(next)) {
+    if (next === undefined || (Array.isArray(next) && next.length === 0) || next === '') {
       if (name in filter) onChange(without(name))
     } else {
       onChange({ ...filter, [name]: next })

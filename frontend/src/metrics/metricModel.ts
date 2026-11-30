@@ -135,3 +135,11 @@ export function customUnits(
     .map(([symbol, metrics]) => ({ symbol, metrics }))
     .sort((a, b) => a.symbol.localeCompare(b.symbol))
 }
+
+/** Whether saved charts or dashboards use a metric (FR-26). */
+export function hasSavedUses(uses: {
+  charts: readonly unknown[]
+  dashboards: readonly unknown[]
+}): boolean {
+  return uses.charts.length > 0 || uses.dashboards.length > 0
+}

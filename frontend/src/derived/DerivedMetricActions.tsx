@@ -12,7 +12,8 @@ import {
   derivedUsers,
   type SetDerivedView,
 } from './derivedModel'
-import { SavedUses, hasSavedUses } from '../metrics/SavedUses'
+import { hasSavedUses } from '../metrics/metricModel'
+import { SavedUses } from '../metrics/SavedUses'
 import { useDeleteDerivedMetric, useRenameDerivedMetric } from './queries'
 import './derived.css'
 

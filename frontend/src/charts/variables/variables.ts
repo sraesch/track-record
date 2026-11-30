@@ -169,48 +169,57 @@ export function filterDraft(
 function parseFilter(draft: Record<string, string | string[]>): Parsed {
   const filter: Record<string, unknown> = {}
   for (const [name, raw] of Object.entries(draft)) {
-    const field = runFilterField(name)
-    if (!field) return { error: { kind: 'field', field: name } }
-    // Texts keep their spaces (the server compares them as they are);
-    // numbers and times are read without them.
-    const items = (Array.isArray(raw) ? raw : [raw]).filter(
-      (item) => item.trim() !== '',
-    )
-    // An empty field filters nothing: it is left out.
-    if (items.length === 0) continue
-    const values: unknown[] = []
-    for (const item of items) {
-      if (field.type === 'number') {
-        const n = Number(item.trim())
-        if (
-          !/^-?\d+$/.test(item.trim()) ||
-          !Number.isSafeInteger(n) ||
-          n < (field.min ?? -Infinity)
-        ) {
-          return { error: { kind: 'integer', field: name, value: item } }
-        }
-        values.push(n)
-      } else if (field.type === 'time') {
-        if (!rfc3339.test(item.trim())) {
-          return { error: { kind: 'time', field: name, value: item } }
-        }
-        values.push(item.trim())
-      } else {
-        if (field.options && !field.options.includes(item)) {
-          return { error: { kind: 'option', field: name, value: item } }
-        }
-        if (name === 'run_id' && !uuid.test(item)) {
-          return { error: { kind: 'uuid', field: name, value: item } }
-        }
-        if (name === 'param' && !/^[^=]*\S[^=]*=/.test(item)) {
-          return { error: { kind: 'param', field: name, value: item } }
-        }
-        values.push(item)
-      }
-    }
-    filter[name] = field.list ? values : values[0]
+    const parsed = parseFilterField(name, raw)
+    if ('error' in parsed) return parsed
+    if (parsed.value !== undefined) filter[name] = parsed.value
   }
   return { value: filter }
+}
+
+/**
+ * The value of one field of a run filter as typed, or why it is none. An
+ * empty field filters nothing: its value is undefined, and it is left out.
+ */
+export function parseFilterField(name: string, raw: string | string[]): Parsed {
+  const field = runFilterField(name)
+  if (!field) return { error: { kind: 'field', field: name } }
+  // Texts keep their spaces (the server compares them as they are);
+  // numbers and times are read without them.
+  const items = (Array.isArray(raw) ? raw : [raw]).filter(
+    (item) => item.trim() !== '',
+  )
+  if (items.length === 0) return { value: undefined }
+  const values: unknown[] = []
+  for (const item of items) {
+    if (field.type === 'number') {
+      const n = Number(item.trim())
+      if (
+        !/^-?\d+$/.test(item.trim()) ||
+        !Number.isSafeInteger(n) ||
+        n < (field.min ?? -Infinity)
+      ) {
+        return { error: { kind: 'integer', field: name, value: item } }
+      }
+      values.push(n)
+    } else if (field.type === 'time') {
+      if (!rfc3339.test(item.trim())) {
+        return { error: { kind: 'time', field: name, value: item } }
+      }
+      values.push(item.trim())
+    } else {
+      if (field.options && !field.options.includes(item)) {
+        return { error: { kind: 'option', field: name, value: item } }
+      }
+      if (name === 'run_id' && !uuid.test(item)) {
+        return { error: { kind: 'uuid', field: name, value: item } }
+      }
+      if (name === 'param' && !/^[^=]*\S[^=]*=/.test(item)) {
+        return { error: { kind: 'param', field: name, value: item } }
+      }
+      values.push(item)
+    }
+  }
+  return { value: field.list ? values : values[0] }
 }
 
 /** The value of a draft, or why it is none. */
