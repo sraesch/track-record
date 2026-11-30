@@ -23,6 +23,10 @@ pub struct CatalogueUnit {
     pub name: String,
 }
 
+/// The mark of a dimension whose exponents overflowed (no base dimension
+/// has this name).
+const OVERFLOW: &str = "!overflow";
+
 /// Product of base dimensions with integer exponents. Empty means
 /// dimensionless.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -47,16 +51,35 @@ impl Dimension {
         d
     }
 
+    /// Units of chained derives can square a dimension over and over. An
+    /// exponent that overflows saturates and marks the dimension for good
+    /// (`OVERFLOW`, kept through all later arithmetic), so that it neither
+    /// wraps to another dimension nor cancels to a known one.
     fn add(&mut self, name: &str, exp: i32) {
+        if name == OVERFLOW {
+            self.0.insert(OVERFLOW.to_owned(), 1);
+            return;
+        }
         let entry = self.0.entry(name.to_owned()).or_insert(0);
-        *entry += exp;
+        let overflow = entry.checked_add(exp).is_none();
+        *entry = entry.saturating_add(exp);
         if *entry == 0 {
             self.0.remove(name);
+        }
+        if overflow {
+            self.0.insert(OVERFLOW.to_owned(), 1);
         }
     }
 
     pub fn is_dimensionless(&self) -> bool {
         self.0.is_empty()
+    }
+
+    /// True if an exponent overflowed, here or in the units it was made
+    /// of: the dimension is not known, and a unit with it converts to no
+    /// other unit.
+    pub fn overflowed(&self) -> bool {
+        self.0.contains_key(OVERFLOW)
     }
 
     pub fn mul(&self, other: &Self) -> Self {
@@ -69,8 +92,18 @@ impl Dimension {
 
     pub fn pow(&self, exp: i32) -> Self {
         let mut d = Self::default();
+        if exp == 0 {
+            return d;
+        }
         for (name, e) in &self.0 {
-            d.add(name, e * exp);
+            if name == OVERFLOW {
+                d.add(OVERFLOW, 1);
+                continue;
+            }
+            if e.checked_mul(exp).is_none() {
+                d.add(OVERFLOW, 1);
+            }
+            d.add(name, e.saturating_mul(exp));
         }
         d
     }
@@ -83,7 +116,10 @@ impl Dimension {
     pub fn sqrt(&self) -> Option<Self> {
         self.0
             .iter()
-            .map(|(name, e)| (e % 2 == 0).then(|| (name.clone(), e / 2)))
+            .map(|(name, e)| match name.as_str() {
+                OVERFLOW => Some((name.clone(), 1)),
+                _ => (e % 2 == 0).then(|| (name.clone(), e / 2)),
+            })
             .collect::<Option<BTreeMap<_, _>>>()
             .map(Self)
     }
@@ -133,7 +169,8 @@ impl ResolvedUnit {
         if self.symbol == other.symbol {
             return Some(1.0);
         }
-        (self.dimension == other.dimension).then(|| self.to_base / other.to_base)
+        (self.dimension == other.dimension && !self.dimension.overflowed())
+            .then(|| self.to_base / other.to_base)
     }
 
     pub fn mul(&self, other: &ResolvedUnit) -> ResolvedUnit {
@@ -181,7 +218,7 @@ impl ResolvedUnit {
 
 fn combine(a: &str, op: char, b: &str) -> String {
     let wrap = |s: &str| {
-        if s.contains(['*', '/']) {
+        if s.contains(['*', '·', '/']) {
             format!("({s})")
         } else {
             s.to_owned()
@@ -277,10 +314,16 @@ impl UnitCatalogue {
     }
 }
 
+/// Deepest nesting of parentheses and square roots the unit parser reads;
+/// a deeper unit is a custom unit as it is. Units come from the data, so
+/// the nesting must not run the parser out of stack.
+const MAX_UNIT_DEPTH: usize = 64;
+
 struct UnitParser<'a> {
     catalogue: &'a UnitCatalogue,
     input: &'a str,
     pos: usize,
+    depth: usize,
 }
 
 impl<'a> UnitParser<'a> {
@@ -289,6 +332,7 @@ impl<'a> UnitParser<'a> {
             catalogue,
             input,
             pos: 0,
+            depth: 0,
         }
     }
 
@@ -361,33 +405,59 @@ impl<'a> UnitParser<'a> {
         Ok(base)
     }
 
+    /// A product inside parentheses or a square root.
+    fn nested(&mut self) -> Result<ResolvedUnit, UnitError> {
+        if self.depth >= MAX_UNIT_DEPTH {
+            return Err(self.err("nested too deeply"));
+        }
+        self.depth += 1;
+        let inner = self.product();
+        self.depth -= 1;
+        inner
+    }
+
     fn atom(&mut self) -> Result<ResolvedUnit, UnitError> {
         match self.peek() {
             Some('(') => {
                 self.bump();
-                let inner = self.product()?;
+                let inner = self.nested()?;
                 if self.peek() != Some(')') {
                     return Err(self.err("missing ')'"));
                 }
                 self.bump();
                 Ok(inner)
             }
-            Some('1') => {
+            // The symbol `ResolvedUnit::sqrt` writes, so that it reads back.
+            Some('s') if self.rest().starts_with("sqrt(") => {
+                self.pos += "sqrt(".len();
+                let inner = self.nested()?;
+                if self.peek() != Some(')') {
+                    return Err(self.err("missing ')'"));
+                }
                 self.bump();
-                Ok(ResolvedUnit::dimensionless())
+                inner
+                    .sqrt()
+                    .ok_or_else(|| self.err("the unit has no square root"))
             }
+            // A symbol runs to the next operator and may contain spaces
+            // (`render passes`), so that a custom unit with spaces reads
+            // back from the symbols that unit algebra writes
+            // (`render passes*render passes`, `(render passes)^2`).
             Some(_) => {
                 let start = self.pos;
                 while let Some(c) = self.rest().chars().next() {
-                    if matches!(c, '*' | '·' | '/' | '^' | '(' | ')') || c.is_whitespace() {
+                    if matches!(c, '*' | '·' | '/' | '^' | '(' | ')') {
                         break;
                     }
                     self.bump();
                 }
-                if start == self.pos {
-                    return Err(self.err("expected a unit symbol"));
+                match self.input[start..self.pos].trim_end() {
+                    "" => Err(self.err("expected a unit symbol")),
+                    // `1/s`; a symbol that only starts with 1 (`1000 ops`)
+                    // is a unit of its own.
+                    "1" => Ok(ResolvedUnit::dimensionless()),
+                    symbol => Ok(self.catalogue.resolve_symbol(symbol)),
                 }
-                Ok(self.catalogue.resolve_symbol(&self.input[start..self.pos]))
             }
             None => Err(self.err("expected a unit symbol")),
         }
@@ -474,12 +544,81 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn custom_units_with_spaces_read_back_from_their_symbols() {
+        let c = catalogue();
+        let rp = c.resolve("render passes");
+        assert_eq!(rp.dimension, Dimension::base("custom:render passes"));
+        assert_eq!(c.resolve(" render passes ").dimension, rp.dimension);
+        // The symbols unit algebra writes read back as the same unit.
+        let squared = rp.mul(&rp);
+        assert_eq!(squared.symbol, "render passes*render passes");
+        assert_eq!(c.resolve(&squared.symbol).dimension, squared.dimension);
+        let root = squared.sqrt().unwrap();
+        assert_eq!(root.symbol, "sqrt(render passes*render passes)");
+        assert_eq!(c.resolve(&root.symbol).dimension, rp.dimension);
+        let ticks = c.resolve("frame ticks");
+        for u in [ticks.powi(2), ticks.div(&c.resolve("s")), rp.div(&ticks)] {
+            let back = c.resolve(&u.symbol);
+            assert_eq!(back.dimension, u.dimension, "{}", u.symbol);
+            assert!(approx(back.conversion_factor(&u), 1.0));
+        }
+        assert!(approx(
+            c.conversion_factor("render passes / ms", "render passes/s"),
+            1000.0
+        ));
+        // Catalogue symbols are found with spaces around them.
+        assert!(approx(c.conversion_factor("kB / s", "B/s"), 1000.0));
+        assert_ne!(
+            c.resolve("frame ticks").dimension,
+            c.resolve("frame").dimension
+        );
+        // A name that starts with 1 is a unit of its own, also in products.
+        let ops = c.resolve("1000 ops");
+        assert_eq!(ops.dimension, Dimension::base("custom:1000 ops"));
+        let sq = ops.mul(&ops);
+        assert_eq!(c.resolve(&sq.symbol).dimension, sq.dimension);
+        assert_eq!(
+            c.resolve(&sq.sqrt().unwrap().symbol).dimension,
+            ops.dimension
+        );
+        assert_eq!(c.resolve("1/s").dimension, c.resolve("Hz").dimension);
+        assert_eq!(c.resolve(" 1 / s").dimension, c.resolve("Hz").dimension);
+        // A denominator with `·` is put in parentheses, so it reads back.
+        let m = c.resolve("m");
+        let acc = m.div(&c.resolve("s·s"));
+        assert_eq!(acc.symbol, "m/(s·s)");
+        assert!(approx(
+            c.resolve(&acc.symbol)
+                .conversion_factor(&c.resolve("m/s^2")),
+            1.0
+        ));
+    }
+
+    #[test]
     fn unparsable_expressions_are_custom_units() {
         let c = catalogue();
         let u = c.resolve("a/(b");
         assert_eq!(u.symbol, "a/(b");
         assert!(approx(c.conversion_factor("a/(b", "a/(b"), 1.0));
         assert_eq!(c.conversion_factor("a/(b", "a"), None);
+    }
+
+    #[test]
+    fn deeply_nested_units_are_custom_units() {
+        let c = catalogue();
+        let nested = |n: usize, open: &str| format!("{}s{}", open.repeat(n), ")".repeat(n));
+        let ok = c.resolve(&nested(MAX_UNIT_DEPTH, "("));
+        assert_eq!(ok.dimension, c.resolve("s").dimension);
+        let roots = c.resolve(&nested(6, "sqrt("));
+        assert!(roots.dimension != c.resolve("s").dimension);
+        // Beyond the limit, and far beyond it, the unit is taken as it is.
+        for n in [MAX_UNIT_DEPTH + 1, 100_000] {
+            for open in ["(", "sqrt("] {
+                let deep = nested(n, open);
+                let u = c.resolve(&deep);
+                assert_eq!(u.dimension, Dimension::base(&format!("custom:{deep}")));
+            }
+        }
     }
 
     #[test]
@@ -497,6 +636,44 @@ pub(crate) mod tests {
         let s2 = s.powi(2).sqrt().unwrap();
         assert_eq!(s2.dimension, s.dimension);
         assert!(s.sqrt().is_none());
+        // The symbol of a square root reads back as that unit.
+        let back = c.resolve(&s2.symbol);
+        assert_eq!(s2.symbol, "sqrt((s)^2)");
+        assert_eq!(back.dimension, s.dimension);
+        assert!(approx(c.resolve("sqrt(ms^2)").conversion_factor(&s), 1e-3));
+        assert_ne!(c.resolve("sqrt(s)").dimension, s.dimension);
+        // Exponents saturate instead of overflowing (or wrapping to a
+        // dimensionless unit) when units of chained derives square again
+        // and again.
+        let huge = c.resolve("((s)^65536)^65536");
+        assert!(!huge.dimension.is_dimensionless());
+        assert_ne!(huge.dimension, s.dimension);
+        assert!(!huge.powi(2).dimension.is_dimensionless());
+        // A saturated exponent converts to no other unit, also not to one
+        // with the largest exponent.
+        assert!(huge.dimension.overflowed());
+        let max = c.resolve(&format!("s^{}", i32::MAX));
+        assert_eq!(huge.conversion_factor(&max), None);
+        assert_eq!(
+            c.conversion_factor("((s)^65536)^65536", "((s)^65536)^65537"),
+            None
+        );
+        // The same symbol is the same unit.
+        assert!(approx(huge.conversion_factor(&huge), 1.0));
+        // The mark stays through later arithmetic: dividing the saturated
+        // exponent away gives no dimensionless unit.
+        let cancelled = huge.div(&max);
+        assert!(cancelled.dimension.overflowed());
+        assert!(!cancelled.dimension.is_dimensionless());
+        assert_eq!(
+            cancelled.conversion_factor(&ResolvedUnit::dimensionless()),
+            None
+        );
+        let back = c.resolve(&cancelled.symbol);
+        assert!(back.dimension.overflowed());
+        assert!(huge.mul(&s).sqrt().is_none_or(|u| u.dimension.overflowed()));
+        assert!(huge.powi(-1).dimension.overflowed());
+        assert!(huge.powi(0).dimension.is_dimensionless());
     }
 
     #[test]

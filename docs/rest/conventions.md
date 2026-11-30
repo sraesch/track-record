@@ -26,7 +26,7 @@ Authorization: Bearer trk_0VRjLeYjqEkJ44M_0Oy8mkUzuGwzVcM2vOp0EN0BwoA
 
 | Scope | Allows |
 |---|---|
-| `read` | Every read endpoint: runs, results, definitions, annotations, derived metric validation and evaluation, analysis |
+| `read` | Every read endpoint: runs, results, definitions, annotations, derived metric validation and evaluation, charts and dashboards |
 | `annotate` | `read`, plus adding and removing tags and creating, editing and deleting annotations |
 | `write` | `read`, plus ingestion: creating runs, case executions, samples, series and attachments, and closing runs |
 
@@ -48,9 +48,8 @@ tokens.
 ## Requests and responses
 
 - Request and response bodies are JSON (`application/json`, UTF-8), except
-  for attachment uploads and downloads, the NDJSON stream of
-  [compare](analysis.md#compare), the files of
-  [export](analysis.md#export) and errors, which are
+  for attachment uploads and downloads, the NDJSON stream and the files of
+  a [chart run](charts.md#run-a-chart) and errors, which are
   `application/problem+json` ([errors](errors.md)).
 - A JSON body must be sent with `Content-Type: application/json`; without
   it the server answers `415`.
@@ -159,8 +158,7 @@ Query parameters that take several values are repeated:
 | Points per series | 1,000,000 |
 | Attachment size | not limited by the server (a proxy or ingress in front of it may limit it) |
 | Run list page | 1 to 500 runs |
-| Samples one analysis may touch | 2,000,000 (`422 validation_failed`; narrow the filter) |
-| Percentiles per request | 20 |
+| Samples one chart source may read | 2,000,000 (`422 validation_failed`; narrow the filter) |
 | Expression length | 4096 bytes |
 
 ## Runs that stop uploading

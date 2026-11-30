@@ -115,13 +115,13 @@ that was never reached), which is different from missing data: it is shown
 and counted, but not used for differences (FR-12a). See
 [Derived metrics](derived-metrics.md).
 
-**Metric expression.** Every analysis view takes its metric as an
+**Metric expression.** Every chart source takes its metric as an
 expression: an uploaded metric (`load_time`), a series (`series.fps`), a
 derived metric (`derived.throughput`) or any expression
 (`max(series.fps)`).
 
-**Grouping.** Analysis groups samples by run × case × client device (after
-aliases). Samples of different runs are never pooled.
+**Grouping.** The built-in charts group samples by run × case × client
+device (after aliases). Samples of different runs are never pooled.
 
 **Trend comparison key** (FR-18). A trend follows one case and one client
 device name (after aliases) across runs.

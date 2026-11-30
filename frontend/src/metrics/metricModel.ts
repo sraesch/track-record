@@ -59,9 +59,11 @@ export function isValidMetricName(name: string): boolean {
 /** Why a metric cannot be deleted, if it cannot. */
 export function deleteBlocker(
   metric: Metric,
-): 'results' | 'derived' | undefined {
+): 'results' | 'derived' | 'saved' | undefined {
   if (metric.has_results) return 'results'
   if (metric.used_by.length > 0) return 'derived'
+  if (metric.used_by_charts.length > 0 || metric.used_by_dashboards.length > 0)
+    return 'saved'
   return undefined
 }
 
@@ -132,4 +134,12 @@ export function customUnits(
     .filter(([symbol]) => !known.has(symbol))
     .map(([symbol, metrics]) => ({ symbol, metrics }))
     .sort((a, b) => a.symbol.localeCompare(b.symbol))
+}
+
+/** Whether saved charts or dashboards use a metric (FR-26). */
+export function hasSavedUses(uses: {
+  charts: readonly unknown[]
+  dashboards: readonly unknown[]
+}): boolean {
+  return uses.charts.length > 0 || uses.dashboards.length > 0
 }

@@ -4,7 +4,7 @@ A derived metric is a named expression over the measurements and series of
 **one sample** (FR-17), e.g. throughput from bytes and load time, or the
 time until a frame rate is reached. It is computed when it is read, so a new
 or changed derived metric applies to all stored runs. Every
-[analysis](analysis.md) view takes its metric as such an expression, saved
+[chart source](charts.md#the-spec) takes its metric as such an expression, saved
 or ad hoc.
 
 Derived metrics have **one** definition and no versions
@@ -33,6 +33,8 @@ All derived metrics, by name. Response: `DerivedMetric`[]:
 | `created_at` | timestamp | |
 | `updated_at` | timestamp | When the definition was last changed |
 | `uses` | string[] | Names of the derived metrics the expression uses directly |
+| `used_by_charts` | `{id, title}`[] | [Saved charts](charts.md#saved-charts) whose current revision refers to it |
+| `used_by_dashboards` | `{id, title}`[] | [Dashboards](charts.md#dashboards) whose current revision names it in a variable or placement |
 
 ```json
 [
@@ -44,7 +46,9 @@ All derived metrics, by name. Response: `DerivedMetric`[]:
     "description": "Download throughput while loading",
     "created_at": "2026-11-23T20:03:29.603612Z",
     "updated_at": "2026-11-23T20:03:29.603612Z",
-    "uses": []
+    "uses": [],
+    "used_by_charts": [],
+    "used_by_dashboards": []
   },
   {
     "id": 2,
@@ -54,7 +58,9 @@ All derived metrics, by name. Response: `DerivedMetric`[]:
     "description": "",
     "created_at": "2026-11-23T20:03:29.635439Z",
     "updated_at": "2026-11-23T20:03:29.635439Z",
-    "uses": ["throughput"]
+    "uses": ["throughput"],
+    "used_by_charts": [],
+    "used_by_dashboards": []
   }
 ]
 ```
@@ -318,8 +324,8 @@ expression from the [unit catalogue](definitions.md#units):
   `100` is in the unit of `load_time`; in `bytes_received / 1000` it is a
   plain factor. Write `100[ms]` where the meaning matters.
 - A saved derived metric declares its unit; the inferred unit must convert
-  to it, and values are converted to it. Analysis views can convert results
-  to any convertible unit with their `unit` field (FR-13).
+  to it, and values are converted to it. A chart source can convert results
+  to any convertible unit with its `unit` field (FR-13).
 
 Units are checked when an expression is validated and again per sample
 when it is evaluated, because the x unit of a series can differ between

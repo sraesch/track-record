@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChartColors } from '../../charts/colors'
-import type { ChartSeriesOption } from '../../charts/echarts'
+import type { LineSeriesOption } from '../../charts/echarts'
 import { sample } from '../detail/fixtures'
 import { type ChartLine, groupSeries, seriesChartOption } from './seriesChart'
 
@@ -35,7 +35,7 @@ const option = (lines: ChartLine[]) =>
   })
 
 const lines = (lines: ChartLine[]) =>
-  [option(lines).series ?? []].flat() as ChartSeriesOption[]
+  [option(lines).series ?? []].flat() as LineSeriesOption[]
 
 describe('groupSeries', () => {
   it('makes a chart per metric and x dimension with a line per sample', () => {

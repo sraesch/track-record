@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  attributeReference,
   byteToIndex,
   complete,
+  type DslMode,
   derivedReference,
   isValidDerivedName,
   quoteName,
@@ -167,5 +169,90 @@ describe('complete', () => {
     expect(complete('500[m', names)).toBeNull()
     expect(complete('a + ', names)).toBeNull()
     expect(labels('a + ', true)).toContain('series.')
+  })
+})
+
+describe('attribute and column expressions', () => {
+  const types = (text: string, mode: DslMode, inputs: string[] = []) =>
+    tokenize(text, mode, inputs).map((t) => [text.slice(t.from, t.to), t.type])
+
+  it('marks attribute prefixes and scalar functions only', () => {
+    expect(types('sqrt(param.width) + mean(attr.run)', 'attributes')).toEqual([
+      ['sqrt', 'function'],
+      ['(', 'punctuation'],
+      ['param', 'keyword'],
+      ['.', 'punctuation'],
+      ['width', 'name'],
+      [')', 'punctuation'],
+      ['+', 'operator'],
+      ['mean', 'name'],
+      ['(', 'punctuation'],
+      ['attr', 'keyword'],
+      ['.', 'punctuation'],
+      ['run', 'name'],
+      [')', 'punctuation'],
+    ])
+  })
+
+  it('marks input names in column expressions, not after a dot', () => {
+    expect(types('b.run.id - a', 'columns', ['a', 'b'])).toEqual([
+      ['b', 'keyword'],
+      ['.', 'punctuation'],
+      ['run', 'name'],
+      ['.', 'punctuation'],
+      ['id', 'name'],
+      ['-', 'operator'],
+      ['a', 'name'],
+    ])
+    expect(types('series.fps', 'attributes')[0]).toEqual(['series', 'name'])
+  })
+
+  it('writes parameters with other characters in backticks', () => {
+    expect(attributeReference('param.width')).toBe('param.width')
+    expect(attributeReference('param.frame size')).toBe('param.`frame size`')
+    expect(attributeReference('b.asset.scene 1')).toBe('b.asset.`scene 1`')
+    expect(attributeReference('run.started_at')).toBe('run.started_at')
+  })
+
+  it('offers scalar functions, attributes and prefixes for a dotted word', () => {
+    const result = complete(
+      '2 * param.w',
+      { ...names, attributes: ['run.id', 'param.frame size', 'param.*'] },
+      false,
+      'attributes',
+    )
+    expect(result?.from).toBe(4)
+    expect(result?.options.map((o) => [o.label, o.apply, o.kind])).toEqual([
+      ['abs', 'abs(', 'function'],
+      ['log10', 'log10(', 'function'],
+      ['sqrt', 'sqrt(', 'function'],
+      ['min', 'min(', 'function'],
+      ['max', 'max(', 'function'],
+      ['clamp', 'clamp(', 'function'],
+      ['run.id', 'run.id', 'attribute'],
+      ['param.frame size', 'param.`frame size`', 'attribute'],
+      ['param.', 'param.', 'keyword'],
+    ])
+  })
+
+  it('offers the inputs and their columns in column expressions', () => {
+    const result = complete(
+      'a',
+      { ...names, inputs: [{ name: 'a', columns: ['x', 'mean', 'p99.9'] }] },
+      false,
+      'columns',
+    )
+    expect(result?.options.filter((o) => o.kind === 'column').map((o) => o.apply)).toEqual([
+      'a',
+      'a.mean',
+      'a.`p99.9`',
+    ])
+  })
+
+  it('offers nothing in quotes and units, and everything on request', () => {
+    expect(complete('param.`fr', names, false, 'attributes')).toBeNull()
+    expect(complete('1[m', names, false, 'attributes')).toBeNull()
+    expect(complete('1 + ', names, false, 'attributes')).toBeNull()
+    expect(complete('1 + ', names, true, 'attributes')?.options).toHaveLength(6)
   })
 })

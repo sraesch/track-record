@@ -1,0 +1,5 @@
+/* Running a chart: progress, why it cannot run, what its sources left out. */
+.tr-chart-run-progress { display: grid; gap: var(--space-1); }
+.tr-chart-run-problems { margin: var(--space-1) 0 0; padding-left: var(--space-4); }
+.tr-chart-run-problems code { color: var(--text-primary); }
+.tr-chart-run-excluded { margin: 0; padding-left: var(--space-4); }

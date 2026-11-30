@@ -25,121 +25,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/ui/api/v1/analysis/aggregates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Aggregates across samples per run, case and client device (FR-12). */
-        post: operations["aggregates"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ui/api/v1/analysis/compare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Compare side by side along a dimension (FR-16), streamed (NFR-7).
-         * @description The response is NDJSON: a `start` event, `progress` events, one `row`
-         *     event per matching key, and `done` (or `error`) last.
-         */
-        post: operations["compare"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ui/api/v1/analysis/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Export per-sample values or aggregates as CSV, NDJSON or Parquet
-         *     (FR-20), streamed.
-         */
-        post: operations["export"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ui/api/v1/analysis/series/aggregate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Aggregate series across samples per run, case and device: percentiles
-         *     per grid point, e.g. a median with a band (FR-19).
-         */
-        post: operations["series_aggregate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ui/api/v1/analysis/series/overlay": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Overlay series of many samples, optionally resampled onto a common grid
-         *     (FR-19).
-         */
-        post: operations["series_overlay"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ui/api/v1/analysis/trend": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Trend of a case, metric and client device across runs (FR-18). */
-        post: operations["trend"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/ui/api/v1/annotations": {
         parameters: {
             query?: never;
@@ -245,6 +130,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ui/api/v1/charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The saved charts, sorted by title (FR-26). */
+        get: operations["list_charts"];
+        put?: never;
+        /**
+         * Save a new chart (FR-26). The spec must be well-formed; other problems
+         *     are reported in the answer (`valid`, `problems`) and do not block the
+         *     save.
+         */
+        post: operations["create_chart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/charts/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a chart spec (FR-22, FR-23), streamed (NFR-7).
+         * @description The response is NDJSON: a `start` event, `progress` events, one
+         *     `result` with the tree that reaches the visualization (or the node
+         *     `until` names), then `done`, or `error` if the run fails after it
+         *     started. With `format`, the response is instead the file of the data
+         *     that reaches the visualization (FR-20): text/csv, application/x-ndjson
+         *     or application/vnd.apache.parquet.
+         */
+        post: operations["run_chart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/charts/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a chart spec: whether it is well-formed and valid, its problems
+         *     per node and setting, and the columns, attributes and group levels of
+         *     each node (ADR 0022, "Spec"). Problems are part of the answer.
+         */
+        post: operations["validate_chart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/charts/{chart_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A saved chart: the current revision with its spec, whether it can run
+         *     with the current metrics (`valid`, `problems`), and the dashboards that
+         *     place it.
+         */
+        get: operations["get_chart"];
+        /**
+         * Save a new revision of a chart. `based_on` names the revision the change
+         *     started from; a save on one that is no longer the latest is rejected.
+         */
+        put: operations["update_chart"];
+        post?: never;
+        /**
+         * Delete a chart with all its revisions. Not possible while the current
+         *     revision of a dashboard places it. Cannot be undone; results are not
+         *     affected.
+         */
+        delete: operations["delete_chart"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/charts/{chart_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an old revision of a chart: its content is saved as a new
+         *     revision, so the history only grows.
+         */
+        post: operations["restore_chart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/charts/{chart_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The revisions of a chart, newest first. */
+        get: operations["chart_revisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/charts/{chart_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the current revision of a saved chart with values for its
+         *     variables (FR-22, FR-23, FR-25). The response is the same as for
+         *     `POST /charts/run`.
+         */
+        post: operations["run_saved_chart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ui/api/v1/client-devices": {
         parameters: {
             query?: never;
@@ -254,6 +295,94 @@ export interface paths {
         };
         /** Client devices with their names after aliases. */
         get: operations["list_client_devices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/dashboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The dashboards, sorted by title (FR-27). */
+        get: operations["list_dashboards"];
+        put?: never;
+        /**
+         * Save a new dashboard (FR-27). How its placements fit their charts is
+         *     reported in the answer (`problems`) and does not block the save.
+         */
+        post: operations["create_dashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/dashboards/{dashboard_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A dashboard: the current revision with its variables and placements,
+         *     the saved charts it places, and what keeps a placed chart from getting
+         *     the values of its variables (`problems`).
+         */
+        get: operations["get_dashboard"];
+        /**
+         * Save a new revision of a dashboard. `based_on` names the revision the
+         *     change started from; a save on one that is no longer the latest is
+         *     rejected.
+         */
+        put: operations["update_dashboard"];
+        post?: never;
+        /**
+         * Delete a dashboard with all its revisions. The charts it places stay.
+         *     Cannot be undone.
+         */
+        delete: operations["delete_dashboard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/dashboards/{dashboard_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an old revision of a dashboard: its content is saved as a new
+         *     revision. One that places a chart deleted since is rejected.
+         */
+        post: operations["restore_dashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/api/v1/dashboards/{dashboard_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The revisions of a dashboard, newest first. */
+        get: operations["dashboard_revisions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -331,15 +460,16 @@ export interface paths {
         get: operations["get_derived_metric"];
         /**
          * Create a derived metric or change its definition (FR-17). A derived
-         *     metric has no versions: the change applies to every analysis, historical
-         *     runs included, and to the derived metrics built on it. The expression is
+         *     metric has no versions: the change applies to every chart and result,
+         *     historical runs included, and to the derived metrics built on it. The expression is
          *     validated first (FR-17a), together with those metrics.
          */
         put: operations["save_derived_metric"];
         post?: never;
         /**
-         * Delete a derived metric. Not possible while other derived metrics use
-         *     it. Cannot be undone; uploaded results are not affected.
+         * Delete a derived metric. Not possible while other derived metrics,
+         *     charts or dashboards use it. Cannot be undone; uploaded results are not
+         *     affected.
          */
         delete: operations["delete_derived_metric"];
         options?: never;
@@ -358,7 +488,9 @@ export interface paths {
         put?: never;
         /**
          * Rename a derived metric. The expressions of the derived metrics that use
-         *     it are changed to the new name (`rewritten`). Analysis views and other
+         *     it are changed to the new name (`rewritten`), and the charts and
+         *     dashboards that use it get a new revision with the new name
+         *     (`rewritten_charts`, `rewritten_dashboards`). Chart URLs and ad-hoc
          *     expressions that use the old name stop working.
          */
         post: operations["rename_derived_metric"];
@@ -424,7 +556,7 @@ export interface paths {
         post?: never;
         /**
          * Delete an uploaded metric. Only possible for a metric without results
-         *     that no derived metric uses. Cannot be undone.
+         *     that no derived metric, chart or dashboard uses. Cannot be undone.
          */
         delete: operations["delete_metric"];
         options?: never;
@@ -442,11 +574,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Rename an uploaded metric. Its results stay with it, and the expressions
-         *     of the derived metrics that use it are changed to the new name
-         *     (`rewritten`). Analysis views and other expressions that use the old
-         *     name stop working, and an upload under the old name creates a new
-         *     metric.
+         * Rename an uploaded metric. Its results stay with it, the expressions of
+         *     the derived metrics that use it are changed to the new name
+         *     (`rewritten`), and the charts and dashboards that use it get a new
+         *     revision with the new name (`rewritten_charts`, `rewritten_dashboards`).
+         *     Chart URLs and ad-hoc expressions that use the old name stop
+         *     working, and an upload under the old name creates a new metric.
          */
         post: operations["rename_metric"];
         delete?: never;
@@ -789,40 +922,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        AggregateGroup: {
-            case: components["schemas"]["CaseInfo"];
-            case_execution_ids: string[];
-            /** @description Device name after aliases. */
-            client_device: string;
-            run: components["schemas"]["RunRef"];
-            stats: components["schemas"]["Stats"];
-        };
-        AggregatesRequest: {
-            /**
-             * Format: double
-             * @description Level of the confidence interval; default 0.95.
-             */
-            confidence?: number;
-            /** @description Run filter (FR-11). `limit` and `cursor` do not apply. */
-            filter?: components["schemas"]["RunFilter"];
-            /** @description Include warmup samples (FR-12; excluded by default). */
-            include_warmup?: boolean;
-            /**
-             * @description The metric: an uploaded scalar metric (`load_time`), a derived metric
-             *     (`derived.throughput`) or any scalar DSL expression.
-             */
-            metric: string;
-            /** @description Percentiles in [0, 100]; default 5, 25, 75, 95. */
-            percentiles?: number[] | null;
-            /** @description Convert values to this unit (FR-13). */
-            unit?: string | null;
-        };
-        AggregatesResponse: {
-            excluded: components["schemas"]["Excluded"];
-            /** @description One group per run, case and client device, in run order. */
-            groups: components["schemas"]["AggregateGroup"][];
-            metric: components["schemas"]["MetricInfo"];
-        };
         Alias: {
             /** @description `client_device` or `parameter:<name>`. */
             dimension: string;
@@ -901,10 +1000,13 @@ export interface components {
             /** Format: int64 */
             size_bytes: number;
         };
-        BandValues: {
-            /** Format: double */
-            p: number;
-            values: (number | null)[];
+        /**
+         * @description The value of an attribute and its unit (absent for none). Times are
+         *     RFC 3339 text; parameters keep their JSON type.
+         */
+        AttrJson: {
+            unit?: string;
+            value: unknown;
         };
         CaseExecutionDetail: components["schemas"]["CaseExecutionSummary"] & {
             /** @description Details of the client device for this execution. */
@@ -936,31 +1038,208 @@ export interface components {
             supersedes_id?: string | null;
             test_case: components["schemas"]["TestCaseSummary"];
         };
-        /** @description A case: scenario version, assets and parameters after aliases. */
-        CaseInfo: {
-            assets: components["schemas"]["AssetRef"][];
-            parameter_units: Record<string, never>;
+        /**
+         * @description A saved chart: its current revision, whether it can run, and the
+         *     dashboards that place it.
+         */
+        Chart: components["schemas"]["ChartSummary"] & {
             /**
-             * @description Parameters after aliases (only those in the matching key, for a
-             *     comparison).
+             * @description Dashboards whose current revision places the chart. It cannot be
+             *     deleted while there are any.
              */
-            parameters: Record<string, never>;
-            scenario: string;
-            /** Format: int32 */
-            scenario_version: number;
-            /** Format: int64 */
-            scenario_version_id: number;
+            dashboards: components["schemas"]["DashboardRef"][];
+            /** @description What keeps it from running, per node and setting. */
+            problems: components["schemas"]["ChartProblem"][];
+            /** @description The spec (format 1, ADR 0022). */
+            spec: {
+                [key: string]: unknown;
+            };
             /**
-             * @description Test cases that make up this case; several when aliases merge
-             *     parameter values.
+             * @description The chart can run: its spec has no problems with the current
+             *     metrics and derived metrics.
              */
-            test_case_ids: number[];
+            valid: boolean;
         };
-        CellRun: {
-            /** @description Values of the parameters taken out of the matching key, as objects. */
-            excluded_parameters: Record<string, never>[];
-            run: components["schemas"]["RunRef"];
-            stats: components["schemas"]["Stats"];
+        /** @description A column of a frame. */
+        ChartColumn: {
+            /** @description The x-dimension of a series' `x` (`time`, `bytes`, ...). */
+            dimension?: string;
+            name: string;
+            unit: string;
+        };
+        /**
+         * @description One line of the NDJSON stream of a chart run: `start`, `progress`, one
+         *     `result`, then `done` or `error`.
+         */
+        ChartEvent: {
+            /** @description The node whose output the result is. */
+            node: string;
+            /**
+             * @description The result is not the whole chart: a preview, or a node other
+             *     than the visualization.
+             */
+            partial: boolean;
+            /** @description The sources the run reads, with the samples each selected. */
+            sources: components["schemas"]["SourceSamples"][];
+            total_samples: number;
+            /** @enum {string} */
+            type: "start";
+        } | {
+            done: number;
+            total: number;
+            /** @enum {string} */
+            type: "progress";
+        } | {
+            /**
+             * @description For a line with `annotations`: the annotations of the runs, test
+             *     cases and time range its points cover (FR-18).
+             */
+            annotations?: components["schemas"]["Annotation"][] | null;
+            /**
+             * @description Samples left out per source because its metric does not apply
+             *     to them.
+             */
+            excluded: {
+                [key: string]: components["schemas"]["Excluded"];
+            };
+            node: string;
+            partial: boolean;
+            tree: components["schemas"]["ChartTree"];
+            /** @enum {string} */
+            type: "result";
+        } | {
+            /** @enum {string} */
+            type: "done";
+        } | {
+            code: string;
+            detail: string;
+            node?: string | null;
+            setting?: string | null;
+            /**
+             * Format: int32
+             * @description The HTTP status the same problem has before the stream starts.
+             */
+            status: number;
+            /** @enum {string} */
+            type: "error";
+        };
+        /** @description An ordered list of points with the same columns. */
+        ChartFrame: {
+            attributes: {
+                [key: string]: components["schemas"]["AttrJson"];
+            };
+            columns: components["schemas"]["ChartColumn"][];
+            /** @description The input of a match the frame came from. */
+            input?: string | null;
+            points: components["schemas"]["ChartPoint"][];
+        };
+        /** @description A group: the attributes it was formed by and its members. */
+        ChartGroup: {
+            key: components["schemas"]["KeyValue"][];
+            tree: components["schemas"]["ChartTree"];
+        };
+        /** @description A `ChartEvent`, or with `format: json` a row of the file: attributes and columns by name. */
+        ChartLine: components["schemas"]["ChartEvent"] | {
+            [key: string]: unknown;
+        };
+        /**
+         * @description A point: one value per column (null for no value), and the attributes
+         *     in which it differs from its frame.
+         */
+        ChartPoint: {
+            attributes?: {
+                [key: string]: components["schemas"]["AttrJson"];
+            };
+            values: (number | null)[];
+        };
+        /** @description One problem of a spec or of a run. */
+        ChartProblem: {
+            end?: number | null;
+            message: string;
+            /** @description Id of the node; none for a problem of the whole spec. */
+            node?: string | null;
+            /**
+             * @description Path of the setting, e.g. `filter.sut_branch`, `functions[1]` or
+             *     `variables[0].default`.
+             */
+            setting?: string | null;
+            /**
+             * @description Byte offsets of the part of the setting's expression, as the DSL
+             *     reports them.
+             */
+            start?: number | null;
+        };
+        /** @description A saved chart named by another object. */
+        ChartRef: {
+            /** Format: int64 */
+            id: number;
+            /** @description Title of the current revision. */
+            title: string;
+        };
+        /** @description One revision of a chart. Revisions never change. */
+        ChartRevision: {
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            /** Format: int32 */
+            revision: number;
+            spec: {
+                [key: string]: unknown;
+            };
+            title: string;
+        };
+        /**
+         * @description A chart in a list: the current revision of a saved chart without the
+         *     spec, or a built-in chart. A saved chart has `id`, `revision` and its
+         *     times; a built-in one has `builtin` and none of them.
+         */
+        ChartSummary: {
+            /**
+             * @description The name of a built-in chart (FR-27), which addresses it:
+             *     `/charts/trends`.
+             */
+            builtin?: string | null;
+            /** Format: date-time */
+            created_at?: string | null;
+            description: string;
+            /**
+             * Format: int64
+             * @description The id of a saved chart.
+             */
+            id?: number | null;
+            /**
+             * Format: int32
+             * @description Number of the current revision; a change names it as `based_on`.
+             */
+            revision?: number | null;
+            title: string;
+            /**
+             * Format: date-time
+             * @description When the current revision was saved.
+             */
+            updated_at?: string | null;
+        };
+        /** @description What a node returns: a list of frames, or of groups. */
+        ChartTree: {
+            /** @description The frames, in order; absent when the tree is a list of groups. */
+            frames?: components["schemas"]["ChartFrame"][] | null;
+            /** @description The groups, in order; absent when the tree is a list of frames. */
+            groups?: components["schemas"]["ChartGroup"][] | null;
+        };
+        /** @description The problems of a spec and the output of each node. */
+        ChartValidation: {
+            /** @description The output of each node whose inputs could be checked, by node id. */
+            nodes: {
+                [key: string]: components["schemas"]["NodeShape"];
+            };
+            problems: components["schemas"]["ChartProblem"][];
+            /** @description The spec can be run: well-formed and without problems. */
+            valid: boolean;
+            /**
+             * @description The spec can be saved: known node types and settings, unique ids,
+             *     inputs that exist, no cycle, one visualization, within the limits.
+             */
+            well_formed: boolean;
         };
         ClientDevice: {
             /** Format: date-time */
@@ -971,83 +1250,13 @@ export interface components {
             /** @description Name after aliases. */
             resolved_name: string;
         };
-        CompareCell: {
-            difference?: null | components["schemas"]["Difference"];
-            is_reference: boolean;
+        ColumnShape: {
+            name: string;
             /**
-             * @description True if this cell or the reference has no value, so no difference
-             *     can be computed (FR-12a).
+             * @description `""` for no unit; null if the unit is known only when the chart
+             *     runs.
              */
-            not_computable: boolean;
-            /** @description One aggregate per run, oldest first. The last is the one compared. */
-            runs: components["schemas"]["CellRun"][];
-            /** @description The latest run has another shared environment than the reference's. */
-            shared_environment_differs: boolean;
-            /** @description The latest run has another SUT version than the reference's. */
-            sut_version_differs: boolean;
-            /** @description The dimension value of this column. */
-            value: Record<string, never>;
-        };
-        /** @enum {string} */
-        CompareDimension: "run" | "client_device" | "parameters";
-        /** @description One line of the NDJSON stream. */
-        CompareEvent: {
-            dimension: components["schemas"]["CompareDimension"];
-            metric: components["schemas"]["MetricInfo"];
-            reference?: Record<string, never> | null;
-            total_samples: number;
-            /** @enum {string} */
-            type: "start";
-            values: Record<string, never>[];
-        } | {
-            done: number;
-            total: number;
-            /** @enum {string} */
-            type: "progress";
-        } | (components["schemas"]["CompareRow"] & {
-            /** @enum {string} */
-            type: "row";
-        }) | {
-            excluded: components["schemas"]["Excluded"];
-            rows: number;
-            /** @enum {string} */
-            type: "done";
-        } | {
-            code: string;
-            detail: string;
-            /** @enum {string} */
-            type: "error";
-        };
-        CompareRequest: {
-            /** Format: double */
-            confidence?: number;
-            dimension: components["schemas"]["CompareDimension"];
-            /** @description Parameters taken out of the matching key. */
-            exclude_from_key?: string[];
-            /** @description Runs to compare (FR-11): one run or a filtered set. */
-            filter?: components["schemas"]["RunFilter"];
-            include_warmup?: boolean;
-            /** @description A scalar metric: uploaded, derived or any DSL expression. */
-            metric: string;
-            /** @description The compared parameters, for `dimension = parameters`. */
-            parameters?: string[];
-            percentiles?: number[] | null;
-            /** @description The reference value; default the first value. */
-            reference?: Record<string, never> | null;
             unit?: string | null;
-            /**
-             * @description Values of the dimension to show, in this order. Default: all values
-             *     found (runs by start time, others sorted).
-             */
-            values?: Record<string, never>[] | null;
-        };
-        CompareRow: {
-            /** @description The matching key: the case without compared and excluded parameters. */
-            case: components["schemas"]["CaseInfo"];
-            /** @description Only columns with results, in column order. */
-            cells: components["schemas"]["CompareCell"][];
-            /** @description Device name after aliases; absent when devices are compared. */
-            client_device?: string | null;
         };
         CreateAnnotation: {
             body: string;
@@ -1061,6 +1270,25 @@ export interface components {
             /** Format: int64 */
             test_case_id?: number | null;
         };
+        /** @description Creates a chart. */
+        CreateChart: {
+            description?: string;
+            /**
+             * @description The spec (format 1, ADR 0022). It must be well-formed; other
+             *     problems are reported and do not block the save.
+             */
+            spec: {
+                [key: string]: unknown;
+            };
+            title: string;
+        };
+        /** @description Creates a dashboard. */
+        CreateDashboard: {
+            description?: string;
+            placements?: components["schemas"]["Placement"][];
+            title: string;
+            variables?: components["schemas"]["DashboardVariable"][];
+        };
         CreateToken: {
             name: string;
             scope: components["schemas"]["TokenScope"];
@@ -1068,6 +1296,72 @@ export interface components {
         CreatedToken: components["schemas"]["ApiToken"] & {
             /** @description The secret. Shown only once. */
             secret: string;
+        };
+        /**
+         * @description A dashboard: its current revision, the saved charts it places and the
+         *     problems of its placements.
+         */
+        Dashboard: components["schemas"]["DashboardSummary"] & {
+            /** @description The saved charts the placements name, by id. */
+            charts: components["schemas"]["ChartRef"][];
+            placements: components["schemas"]["Placement"][];
+            problems: components["schemas"]["DashboardProblem"][];
+            variables: components["schemas"]["DashboardVariable"][];
+        };
+        /**
+         * @description Something about a placement that keeps a chart from getting the values
+         *     it needs. It does not block a save.
+         */
+        DashboardProblem: {
+            message: string;
+            /** @description Path of the setting, e.g. `placements[0].variables.branch`. */
+            setting: string;
+        };
+        /** @description A dashboard named by another object. */
+        DashboardRef: {
+            /** Format: int64 */
+            id: number;
+            /** @description Title of the current revision. */
+            title: string;
+        };
+        /** @description One revision of a dashboard. Revisions never change. */
+        DashboardRevision: {
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            placements: components["schemas"]["Placement"][];
+            /** Format: int32 */
+            revision: number;
+            title: string;
+            variables: components["schemas"]["DashboardVariable"][];
+        };
+        /** @description A dashboard in a list: its current revision without the content. */
+        DashboardSummary: {
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int32
+             * @description Number of the current revision; a change names it as `based_on`.
+             */
+            revision: number;
+            title: string;
+            /**
+             * Format: date-time
+             * @description When the current revision was saved.
+             */
+            updated_at: string;
+        };
+        /** @description A variable of a dashboard, declared as a chart declares one. */
+        DashboardVariable: {
+            default?: unknown;
+            /** @description A list of values of the type. */
+            list?: boolean;
+            /** @description Letters, digits, `_` and `-`, as in the URL (`?v.<name>=`). */
+            name: string;
+            type: components["schemas"]["VariableType"];
         };
         DefinitionVersion: {
             /** Format: date-time */
@@ -1097,6 +1391,16 @@ export interface components {
              * @description When the definition was last changed.
              */
             updated_at: string;
+            /**
+             * @description Saved charts whose current revision refers to the derived metric in
+             *     an expression.
+             */
+            used_by_charts: components["schemas"]["ChartRef"][];
+            /**
+             * @description Dashboards whose current revision refers to the derived metric in a
+             *     variable's default or a placement's value.
+             */
+            used_by_dashboards: components["schemas"]["DashboardRef"][];
             /** @description Names of the derived metrics the expression uses directly. */
             uses: string[];
         };
@@ -1107,24 +1411,6 @@ export interface components {
             name: string;
             /** @description Name after aliases; trends and comparisons use this. */
             resolved_name: string;
-        };
-        Difference: {
-            /**
-             * Format: double
-             * @description Mean minus the reference mean.
-             */
-            absolute: number;
-            /**
-             * Format: double
-             * @description Mean divided by the reference mean (normalization, FR-13).
-             */
-            ratio?: number | null;
-            /**
-             * Format: double
-             * @description `absolute` divided by the absolute reference mean; absent if the
-             *     reference mean is 0.
-             */
-            relative?: number | null;
         };
         DslDiagnostic: {
             end: number;
@@ -1172,21 +1458,6 @@ export interface components {
         };
         /** @enum {string} */
         ExportFormat: "csv" | "json" | "parquet";
-        /** @enum {string} */
-        ExportLevel: "samples" | "aggregates";
-        ExportRequest: {
-            /** Format: double */
-            confidence?: number;
-            filter?: components["schemas"]["RunFilter"];
-            format: components["schemas"]["ExportFormat"];
-            include_warmup?: boolean;
-            level?: components["schemas"]["ExportLevel"];
-            /** @description A scalar metric: uploaded, derived or any DSL expression. */
-            metric: string;
-            /** @description For `level = aggregates`. */
-            percentiles?: number[] | null;
-            unit?: string | null;
-        };
         ExpressionInputs: {
             /**
              * @description Uploaded scalar metrics the expression needs (including through the
@@ -1196,24 +1467,54 @@ export interface components {
             /** @description Uploaded series it needs. */
             series: string[];
         };
-        /**
-         * @description A common x grid: `points` evenly spaced values from `from` to `to`.
-         *     Without `from`/`to` the grid covers the series (per group when
-         *     aggregating).
-         */
-        GridSpec: {
-            /** Format: double */
-            from?: number | null;
-            /** @description Number of grid points, 2 to 10000 (default 200). */
-            points?: number | null;
-            /** Format: double */
-            to?: number | null;
-        };
-        /** @enum {string} */
-        InterpParam: "linear" | "step";
         InvalidateRun: {
             /** @description Why the run is invalid. */
             reason: string;
+        };
+        /**
+         * @description An attribute of a group key; `value` is null for the subgroup of frames
+         *     without a value.
+         */
+        KeyValue: {
+            name: string;
+            unit?: string;
+            value: unknown;
+        };
+        /** @description Position and size on the grid of the dashboard page, in grid cells. */
+        Layout: {
+            /**
+             * Format: int32
+             * @description At least 1.
+             */
+            h: number;
+            /**
+             * Format: int32
+             * @description At least 1.
+             */
+            w: number;
+            /** Format: int32 */
+            x: number;
+            /** Format: int32 */
+            y: number;
+        };
+        /**
+         * @description A group level: made by a group node (`by`, `except`) or by a match
+         *     (`inputs`).
+         */
+        LevelShape: {
+            by: string[];
+            except: string[];
+            /** @enum {string} */
+            kind: "group";
+        } | {
+            inputs: components["schemas"]["MatchInputShape"][];
+            /** @enum {string} */
+            kind: "match";
+        };
+        MatchInputShape: {
+            attributes: string[];
+            columns: components["schemas"]["ColumnShape"][];
+            name: string;
         };
         MeasurementOut: {
             metric: string;
@@ -1250,52 +1551,57 @@ export interface components {
             updated_at: string;
             /** @description Names of the derived metrics whose expressions refer to the metric. */
             used_by: string[];
+            /**
+             * @description Saved charts whose current revision refers to the metric in an
+             *     expression or a run filter.
+             */
+            used_by_charts: components["schemas"]["ChartRef"][];
+            /**
+             * @description Dashboards whose current revision names the metric in a variable's
+             *     default or a placement's value.
+             */
+            used_by_dashboards: components["schemas"]["DashboardRef"][];
             value_type: components["schemas"]["MetricValueType"];
         };
         /** @enum {string} */
         MetricDirection: "higher_is_better" | "lower_is_better";
-        MetricInfo: {
-            /** @description The metric expression as requested. */
-            expression: string;
-            /** @description `scalar` or `series`. */
-            kind: string;
-            /** @description Unit of all values. */
-            unit: string;
-        };
         /** @enum {string} */
         MetricValueType: "float" | "integer" | "boolean";
-        OverlayResponse: {
-            excluded: components["schemas"]["Excluded"];
-            /** @description The common grid, if one was requested. */
-            grid?: number[] | null;
-            metric: components["schemas"]["MetricInfo"];
-            series: components["schemas"]["OverlaySeries"][];
-            /** @description True if more series matched than `max_series`. */
-            truncated: boolean;
-            x_dimension: string;
-            x_unit: string;
+        /** @description The output of a node as validation infers it. */
+        NodeShape: {
+            /**
+             * @description Attributes frames and points can have. `param.*` and `asset.*`
+             *     stand for every parameter and asset.
+             */
+            attributes: string[];
+            /** @description Columns of the frames; of the frames of `a` below a match level. */
+            columns: components["schemas"]["ColumnShape"][];
+            /** @description Group levels, outermost first. */
+            levels: components["schemas"]["LevelShape"][];
         };
-        OverlaySeries: {
-            case: components["schemas"]["CaseInfo"];
-            /** Format: uuid */
-            case_execution_id: string;
-            client_device: string;
-            is_warmup: boolean;
-            /** Format: int32 */
-            repetition: number;
-            run: components["schemas"]["RunRef"];
-            /** Format: uuid */
-            sample_id: string;
-            /** @description x values; absent when resampled onto the grid. */
-            x?: number[] | null;
-            /** @description y values; null where the series has no value at a grid point. */
-            y: (number | null)[];
+        /**
+         * @description The chart of a placement: a saved chart by id, or a built-in chart by
+         *     name.
+         */
+        PlacedChart: {
+            /** Format: int64 */
+            id: number;
+        } | {
+            builtin: string;
         };
-        PercentileValue: {
-            /** Format: double */
-            p: number;
-            /** Format: double */
-            value?: number | null;
+        /** @description A chart on a dashboard. The same chart can be placed more than once. */
+        Placement: {
+            chart: components["schemas"]["PlacedChart"];
+            layout: components["schemas"]["Layout"];
+            /**
+             * @description Values for variables of the chart, by name: a literal, or
+             *     `{"var": "<name>"}` for a variable of the dashboard. A chart variable
+             *     left out gets the dashboard variable of the same name, else its
+             *     default.
+             */
+            variables?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * @description Problem details (RFC 9457). `code` is a stable, machine-readable error
@@ -1325,10 +1631,62 @@ export interface components {
         RenamedDerivedMetric: components["schemas"]["DerivedMetric"] & {
             /** @description Derived metrics whose expressions were changed to the new name. */
             rewritten: string[];
+            /** @description Saved charts that got a new revision with the new name. */
+            rewritten_charts: components["schemas"]["ChartRef"][];
+            /** @description Dashboards that got a new revision with the new name. */
+            rewritten_dashboards: components["schemas"]["DashboardRef"][];
         };
         RenamedMetric: components["schemas"]["Metric"] & {
             /** @description Derived metrics whose expressions were changed to the new name. */
             rewritten: string[];
+            /** @description Saved charts that got a new revision with the new name. */
+            rewritten_charts: components["schemas"]["ChartRef"][];
+            /** @description Dashboards that got a new revision with the new name. */
+            rewritten_dashboards: components["schemas"]["DashboardRef"][];
+        };
+        /** @description Saves the content of an old revision as a new one. */
+        RestoreRevision: {
+            /**
+             * Format: int32
+             * @description The latest revision, as for a change.
+             */
+            based_on: number;
+            /**
+             * Format: int32
+             * @description The revision to restore.
+             */
+            revision: number;
+        };
+        /** @description Runs a chart spec that is not saved (FR-22, FR-23). */
+        RunChart: {
+            format?: null | components["schemas"]["ExportFormat"];
+            /**
+             * @description Most points per line for display (at least 2, default 2000): each
+             *     frame that reaches a `line` keeps the minimum and maximum of each
+             *     bucket of its points. Other visualizations are not downsampled.
+             */
+            max_points?: number | null;
+            /**
+             * @description Limits each source to the latest run that matches its filter. The
+             *     result is marked `partial`.
+             */
+            preview?: boolean;
+            /** @description The spec (format 1, ADR 0022). */
+            spec: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description Stops at this node and returns its output instead of what reaches
+             *     the visualization (preview of a node).
+             */
+            until?: string | null;
+            /**
+             * @description Values of the chart's variables, by name. A variable without a value
+             *     takes its default; without one, the run is rejected.
+             */
+            variables?: {
+                [key: string]: unknown;
+            };
         };
         RunDetail: components["schemas"]["RunSummary"] & {
             annotations: components["schemas"]["Annotation"][];
@@ -1343,80 +1701,33 @@ export interface components {
             /** @description Details of the shared environment. */
             shared_environment: Record<string, never>;
         };
-        /**
-         * @description Run filters (FR-11). Filters on case executions (device, scenario, asset,
-         *     parameters, metric) match runs with at least one current case execution
-         *     that satisfies all of them. Device and parameter filters use the values
-         *     after aliases.
-         */
-        RunFilter: {
-            /** @description Asset name. */
-            asset?: string | null;
-            /** @description Client device name after aliases. */
-            client_device?: string | null;
-            /** @description `next_cursor` of the previous page. */
-            cursor?: string | null;
-            /**
-             * Format: int64
-             * @description Page size, 1 to 500 (default 50).
-             */
-            limit?: number | null;
-            /** @description Metric name with a measurement or series in the run. */
-            metric?: string | null;
-            /**
-             * @description Parameter filter `name=value`, repeatable. The value is read as JSON
-             *     (`size=10` is a number, `mode="10"` a string); anything that is not a
-             *     JSON scalar is a string (`mode=fast`).
-             */
-            param?: string[];
-            /** @description Run id; repeat for several. */
-            run_id?: string[];
-            /** @description Scenario name. */
-            scenario?: string | null;
-            /** Format: int64 */
-            shared_environment_id?: number | null;
-            /**
-             * Format: date-time
-             * @description Measured start time at or after this time.
-             */
-            started_after?: string | null;
-            /**
-             * Format: date-time
-             * @description Measured start time before this time.
-             */
-            started_before?: string | null;
-            /** @description Status; repeat for several. */
-            status?: components["schemas"]["RunStatus"][];
-            /** @description Suite name. */
-            suite?: string | null;
-            sut_branch?: string | null;
-            sut_build_config?: string | null;
-            sut_commit?: string | null;
-            sut_tag?: string | null;
-            /** @description Tag; repeat to require several. */
-            tag?: string[];
-            triggered_by?: null | components["schemas"]["RunTrigger"];
-            /** @description Valid runs by default (FR-9). */
-            validity?: components["schemas"]["Validity"];
-        };
         RunList: {
             /** @description Pass as `cursor` to get the next page; absent on the last page. */
             next_cursor?: string | null;
             runs: components["schemas"]["RunSummary"][];
         };
-        RunRef: {
-            /** Format: uuid */
-            id: string;
-            is_valid: boolean;
-            /** Format: int64 */
-            shared_environment_id: number;
+        /** @description Runs a saved chart: [`RunChart`] without the spec. */
+        RunSavedChart: {
+            format?: null | components["schemas"]["ExportFormat"];
+            /** @description Most points per line for display (at least 2, default 2000). */
+            max_points?: number | null;
             /**
-             * Format: date-time
-             * @description Measured start time.
+             * @description Limits each source to the latest run that matches its filter. The
+             *     result is marked `partial`.
              */
-            started_at: string;
-            status: components["schemas"]["RunStatus"];
-            sut_version: components["schemas"]["SutVersion"];
+            preview?: boolean;
+            /**
+             * @description Stops at this node and returns its output instead of what reaches
+             *     the visualization.
+             */
+            until?: string | null;
+            /**
+             * @description Values of the chart's variables, by name. A variable without a value
+             *     takes its default; without one, the run is rejected.
+             */
+            variables?: {
+                [key: string]: unknown;
+            };
         };
         /** @enum {string} */
         RunStatus: "running" | "completed" | "failed" | "aborted";
@@ -1496,24 +1807,6 @@ export interface components {
              */
             created: boolean;
         };
-        SeriesAggregateResponse: {
-            excluded: components["schemas"]["Excluded"];
-            groups: components["schemas"]["SeriesGroup"][];
-            metric: components["schemas"]["MetricInfo"];
-            x_dimension: string;
-            x_unit: string;
-        };
-        /** @description Series of one run, case and device aggregated across samples. */
-        SeriesGroup: {
-            case: components["schemas"]["CaseInfo"];
-            client_device: string;
-            /** @description Number of series with a value at each grid point. */
-            n: number[];
-            n_series: number;
-            percentiles: components["schemas"]["BandValues"][];
-            run: components["schemas"]["RunRef"];
-            x: number[];
-        };
         SeriesMeta: {
             /** Format: uuid */
             id: string;
@@ -1539,31 +1832,6 @@ export interface components {
             x: number[];
             y: number[];
         };
-        SeriesViewRequest: {
-            filter?: components["schemas"]["RunFilter"];
-            grid?: null | components["schemas"]["GridSpec"];
-            include_warmup?: boolean;
-            /** @description Interpolation for resampling. */
-            interp?: components["schemas"]["InterpParam"];
-            /**
-             * @description Overlay without grid: downsample each series to at most this many
-             *     points (default 2000).
-             */
-            max_points?: number | null;
-            /** @description Most series in an overlay (default 500, at most 5000). */
-            max_series?: number | null;
-            /**
-             * @description A series: `series.<name>`, a derived series metric or a series
-             *     expression.
-             */
-            metric: string;
-            /** @description Aggregation: percentiles per grid point (default 25, 50, 75). */
-            percentiles?: number[] | null;
-            /** @description Unit of y. */
-            unit?: string | null;
-            /** @description Unit of x; default the x unit of the most recent series. */
-            x_unit?: string | null;
-        };
         /**
          * @description Sets or (with `target: null`) removes an alias. Every change is a new
          *     alias version (FR-7).
@@ -1576,34 +1844,10 @@ export interface components {
             /** @description JSON scalar, or `null` to remove the alias. */
             target: Record<string, never>;
         };
-        /**
-         * @description Aggregate across the samples of one run, case and device (FR-12).
-         *     Samples without a value (FR-12a) are counted in `n_no_value` and left
-         *     out of the statistics.
-         */
-        Stats: {
-            /** Format: double */
-            ci_high?: number | null;
-            /**
-             * Format: double
-             * @description Confidence interval of the mean.
-             */
-            ci_low?: number | null;
-            /** Format: double */
-            max?: number | null;
-            /** Format: double */
-            mean?: number | null;
-            /** Format: double */
-            median?: number | null;
-            /** Format: double */
-            min?: number | null;
-            /** @description Samples with a value. */
-            n: number;
-            /** @description Samples without a value. */
-            n_no_value: number;
-            percentiles: components["schemas"]["PercentileValue"][];
-            /** Format: double */
-            stddev?: number | null;
+        /** @description The samples a source selected. */
+        SourceSamples: {
+            id: string;
+            samples: number;
         };
         SuiteRef: {
             name: string;
@@ -1643,58 +1887,6 @@ export interface components {
          * @enum {string}
          */
         TokenScope: "read" | "annotate" | "write";
-        /** @enum {string} */
-        TrendMarker: "device_details_changed" | "shared_environment_changed" | "sut_version_changed";
-        /** @enum {string} */
-        TrendOrder: "started_at" | "sut_version";
-        TrendPoint: {
-            device_environment_ids: number[];
-            markers: components["schemas"]["TrendMarker"][];
-            /**
-             * Format: double
-             * @description Mean divided by the reference run's mean, if a reference is set.
-             */
-            relative_to_reference?: number | null;
-            run: components["schemas"]["RunRef"];
-            stats: components["schemas"]["Stats"];
-        };
-        TrendRequest: {
-            /** @description Client device name after aliases. */
-            client_device: string;
-            /** Format: double */
-            confidence?: number;
-            /** @description Further restrictions, e.g. a time range or a branch (FR-11). */
-            filter?: components["schemas"]["RunFilter"];
-            include_warmup?: boolean;
-            metric: string;
-            order_by?: components["schemas"]["TrendOrder"];
-            percentiles?: number[] | null;
-            /**
-             * Format: uuid
-             * @description Normalize to the mean of this run (FR-13).
-             */
-            reference_run_id?: string | null;
-            /**
-             * Format: int64
-             * @description Any test case of the case. Test cases whose parameters are equal
-             *     after aliases belong to the same case; other scenario versions never
-             *     do.
-             */
-            test_case_id: number;
-            unit?: string | null;
-        };
-        TrendResponse: {
-            /**
-             * @description Annotations on the runs, on the case's test cases, and points in time
-             *     within the trend.
-             */
-            annotations: components["schemas"]["Annotation"][];
-            case: components["schemas"]["CaseInfo"];
-            client_device: string;
-            excluded: components["schemas"]["Excluded"];
-            metric: components["schemas"]["MetricInfo"];
-            points: components["schemas"]["TrendPoint"][];
-        };
         Unit: {
             name: string;
             quantity: string;
@@ -1708,6 +1900,47 @@ export interface components {
         };
         UpdateAnnotation: {
             body: string;
+        };
+        /** @description Saves a new revision of a chart. */
+        UpdateChart: {
+            /**
+             * Format: int32
+             * @description The revision the change started from. If it is no longer the
+             *     latest, the save is rejected (409, `chart_changed`).
+             */
+            based_on: number;
+            description?: string;
+            /**
+             * @description The spec (format 1, ADR 0022). It must be well-formed; other
+             *     problems are reported and do not block the save.
+             */
+            spec: {
+                [key: string]: unknown;
+            };
+            title: string;
+        };
+        /** @description Saves a new revision of a dashboard. */
+        UpdateDashboard: {
+            /**
+             * Format: int32
+             * @description The revision the change started from. If it is no longer the
+             *     latest, the save is rejected (409, `dashboard_changed`).
+             */
+            based_on: number;
+            description?: string;
+            placements?: components["schemas"]["Placement"][];
+            title: string;
+            variables?: components["schemas"]["DashboardVariable"][];
+        };
+        /** @description Checks a chart spec without running it. */
+        ValidateChart: {
+            /**
+             * @description The spec (format 1, ADR 0022). Settings that are variables are
+             *     checked with their defaults.
+             */
+            spec: {
+                [key: string]: unknown;
+            };
         };
         ValidateExpression: {
             expression: string;
@@ -1739,6 +1972,11 @@ export interface components {
         };
         /** @enum {string} */
         Validity: "valid" | "invalid" | "all";
+        /**
+         * @description The type of a variable (ADR 0022, "Variables").
+         * @enum {string}
+         */
+        VariableType: "text" | "number" | "boolean" | "time" | "metric" | "run_filter" | "attribute";
         VersionedDefinition: {
             /** Format: int64 */
             id: number;
@@ -1793,242 +2031,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": null | components["schemas"]["Alias"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    aggregates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AggregatesRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AggregatesResponse"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    compare: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CompareRequest"];
-            };
-        };
-        responses: {
-            /** @description NDJSON stream of events */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/x-ndjson": components["schemas"]["CompareEvent"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    export: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExportRequest"];
-            };
-        };
-        responses: {
-            /** @description The file (text/csv, application/x-ndjson or application/vnd.apache.parquet) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": unknown;
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    series_aggregate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SeriesViewRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SeriesAggregateResponse"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    series_overlay: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SeriesViewRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OverlayResponse"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    trend: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TrendRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrendResponse"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             422: {
@@ -2294,6 +2296,384 @@ export interface operations {
             };
         };
     };
+    list_charts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartSummary"][];
+                };
+            };
+        };
+    };
+    create_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateChart"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chart"];
+                };
+            };
+            /** @description No title, or a spec that is not well-formed (`malformed_chart`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    run_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunChart"];
+            };
+        };
+        responses: {
+            /** @description NDJSON stream of events; with `format`, the file of the data that reaches the visualization: CSV, NDJSON with one object per row (not events) or Parquet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["ChartLine"];
+                    "text/csv": string;
+                    "application/vnd.apache.parquet": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    validate_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateChart"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartValidation"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chart"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateChart"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chart"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The chart was changed since `based_on` (`chart_changed`), or it is a built-in chart (`builtin_chart`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No title, or a spec that is not well-formed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A dashboard places the chart (`chart_in_use`), or it is a built-in chart (`builtin_chart`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restore_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRevision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chart"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The chart was changed since `based_on` (`chart_changed`), or it is a built-in chart (`builtin_chart`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    chart_revisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartRevision"][];
+                };
+            };
+            /** @description No such chart; built-in charts have no revisions */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    run_saved_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series` */
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunSavedChart"];
+            };
+        };
+        responses: {
+            /** @description NDJSON stream of events; with `format`, the file of the data that reaches the visualization */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["ChartLine"];
+                    "text/csv": string;
+                    "application/vnd.apache.parquet": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_client_devices: {
         parameters: {
             query?: never;
@@ -2309,6 +2689,243 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientDevice"][];
+                };
+            };
+        };
+    };
+    list_dashboards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardSummary"][];
+                };
+            };
+        };
+    };
+    create_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDashboard"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            /** @description No title, invalid variables or layout, an unknown built-in chart, or a saved chart that does not exist (`reference_not_found`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDashboard"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The dashboard was changed since `based_on` (`dashboard_changed`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restore_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRevision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The dashboard was changed since `based_on` (`dashboard_changed`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The revision places a chart that was deleted (`reference_not_found`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    dashboard_revisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardRevision"][];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -2492,7 +3109,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Other derived metrics use it */
+            /** @description Derived metrics, charts or dashboards use it */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2543,7 +3160,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid name */
+            /** @description Invalid name, or an expression of a derived metric, chart or dashboard would become too long */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2670,7 +3287,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The metric has results, or derived metrics use it */
+            /** @description The metric has results, or derived metrics, charts or dashboards use it */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2721,7 +3338,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid name */
+            /** @description Invalid name, or an expression of a derived metric, chart or dashboard would become too long */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2747,6 +3364,28 @@ export interface operations {
                 started_after?: string;
                 /** @description Measured start time before this time. */
                 started_before?: string;
+                /**
+                 * @description Measured start within the last N days (at least 1), counted from the
+                 *     server's time at the request.
+                 */
+                started_within_days?: number;
+                /**
+                 * @description Of the runs that match all other conditions, only the N (at least 1)
+                 *     with the newest measured start. `limit` and `cursor` page through them.
+                 */
+                latest_runs?: number;
+                /**
+                 * @description Measured start at or after that of the earliest run with this run tag.
+                 *     The marked run is looked up among all runs, whatever the other
+                 *     conditions say; 422 if no run has the tag.
+                 */
+                since_tag?: string;
+                /**
+                 * @description Measured start at or after that of the earliest run whose SUT version
+                 *     has this tag, e.g. a release. Looked up among all runs, whatever the
+                 *     other conditions say; 422 if no run has the tag.
+                 */
+                since_sut_tag?: string;
                 /** @description Status; repeat for several. */
                 status?: components["schemas"]["RunStatus"][];
                 triggered_by?: components["schemas"]["RunTrigger"];

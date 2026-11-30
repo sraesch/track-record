@@ -28,6 +28,7 @@ import {
   complete,
   type DslCompletionKind,
   type DslFunctionName,
+  type DslMode,
   type DslNames,
   type DslProblem,
   type DslTokenType,
@@ -47,6 +48,8 @@ export type DslEditorProps = {
   problems: readonly DslProblem[]
   /** Names offered by completion. */
   names: DslNames
+  /** What the expression computes with; `metric` by default. */
+  mode?: DslMode
   /** Id of the visible label. */
   labelledBy: string
   /** Ids of the help text and the list of problems. */
@@ -148,30 +151,48 @@ const tokenMarks: Record<DslTokenType, Decoration | null> = {
   punctuation: null,
 }
 
-function highlightTokens(text: string): DecorationSet {
+type Highlight = { mode: DslMode; inputs: readonly string[] }
+
+function highlightTokens(text: string, how: Highlight): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>()
-  for (const token of tokenize(text)) {
+  for (const token of tokenize(text, how.mode, how.inputs)) {
     const mark = tokenMarks[token.type]
     if (mark) builder.add(token.from, token.to, mark)
   }
   return builder.finish()
 }
 
-/** Highlighting with the DSL's tokenizer (syntax.ts), on every change. */
-const highlighting = ViewPlugin.fromClass(
-  class {
-    decorations: DecorationSet
-    constructor(view: EditorView) {
-      this.decorations = highlightTokens(view.state.doc.toString())
-    }
-    update(update: ViewUpdate) {
-      if (update.docChanged) {
-        this.decorations = highlightTokens(update.state.doc.toString())
+/** Asks the highlighting to run again: the mode or the inputs changed. */
+const rehighlight = StateEffect.define<null>()
+
+/**
+ * Highlighting with the DSL's tokenizer (syntax.ts), on every change of the
+ * text, and when the mode or the names of the inputs change (they arrive
+ * with the validation of the graph, after the editor is shown).
+ */
+const highlighting = (how: () => Highlight) =>
+  ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet
+      constructor(view: EditorView) {
+        this.decorations = highlightTokens(view.state.doc.toString(), how())
       }
-    }
-  },
-  { decorations: (plugin) => plugin.decorations },
-)
+      update(update: ViewUpdate) {
+        const again = update.transactions.some((tr) =>
+          tr.effects.some((e) => e.is(rehighlight)),
+        )
+        if (update.docChanged || again) {
+          this.decorations = highlightTokens(update.state.doc.toString(), how())
+        }
+      }
+    },
+    { decorations: (plugin) => plugin.decorations },
+  )
+
+const highlightOf = (props: DslEditorProps): Highlight => ({
+  mode: props.mode ?? 'metric',
+  inputs: (props.names.inputs ?? []).map((i) => i.name),
+})
 
 const setProblems = StateEffect.define<readonly DslProblem[]>()
 
@@ -219,6 +240,8 @@ const completionTypes: Record<DslCompletionKind, string> = {
   derived: 'variable',
   keyword: 'keyword',
   value: 'constant',
+  attribute: 'property',
+  column: 'variable',
 }
 
 const isFunction = (name: string): name is DslFunctionName =>
@@ -254,9 +277,9 @@ export function DslEditor(props: DslEditorProps) {
 
   useEffect(() => {
     const source = (context: CompletionContext): CompletionResult | null => {
-      const { names, kindLabel, functionInfo } = latest.current
+      const { names, kindLabel, functionInfo, mode = 'metric' } = latest.current
       const before = context.state.sliceDoc(0, context.pos)
-      const result = complete(before, names, context.explicit)
+      const result = complete(before, names, context.explicit, mode)
       if (!result) return null
       return {
         from: result.from,
@@ -270,7 +293,8 @@ export function DslEditor(props: DslEditorProps) {
               ? `${dslFunctions.find((f) => f.name === option.label)?.signature ?? ''}\n${functionInfo(option.label)}`
               : undefined,
         })),
-        validFor: /^[\w ]*$/,
+        // Attribute names have dots (`run.started_at`).
+        validFor: mode === 'metric' ? /^[\w ]*$/ : /^[\w.]*$/,
       }
     }
 
@@ -289,7 +313,7 @@ export function DslEditor(props: DslEditorProps) {
             ...defaultKeymap,
           ]),
           EditorView.lineWrapping,
-          highlighting,
+          highlighting(() => highlightOf(latest.current)),
           problemField,
           theme,
           attributes.current.of(contentAttributes(latest.current)),
@@ -324,6 +348,12 @@ export function DslEditor(props: DslEditorProps) {
   useEffect(() => {
     view.current?.dispatch({ effects: setProblems.of(problems) })
   }, [problems])
+
+  const how = highlightOf(props)
+  const howKey = `${how.mode}:${how.inputs.join(',')}`
+  useEffect(() => {
+    view.current?.dispatch({ effects: rehighlight.of(null) })
+  }, [howKey])
 
   useEffect(() => {
     view.current?.dispatch({

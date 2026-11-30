@@ -1,0 +1,9 @@
+/* The grid of a dashboard (ADR 0023). */
+.tr-dashboard-grid { min-width: 0; }
+.tr-dashboard-stack { display: grid; gap: var(--space-4); }
+.tr-dashboard-cell { min-width: 0; display: flex; flex-direction: column; }
+.tr-dashboard-stack > .tr-dashboard-cell { min-height: 240px; }
+.tr-dashboard-grid .react-grid-item.react-grid-placeholder { background: var(--accent); opacity: 0.15; border-radius: var(--radius-lg); }
+.tr-dashboard-grid .react-grid-item > .react-resizable-handle::after { border-color: var(--text-secondary); }
+/* Touch screens have no hover: show the resize handle all the time. */
+@media (hover: none) { .tr-dashboard-grid .react-grid-item > .react-resizable-handle { opacity: 1; } }

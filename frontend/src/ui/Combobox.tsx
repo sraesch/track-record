@@ -480,7 +480,8 @@ export function TagField({ values, onChange, inputValue, onInputChange, onAdd, i
   return (
     <Field id={id} {...field} boxClassName="ui-tags">
       {values.map((value, index) => (
-        <span key={value} className={cx('ui-chip', field.mono && 'ui-chip-mono')}>
+        // A value can come twice from outside (a URL); Enter never adds one twice.
+        <span key={`${index}:${value}`} className={cx('ui-chip', field.mono && 'ui-chip-mono')}>
           <span className="ui-chip-label">{value}</span>
           {!field.disabled && (
             <button

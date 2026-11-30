@@ -1,3 +1,74 @@
+## Unreleased
+
+### Charts and dashboards
+
+- **Charts** in the side menu lists the saved charts. Create one, duplicate
+  or delete it.
+- **Chart editor:** build a chart as a graph of nodes. Add a source, then
+  the steps that group, filter, reduce, match or combine its data, and end
+  with a visualization. Each node has a form for its settings, and settings
+  such as a metric, a run filter, a key or a unit can take one of the
+  chart's variables. Problems are shown at the
+  node and the setting they are about while you edit, and the selected
+  node shows a preview of what it produces on the latest run of each
+  source. The editor uses the whole window: node types on the left (click
+  one, or drag it onto the canvas), the graph in the middle with the
+  preview below it, and the settings of the node, the chart and its
+  variables on the right. Drag nodes and connections on the canvas, or do
+  everything with the keyboard in the list of nodes and the forms. If someone else saved
+  the chart meanwhile, your changes stay and can be saved as a new chart.
+  The spec can still be edited as JSON.
+- Open a chart to see it. Its variables (a branch, a metric, a run filter,
+  …) are in a form above it, and their values go into the link, so the
+  link shows the same chart again. While a chart runs, you see how many
+  samples it has read. A chart that cannot run says why, for example after
+  a metric it uses was changed.
+- Export the data of a chart as CSV, JSON or Parquet.
+- **History:** every save of a chart or dashboard is kept. Look at an
+  earlier revision and restore it.
+- **Dashboards** put several charts on one page and pass their variables
+  to them. Edit a dashboard to add and remove charts, drag and resize
+  them, and choose which value each chart gets.
+- **Trends**, **Compare** and **Series** in the side menu are built-in
+  charts. A trend follows a metric across runs, over time or over SUT
+  versions, marks where the SUT version, the shared environment or the
+  device details change and lists the annotations. A comparison shows a
+  metric side by side along runs, devices or parameters, one value per
+  run, with the differences to a reference and marks where another SUT
+  version or environment was used. The series view shows the median of
+  each run with a band, or every sample. They are listed first under
+  **Charts**; duplicate one to change it. Dashboards can show them too.
+- Where a difference cannot be computed because a value is missing, the
+  chart says "not computable", and tooltips show how many samples had a
+  value.
+- A metric or derived metric that saved charts or dashboards use cannot
+  be deleted; its dialog links them. Renaming it says that they get a new
+  revision with the new name.
+- On lines with many points, a single point between two gaps is still
+  drawn as a dot. Bar and heatmap tooltips also say "not computable".
+- Bars with error bars stay in the chart: their legend only names the
+  colors.
+- In the chart editor, renaming an input of a match renames it in the
+  expressions and settings below, and the JSON dialog refuses two nodes
+  with the same id. Run filter fields follow the same rules as in the
+  variable form.
+- An export that cannot be made says why instead of breaking off.
+- On dashboards, the keyboard moves through the charts in the order they
+  are shown.
+
+### Fixes
+
+- Derived metrics can combine metrics in your own units with spaces or
+  digits in their names, such as `render passes` or `1000 ops`: the unit
+  of the result now stays that unit, instead of one that fits nothing
+  else.
+- An alias for a very large whole-number parameter value (beyond
+  9,007,199,254,740,992) now applies only to that value, not to its
+  neighbours. `10` and `10.0` are still the same value.
+- A derived metric is checked again for each combination of units its
+  inputs come in, also when a unit contains `|` or `;`; it no longer
+  borrows the check of another result.
+
 ## 0.1.0 — 2026-11-23
 
 The first version of Track Record: a place that keeps your benchmark

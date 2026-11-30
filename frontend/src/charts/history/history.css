@@ -1,0 +1,13 @@
+/* The history of a chart or dashboard (FR-26): revisions and one of them. */
+.tr-history { display: grid; gap: var(--space-4); grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); align-items: start; }
+.tr-history-list { display: grid; gap: 2px; max-height: 60vh; overflow: auto; }
+.tr-history-item { all: unset; box-sizing: border-box; display: grid; gap: 2px; width: 100%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); cursor: pointer; }
+.tr-history-item:hover { background: var(--bg-200); }
+.tr-history-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.tr-history-picked, .tr-history-picked:hover { background: var(--accent-subtle); }
+.tr-history-detail { display: grid; gap: var(--space-3); min-width: 0; }
+.tr-history-detail .ui-pre { max-height: 50vh; }
+@media (max-width: 720px) {
+  .tr-history { grid-template-columns: minmax(0, 1fr); }
+  .tr-history-list { max-height: 30vh; }
+}

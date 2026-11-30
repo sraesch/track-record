@@ -13,8 +13,10 @@ please fix the text.
 
 The web UI uses a second API, `/ui/api/v1`, on the UI port. It has the same
 read, tag and annotation endpoints plus the operations that are reserved for
-the web UI (invalidating and deleting runs, API tokens, aliases, changing
-metrics and derived metrics). That API is not covered here.
+the web UI (invalidating and deleting runs, API tokens, aliases, changing,
+renaming and deleting metrics and derived metrics, and saving, restoring
+and deleting charts and dashboards and reading their history). That API is
+not covered here.
 
 ## Pages
 
@@ -28,7 +30,8 @@ metrics and derived metrics). That API is not covered here.
 | [Definitions](definitions.md) | Suites, scenarios, test cases, metrics, units, devices, environments, SUT versions, assets, aliases |
 | [Tags and annotations](annotations.md) | Tags on runs and test cases, free-text annotations |
 | [Derived metrics](derived-metrics.md) | Listing, validating and evaluating derived metrics; the expression language |
-| [Analysis](analysis.md) | Run filter, aggregates, trends, comparisons, series views, export |
+| [Analysis](analysis.md) | Run filter, the built-in charts for trends, comparisons and series, and how the removed analysis endpoints map to them |
+| [Charts](charts.md) | Running and checking chart specs, export of their data, saved charts and dashboards |
 
 ## Quick start
 
@@ -116,16 +119,17 @@ token of any scope.
 | `POST` | [`/api/v1/derived-metrics/validate`](derived-metrics.md#validate-an-expression) | read | Validate an expression |
 | `POST` | [`/api/v1/derived-metrics/evaluate`](derived-metrics.md#evaluate-an-expression) | read | Evaluate an expression on a case execution |
 
-### Analysis
+### Charts
 
 | Method | Path | Scope | Purpose |
 |---|---|---|---|
-| `POST` | [`/api/v1/analysis/aggregates`](analysis.md#aggregates) | read | Statistics per run, case and device |
-| `POST` | [`/api/v1/analysis/trend`](analysis.md#trend) | read | One case, metric and device across runs |
-| `POST` | [`/api/v1/analysis/compare`](analysis.md#compare) | read | Side-by-side comparison, streamed as NDJSON |
-| `POST` | [`/api/v1/analysis/series/overlay`](analysis.md#series-overlay) | read | Series of many samples, optionally on a common grid |
-| `POST` | [`/api/v1/analysis/series/aggregate`](analysis.md#series-aggregate) | read | Percentile bands of series per grid point |
-| `POST` | [`/api/v1/analysis/export`](analysis.md#export) | read | CSV, NDJSON or Parquet export, streamed |
+| `POST` | [`/api/v1/charts/run`](charts.md#run-a-chart) | read | Run a chart spec, streamed as NDJSON, or export its data |
+| `POST` | [`/api/v1/charts/validate`](charts.md#validate-a-chart) | read | Check a chart spec: problems and the output of each node |
+| `GET` | [`/api/v1/charts`](charts.md#list-charts) | read | Built-in and saved charts |
+| `GET` | [`/api/v1/charts/{chart_id}`](charts.md#get-a-chart) | read | A saved chart with its spec |
+| `POST` | [`/api/v1/charts/{chart_id}/run`](charts.md#run-a-saved-chart) | read | Run a saved chart, or a [built-in one](analysis.md#run-a-built-in-chart) (`trends`, `compare`, `series`), streamed as NDJSON, or export its data |
+| `GET` | [`/api/v1/dashboards`](charts.md#list-dashboards) | read | Dashboards |
+| `GET` | [`/api/v1/dashboards/{dashboard_id}`](charts.md#get-a-dashboard) | read | A dashboard with its placements |
 
 ## What the machine API cannot do
 
@@ -135,10 +139,13 @@ By design (NFR-2), no API token can:
 - create or revoke API tokens,
 - set or remove aliases,
 - change, rename or delete metrics,
-- save, rename or delete derived metrics.
+- save, rename or delete derived metrics,
+- save, restore or delete charts and dashboards, or read their history.
 
-These exist only on the UI port. Their paths are not routed on the machine
-port at all and answer `404 not_found`.
+These exist only on the UI port. They are not routed on the machine port
+at all: a path that exists only there answers `404 not_found`, another
+method on a path the machine port reads (such as `PUT` on
+`/api/v1/charts/{chart_id}`) `405`.
 
 The same tokens also authenticate the MCP server at `/mcp` on the machine
 port; see [backend/README.md](../../backend/README.md#mcp).

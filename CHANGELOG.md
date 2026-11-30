@@ -11,12 +11,224 @@ change that they can see.
 
 ## [Unreleased]
 
+### Added
+
+- Relative run selection in the run filter (FR-11,
+  [#25](https://github.com/sraesch/track-record/issues/25)):
+  `started_within_days`, `latest_runs`, `since_tag` and `since_sut_tag`, so
+  a saved view can follow new runs. They work in `GET /runs` on both ports,
+  in the MCP tool `list_runs` and in every chart source. A marked run is
+  looked up among all runs, the earliest one counts, and a tag that no run
+  has is a `422 validation_failed`.
+- Database tables for saved charts and dashboards with their history
+  (FR-26, [#31](https://github.com/sraesch/track-record/issues/31)):
+  every save adds a revision and is rejected if it is based on one that is
+  no longer the latest (`TR011`). Revisions never change, and restoring
+  saves an old one as a new revision. A chart that the current revision of
+  a dashboard places cannot be deleted (`TR012`). The web UI and the API
+  follow with [#32](https://github.com/sraesch/track-record/issues/32).
+- The source and structural nodes of charts (FR-22,
+  [#28](https://github.com/sraesch/track-record/issues/28)): a source loads
+  one frame per sample with every attribute of the sample (aliases applied,
+  invalid runs and warmup samples left out unless asked for, superseded
+  case executions never used, samples without an input counted as
+  excluded), and `filter`, `derive`, `group`, `flatten`, `sort`,
+  `select_latest` and `concatenate` arrange the frames. Derive expressions
+  compute with attributes such as `param.width`. One run of a chart may
+  load at most `TR_CHART_MAX_POINTS` points (10 million by default), the
+  attributes of each frame counting as points too (about 180 for the frame
+  of one sample). An empty text (or one of spaces) in the run filter
+  of a source is a problem, not a filter ([#52](https://github.com/sraesch/track-record/issues/52)). The
+  endpoints that run charts follow with
+  [#30](https://github.com/sraesch/track-record/issues/30).
+- The chart nodes that compute values (FR-22, FR-12, FR-12a, FR-13,
+  FR-19, [#29](https://github.com/sraesch/track-record/issues/29)):
+  `reduce` and `combine` with the statistics of the analysis (also `sum`,
+  `geomean`, `first` and `last`), `resample` onto a common grid, `match`
+  of frames with the same key (a group or a `select_latest` inside a
+  match keeps its inputs apart, [#52](https://github.com/sraesch/track-record/issues/52)), and `combine` expressions such as
+  `a.mean / b.mean` with units checked and inferred, also when a chart is
+  validated. No value is counted, never computed with.
+- Endpoints that run and check charts (FR-20, FR-22, FR-23,
+  [#30](https://github.com/sraesch/track-record/issues/30)):
+  `POST /charts/run` and `POST /charts/validate` on the machine port (any
+  token scope) and the UI port. A run streams NDJSON (`start`, `progress`,
+  one `result` with the tree that reaches the visualization and
+  `excluded` per source, then `done` or `error`). With `format` it returns
+  that data as CSV, NDJSON or Parquet instead. `until` stops at a node,
+  `preview` reads only the latest run of each source, and `max_points`
+  downsamples lines. All sources of a run are read from one snapshot, so
+  data uploaded or invalidated during the run does not change what it
+  sees. `TR_CHART_MAX_POINTS` now limits each run. Validation answers with
+  the problems per node and setting, with positions inside expressions,
+  and the columns, attributes and group levels of each node. See
+  `docs/rest/charts.md`.
+- Saved charts and dashboards in the API (FR-26, FR-27, NFR-2,
+  [#32](https://github.com/sraesch/track-record/issues/32)):
+  `GET /charts`, `GET /charts/{id}`, `POST /charts/{id}/run`,
+  `GET /dashboards` and `GET /dashboards/{id}` on the machine port (any
+  token scope) and the UI port, and the MCP tools `list_charts`,
+  `get_chart`, `run_chart` (a saved chart or a spec), `validate_chart`,
+  `list_dashboards` and `get_dashboard`. Saving, restoring and deleting
+  exist only on the UI port, with the history of each chart and
+  dashboard (`GET /charts/{id}/revisions`, `POST /charts/{id}/restore`
+  and the same for `/dashboards`). A save needs a well-formed spec
+  (`422 malformed_chart`); other problems are reported with the chart
+  (`valid`, `problems`) and do not block it. A save on an old revision is
+  `409 chart_changed` (`dashboard_changed`), deleting a chart that a
+  dashboard places is `409 chart_in_use`. A dashboard reports how its
+  placements fit their charts in `problems`. Renaming a metric or derived
+  metric saves a new revision of each chart and dashboard that uses it
+  (`rewritten_charts`, `rewritten_dashboards`), one that a chart or
+  dashboard uses cannot be deleted, and the metric and derived metric
+  lists name them (`used_by_charts`, `used_by_dashboards`).
+  See `docs/rest/charts.md`.
+- Axis units of charts (FR-13, FR-24,
+  [#34](https://github.com/sraesch/track-record/issues/34)): a chart run
+  returns the values of each axis of its visualization in one unit, the
+  unit set in `axes` or else the first one found, in the result and in the
+  export. Bands, error bars and `compare` follow their axis.
+- Chart and dashboard pages in the web UI (FR-21, FR-25, FR-26, NFR-7,
+  [#35](https://github.com/sraesch/track-record/issues/35)): `/charts`
+  lists, creates, duplicates and deletes charts; `/charts/:id` runs one
+  with the values of its variables in the URL (`?v.<name>=`), shows the
+  progress of the run, says why a chart cannot run, exports its data as
+  CSV, JSON or Parquet and restores earlier revisions.
+  `/dashboards` and `/dashboards/:id` place charts on a grid, pass the
+  dashboard's variables to them and edit placements by drag and drop or
+  with fields ([ADR 0023](docs/adr/0023-dashboard-grid.md),
+  react-grid-layout).
+- Built-in charts `trends`, `compare` and `series` (FR-16, FR-18, FR-19,
+  FR-27, [#36](https://github.com/sraesch/track-record/issues/36)): specs
+  that ship with the server (`track-record-core::chart::builtin`), listed
+  first by `GET /charts` with `builtin` instead of `id`, read and run by
+  name (`/charts/trends`, `/charts/trends/run`, MCP `get_chart` and
+  `run_chart` with `chart_id: "trends"`) and placed on dashboards
+  (`{"builtin": "trends"}`). Changing, restoring or deleting one is a
+  `409 builtin_chart`, and they have no revisions. They never pool runs,
+  keep scenario versions apart and count samples without a value; tests
+  hold them to the numbers of the analysis endpoints. Their variables are
+  in `docs/rest/charts.md`. In the web UI, `/trends`, `/compare` and
+  `/series` show them.
+- Node graph editor for charts in the web UI (FR-23, FR-25, FR-26,
+  [#33](https://github.com/sraesch/track-record/issues/33),
+  [ADR 0024](docs/adr/0024-node-graph-editor.md), React Flow):
+  `/charts/new` (with `?from=<id or name>` for a copy) and
+  `/charts/:id/edit` replace the JSON dialog. Nodes are added, connected,
+  moved, renamed and removed on a canvas or in a list, each node type has
+  a form for its settings, and any setting that takes a variable can be
+  bound to one of the chart's variables. The graph is validated while it
+  is edited (`POST /charts/validate`), with problems at their node and
+  setting; the selected node is previewed on the latest run of each source
+  (`POST /charts/run` with `until` and `preview`), marked as partial. A
+  save names the revision the edit started from; after a
+  `409 chart_changed` the work can be saved as a new chart or copied as
+  JSON. Node positions are kept in the spec (`position`). The spec can
+  still be edited as JSON from the editor. Derive and combine expressions
+  complete attribute names, inputs and their columns. The editor fills the
+  window: the chart's nodes and a palette of node types (search, click or
+  drag onto the canvas) on the left, the canvas with the preview docked
+  below it (resizable, can be hidden), and tabs for the node, the chart and
+  its variables on the right.
+- Chart spec format 1 (FR-25, ADR 0022): a variable can be `optional`
+  (without a value, the settings it stands for are left out), an entry of
+  a list of attributes can be a variable that stands for its items
+  (`["run", {"var": "along"}]`), and the `interp` of a resample can be a
+  variable.
+- The result of a chart run whose line shows annotations has the
+  `annotations` of the runs, test cases and time range it covers (FR-18).
+- Chart frames have the attribute `test_case.id` (family `sample`), the
+  test case of the sample (FR-22).
+- `server.config.chartMaxPoints` in the Helm chart sets
+  `TR_CHART_MAX_POINTS`, the points one chart run may hold (NFR-7).
+
+### Changed
+
+- `ChartSummary` and `Chart` have `id`, `revision`, `created_at` and
+  `updated_at` only for saved charts; built-in charts have `builtin`
+  instead. The path parameter `chart_id` takes an id or the name of a
+  built-in chart (FR-27, [#36](https://github.com/sraesch/track-record/issues/36)).
+- Chart runs after the review of the designer branch (FR-16, FR-20,
+  FR-22, NFR-7):
+  - The `error` event of a chart run has a `status`, the HTTP status the
+    same problem has before the stream starts; MCP `run_chart` errors
+    during a run have `status`, `code` and `detail` like every other tool
+    error, plus `node` and `setting`.
+  - An export (`format`) evaluates the chart before the file starts: a
+    node that fails on the data is `422 chart_failed`, more points than
+    the chart may hold or a column named like an attribute is
+    `422 validation_failed`, instead of a `200` that breaks off.
+  - The built-in `compare` takes only parameters (`param.<name>`) in
+    `exclude`; another attribute is `422 invalid_chart`.
+  - `param.*` and `asset.*` are patterns, not attribute names: a key or a
+    role that names one is a validation problem.
+  - Progress is reported after every batch a source loads, not every
+    2,000 samples, and a run whose client went away stops loading and
+    gives its database connection back.
+  - Evaluating metric expressions, converting, serializing and exporting
+    results run off the async runtime, so a large chart no longer stalls
+    other requests.
+  - A dashboard variable that feeds a chart's metric or run filter
+    variable of another type counts as a use of the metric it names and
+    is renamed with it (FR-26).
+- Uploads reject a parameter whose name contains a backtick (`` ` ``) with
+  `422 validation_failed` (FR-4): expressions quote names in backticks, so
+  such a parameter could not be read in a chart's derive expression. An
+  identical retry of a case execution stored before keeps returning 200
+  (FR-3).
+
+### Removed
+
+- **Breaking:** the analysis endpoints of the machine API and the MCP
+  analysis tools (FR-12, FR-16, FR-18 to FR-20, FR-27,
+  [#37](https://github.com/sraesch/track-record/issues/37)). The built-in
+  charts return their numbers; run them with
+  `POST /api/v1/charts/{name}/run` (MCP `run_chart` with `chart_id`).
+  [docs/rest/analysis.md](docs/rest/analysis.md) maps every old field.
+  Also gone on the UI port (`/ui/api/v1/analysis/*`).
+  - `POST /api/v1/analysis/aggregates`: `trends`, whose points carry the
+    statistics `a.*` per run, case and device.
+  - `POST /api/v1/analysis/trend`: `trends`, narrowed to the case and
+    device with `filter`; `reference_run` for `reference_run_id`, `x:
+    "sut.commit"` for `order_by: sut_version`.
+  - `POST /api/v1/analysis/compare`: `compare`, with `along` for the
+    dimension and a run filter as `reference`.
+  - `POST /api/v1/analysis/series/aggregate`: `series`.
+  - `POST /api/v1/analysis/series/overlay`: `series` with
+    `split: ["sample.id"]`; without a grid, a spec of a source and a line.
+  - `POST /api/v1/analysis/export`: `format` on a chart run; `trends` for
+    `level: aggregates`, a spec of a source and a table for
+    `level: samples`.
+  - MCP `aggregates`, `trend` and `compare`: `run_chart` with `chart_id`
+    `trends` or `compare`.
+
 ### Fixed
 
+- A NUL character in a text or JSON value is rejected with
+  `422 invalid_value` on every endpoint instead of failing with `500`.
 - The OpenAPI documents (`backend/openapi/machine.json`, `ui.json`) declare
   error responses as `application/problem+json`, the media type the server
   sends, instead of `application/json`. Clients generated from them, such as
   the web UI's API types, now match the actual responses.
+- Custom units with spaces (`render passes`) keep their meaning in unit
+  algebra (FR-13a, FR-17): the units a derived metric or a derive node
+  computes from them, such as `render passes*render passes` or
+  `sqrt(...)` of it, read back as the same unit, instead of becoming a
+  custom unit of their own that converts to nothing. Spaces around a unit
+  symbol no longer count either (`kB / s` is `kB/s`). The same holds for
+  custom units whose names start with a digit (`1000 ops`), and a
+  denominator with `·` is put in parentheses (`m/(s·s)`). A unit whose
+  exponents overflow converts to no other unit.
+- Aliases of numeric parameter values match the exact value (FR-14):
+  integers beyond 2^53 no longer share an alias with their neighbours;
+  `10` still matches `10.0`.
+- Derived metrics and analysis views check an expression once per
+  combination of input units under a key that no unit text can fake: a
+  unit or x dimension containing `|` or `;` no longer reuses the check of
+  another sample (FR-17).
+- Units are read to a nesting of 64 parentheses or square roots; a deeper
+  unit from the data is a custom unit as it is instead of exhausting the
+  server's stack (FR-13a).
 
 ## [0.1.0] - 2026-11-23
 

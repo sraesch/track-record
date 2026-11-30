@@ -1,0 +1,322 @@
+{
+  "path": "/analysis/compare",
+  "request": {
+    "dimension": "run",
+    "metric": "time_to(series.fps, 1000)"
+  },
+  "response": {
+    "rows": [
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "cells": [
+          {
+            "difference": null,
+            "is_reference": false,
+            "not_computable": false,
+            "runs": [
+              {
+                "excluded_parameters": [],
+                "run": {
+                  "id": "<b>",
+                  "is_valid": true,
+                  "shared_environment_id": 1,
+                  "started_at": "2026-11-02T10:00:00Z",
+                  "status": "running",
+                  "sut_version": {
+                    "branch": "main",
+                    "build_config": "release",
+                    "commit": "def",
+                    "id": 2,
+                    "tag": null
+                  }
+                },
+                "stats": {
+                  "ci_high": null,
+                  "ci_low": null,
+                  "max": null,
+                  "mean": null,
+                  "median": null,
+                  "min": null,
+                  "n": 0,
+                  "n_no_value": 1,
+                  "percentiles": [
+                    {
+                      "p": 5.0,
+                      "value": null
+                    },
+                    {
+                      "p": 25.0,
+                      "value": null
+                    },
+                    {
+                      "p": 75.0,
+                      "value": null
+                    },
+                    {
+                      "p": 95.0,
+                      "value": null
+                    }
+                  ],
+                  "stddev": null
+                }
+              }
+            ],
+            "shared_environment_differs": false,
+            "sut_version_differs": false,
+            "value": "<b>"
+          }
+        ],
+        "client_device": "iphone",
+        "type": "row"
+      },
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "cells": [
+          {
+            "difference": null,
+            "is_reference": true,
+            "not_computable": false,
+            "runs": [
+              {
+                "excluded_parameters": [],
+                "run": {
+                  "id": "<a>",
+                  "is_valid": true,
+                  "shared_environment_id": 1,
+                  "started_at": "2026-11-01T10:00:00Z",
+                  "status": "running",
+                  "sut_version": {
+                    "branch": "main",
+                    "build_config": "release",
+                    "commit": "abc",
+                    "id": 1,
+                    "tag": null
+                  }
+                },
+                "stats": {
+                  "ci_high": null,
+                  "ci_low": null,
+                  "max": null,
+                  "mean": null,
+                  "median": null,
+                  "min": null,
+                  "n": 0,
+                  "n_no_value": 3,
+                  "percentiles": [
+                    {
+                      "p": 5.0,
+                      "value": null
+                    },
+                    {
+                      "p": 25.0,
+                      "value": null
+                    },
+                    {
+                      "p": 75.0,
+                      "value": null
+                    },
+                    {
+                      "p": 95.0,
+                      "value": null
+                    }
+                  ],
+                  "stddev": null
+                }
+              }
+            ],
+            "shared_environment_differs": false,
+            "sut_version_differs": false,
+            "value": "<a>"
+          },
+          {
+            "difference": null,
+            "is_reference": false,
+            "not_computable": true,
+            "runs": [
+              {
+                "excluded_parameters": [],
+                "run": {
+                  "id": "<b>",
+                  "is_valid": true,
+                  "shared_environment_id": 1,
+                  "started_at": "2026-11-02T10:00:00Z",
+                  "status": "running",
+                  "sut_version": {
+                    "branch": "main",
+                    "build_config": "release",
+                    "commit": "def",
+                    "id": 2,
+                    "tag": null
+                  }
+                },
+                "stats": {
+                  "ci_high": null,
+                  "ci_low": null,
+                  "max": null,
+                  "mean": null,
+                  "median": null,
+                  "min": null,
+                  "n": 0,
+                  "n_no_value": 2,
+                  "percentiles": [
+                    {
+                      "p": 5.0,
+                      "value": null
+                    },
+                    {
+                      "p": 25.0,
+                      "value": null
+                    },
+                    {
+                      "p": 75.0,
+                      "value": null
+                    },
+                    {
+                      "p": 95.0,
+                      "value": null
+                    }
+                  ],
+                  "stddev": null
+                }
+              }
+            ],
+            "shared_environment_differs": false,
+            "sut_version_differs": true,
+            "value": "<b>"
+          }
+        ],
+        "client_device": "pixel-8",
+        "type": "row"
+      },
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "new",
+            "size_mb": 20
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            2
+          ]
+        },
+        "cells": [
+          {
+            "difference": null,
+            "is_reference": true,
+            "not_computable": false,
+            "runs": [
+              {
+                "excluded_parameters": [],
+                "run": {
+                  "id": "<a>",
+                  "is_valid": true,
+                  "shared_environment_id": 1,
+                  "started_at": "2026-11-01T10:00:00Z",
+                  "status": "running",
+                  "sut_version": {
+                    "branch": "main",
+                    "build_config": "release",
+                    "commit": "abc",
+                    "id": 1,
+                    "tag": null
+                  }
+                },
+                "stats": {
+                  "ci_high": null,
+                  "ci_low": null,
+                  "max": null,
+                  "mean": null,
+                  "median": null,
+                  "min": null,
+                  "n": 0,
+                  "n_no_value": 2,
+                  "percentiles": [
+                    {
+                      "p": 5.0,
+                      "value": null
+                    },
+                    {
+                      "p": 25.0,
+                      "value": null
+                    },
+                    {
+                      "p": 75.0,
+                      "value": null
+                    },
+                    {
+                      "p": 95.0,
+                      "value": null
+                    }
+                  ],
+                  "stddev": null
+                }
+              }
+            ],
+            "shared_environment_differs": false,
+            "sut_version_differs": false,
+            "value": "<a>"
+          }
+        ],
+        "client_device": "pixel-8",
+        "type": "row"
+      }
+    ]
+  }
+}

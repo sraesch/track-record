@@ -57,6 +57,7 @@ cargo run -p track-record-server -- serve
 | `TR_MAX_BODY_BYTES` | 256 MiB | Maximum JSON request body |
 | `TR_DATABASE_MAX_CONNECTIONS` | `16` | Pool size |
 | `TR_MCP_ALLOWED_HOSTS` | empty | Comma-separated `Host` values accepted on `/mcp` (`host` or `host:port`); empty disables the check |
+| `TR_CHART_MAX_POINTS` | `10000000` | Points one run of a chart may hold in memory, over all its sources; the attributes of each frame count as points too (ADR 0022) |
 | `RUST_LOG` | `info` | Log filter; logs are JSON |
 
 The server does not migrate the database. It refuses to start if a migration
@@ -115,8 +116,10 @@ not exist yet and never changes one
 metric, direction and description are ignored, and another unit or value
 type is rejected with 409 `metric_definition_conflict`.
 
-Invalidation, hard delete, token management, alias editing, changing metrics
-and saving derived metrics exist only on the UI port.
+Invalidation, hard delete, token management, alias editing, changing,
+renaming and deleting metrics and derived metrics, saving derived metrics,
+and saving, restoring and deleting charts and dashboards (and reading their
+history) exist only on the UI port.
 
 ### Metrics
 
@@ -133,9 +136,9 @@ A metric has one definition and no versions; `GET /metrics` lists them with
   expressions of the derived metrics that use it (`rewritten`). An upload
   under the old name creates a new metric.
 - `DELETE /ui/api/v1/metrics/{name}` deletes a metric without results that
-  no derived metric uses; otherwise 409 `metric_in_use`.
+  no derived metric, chart or dashboard uses; otherwise 409 `metric_in_use`.
 
-### Derived metrics and analysis
+### Derived metrics
 
 Derived metrics are DSL expressions over the metrics of one sample
 ([ADR 0009](../docs/adr/0009-derived-metric-dsl-and-analysis.md)), e.g.
@@ -148,32 +151,47 @@ Derived metrics are DSL expressions over the metrics of one sample
 - `PUT /ui/api/v1/derived-metrics/{name}` creates a derived metric (201) or
   changes its definition (200), UI port only. There are no versions
   ([ADR 0017](../docs/adr/0017-derived-metrics-without-versions.md)): a
-  change applies to every analysis and to the derived metrics built on the
+  change applies to every chart and to the derived metrics built on the
   changed one, and is rejected with 422 if it would make one of them invalid.
 - `POST /ui/api/v1/derived-metrics/{name}/rename` renames a derived metric
   and rewrites the expressions of the derived metrics that use it
   (`rewritten`); `DELETE /ui/api/v1/derived-metrics/{name}` deletes one,
-  409 `derived_metric_in_use` while others use it. UI port only.
+  409 `derived_metric_in_use` while derived metrics, charts or dashboards
+  use it. UI port only.
 - `POST /derived-metrics/evaluate` evaluates an expression or a saved derived
   metric on the samples of one case execution.
 
-The analysis endpoints take a JSON view spec with a run filter, the metric as
-a DSL expression, an optional unit and `include_warmup`:
+### Analysis and charts
 
-| Endpoint | Result |
-|---|---|
-| `POST /analysis/aggregates` | Statistics per run, case and device (FR-12) |
-| `POST /analysis/trend` | One case, metric and device across runs, with markers and annotations (FR-18) |
-| `POST /analysis/compare` | Side-by-side comparison along run, device or parameters, streamed as NDJSON (FR-16) |
-| `POST /analysis/series/overlay`, `/analysis/series/aggregate` | Series on a common grid, percentile bands (FR-19) |
-| `POST /analysis/export` | CSV, NDJSON or Parquet, streamed (FR-20) |
+Analysis across runs is done with charts
+([ADR 0022](../docs/adr/0022-chart-and-dashboard-designer.md)): graphs of
+nodes from sources to one visualization. The analysis endpoints of 0.1.0
+(`/analysis/*`) are gone; the built-in charts `trends`, `compare` and
+`series` return their numbers ([docs/rest/analysis.md](../docs/rest/analysis.md)
+maps the old requests to them):
 
-For example:
+- `POST /charts/run` runs a spec (NDJSON events, or a file with `format`),
+  `POST /charts/validate` checks one.
+- `GET /charts`, `GET /charts/{id}` and `POST /charts/{id}/run` list, read
+  and run saved charts, and the built-in ones by name; `GET /dashboards`
+  and `GET /dashboards/{id}` list and read dashboards. Both ports, any
+  token scope.
+- Saving is UI port only: `POST /charts`, `PUT /charts/{id}` (with the
+  `based_on` revision; 409 `chart_changed` on an old one),
+  `DELETE /charts/{id}` (409 `chart_in_use` while a dashboard places it),
+  `GET /charts/{id}/revisions`, `POST /charts/{id}/restore`, and the same
+  for `/dashboards`. A save needs a well-formed spec; other problems are
+  reported with the chart.
+- Renaming a metric or derived metric saves a new revision of each chart
+  and dashboard that uses it (`rewritten_charts`, `rewritten_dashboards`);
+  one that a chart or dashboard uses cannot be deleted.
+
+For example, the trend of `load_time` on `main`:
 
 ```bash
-curl -s -X POST localhost:8081/ui/api/v1/analysis/aggregates \
+curl -sN -X POST localhost:8081/ui/api/v1/charts/trends/run \
   -H 'Content-Type: application/json' \
-  -d '{"metric": "load_time", "unit": "ms", "filter": {"sut_branch": "main"}}'
+  -d '{"variables": {"metric": "load_time", "unit": "ms", "filter": {"sut_branch": "main"}}}'
 ```
 
 ## MCP
@@ -183,12 +201,19 @@ responses). It authenticates with the same API tokens as `/api`:
 
 - any token gets the read tools: runs and case executions, the catalogue
   (suites, scenarios, test cases, metrics, devices, derived metrics,
-  annotations), `aggregates`, `trend`, `compare` and the derived metric
-  `validate_derived_metric` / `evaluate_derived_metric`;
+  annotations), the derived metric
+  `validate_derived_metric` / `evaluate_derived_metric`, and charts and
+  dashboards: `list_charts`, `get_chart`, `run_chart` (a saved or built-in
+  chart or a spec, the stream collected into one result; analysis runs the
+  built-in `trends`, `compare` and `series`), `validate_chart`,
+  `list_dashboards`, `get_dashboard`;
 - an `annotate` token also gets the tag and annotation tools.
 
-There are no upload, invalidation or deletion tools. Tool parameters are the
-REST request bodies, and results are the REST response bodies. To connect a
+There are no upload, invalidation or deletion tools, and none that save
+charts or dashboards. Tool parameters are the
+REST request bodies, and results are the REST response bodies; `run_chart`
+joins the bodies of `POST /charts/run` and `POST /charts/{chart_id}/run`
+(`chart_id` or `spec`) without `format`. To connect a
 client, e.g. Claude Code:
 
 ```bash

@@ -21,7 +21,7 @@ use std::fmt;
 
 pub use ast::{Expr, ExprKind, References};
 pub use check::{Checked, Kind, Signature};
-pub use parser::parse;
+pub use parser::{parse, parse_attributes, parse_columns};
 
 /// Longest accepted expression, in bytes.
 pub const MAX_SOURCE_LEN: usize = 4096;
@@ -31,7 +31,7 @@ pub const MAX_DEPTH: usize = 64;
 pub const MAX_COMPOSITION_DEPTH: usize = 32;
 
 /// Byte range in the source.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
 pub struct Span {
     pub start: usize,
     pub end: usize,

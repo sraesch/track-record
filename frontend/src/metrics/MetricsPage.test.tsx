@@ -21,6 +21,8 @@ const metric = (
   updated_at: '2026-11-01T08:00:00Z',
   has_results: true,
   used_by: [],
+  used_by_charts: [],
+  used_by_dashboards: [],
   ...fields,
 })
 
@@ -228,6 +230,45 @@ describe('Metrics page', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
     expect(requests.map((r) => r.method)).toEqual(['DELETE'])
+  })
+
+  it('names the charts and dashboards that keep a metric from being deleted', async () => {
+    setup({
+      '/ui/api/v1/metrics': () => [
+        metric(4, 'frames', {
+          has_results: false,
+          used_by_charts: [{ id: 12, title: 'Frame budget' }],
+          used_by_dashboards: [{ id: 3, title: 'Release' }],
+        }),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/metrics')
+    await table()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Delete metric frames' }),
+    )
+    const blocked = within(await dialog('Delete frames?'))
+    expect(blocked.getByText(/saved charts or dashboards use it/)).toBeVisible()
+    expect(blocked.getByRole('link', { name: 'Frame budget' })).toHaveAttribute(
+      'href',
+      '/charts/12',
+    )
+    expect(blocked.getByRole('link', { name: 'Release' })).toBeVisible()
+    expect(blocked.getByRole('button', { name: 'Delete' })).toBeDisabled()
+    await user.click(blocked.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+
+    // A rename says which of them get a new revision.
+    await user.click(
+      screen.getByRole('button', { name: 'Rename metric frames' }),
+    )
+    const rename = within(await dialog('Rename frames'))
+    expect(rename.getByText(/get a new revision/)).toBeVisible()
+    expect(rename.getByRole('link', { name: 'Frame budget' })).toBeVisible()
   })
 
   it('links a metric to the runs that measured it', async () => {

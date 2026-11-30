@@ -26,18 +26,12 @@ pub struct Summary {
 
 /// Summarizes values. `confidence` is the level of the interval, e.g. 0.95.
 pub fn summarize(values: &[Option<f64>], percentiles: &[f64], confidence: f64) -> Summary {
-    let mut v: Vec<f64> = values
-        .iter()
-        .filter_map(|x| x.filter(|x| x.is_finite()))
-        .collect();
+    let mut v: Vec<f64> = finite(values).collect();
     let n_no_value = values.len() - v.len();
     v.sort_by(f64::total_cmp);
     let n = v.len();
     let mean = (n > 0).then(|| mean_sorted(&v));
-    let stddev = (n > 1).then(|| {
-        let m = mean.unwrap_or(0.0);
-        (v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1) as f64).sqrt()
-    });
+    let stddev = (n > 1).then(|| stddev_sorted(&v));
     let ci = match (mean, stddev) {
         (Some(m), Some(s)) => {
             let t = t_quantile(0.5 + confidence / 2.0, (n - 1) as f64);
@@ -64,8 +58,58 @@ pub fn summarize(values: &[Option<f64>], percentiles: &[f64], confidence: f64) -
 
 /// Mean with Kahan-Neumaier summation, so long runs of samples stay exact.
 fn mean_sorted(v: &[f64]) -> f64 {
+    let n = v.len() as f64;
+    let sum = neumaier(v.iter().copied());
+    let mean = if sum.is_finite() {
+        sum / n
+    } else {
+        // The sum overflows; the mean of finite values does not.
+        let scale = largest(v);
+        scale * (neumaier(v.iter().map(|x| x / scale)) / n)
+    };
+    // Rounding never takes it beyond the values.
+    mean.clamp(v[0], v[v.len() - 1])
+}
+
+/// Sample standard deviation of sorted finite values (at least two).
+/// Computed on the values scaled by a power of two, which is exact, so
+/// that neither the deviations nor their squares overflow; the result is
+/// that of the unscaled values. One beyond the range of `f64` is infinite.
+fn stddev_sorted(v: &[f64]) -> f64 {
+    let n = v.len() as f64;
+    let p = power_of_two_at_least(largest(v));
+    let m = neumaier(v.iter().map(|x| x / p)) / n;
+    // Scaled by the largest deviation too, so that small deviations keep
+    // their precision when squared.
+    let d = v.iter().map(|x| (x / p - m).abs()).fold(0.0f64, f64::max);
+    if d == 0.0 {
+        return 0.0;
+    }
+    let squares = v.iter().map(|x| ((x / p - m) / d).powi(2)).sum::<f64>();
+    p * (d * (squares / (n - 1.0)).sqrt())
+}
+
+/// The smallest power of two at least `x` (a finite, non-negative value),
+/// between 2^-1022 and 2^1023, so that it and its inverse are exact.
+fn power_of_two_at_least(x: f64) -> f64 {
+    let e = if x > 0.0 { x.log2().ceil() as i32 } else { 0 };
+    let e = e.clamp(-1022, 1023);
+    let mut p = 2f64.powi(e);
+    if p < x && e < 1023 {
+        p *= 2.0;
+    }
+    p
+}
+
+/// The largest magnitude of the values.
+fn largest(v: &[f64]) -> f64 {
+    v.iter().map(|x| x.abs()).fold(0.0, f64::max)
+}
+
+/// Sum with Kahan-Neumaier summation.
+fn neumaier(values: impl IntoIterator<Item = f64>) -> f64 {
     let (mut sum, mut c) = (0.0f64, 0.0f64);
-    for &x in v {
+    for x in values {
         let t = sum + x;
         if sum.abs() >= x.abs() {
             c += (sum - t) + x;
@@ -74,7 +118,54 @@ fn mean_sorted(v: &[f64]) -> f64 {
         }
         sum = t;
     }
-    (sum + c) / v.len() as f64
+    sum + c
+}
+
+/// The values that are values: finite ones.
+fn finite(values: &[Option<f64>]) -> impl DoubleEndedIterator<Item = f64> + '_ {
+    values.iter().filter_map(|x| x.filter(|x| x.is_finite()))
+}
+
+/// Sum of the values; no value if there are none (FR-12a).
+pub fn sum(values: &[Option<f64>]) -> Option<f64> {
+    let v: Vec<f64> = finite(values).collect();
+    if v.is_empty() {
+        return None;
+    }
+    let sum = neumaier(v.iter().copied());
+    if sum.is_finite() {
+        return Some(sum);
+    }
+    // An intermediate sum overflowed; the total may not. Scaling by a power
+    // of two is exact (but for values far below the total, which do not
+    // count in it), so the scaled sum rounds as the true one does and
+    // scaling back overflows only if the total does.
+    let scale = 2f64.powi(64);
+    Some(neumaier(v.iter().map(|x| x / scale)) * scale).filter(|s| s.is_finite())
+}
+
+/// Geometric mean of the values: no value if there are none or one is
+/// negative, 0 if one is 0.
+pub fn geomean(values: &[Option<f64>]) -> Option<f64> {
+    let v: Vec<f64> = finite(values).collect();
+    if v.is_empty() || v.iter().any(|x| *x < 0.0) {
+        return None;
+    }
+    if v.contains(&0.0) {
+        return Some(0.0);
+    }
+    let mean_ln = neumaier(v.iter().map(|x| x.ln())) / v.len() as f64;
+    Some(mean_ln.exp()).filter(|g| g.is_finite())
+}
+
+/// The first value, skipping no value.
+pub fn first(values: &[Option<f64>]) -> Option<f64> {
+    finite(values).next()
+}
+
+/// The last value, skipping no value.
+pub fn last(values: &[Option<f64>]) -> Option<f64> {
+    finite(values).next_back()
 }
 
 /// Percentile of sorted values with linear interpolation between closest
@@ -293,6 +384,76 @@ mod tests {
             (s.mean, s.median, s.stddev, s.ci),
             (Some(3.0), Some(3.0), None, None)
         );
+    }
+
+    #[test]
+    fn large_values_do_not_overflow_the_mean_or_the_stddev() {
+        let s = summarize(&[Some(1e308), Some(1e308)], &[], 0.95);
+        assert_eq!(s.mean, Some(1e308));
+        let s = summarize(&[Some(f64::MAX); 3], &[], 0.95);
+        assert_eq!(s.mean, Some(f64::MAX));
+        assert_eq!(s.stddev, Some(0.0));
+        let s = summarize(&[Some(1e308), Some(-1e308)], &[], 0.95);
+        assert_eq!(s.mean, Some(0.0));
+        let expected = 1e308 * 2.0f64.sqrt();
+        assert!(close(s.stddev.unwrap(), expected, expected * 1e-12));
+        // The deviation of a large value from the mean overflows unscaled.
+        let s = summarize(
+            &[Some(-1.6e308), Some(1.6e308), Some(1.6e308), Some(1.6e308)],
+            &[],
+            0.95,
+        );
+        assert_eq!(s.mean, Some(8e307));
+        assert!(close(s.stddev.unwrap(), 1.6e308, 1.6e308 * 1e-12));
+        // Small values and the usual case are unchanged.
+        let s = summarize(&[Some(1e-300), Some(3e-300)], &[], 0.95);
+        assert!(close(s.stddev.unwrap(), 2f64.sqrt() * 1e-300, 1e-312));
+        let s = summarize(&[Some(2.0), Some(4.0), Some(4.0), Some(5.0)], &[], 0.95);
+        assert!(close(s.stddev.unwrap(), (4.75f64 / 3.0).sqrt(), 1e-15));
+    }
+
+    #[test]
+    fn sums_skip_no_value_and_have_none_without_values() {
+        assert_eq!(
+            sum(&[Some(1.0), None, Some(2.5), Some(f64::NAN)]),
+            Some(3.5)
+        );
+        assert_eq!(sum(&[None, None]), None);
+        assert_eq!(sum(&[]), None);
+        assert_eq!(sum(&[Some(0.0)]), Some(0.0));
+        // Neumaier keeps the small terms.
+        assert_eq!(sum(&[Some(1e16), Some(1.0), Some(-1e16)]), Some(1.0));
+        assert_eq!(sum(&[Some(f64::MAX), Some(f64::MAX)]), None);
+        // An overflow on the way that a later value cancels.
+        assert_eq!(sum(&[Some(1e308), Some(1e308), Some(-1e308)]), Some(1e308));
+        assert_eq!(sum(&[Some(1e308), Some(-1e308), Some(1e308)]), Some(1e308));
+        // A total of exactly f64::MAX after an overflow on the way.
+        let a = f64::MAX.next_down();
+        let u = f64::MAX - a;
+        assert_eq!(sum(&[Some(a), Some(a), Some(-a), Some(u)]), Some(f64::MAX));
+    }
+
+    #[test]
+    fn geomean_has_no_value_for_negatives() {
+        assert!(close(
+            geomean(&[Some(2.0), Some(8.0), None]).unwrap(),
+            4.0,
+            1e-12
+        ));
+        assert_eq!(geomean(&[Some(2.0), Some(0.0)]), Some(0.0));
+        assert_eq!(geomean(&[Some(2.0), Some(-1.0)]), None);
+        assert_eq!(geomean(&[Some(0.0), Some(-1.0)]), None);
+        assert_eq!(geomean(&[None]), None);
+        assert_eq!(geomean(&[]), None);
+    }
+
+    #[test]
+    fn first_and_last_skip_no_value() {
+        let v = [None, Some(1.0), Some(f64::INFINITY), Some(2.0), None];
+        assert_eq!(first(&v), Some(1.0));
+        assert_eq!(last(&v), Some(2.0));
+        assert_eq!(first(&[None]), None);
+        assert_eq!(last(&[]), None);
     }
 
     #[test]

@@ -10,11 +10,12 @@
 //!   another unit they are read in that unit.
 //! - A change of the unit also reaches the derived metrics that use the
 //!   metric. One that would make such a derived metric invalid is rejected.
-//! - Renaming rewrites the expressions of the derived metrics that use the
-//!   metric. Uploads identify a metric by its name, so the harness has to
+//! - Renaming rewrites the expressions of the derived metrics and saves a
+//!   new revision of the charts and dashboards that use the metric (ADR
+//!   0022). Uploads identify a metric by its name, so the harness has to
 //!   send the new name from then on.
-//! - Only a metric without results that no derived metric uses can be
-//!   deleted (FR-8).
+//! - Only a metric without results that no derived metric, chart or
+//!   dashboard uses can be deleted (FR-8).
 
 use std::collections::HashMap;
 
@@ -27,6 +28,8 @@ use utoipa::ToSchema;
 
 use crate::db::{MetricDirection, MetricValueType};
 use crate::error::{ApiError, ApiResult};
+use crate::service::charts::saved::{self, ChartRef, MetricKind};
+use crate::service::dashboards::DashboardRef;
 use crate::service::derived;
 
 /// An uploaded metric. It has one definition, which can be changed in the
@@ -48,6 +51,12 @@ pub struct Metric {
     pub has_results: bool,
     /// Names of the derived metrics whose expressions refer to the metric.
     pub used_by: Vec<String>,
+    /// Saved charts whose current revision refers to the metric in an
+    /// expression or a run filter.
+    pub used_by_charts: Vec<ChartRef>,
+    /// Dashboards whose current revision names the metric in a variable's
+    /// default or a placement's value.
+    pub used_by_dashboards: Vec<DashboardRef>,
 }
 
 type MetricRow = (
@@ -74,11 +83,17 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Metri
     .bind(name)
     .fetch_all(pool)
     .await?;
-    let mut users: HashMap<String, Vec<String>> = if rows.is_empty() {
-        HashMap::new()
-    } else {
-        derived::metric_users(pool).await?
-    };
+    let (mut users, mut charts, mut dashboards): (HashMap<String, Vec<String>>, _, _) =
+        if rows.is_empty() {
+            Default::default()
+        } else {
+            let (charts, dashboards) = saved::users(&mut *pool.acquire().await?).await?;
+            (
+                derived::metric_users(pool).await?,
+                charts.metrics,
+                dashboards.metrics,
+            )
+        };
     Ok(rows
         .into_iter()
         .map(
@@ -95,6 +110,8 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Metri
             )| Metric {
                 id,
                 used_by: users.remove(&name).unwrap_or_default(),
+                used_by_charts: charts.remove(&name).unwrap_or_default(),
+                used_by_dashboards: dashboards.remove(&name).unwrap_or_default(),
                 name,
                 unit,
                 value_type,
@@ -187,6 +204,10 @@ pub struct RenameMetric {
 pub struct RenamedMetric {
     /// Derived metrics whose expressions were changed to the new name.
     pub rewritten: Vec<String>,
+    /// Saved charts that got a new revision with the new name.
+    pub rewritten_charts: Vec<ChartRef>,
+    /// Dashboards that got a new revision with the new name.
+    pub rewritten_dashboards: Vec<DashboardRef>,
     #[serde(flatten)]
     pub metric: Metric,
 }
@@ -202,7 +223,8 @@ fn check_name(name: &str) -> ApiResult<()> {
 
 /// Renames a metric (ADR 0018). Its results stay with it. The expressions
 /// of the derived metrics that use it are changed to the new name in the
-/// same transaction. Ad-hoc expressions elsewhere (e.g. in an analysis
+/// same transaction, and the charts and dashboards that use it get a new revision with
+/// the new name (ADR 0022). Ad-hoc expressions elsewhere (e.g. in an analysis
 /// view's URL) that use the old name stop working, and an upload under the
 /// old name creates a new metric.
 pub async fn rename(pool: &PgPool, name: &str, req: &RenameMetric) -> ApiResult<RenamedMetric> {
@@ -210,6 +232,8 @@ pub async fn rename(pool: &PgPool, name: &str, req: &RenameMetric) -> ApiResult<
     if req.name == name {
         return Ok(RenamedMetric {
             rewritten: vec![],
+            rewritten_charts: vec![],
+            rewritten_dashboards: vec![],
             metric: get(pool, name).await?,
         });
     }
@@ -243,16 +267,19 @@ pub async fn rename(pool: &PgPool, name: &str, req: &RenameMetric) -> ApiResult<
             .await?;
         rewritten.push(user_name);
     }
+    let saved = saved::rename_in_saved(&mut tx, MetricKind::Uploaded, name, &req.name).await?;
     tx.commit().await?;
     Ok(RenamedMetric {
         rewritten,
+        rewritten_charts: saved.charts,
+        rewritten_dashboards: saved.dashboards,
         metric: get(pool, &req.name).await?,
     })
 }
 
 /// Deletes a metric (ADR 0018). Not possible while it has results (they are
-/// deleted only with their run, FR-8) or while derived metrics use it (409,
-/// `metric_in_use`).
+/// deleted only with their run, FR-8) or while derived metrics, charts
+/// or dashboards use it (409, `metric_in_use`).
 pub async fn delete(pool: &PgPool, name: &str) -> ApiResult<()> {
     let mut tx = pool.begin().await?;
     // The lock that saves of derived metrics take: what uses the metric
@@ -278,6 +305,7 @@ pub async fn delete(pool: &PgPool, name: &str) -> ApiResult<()> {
             ),
         ));
     }
+    saved::check_unused(&mut tx, MetricKind::Uploaded, name).await?;
     let deleted: bool = sqlx::query_scalar("SELECT delete_metric($1)")
         .bind(name)
         .fetch_one(&mut *tx)

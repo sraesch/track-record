@@ -1,6 +1,7 @@
 //! MCP server on the machine port: tools per token scope, read tools give the
 //! same results as REST, tag and annotation tools write through the same
-//! services. No upload, invalidation or deletion tools exist.
+//! services. No upload, invalidation or deletion tools exist, and none that
+//! save charts or dashboards.
 
 mod common;
 
@@ -64,21 +65,24 @@ async fn call_err(client: &Client, name: &str, args: Value) -> Value {
 }
 
 const READ_TOOLS: &[&str] = &[
-    "aggregates",
-    "compare",
     "evaluate_derived_metric",
     "get_case_execution",
+    "get_chart",
+    "get_dashboard",
     "get_run",
     "list_annotations",
     "list_case_executions",
+    "list_charts",
     "list_client_devices",
+    "list_dashboards",
     "list_derived_metrics",
     "list_metrics",
     "list_runs",
     "list_scenarios",
     "list_suites",
     "list_test_cases",
-    "trend",
+    "run_chart",
+    "validate_chart",
     "validate_derived_metric",
 ];
 
@@ -116,6 +120,10 @@ async fn tools_depend_on_the_token_scope() {
         "delete_run",
         "token",
         "alias",
+        "save",
+        "restore",
+        "create_chart",
+        "dashboard_revision",
     ] {
         assert!(
             !names.iter().any(|n| n.contains(forbidden)),
@@ -221,6 +229,19 @@ async fn read_tools_return_what_rest_returns() {
     let (_, rest) = read.get(&app.m("/runs?client_device=pixel-8")).await;
     assert_eq!(runs, rest);
     assert_eq!(runs["runs"][0]["id"], json!(run_a));
+    let runs = call(&client, "list_runs", json!({"latest_runs": 1})).await;
+    let (_, rest) = read.get(&app.m("/runs?latest_runs=1")).await;
+    assert_eq!(runs, rest);
+    assert_eq!(runs["runs"].as_array().unwrap().len(), 1);
+    assert_eq!(runs["runs"][0]["id"], json!(run_b));
+    let runs = call(&client, "list_runs", json!({"since_tag": "nightly"})).await;
+    assert_eq!(runs["runs"].as_array().unwrap().len(), 2);
+    let runs = call(&client, "list_runs", json!({"started_within_days": 1})).await;
+    assert_eq!(
+        runs["runs"],
+        json!([]),
+        "the seeded runs started on 2026-11-01 and 02"
+    );
 
     let run = call(&client, "get_run", json!({"run_id": run_b})).await;
     let (_, rest) = read.get(&app.m(&format!("/runs/{run_b}"))).await;
@@ -244,38 +265,32 @@ async fn read_tools_return_what_rest_returns() {
     let metrics = call(&client, "list_metrics", json!({})).await;
     assert_eq!(metrics["items"].as_array().unwrap().len(), 3);
 
-    let req = json!({"metric": "load_time", "unit": "ms"});
-    let aggregates = call(&client, "aggregates", req.clone()).await;
-    let (status, rest) = read.post(&app.m("/analysis/aggregates"), &req).await;
-    assert_eq!(status, StatusCode::OK, "{rest}");
-    assert_eq!(aggregates, rest);
-
-    let test_case_id = ce["test_case"]["id"].clone();
-    let req = json!({"test_case_id": test_case_id, "client_device": "pixel-8",
-                     "metric": "load_time"});
-    let trend = call(&client, "trend", req.clone()).await;
-    let (status, rest) = read.post(&app.m("/analysis/trend"), &req).await;
-    assert_eq!(status, StatusCode::OK, "{rest}");
-    assert_eq!(trend, rest);
-
-    // The comparison stream collected into one result.
+    // Analysis is a built-in chart: the comparison stream collected into
+    // one result, with the tree of the REST run.
+    let variables = json!({"metric": "load_time", "along": ["device.name"],
+                           "reference": {"client_device": "pixel-8"}});
     let compare = call(
         &client,
-        "compare",
-        json!({"metric": "load_time", "dimension": "client_device",
-               "values": ["pixel-8", "iphone-16"]}),
+        "run_chart",
+        json!({"chart_id": "compare", "variables": variables}),
     )
     .await;
-    assert_eq!(compare["dimension"], "client_device");
-    assert_eq!(compare["reference"], "pixel-8");
-    let rows = compare["rows"].as_array().unwrap();
-    assert_eq!(rows.len(), 1, "{compare}");
-    let cells = rows[0]["cells"].as_array().unwrap();
-    assert_eq!(cells.len(), 2);
-    assert_eq!(cells[0]["is_reference"], true);
-    // Same SUT version and environment: nothing is marked.
-    assert_eq!(cells[1]["sut_version_differs"], false);
-    assert!(compare["excluded"].is_object());
+    let (status, events) = ndjson(
+        &read,
+        &app.m("/charts/compare/run"),
+        &json!({"variables": variables}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{events:?}");
+    let rest = events.iter().find(|e| e["type"] == "result").unwrap();
+    assert_eq!(compare["tree"], rest["tree"]);
+    assert_eq!(compare["excluded"], rest["excluded"]);
+    assert!(
+        compare["tree"]["groups"]
+            .as_array()
+            .is_some_and(|g| !g.is_empty()),
+        "{compare}"
+    );
 
     // Derived metric DSL is the same as in the API.
     let ok = call(
@@ -310,16 +325,19 @@ async fn tool_errors_carry_the_api_error_code() {
     assert_eq!(err["code"], "not_found");
     assert_eq!(err["status"], 404);
 
-    let err = call_err(&client, "aggregates", json!({"metric": "nope"})).await;
-    assert_eq!(err["status"], 422, "{err}");
+    let err = call_err(&client, "list_runs", json!({"since_sut_tag": "nope"})).await;
+    assert_eq!(
+        (err["code"].as_str(), err["status"].as_i64()),
+        (Some("validation_failed"), Some(422))
+    );
 
     let err = call_err(
         &client,
-        "compare",
-        json!({"metric": "load_time", "dimension": "parameters"}),
+        "run_chart",
+        json!({"chart_id": "trends", "variables": {"metric": "nope"}}),
     )
     .await;
-    assert_eq!(err["code"], "bad_request");
+    assert_eq!(err["status"], 422, "{err}");
 
     // Arguments are checked against the schema; a mismatch is a tool error.
     let result = call_raw(&client, "get_run", json!({"run_id": "not-a-uuid"})).await;
@@ -412,4 +430,191 @@ async fn annotate_tools_write_tags_and_annotations() {
     call(&client, "delete_annotation", json!({"annotation_id": id})).await;
     let (status, _) = read.get(&app.m(&format!("/annotations/{id}"))).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+/// The mean of `load_time` per run.
+fn trend_spec() -> Value {
+    json!({
+        "format": 1,
+        "variables": [{"name": "branch", "type": "text", "default": "main"}],
+        "nodes": [
+            {"id": "runs", "type": "source", "metric": "load_time",
+             "filter": {"sut_branch": {"var": "branch"}}},
+            {"id": "per_run", "type": "group", "input": "runs", "by": ["run.id"]},
+            {"id": "samples", "type": "concatenate", "input": "per_run"},
+            {"id": "stats", "type": "reduce", "input": "samples", "functions": ["mean"]},
+            {"id": "chart", "type": "line", "input": "stats", "x": "run.started_at", "y": "mean"}
+        ]
+    })
+}
+
+#[tokio::test]
+async fn chart_tools_list_read_run_and_check_charts_with_every_scope() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    seed_run(&write, &app, "pixel-8", "2026-11-02T10:00:00Z").await;
+    let ui = app.ui_client();
+    let (status, chart) = ui
+        .post(
+            &app.u("/charts"),
+            &json!({"title": "Load time", "spec": trend_spec()}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{chart}");
+    let chart_id = chart["id"].as_i64().unwrap();
+    let (status, dashboard) = ui
+        .post(
+            &app.u("/dashboards"),
+            &json!({"title": "Overview",
+                    "variables": [{"name": "branch", "type": "text", "default": "main"}],
+                    "placements": [{"chart": {"id": chart_id},
+                                    "layout": {"x": 0, "y": 0, "w": 4, "h": 3}}]}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{dashboard}");
+    let dashboard_id = dashboard["id"].as_i64().unwrap();
+    let (_, rest_chart) = write.get(&app.m(&format!("/charts/{chart_id}"))).await;
+    let (_, rest_dashboard) = write
+        .get(&app.m(&format!("/dashboards/{dashboard_id}")))
+        .await;
+
+    for scope in [TokenScope::Read, TokenScope::Annotate, TokenScope::Write] {
+        let client = mcp(&app, scope).await;
+
+        let list = call(&client, "list_charts", json!({})).await;
+        assert_eq!(list["items"][0]["builtin"], "trends", "{scope:?}");
+        assert_eq!(list["items"][3]["id"], chart_id, "{scope:?}");
+        let got = call(&client, "get_chart", json!({"chart_id": chart_id})).await;
+        assert_eq!(got, rest_chart);
+        let err = call_err(&client, "get_chart", json!({"chart_id": 999})).await;
+        assert_eq!(err["code"], "not_found");
+        // Built-in charts by name.
+        let got = call(&client, "get_chart", json!({"chart_id": "series"})).await;
+        assert_eq!(got["builtin"], "series");
+        let err = call_err(&client, "get_chart", json!({"chart_id": "nope"})).await;
+        assert_eq!(err["code"], "not_found");
+        let run = call(
+            &client,
+            "run_chart",
+            json!({"chart_id": "trends", "variables": {"metric": "load_time"}}),
+        )
+        .await;
+        assert_eq!(run["node"], "chart", "{run}");
+        assert_eq!(
+            run["tree"]["frames"][0]["points"].as_array().unwrap().len(),
+            2
+        );
+
+        let list = call(&client, "list_dashboards", json!({})).await;
+        assert_eq!(list["items"][0]["title"], "Overview");
+        let got = call(
+            &client,
+            "get_dashboard",
+            json!({"dashboard_id": dashboard_id}),
+        )
+        .await;
+        assert_eq!(got, rest_dashboard);
+
+        // A saved chart: the stream collected into one result.
+        let run = call(&client, "run_chart", json!({"chart_id": chart_id})).await;
+        assert_eq!(run["node"], "chart", "{run}");
+        assert_eq!(run["partial"], false);
+        assert_eq!(run["sources"], json!([{"id": "runs", "samples": 4}]));
+        assert_eq!(run["total_samples"], 4);
+        let points = run["tree"]["frames"][0]["points"].as_array().unwrap();
+        assert_eq!(points.len(), 2, "{run}");
+        assert_eq!(points[0]["values"][0], 1.375);
+        assert!(run["excluded"]["runs"].is_object());
+
+        // A spec of its own, with variables and `until`.
+        let run = call(
+            &client,
+            "run_chart",
+            json!({"spec": trend_spec(), "variables": {"branch": "main"}, "until": "runs"}),
+        )
+        .await;
+        assert_eq!(
+            (&run["node"], &run["partial"]),
+            (&json!("runs"), &json!(true))
+        );
+        assert_eq!(run["tree"]["frames"].as_array().unwrap().len(), 4);
+
+        let err = call_err(&client, "run_chart", json!({})).await;
+        assert_eq!(err["code"], "bad_request");
+        let err = call_err(
+            &client,
+            "run_chart",
+            json!({"chart_id": chart_id, "variables": {"nope": 1}}),
+        )
+        .await;
+        assert_eq!(err["code"], "invalid_chart");
+
+        let checked = call(&client, "validate_chart", json!({"spec": trend_spec()})).await;
+        assert_eq!(checked["valid"], true, "{checked}");
+        assert!(checked["nodes"]["stats"]["columns"].is_array());
+        let mut broken = trend_spec();
+        broken["nodes"][0]["metric"] = json!("load_time +");
+        let checked = call(&client, "validate_chart", json!({"spec": broken})).await;
+        assert_eq!(
+            (&checked["well_formed"], &checked["valid"]),
+            (&json!(true), &json!(false))
+        );
+        assert_eq!(checked["problems"][0]["node"], "runs");
+    }
+}
+
+/// Errors after a run started have the shape of every other tool error,
+/// with the node (review of the designer branch).
+#[tokio::test]
+async fn run_chart_errors_during_the_run_carry_status_code_and_node() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    seed_run(&write, &app, "pixel-8", "2026-11-02T10:00:00Z").await;
+    let client = mcp(&app, TokenScope::Read).await;
+
+    // Matching by case alone finds two samples of the reference per case.
+    let spec = json!({
+        "format": 1,
+        "nodes": [
+            {"id": "runs", "type": "source", "metric": "load_time"},
+            {"id": "ref", "type": "source", "metric": "load_time"},
+            {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+             "only": ["case"]},
+            {"id": "ratio", "type": "combine", "input": "pairs",
+             "expressions": [{"name": "ratio", "expression": "a.y / b.y"}]},
+            {"id": "chart", "type": "line", "input": "ratio", "x": "run.started_at", "y": "ratio"}
+        ]
+    });
+    let err = call_err(
+        &client,
+        "run_chart",
+        json!({"spec": spec, "until": "pairs"}),
+    )
+    .await;
+    assert_eq!(
+        (&err["status"], &err["code"], &err["node"]),
+        (&json!(422), &json!("chart_failed"), &json!("pairs")),
+        "{err}"
+    );
+
+    // Four samples do not fit into a budget of two points.
+    let app = app!(|s: &mut track_record_server::AppState| s.chart_limits.max_points = 2);
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    let client = mcp(&app, TokenScope::Read).await;
+    let err = call_err(&client, "run_chart", json!({"spec": trend_spec()})).await;
+    assert_eq!(
+        (&err["status"], &err["code"]),
+        (&json!(422), &json!("validation_failed")),
+        "{err}"
+    );
+    assert!(
+        err["detail"]
+            .as_str()
+            .unwrap()
+            .contains("narrow the filter"),
+        "{err}"
+    );
 }

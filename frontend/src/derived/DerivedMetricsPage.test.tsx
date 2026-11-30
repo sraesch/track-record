@@ -34,6 +34,8 @@ const metric = (
   created_at: '2026-11-01T08:00:00Z',
   updated_at: '2026-11-03T08:00:00Z',
   uses: [],
+  used_by_charts: [],
+  used_by_dashboards: [],
   ...overrides,
 })
 
@@ -407,6 +409,30 @@ describe('Derived metrics', () => {
     await waitFor(() =>
       expect(list.queryByRole('link', { name: /^efficiency/ })).toBeNull(),
     )
+  })
+
+  it('does not delete a derived metric that a dashboard uses', async () => {
+    mockApi({
+      [listPath]: () => [
+        metric('throughput', {
+          used_by_dashboards: [{ id: 3, title: 'Release' }],
+        }),
+      ],
+    })
+    renderApp('/derived-metrics?name=throughput')
+    const user = userEvent.setup()
+    await user.click(
+      within(await panel('throughput')).getByRole('button', { name: 'Delete' }),
+    )
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Delete throughput?' }),
+    )
+    expect(dialog.getByText(/saved charts or dashboards use it/)).toBeVisible()
+    expect(dialog.getByRole('link', { name: 'Release' })).toHaveAttribute(
+      'href',
+      '/dashboards/3',
+    )
+    expect(dialog.getByRole('button', { name: 'Delete' })).toBeDisabled()
   })
 
   it('tries the expression on a case execution', async () => {
