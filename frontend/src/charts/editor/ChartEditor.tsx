@@ -1,6 +1,6 @@
-import { TextField } from '@graphite/react'
-import { ArrowLeft, Braces, Save, Settings2 } from 'lucide-react'
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { Tabs, TextField } from '@graphite/react'
+import { ArrowLeft, Braces, CircleCheck, Save, TriangleAlert } from 'lucide-react'
+import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBlocker, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
@@ -8,8 +8,6 @@ import { useMetrics } from '../../metrics/queries'
 import { useDerivedMetrics } from '../../derived/queries'
 import { ConfirmDialog } from '../../pages/ConfirmDialog'
 import { CopyButton } from '../../pages/CopyButton'
-import { PageHeader } from '../../pages/PageHeader'
-import { Section } from '../../pages/Section'
 import { useDebouncedValue } from '../../pages/useDebouncedValue'
 import { Alert, AnchorButton, Button, LinkButton, Spinner, Stack, TextArea } from '../../ui'
 import { ProblemList } from '../run/ChartRunView'
@@ -31,11 +29,15 @@ import {
   withoutPositions,
 } from './model/graph'
 import { indexProblems, noProblems } from './model/problems'
-import type { EditorSpec, NodeType } from './model/types'
+import type { EditorSpec, NodeType, Position } from './model/types'
 import { NodeList } from './NodeList'
-import { type Checked, Preview } from './preview/Preview'
+import type { Checked } from './preview/Preview'
+import { PreviewDock } from './preview/PreviewDock'
 import { SpecJsonDialog } from './SpecJsonDialog'
 import './editor.css'
+
+/** What the panel on the right shows. */
+type InspectorTab = 'node' | 'chart' | 'variables'
 
 /** Pause in editing after which the spec is checked. */
 const validationDelay = 400
@@ -49,9 +51,11 @@ type Props = {
 }
 
 /**
- * The editor of a chart (FR-23, ADR 0024): the graph on a canvas and as a
- * list, the form of the selected node, the chart's title, description and
- * variables, and the preview of the selected node. The server validates
+ * The editor of a chart (FR-23, ADR 0024), a workspace that fills the
+ * window: the nodes as a list and the palette of node types on the left,
+ * the graph on a canvas with the preview of the selected node docked below
+ * it, and on the right tabs with the form of the selected node, the
+ * chart's title and description, and its variables. The server validates
  * the graph while it is edited; problems are shown at their node and
  * setting. Saving sends the revision the edit is based on (FR-26).
  */
@@ -165,10 +169,20 @@ export function ChartEditor({ base, initial, back }: Props) {
     }
   }
 
+  // The inspector shows the form of a node as soon as one is selected.
+  const tabsId = useId()
+  const [tab, setTab] = useState<InspectorTab>('chart')
+  const [shownSelection, setShownSelection] = useState(state.selected)
+  if (shownSelection !== state.selected) {
+    setShownSelection(state.selected)
+    if (state.selected !== undefined) setTab('node')
+  }
+
   const change = (spec: EditorSpec, selected?: string | null) =>
     dispatch({ type: 'spec', spec, selected })
-  const add = (type: NodeType) => {
-    const added = addNode(state.spec, type, state.selected)
+  const select = (id: string | undefined) => dispatch({ type: 'select', id })
+  const add = (type: NodeType, at?: Position) => {
+    const added = addNode(state.spec, type, state.selected, at)
     change(added.spec, added.id)
   }
   const remove = (id: string) => change(removeNode(state.spec, id), null)
@@ -180,36 +194,56 @@ export function ChartEditor({ base, initial, back }: Props) {
   const selectedNode = state.selected ? findNode(state.spec, state.selected) : undefined
   const saveError = (base ? update : create).error ?? create.error
 
+  const title = base ? t('chartEditor.editTitle', { title: base.title }) : t('chartEditor.newTitle')
+  const variableCount = state.spec.variables?.length ?? 0
+  const inspectorTabs = [
+    { value: 'node' as const, label: t('chartEditor.tabs.node') },
+    { value: 'chart' as const, label: t('chartEditor.tabs.chart') },
+    {
+      value: 'variables' as const,
+      label: t('chartEditor.tabs.variables'),
+      ...(variableCount > 0 ? { count: variableCount } : {}),
+    },
+  ]
+
   return (
-    <>
-      <PageHeader
-        title={base ? t('chartEditor.editTitle', { title: base.title }) : t('chartEditor.newTitle')}
-        before={
-          <LinkButton to={back} variant="ghost" size="sm" icon={ArrowLeft} className="tr-chart-back">
-            {base ? t('chartEditor.backToChart') : t('chartPages.back')}
-          </LinkButton>
-        }
-        actions={
-          <Stack row gap={1} wrap>
-            <Button icon={Braces} onClick={() => setJsonOpen((n) => (n ?? 0) + 1)}>
-              {t('chartEditor.json.action')}
-            </Button>
-            <LinkButton to={back} variant="ghost">
-              {t('common.cancel')}
-            </LinkButton>
-            <Button variant="primary" icon={Save} onClick={save} disabled={!canSave} loading={pending}>
-              {t('common.save')}
-            </Button>
-          </Stack>
-        }
-      />
-      <Stack gap={3}>
+    <div className="tr-workspace">
+      {/* React puts it into <head>: "<title> · Track Record". */}
+      <title>{`${title} · ${t('app.name')}`}</title>
+      <header className="tr-workspace-bar">
+        <LinkButton to={back} variant="ghost" size="sm" icon={ArrowLeft}>
+          {base ? t('chartEditor.backToChart') : t('chartPages.back')}
+        </LinkButton>
+        <span className="tr-workspace-divider" aria-hidden />
+        <h1 className="title-2 ui-heading tr-workspace-title">{title}</h1>
+        <ValidationStatus
+          pending={!current}
+          failed={validation.isError}
+          wellFormed={result?.well_formed}
+          valid={result?.valid}
+          count={result?.problems.length ?? 0}
+        />
+        <span className="ui-grow" />
         {(titleMissing || notWellFormed) && (
-          <output className="ui-text ui-secondary tr-editor-note">
+          <output className="ui-text ui-secondary tr-workspace-note">
             {titleMissing ? t('chartEditor.saveNeedsTitle') : t('chartEditor.saveNeedsWellFormed')}
           </output>
         )}
-        {conflict ? (
+        <Stack row gap={1} wrap>
+          <Button icon={Braces} onClick={() => setJsonOpen((n) => (n ?? 0) + 1)}>
+            {t('chartEditor.json.action')}
+          </Button>
+          <LinkButton to={back} variant="ghost">
+            {t('common.cancel')}
+          </LinkButton>
+          <Button variant="primary" icon={Save} onClick={save} disabled={!canSave} loading={pending}>
+            {t('common.save')}
+          </Button>
+        </Stack>
+      </header>
+
+      {conflict ? (
+        <div className="tr-workspace-alerts">
           <Alert tone="error" title={t('chartEditor.conflict.title')}>
             <p className="ui-text">{t('chartEditor.conflict.text')}</p>
             <Stack row gap={1} wrap align="center">
@@ -233,50 +267,60 @@ export function ChartEditor({ base, initial, back }: Props) {
             </Stack>
             {create.error && <p className="ui-text">{create.error.message}</p>}
           </Alert>
-        ) : (
-          saveError && <Alert tone="error">{saveError.message}</Alert>
-        )}
+        </div>
+      ) : (
+        saveError && (
+          <div className="tr-workspace-alerts">
+            <Alert tone="error">{saveError.message}</Alert>
+          </div>
+        )
+      )}
 
-        <div className="tr-editor">
-          <div className="tr-editor-main">
+      <div className="tr-workspace-body">
+        <aside className="tr-workspace-palette" aria-label={t('chartEditor.paletteLabel')}>
+          <NodeList
+            spec={state.spec}
+            selected={state.selected}
+            problemCounts={problemCounts}
+            onSelect={select}
+            onAdd={add}
+          />
+        </aside>
+
+        <div className="tr-workspace-center">
+          <div className="tr-workspace-canvas">
             <GraphView
               spec={state.spec}
               selected={state.selected}
               problemCounts={problemCounts}
-              onSelect={(id) => dispatch({ type: 'select', id })}
+              onSelect={select}
               onMove={(id, position) => change(moveNode(state.spec, id, position))}
               onConnect={(from, to, input) => change(connect(state.spec, from, to, input))}
               onRemove={remove}
+              onDrop={add}
               label={t('chartEditor.graph.label')}
             />
-            <ValidationStatus
-              pending={!current}
-              failed={validation.isError}
-              wellFormed={result?.well_formed}
-              valid={result?.valid}
-              count={result?.problems.length ?? 0}
-            />
-            <NodeList
-              spec={state.spec}
-              selected={state.selected}
-              problemCounts={problemCounts}
-              onSelect={(id) => dispatch({ type: 'select', id })}
-              onAdd={add}
-            />
           </div>
-          <div className="tr-editor-side">
-            {selectedNode ? (
-              <>
-                <div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon={Settings2}
-                    onClick={() => dispatch({ type: 'select', id: undefined })}
-                  >
-                    {t('chartEditor.chartSettings')}
-                  </Button>
-                </div>
+          <PreviewDock spec={debounced} node={state.selected} checked={checked} />
+        </div>
+
+        <aside className="tr-workspace-inspector" aria-label={t('chartEditor.inspectorLabel')}>
+          <Tabs<InspectorTab>
+            className="tr-inspector-tabs"
+            items={inspectorTabs}
+            value={tab}
+            onChange={setTab}
+            idPrefix={tabsId}
+            aria-label={t('chartEditor.inspectorLabel')}
+          />
+          <div
+            role="tabpanel"
+            id={`${tabsId}-panel-${tab}`}
+            aria-labelledby={`${tabsId}-tab-${tab}`}
+            className="tr-inspector-panel"
+          >
+            {tab === 'node' &&
+              (selectedNode ? (
                 <NodeForm
                   // Another node starts a new form, so fields keep no text of
                   // another. Keyed by its place, so a rename keeps the form
@@ -290,12 +334,11 @@ export function ChartEditor({ base, initial, back }: Props) {
                   onChange={change}
                   onRemove={() => removeFromForm(selectedNode.id)}
                 />
-              </>
-            ) : (
-              <section className="tr-editor-form" aria-labelledby="tr-editor-chart-title">
-                <h2 id="tr-editor-chart-title" className="title-3 ui-heading">
-                  {t('chartEditor.chartSettings')}
-                </h2>
+              ) : (
+                <p className="ui-text ui-secondary">{t('chartEditor.selectNode')}</p>
+              ))}
+            {tab === 'chart' && (
+              <section className="tr-editor-form" aria-labelledby={`${tabsId}-tab-chart`}>
                 <TextField
                   label={t('chartPages.columns.title')}
                   value={state.title}
@@ -307,13 +350,7 @@ export function ChartEditor({ base, initial, back }: Props) {
                   label={t('chartPages.columns.description')}
                   value={state.description}
                   onChange={(event) => dispatch({ type: 'description', value: event.target.value })}
-                  rows={2}
-                />
-                <VariablesPanel
-                  variables={state.spec.variables ?? []}
-                  onChange={(variables) => change(setVariables(state.spec, variables))}
-                  onRename={(name, next) => change(renameVariable(state.spec, name, next))}
-                  problems={index.spec}
+                  rows={3}
                 />
                 {index.spec.length > 0 && (
                   <Alert tone="warning" title={t('chartEditor.specProblems')}>
@@ -322,13 +359,19 @@ export function ChartEditor({ base, initial, back }: Props) {
                 )}
               </section>
             )}
+            {tab === 'variables' && (
+              <div className="tr-editor-form">
+                <VariablesPanel
+                  variables={state.spec.variables ?? []}
+                  onChange={(variables) => change(setVariables(state.spec, variables))}
+                  onRename={(name, next) => change(renameVariable(state.spec, name, next))}
+                  problems={index.spec}
+                />
+              </div>
+            )}
           </div>
-        </div>
-
-        <Section title={t('chartEditor.preview.title')}>
-          <Preview spec={debounced} node={state.selected} checked={checked} />
-        </Section>
-      </Stack>
+        </aside>
+      </div>
 
       {jsonOpen !== undefined && (
         <SpecJsonDialog
@@ -355,7 +398,7 @@ export function ChartEditor({ base, initial, back }: Props) {
       >
         <p className="ui-text">{t('chartEditor.discardText')}</p>
       </ConfirmDialog>
-    </>
+    </div>
   )
 }
 
@@ -374,6 +417,7 @@ function ValidationStatus({
   count: number
 }) {
   const { t } = useTranslation()
+  let tone: 'ok' | 'warning' | 'danger' | undefined
   let text
   if (pending) {
     text = (
@@ -382,15 +426,23 @@ function ValidationStatus({
       </>
     )
   } else if (failed) {
+    tone = 'danger'
     text = t('chartEditor.status.failed')
   } else if (wellFormed === false) {
+    tone = 'danger'
     text = t('chartEditor.status.notWellFormed', { count })
   } else if (valid === false) {
+    tone = 'warning'
     text = t('chartEditor.status.invalid', { count })
   } else if (valid) {
+    tone = 'ok'
     text = t('chartEditor.status.valid')
   }
+  const Icon = tone === 'ok' ? CircleCheck : tone ? TriangleAlert : undefined
   return (
-    <output className="ui-text ui-secondary ui-inline-row tr-editor-status">{text}</output>
+    <output className="ui-text ui-inline-row tr-editor-status" data-tone={tone}>
+      {Icon && <Icon size={14} aria-hidden />}
+      {text}
+    </output>
   )
 }

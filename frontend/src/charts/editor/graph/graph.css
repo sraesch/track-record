@@ -1,6 +1,6 @@
 /* The canvas of the chart editor (ADR 0024): React Flow on Graphite's tokens. */
 .tr-editor-canvas {
-  height: 420px;
+  height: 100%;
   border: 1px solid var(--border-100);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -49,7 +49,7 @@
 .tr-editor-node[data-family='visualization'] { border-left-color: var(--chart-4); }
 .tr-editor-node[data-selected] { box-shadow: 0 0 0 2px var(--accent); }
 .tr-editor-node[data-invalid] { border-color: var(--danger); }
-.tr-editor-node-type { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+.tr-editor-node-type { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
 .tr-editor-node-id { font-family: var(--font-mono); font-size: 13px; }
 .tr-editor-node-problems {
   position: absolute;

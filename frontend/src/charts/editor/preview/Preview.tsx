@@ -40,6 +40,8 @@ type Props = {
   spec: EditorSpec
   node: string | undefined
   checked: Checked
+  /** Height of a drawn chart in pixels. */
+  height?: number
 }
 
 const previewHeight = 320
@@ -50,7 +52,7 @@ const previewHeight = 320
  * drawn as the chart page draws it; any other node as its groups and
  * frames. The result is marked partial.
  */
-export function Preview({ spec, node, checked }: Props) {
+export function Preview({ spec, node, checked, height = previewHeight }: Props) {
   const { t } = useTranslation()
   const variables = useMemo(() => spec.variables ?? [], [spec.variables])
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
@@ -107,7 +109,7 @@ export function Preview({ spec, node, checked }: Props) {
           </p>
         )}
         {viz ? (
-          <ChartView viz={viz} tree={result.tree} height={previewHeight} annotations={result.annotations} />
+          <ChartView viz={viz} tree={result.tree} height={height} annotations={result.annotations} />
         ) : (
           <TreePreview tree={result.tree} />
         )}

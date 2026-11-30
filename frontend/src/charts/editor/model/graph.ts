@@ -155,6 +155,8 @@ export function addNode(
   spec: EditorSpec,
   type: NodeType,
   after?: string,
+  /** Where it was dropped on the canvas; placed next to its input otherwise. */
+  at?: Position,
 ): { spec: EditorSpec; id: string } {
   const info = nodeTypeInfo(type)
   const id = freeId(spec, type)
@@ -165,7 +167,7 @@ export function addNode(
     type,
     ...(info.inputs === 'one' && reads ? { input: reads.id } : {}),
     ...(info.inputs === 'named' ? { inputs: reads ? { a: reads.id } : {} } : {}),
-    position: placeNew(spec, reads ?? (info.inputs === 'none' ? undefined : from)),
+    position: at ?? placeNew(spec, reads ?? (info.inputs === 'none' ? undefined : from)),
     ...info.initial(),
   }
   return { spec: { ...spec, nodes: [...spec.nodes, node] }, id }

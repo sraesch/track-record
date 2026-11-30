@@ -71,6 +71,12 @@ describe('addNode', () => {
     expect(spec.nodes[0]).not.toHaveProperty('input')
   })
 
+  it('places a node where it was dropped', () => {
+    const { spec, id } = addNode(trend, 'reduce', 'runs', { x: 600, y: 320 })
+    const node = spec.nodes.find((n) => n.id === id)
+    expect(node).toMatchObject({ input: 'runs', position: { x: 600, y: 320 } })
+  })
+
   it('connects a new node to the one after which it is added', () => {
     const { spec, id } = addNode(trend, 'reduce', 'runs')
     expect(id).toBe('reduce')

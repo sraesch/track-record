@@ -125,7 +125,11 @@ change that they can see.
   `409 chart_changed` the work can be saved as a new chart or copied as
   JSON. Node positions are kept in the spec (`position`). The spec can
   still be edited as JSON from the editor. Derive and combine expressions
-  complete attribute names, inputs and their columns.
+  complete attribute names, inputs and their columns. The editor fills the
+  window: the chart's nodes and a palette of node types (search, click or
+  drag onto the canvas) on the left, the canvas with the preview docked
+  below it (resizable, can be hidden), and tabs for the node, the chart and
+  its variables on the right.
 - Chart spec format 1 (FR-25, ADR 0022): a variable can be `optional`
   (without a value, the settings it stands for are left out), an entry of
   a list of attributes can be a variable that stands for its items
