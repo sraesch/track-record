@@ -323,6 +323,25 @@ describe('DashboardPage', () => {
     ])
   })
 
+  it('orders the charts as the grid draws them, for layouts with holes', async () => {
+    const c = charts()
+    // Saved through the API: Load time sits below a hole, so the grid
+    // draws it at the top, left of Frame rate.
+    const holes = dashboard(5, 'Nightly', {
+      placements: [
+        { chart: { id: 2 }, layout: { x: 6, y: 0, w: 6, h: 2 } },
+        { chart: { id: 1 }, layout: { x: 0, y: 5, w: 6, h: 4 } },
+      ],
+      charts: nightly.charts,
+    })
+    mockApi({ [path]: () => holes, ...c.handlers })
+    renderApp('/dashboards/5')
+    await waitFor(() => expect(screen.getAllByTestId('chart')).toHaveLength(2))
+    const cells = screen.getAllByTestId('grid-cell')
+    expect(within(cells[0]!).getByRole('link', { name: 'Load time' })).toBeVisible()
+    expect(cells[0]).toHaveAttribute('data-layout', '0,0,6,4')
+  })
+
   it('says when someone else saved the dashboard meanwhile', async () => {
     const c = charts()
     mockApi({
@@ -392,6 +411,50 @@ describe('DashboardPage history and leaving', () => {
       await within(dialog).findByText(/places a chart that has been deleted since/),
     ).toBeInTheDocument()
     expect(restored).toEqual([{ revision: 2, based_on: 3 }])
+  })
+
+  it('restores an old revision, and after a conflict bases the retry on the latest', async () => {
+    const c = charts()
+    const restored: unknown[] = []
+    let latest = 3
+    mockApi({
+      [path]: () => ({ ...nightly, revision: latest }),
+      ...c.handlers,
+      '/ui/api/v1/dashboards/5/revisions': () => [
+        { revision: 3, title: 'Nightly', description: '', variables: [], placements: [], created_at: '2026-11-21T08:00:00Z' },
+        { revision: 2, title: 'Nightly draft', description: '', variables: [], placements: [], created_at: '2026-11-20T08:00:00Z' },
+      ],
+      '/ui/api/v1/dashboards/5/restore': async (_, request) => {
+        const body = (await request.json()) as { based_on: number }
+        restored.push(body)
+        return body.based_on < 4
+          ? problem(409, 'dashboard_changed', 'dashboard 5 was changed')
+          : { ...nightly, revision: 5 }
+      },
+    })
+    const user = userEvent.setup()
+    renderApp('/dashboards/5')
+    const restore = async () => {
+      await user.click(await screen.findByRole('button', { name: 'History' }))
+      const dialog = screen.getByRole('dialog', { name: 'History of Nightly' })
+      await user.click(await within(dialog).findByRole('button', { name: /Revision 2/ }))
+      await user.click(within(dialog).getByRole('button', { name: 'Restore revision 2' }))
+      await user.click(within(dialog).getByRole('button', { name: 'Restore' }))
+      return dialog
+    }
+    // Someone saved revision 4 meanwhile.
+    latest = 4
+    const dialog = await restore()
+    expect(
+      await within(dialog).findByText(/Someone else saved a new revision/),
+    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await restore()
+    await waitFor(() => expect(restored).toHaveLength(2))
+    expect(restored).toEqual([
+      { revision: 2, based_on: 3 },
+      { revision: 2, based_on: 4 },
+    ])
   })
 
   it('asks before leaving the editor with changes', async () => {

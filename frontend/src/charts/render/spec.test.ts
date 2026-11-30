@@ -28,8 +28,8 @@ describe('resolveVisualization', () => {
       },
       { x: 'run.started_at' },
       [
-        { name: 'y', default: 'mean' },
-        { name: 'marks', default: ['sut.id'] },
+        { name: 'y', type: 'attribute', default: 'mean' },
+        { name: 'marks', type: 'attribute', list: true, default: ['sut.id'] },
       ],
     )
     expect(viz).toMatchObject({
@@ -64,9 +64,9 @@ describe('resolveVisualization', () => {
       },
       { along: ['param.codec', 'param.size'] },
       [
-        { name: 'along', default: ['run.id'] },
-        { name: 'exclude', optional: true },
-        { name: 'across', optional: true },
+        { name: 'along', type: 'attribute', list: true, default: ['run.id'] },
+        { name: 'exclude', type: 'attribute', list: true, optional: true },
+        { name: 'across', type: 'attribute', list: true, optional: true },
       ],
     )
     expect(viz).toMatchObject({

@@ -43,7 +43,12 @@ export function DashboardGrid(props: GridProps) {
     // still show, one below the other.
     <ErrorBoundary fallback={() => stacked}>
       <Suspense fallback={<Skeleton height={240} />}>
-        <GridLayout {...props} />
+        {/* Compacted as the grid draws them, so that the DOM and tab order
+            follow what is seen also for layouts with holes (from the API). */}
+        <GridLayout
+          {...props}
+          items={props.editable ? props.items : compactLayouts(props.items)}
+        />
       </Suspense>
     </ErrorBoundary>
   )

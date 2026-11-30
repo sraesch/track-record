@@ -10,25 +10,15 @@ import {
   draftOf,
   emptyDraft,
   isEmptyDraft,
+  isVariableName,
   parseDraft,
   type Variable,
   type VariableType,
+  variableTypes,
 } from '../../variables/variables'
 import { problemsAt } from '../model/problems'
 import type { ChartProblem } from '../model/types'
 import { problemText } from './FormContext'
-
-const variableTypes: readonly VariableType[] = [
-  'text',
-  'number',
-  'boolean',
-  'time',
-  'metric',
-  'run_filter',
-  'attribute',
-]
-
-const variableName = /^[A-Za-z0-9_-]+$/
 
 type Props = {
   variables: readonly Variable[]
@@ -119,7 +109,7 @@ function VariableRow({
     setSeenName(variable.name)
     setName(variable.name)
   }
-  const nameProblem = !variableName.test(name)
+  const nameProblem = !isVariableName(name)
     ? t('chartEditor.variables.nameInvalid')
     : names.includes(name)
       ? t('chartEditor.variables.nameTaken')

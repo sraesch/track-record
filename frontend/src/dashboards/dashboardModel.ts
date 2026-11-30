@@ -5,16 +5,14 @@ import {
   type Draft,
   draftOf,
   emptyDraft,
+  isVar,
+  isVariableName,
   parseDraft,
   type VarError,
   type Variable,
   type VariableType,
 } from '../charts/variables/variables'
-import {
-  type DashboardVariable,
-  isVarRef,
-  type Placement,
-} from './placement'
+import { type DashboardVariable, type Placement } from './placement'
 import type { Dashboard } from './queries'
 
 /** A dashboard variable in the editor; `key` stays while it is renamed. */
@@ -50,19 +48,6 @@ export type EditorDraft = {
   placements: EditorPlacement[]
 }
 
-export const variableTypes: readonly VariableType[] = [
-  'text',
-  'number',
-  'boolean',
-  'time',
-  'metric',
-  'attribute',
-  'run_filter',
-]
-
-/** Letters, digits, `_` and `-`: names that go into the URL as `v.<name>`. */
-export const isVariableName = (name: string) => /^[A-Za-z0-9_-]+$/.test(name)
-
 /** As a value input edits a variable of this row. */
 export function rowVariable(row: VarRow): Variable {
   return { name: row.name, type: row.type, list: row.list }
@@ -89,7 +74,7 @@ export function editorDraft(dashboard: Dashboard): EditorDraft {
       const variables: Record<string, unknown> = {}
       const refs: Record<string, number> = {}
       for (const [name, value] of Object.entries(p.variables ?? {})) {
-        const key = isVarRef(value)
+        const key = isVar(value)
           ? dashboard.variables.findIndex((v) => v.name === value.var)
           : -1
         if (key >= 0) refs[name] = key
@@ -162,7 +147,7 @@ export function mappingOf(
   const given = placement.variables ?? {}
   if (!has(given, name)) return { kind: 'auto' }
   const value = given[name]
-  if (!isVarRef(value)) return { kind: 'value' }
+  if (!isVar(value)) return { kind: 'value' }
   // A variable of that name may have been added since.
   const row = rows.find((r) => r.name === value.var)
   return row ? { kind: 'var', key: row.key } : { kind: 'missing', name: value.var }
@@ -175,7 +160,7 @@ export function valueDraft(
 ): Draft {
   if (has(placement.drafts, variable.name)) return placement.drafts[variable.name]!
   const given = placement.variables ?? {}
-  if (has(given, variable.name) && !isVarRef(given[variable.name])) {
+  if (has(given, variable.name) && !isVar(given[variable.name])) {
     return draftOf(variable, given[variable.name])
   }
   return variable.default !== undefined

@@ -29,6 +29,37 @@ export type Variable = {
 }
 
 /** Values of variables by name, as a run takes them. */
+/** The types of variables, in the order of `VarType` on the server. */
+export const variableTypes: readonly VariableType[] = [
+  'text',
+  'number',
+  'boolean',
+  'time',
+  'metric',
+  'run_filter',
+  'attribute',
+]
+
+/**
+ * Letters, digits, `_` and `-`: names that go into the URL as `v.<name>`
+ * (`variables::valid_name` on the server).
+ */
+export const isVariableName = (name: string) => /^[A-Za-z0-9_-]+$/.test(name)
+
+/** A setting given by a variable (ADR 0022, "Variables"): `{"var": name}`. */
+export type Var = { var: string }
+
+/** Whether `value` stands for a variable: an object with just `var`. */
+export function isVar(value: unknown): value is Var {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 1 &&
+    typeof (value as { var?: unknown }).var === 'string'
+  )
+}
+
 export type Values = Record<string, unknown>
 
 /**

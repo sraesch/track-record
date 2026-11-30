@@ -319,6 +319,15 @@ describe('chart editor', () => {
     await enterText(user, text, '{"nodes": [{"id": "a", "type": "nope"}]}')
     expect(within(dialog).getByText(/This is not a chart/)).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Apply' })).toBeDisabled()
+    // Two nodes of one id could not be told apart in the forms.
+    await user.clear(text)
+    await enterText(
+      user,
+      text,
+      '{"nodes": [{"id": "a", "type": "source"}, {"id": "a", "type": "source"}]}',
+    )
+    expect(within(dialog).getByText(/Two nodes have the id a/)).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Apply' })).toBeDisabled()
   })
 
   it('sends a built-in chart to its page instead of editing it', async () => {

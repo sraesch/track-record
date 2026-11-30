@@ -3,8 +3,9 @@
 // a run carries no settings, so the renderer reads them from the spec it
 // ran, with the values of its variables put in.
 
-/** A setting given by a variable of the chart. */
-export type Var = { var: string }
+import { isVar, type Var, type Variable } from '../variables/variables'
+
+export type { Var, Variable }
 
 /** A literal value or a variable. */
 export type Setting<T> = T | Var
@@ -128,19 +129,6 @@ export type Table = Bound<Omit<TableNode, 'columns' | 'differs'>> & {
 
 /** A visualization with the values of its variables put in. */
 export type Visualization = Line | Scatter | Bar | Box | Heatmap | Value | Table
-
-/** A variable of a chart (ADR 0022, "Variables"). */
-export type Variable = { name: string; default?: unknown; optional?: boolean }
-
-function isVar(value: unknown): value is Var {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value) &&
-    Object.keys(value).length === 1 &&
-    typeof (value as { var?: unknown }).var === 'string'
-  )
-}
 
 function isVisualizationType(type: unknown): type is VisualizationType {
   return visualizationTypes.includes(type as VisualizationType)

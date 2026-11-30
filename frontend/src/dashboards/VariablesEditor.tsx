@@ -3,13 +3,12 @@ import { Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { VariableInput } from '../charts/variables/VariableInput'
 import { varErrorText } from '../charts/variables/errors'
-import { emptyDraft } from '../charts/variables/variables'
+import { emptyDraft, variableTypes } from '../charts/variables/variables'
 import { Button, IconButton, Select } from '../ui'
 import {
   type RowError,
   rowVariable,
   type VarRow,
-  variableTypes,
 } from './dashboardModel'
 
 type Props = {

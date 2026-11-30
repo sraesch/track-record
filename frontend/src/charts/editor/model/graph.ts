@@ -1,12 +1,13 @@
 // Changes to the graph of a chart (ADR 0022, "Spec"; ADR 0024): adding,
 // connecting, renaming, moving and removing nodes. Pure: each takes a spec
 // and returns a new one, so the editor can keep its state in a reducer.
-import { attributePrefixes } from '../../../dsl/syntax'
+import { attributePrefixes, tokenize } from '../../../dsl/syntax'
 import { isNodeType, isVisualization, nodeTypeInfo } from './catalogue'
 import { columnWidth, rowHeight } from './layout'
 import {
   type EditorSpec,
   envelopeKeys,
+  isVar,
   type NodeType,
   type Position,
   type SpecNode,
@@ -283,23 +284,105 @@ export function nextInputName(names: readonly string[]): string {
   }
 }
 
-/** Renames an input of a match, keeping the node it reads. */
+/**
+ * Renames an input of a match, keeping the node it reads, and the
+ * references to it in the nodes below: input names in combine expressions
+ * (`b.mean`, `b`) and prefixed names in their other settings (`b.mean`,
+ * `b.param.x`).
+ */
 export function renameMatchInput(
   spec: EditorSpec,
   id: string,
   name: string,
   next: string,
 ): EditorSpec {
-  return mapNode(spec, id, (node) => {
-    const names = Object.keys(node.inputs ?? {})
-    if (name === next || inputNameProblem(names, next, name)) return node
-    return {
-      ...node,
-      inputs: Object.fromEntries(
-        Object.entries(node.inputs ?? {}).map(([n, from]) => [n === name ? next : n, from]),
-      ),
+  const match = findNode(spec, id)
+  const names = Object.keys(match?.inputs ?? {})
+  if (!match || name === next || inputNameProblem(names, next, name)) return spec
+  const below = downstream(spec, id)
+  const rewrite = (value: unknown): unknown => {
+    if (typeof value === 'string') {
+      return value.startsWith(`${name}.`) ? next + value.slice(name.length) : value
     }
-  })
+    if (isVar(value)) return value
+    if (Array.isArray(value)) return value.map(rewrite)
+    if (typeof value === 'object' && value !== null) {
+      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, rewrite(v)]))
+    }
+    return value
+  }
+  return {
+    ...spec,
+    nodes: spec.nodes.map((node) => {
+      if (node.id === id) {
+        return {
+          ...node,
+          inputs: Object.fromEntries(
+            Object.entries(node.inputs ?? {}).map(([n, from]) => [n === name ? next : n, from]),
+          ),
+        }
+      }
+      if (!below.has(node.id)) return node
+      const out: SpecNode = { ...node }
+      for (const [key, value] of Object.entries(node)) {
+        if (['id', 'type', 'input', 'inputs', 'position'].includes(key)) continue
+        out[key] =
+          node.type === 'combine' && key === 'expressions' && Array.isArray(value)
+            ? value.map((e: unknown) =>
+                typeof e === 'object' && e !== null && 'expression' in e &&
+                typeof (e as { expression: unknown }).expression === 'string'
+                  ? {
+                      ...e,
+                      expression: renameInput(
+                        (e as { expression: string }).expression,
+                        name,
+                        next,
+                      ),
+                    }
+                  : rewrite(e),
+              )
+            : rewrite(value)
+      }
+      return out
+    }),
+  }
+}
+
+/** The ids of the nodes that read `id`, directly or through others. */
+function downstream(spec: EditorSpec, id: string): Set<string> {
+  const out = new Set<string>()
+  let frontier = [id]
+  while (frontier.length > 0) {
+    const reached = spec.nodes
+      .filter((n) => !out.has(n.id) && inputIds(n).some((i) => frontier.includes(i)))
+      .map((n) => n.id)
+    reached.forEach((r) => out.add(r))
+    frontier = reached
+  }
+  return out
+}
+
+/**
+ * Renames the input `name` in a combine expression: the name on its own
+ * (`a - b`) or before a dot (`b.mean`), never after one (`a.b`) or as a
+ * function.
+ */
+export function renameInput(expression: string, name: string, next: string): string {
+  let out = ''
+  let at = 0
+  for (const token of tokenize(expression, 'columns', [name])) {
+    const word = expression.slice(token.from, token.to)
+    const afterDot = /\.\s*$/.test(expression.slice(0, token.from))
+    if (
+      word === name &&
+      (token.type === 'name' || token.type === 'keyword') &&
+      !afterDot
+    ) {
+      out += expression.slice(at, token.from) + next
+      at = token.to
+    }
+  }
+  return out + expression.slice(at)
 }
 
 /**
@@ -392,12 +475,7 @@ export function withoutPositions(spec: EditorSpec): EditorSpec {
   }
 }
 
-const isVarOf = (value: unknown, name: string) =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value) &&
-  Object.keys(value).length === 1 &&
-  (value as { var?: unknown }).var === name
+const isVarOf = (value: unknown, name: string) => isVar(value) && value.var === name
 
 /**
  * Renames a variable and every setting that it stands for (`{"var":

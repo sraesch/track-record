@@ -58,17 +58,6 @@ export type NodeShape = components['schemas']['NodeShape']
 export type LevelShape = components['schemas']['LevelShape']
 export type ColumnShape = components['schemas']['ColumnShape']
 
-/** A setting given by a variable. */
-export type Var = { var: string }
-
-export function isVar(value: unknown): value is Var {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value) &&
-    Object.keys(value).length === 1 &&
-    typeof (value as { var?: unknown }).var === 'string'
-  )
-}
+export { isVar, type Var } from '../../variables/variables'
 
 export const emptySpec = (): EditorSpec => ({ format: 1, nodes: [] })

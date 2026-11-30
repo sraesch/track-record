@@ -192,6 +192,42 @@ describe('match input names', () => {
       b: 'ref',
     })
   })
+
+  it('renames the references to an input below the match', () => {
+    const spec: EditorSpec = {
+      format: 1,
+      nodes: [
+        ...trend.nodes.slice(0, 4),
+        {
+          id: 'diff',
+          type: 'combine',
+          input: 'pair',
+          expressions: [
+            { name: 'd', expression: 'a.mean - b.mean + b + max(a.b, 1)' },
+          ],
+        },
+        {
+          id: 'chart',
+          type: 'line',
+          input: 'diff',
+          x: 'b.run.started_at',
+          y: 'd',
+          color: ['b.param.size', { var: 'b.x' }],
+        },
+      ],
+    }
+    const out = renameMatchInput(spec, 'pair', 'b', 'ref')
+    expect(out.nodes[4]?.expressions).toEqual([
+      { name: 'd', expression: 'a.mean - ref.mean + ref + max(a.b, 1)' },
+    ])
+    expect(out.nodes[5]).toMatchObject({
+      x: 'ref.run.started_at',
+      y: 'd',
+      color: ['ref.param.size', { var: 'b.x' }],
+    })
+    // Nodes above the match keep their settings.
+    expect(out.nodes[0]).toBe(spec.nodes[0])
+  })
 })
 
 describe('settings', () => {

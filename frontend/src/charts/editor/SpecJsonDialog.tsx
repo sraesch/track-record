@@ -13,7 +13,11 @@ const validationDelay = 400
 // Read out when it changes, without interrupting what is typed.
 const politeRole = 'status'
 
-type Parsed = { spec: EditorSpec } | { error: 'json'; message: string } | { error: 'chart' }
+type Parsed =
+  | { spec: EditorSpec }
+  | { error: 'json'; message: string }
+  | { error: 'chart' }
+  | { error: 'duplicate'; id: string }
 
 function parseSpec(text: string): Parsed {
   let value: unknown
@@ -23,7 +27,15 @@ function parseSpec(text: string): Parsed {
     return { error: 'json', message: (error as Error).message }
   }
   const spec = toEditorSpec(value)
-  return spec ? { spec } : { error: 'chart' }
+  if (!spec) return { error: 'chart' }
+  // The editor finds nodes by id: two of one id could not be told apart in
+  // the forms (renaming or removing one would change both).
+  const seen = new Set<string>()
+  for (const node of spec.nodes) {
+    if (seen.has(node.id)) return { error: 'duplicate', id: node.id }
+    seen.add(node.id)
+  }
+  return { spec }
 }
 
 type Props = {
@@ -80,7 +92,9 @@ export function SpecJsonDialog({ open, spec, onClose, onExited, onApply }: Props
           'error' in parsed
             ? parsed.error === 'chart'
               ? t('chartEditor.json.notChart')
-              : t('chartPages.spec.notJson', { message: parsed.message })
+              : parsed.error === 'duplicate'
+                ? t('chartEditor.json.duplicateId', { id: parsed.id })
+                : t('chartPages.spec.notJson', { message: parsed.message })
             : undefined
         }
         value={text}

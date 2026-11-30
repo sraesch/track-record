@@ -3,6 +3,7 @@
 // grid of the page (ADR 0023).
 import type { components } from '../api/schema'
 import {
+  isVar,
   type Values,
   type Variable,
 } from '../charts/variables/variables'
@@ -25,19 +26,6 @@ export const maxHeight = 100
 
 /** Size of a chart added to a dashboard, in grid cells. */
 export const defaultSize = { w: 6, h: 5 } as const
-
-/** A placement value that takes a variable of the dashboard. */
-export type VarRef = { var: string }
-
-export function isVarRef(value: unknown): value is VarRef {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value) &&
-    Object.keys(value).length === 1 &&
-    typeof (value as { var?: unknown }).var === 'string'
-  )
-}
 
 /** The id of a saved chart, or undefined for a built-in one. */
 export function placedId(chart: PlacedChart): number | undefined {
@@ -80,7 +68,7 @@ export function valueSources(
   for (const { name } of chartVariables) {
     if (Object.hasOwn(given, name)) {
       const value = given[name]
-      out[name] = isVarRef(value)
+      out[name] = isVar(value)
         ? { dashboard: value.var }
         : { literal: value }
     } else if (dashboardVariables.some((v) => v.name === name)) {

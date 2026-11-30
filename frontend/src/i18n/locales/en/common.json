@@ -721,7 +721,7 @@
       "users_one": "The expression of this derived metric is changed to the new name:",
       "users_other": "The expressions of these derived metrics are changed to the new name:",
       "harness": "The results stay with the renamed metric. The harness has to upload under the new name from now on: an upload under the old name creates a new metric called",
-      "views": "Analysis views, links and other expressions that still use the old name stop working:",
+      "views": "Links and other expressions that still use the old name stop working:",
       "confirm": "Rename"
     },
     "delete": {
@@ -887,13 +887,13 @@
       "taken": "Another derived metric has this name.",
       "users_one": "The expression of this derived metric is changed to the new name:",
       "users_other": "The expressions of these derived metrics are changed to the new name:",
-      "views": "Analysis views, links and other expressions that still use the old name stop working:",
+      "views": "Links and other expressions that still use the old name stop working:",
       "confirm": "Rename"
     },
     "delete": {
       "action": "Delete",
       "title": "Delete {{name}}?",
-      "text": "The definition is removed for good. Uploaded results are not affected. Analysis views and links that use it stop working.",
+      "text": "The definition is removed for good. Uploaded results are not affected. Links and expressions that use it stop working.",
       "inUse_one": "It cannot be deleted while another derived metric uses it. Change or delete this one first:",
       "inUse_other": "It cannot be deleted while other derived metrics use it. Change or delete these first:",
       "confirm": "Delete",
@@ -1312,7 +1312,8 @@
       "title": "Spec as JSON",
       "help": "The graph as the server reads it (ADR 0022). Apply puts it into the editor; save there.",
       "apply": "Apply",
-      "notChart": "This is not a chart: it needs nodes, each with an id and a known type."
+      "notChart": "This is not a chart: it needs nodes, each with an id and a known type.",
+      "duplicateId": "Two nodes have the id {{id}}. Give each node its own id."
     },
     "graph": {
       "label": "Graph of the chart",
@@ -1513,5 +1514,11 @@
     "restore": "Restore",
     "changed": "Someone else saved a new revision in the meantime. The history now shows it; restore again to save from the latest one.",
     "chartGone": "This revision places a chart that has been deleted since, so it cannot be restored: {{message}}"
+  },
+  "metricUses": {
+    "charts": "Charts:",
+    "dashboards": "Dashboards:",
+    "renamed": "These get a new revision with the new name.",
+    "blocked": "It cannot be deleted while saved charts or dashboards use it. Change them first."
   }
 }
