@@ -55,13 +55,18 @@ function filtersNothing(value: unknown): boolean {
  */
 export function RunFilterSetting({ label, value, onChange }: Props) {
   const { t } = useTranslation()
-  const { problems } = useFormContext()
+  const { problems, node } = useFormContext()
   const filter =
     typeof value === 'object' && value !== null && !Array.isArray(value) && !isVar(value)
       ? (value as Record<string, unknown>)
       : {}
   // Fields added here that have no value yet: shown, but not in the spec.
-  const [pending, setPending] = useState<string[]>([])
+  // They belong to one node: the form stays mounted when another node
+  // takes the place of this one.
+  const [added, setAdded] = useState<{ node: string; names: string[] }>({ node, names: [] })
+  const pending = added.node === node ? added.names : []
+  const setPending = (change: (names: string[]) => string[]) =>
+    setAdded((a) => ({ node, names: change(a.node === node ? a.names : []) }))
   const used = [...Object.keys(filter), ...pending.filter((name) => !(name in filter))]
   const free = runFilterFields.filter((f) => !used.includes(f.name))
   const without = (name: string) => {

@@ -2895,3 +2895,16 @@ fn frames_of_one_point_with_many_attributes_fill_the_budget() {
     assert!(err.message.contains("attributes"), "{err}");
     assert!(run(&spec, &graph, sources(), None, &catalogue(), cost).is_ok());
 }
+
+#[test]
+fn resample_is_not_charged_for_the_point_attributes_it_drops() {
+    let mut f = series_frame(&[], "s", &[0.0, 1.0], &[Some(0.0), Some(1.0)]);
+    f.point_attrs = Some(vec![
+        Attributes::from([("run.id".to_owned(), Attr::new(text("r1")))]),
+        Attributes::from([("run.id".to_owned(), Attr::new(text("r2")))]),
+    ]);
+    let spec = node::<ResampleNode>(json!({"points": 3}));
+    // Three grid points, and no attributes left on the frame.
+    let out = compute::resample("g", &spec, Tree::Frames(vec![f]), &catalogue(), 3).unwrap();
+    assert_eq!(frames(&out)[0].point_attrs, None);
+}

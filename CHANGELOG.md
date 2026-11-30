@@ -35,14 +35,18 @@ change that they can see.
   excluded), and `filter`, `derive`, `group`, `flatten`, `sort`,
   `select_latest` and `concatenate` arrange the frames. Derive expressions
   compute with attributes such as `param.width`. One run of a chart may
-  load at most `TR_CHART_MAX_POINTS` points (10 million by default). The
+  load at most `TR_CHART_MAX_POINTS` points (10 million by default), the
+  attributes of each frame counting as points too (about 180 for the frame
+  of one sample). An empty text in the run filter of a source is a
+  problem, not a filter ([#52](https://github.com/sraesch/track-record/issues/52)). The
   endpoints that run charts follow with
   [#30](https://github.com/sraesch/track-record/issues/30).
 - The chart nodes that compute values (FR-22, FR-12, FR-12a, FR-13,
   FR-19, [#29](https://github.com/sraesch/track-record/issues/29)):
   `reduce` and `combine` with the statistics of the analysis (also `sum`,
   `geomean`, `first` and `last`), `resample` onto a common grid, `match`
-  of frames with the same key, and `combine` expressions such as
+  of frames with the same key (a group inside a match keeps its inputs
+  apart, [#52](https://github.com/sraesch/track-record/issues/52)), and `combine` expressions such as
   `a.mean / b.mean` with units checked and inferred, also when a chart is
   validated. No value is counted, never computed with.
 - Endpoints that run and check charts (FR-20, FR-22, FR-23,
@@ -196,31 +200,6 @@ change that they can see.
 - Units are read to a nesting of 64 parentheses or square roots; a deeper
   unit from the data is a custom unit as it is instead of exhausting the
   server's stack (FR-13a).
-- Charts (FR-22, FR-12a, [#52](https://github.com/sraesch/track-record/issues/52)):
-  a group inside a match keeps the frames of different inputs apart, so a
-  reduce, concatenate or combine with functions after it merges each input
-  on its own. Before, a group by an attribute both inputs share (such as
-  `device.name`) pooled them, and a later `a.mean - b.mean` was no value
-  everywhere without an error, although validation accepted it.
-- Run filters of chart sources (FR-11, FR-23, [#52](https://github.com/sraesch/track-record/issues/52)):
-  the chart editor leaves a condition without a value out of the spec
-  instead of saving `""`, which filtered for runs with an empty value (and
-  an empty `since_tag` failed every run). Validation reports an empty text
-  in a source filter or a run filter value as a problem of
-  `filter.<field>`.
-- Metric variables of charts (FR-25, FR-27, [#52](https://github.com/sraesch/track-record/issues/52)):
-  the suggestions quote names that are not plain DSL names
-  (`` `frame-time` ``, `` derived.`load time` ``). Picking such a metric,
-  for example on `/trends`, gave an expression that read as `frame - time`
-  or did not parse.
-- The point budget of a chart run (`TR_CHART_MAX_POINTS`, ADR 0022,
-  [#52](https://github.com/sraesch/track-record/issues/52)) counts the
-  attributes of every frame too: 6 points per attribute and one more per
-  16 bytes of its texts, about 180 for the frame of one sample. Before,
-  such a frame counted as one point, so a scalar source within every
-  documented limit could take several GB of memory. Sources, match and
-  resample charge the cost; at the default budget a scalar source fits
-  about 55,000 samples.
 
 ## [0.1.0] - 2026-11-23
 

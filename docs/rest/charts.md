@@ -55,7 +55,8 @@ nothing. An empty one is a problem of `filter.<field>`.
   nodes: 10 million by default, set with `TR_CHART_MAX_POINTS`. The
   attributes of a frame count as points too, about 180 for the frame of
   one sample, so a source of scalars fits about 55,000 samples at the
-  default.
+  default, and half of that when two nodes read it, as in the built-in
+  trend.
 
 A run over a limit fails with a message that says how to stay below it:
 narrow the filter of a source, or reduce the series in the metric

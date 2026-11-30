@@ -475,9 +475,10 @@ The settings that the sections above leave open, as
   made and the input points being loaded: input series are loaded in
   batches that aim at a million points (a sample with more is a batch of
   its own) and never take more than the budget has left; a sample without
-  input series counts one point, the one it may make, and is a batch of
-  its own when there is no room for it (the budget fails only if it does
-  make one). The inputs of a sample
+  input series counts one point for the batch, and is a batch of its own
+  when there is no room for it. The frame a sample makes is charged with
+  its attributes when it is made, so the budget fails only if it does
+  make one. The inputs of a sample
   are dropped once it is evaluated, and a sample whose input series alone
   have more points than the budget has left fails before they are loaded.
   Units from the data are read to a nesting of 64 parentheses or square
@@ -730,9 +731,12 @@ Only on the UI port (NFR-2): `POST /charts`, `PUT /charts/{id}`,
   default), and up to twice that while the result is converted into the
   response and sent (MCP converts it once more). Charts over raw series of
   whole runs do not fit; they have to reduce in the metric expression. A
-  scalar source fits about 55,000 samples at the default budget, well below
-  the 2,000,000 samples a source may select; raise `TR_CHART_MAX_POINTS`
-  with the memory of the server for more.
+  scalar source fits about 55,000 samples at the default budget, and half
+  of that when two nodes read it (the built-in trend reads its source for
+  the lines and the reference), well below the 2,000,000 samples a source
+  may select; raise `TR_CHART_MAX_POINTS` with the memory of the server
+  for more. The cost is an estimate: the frame itself, its columns and its
+  lists of values add a few hundred bytes that it leaves out.
 - A saved chart can stop working when a metric changes. Renames are
   followed, deletes are blocked, other changes are reported by the chart.
 - A URL shows the current definition, not the one the chart had when the

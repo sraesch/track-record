@@ -1,6 +1,10 @@
+import { QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import { createQueryClient } from '../../api/queryClient'
+import { mockApi } from '../../test/api'
 import { VariableInput } from './VariableInput'
 import { type Draft, parseDraft, type Variable } from './variables'
 
@@ -49,5 +53,22 @@ describe('VariableInput', () => {
     expect(parseDraft(filters, ['{"suite":"a"}', '', ' '])).toEqual({
       value: [{ suite: 'a' }],
     })
+  })
+
+  it('suggests metrics quoted as an expression needs them', async () => {
+    // Issue 52: `frame-time` was suggested as is and read as frame - time.
+    mockApi({
+      '/ui/api/v1/metrics': () => [{ name: 'frame-time' }],
+      '/ui/api/v1/derived-metrics': () => [{ name: 'load time' }],
+    })
+    const metric: Variable = { name: 'm', type: 'metric' }
+    render(
+      <QueryClientProvider client={createQueryClient({ retry: false })}>
+        <VariableInput variable={metric} draft="" onChange={() => undefined} />
+      </QueryClientProvider>,
+    )
+    await userEvent.setup().click(screen.getByRole('combobox', { name: /^m/ }))
+    expect(await screen.findByRole('option', { name: '`frame-time`' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'derived.`load time`' })).toBeInTheDocument()
   })
 })

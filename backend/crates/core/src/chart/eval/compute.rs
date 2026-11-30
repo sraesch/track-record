@@ -14,7 +14,7 @@ use super::structure::cmp_attrs;
 use super::{Result, bound, bound_names, map_frames, map_innermost, merge_innermost, prune};
 use crate::chart::attributes::{self, Family, MatchKey};
 use crate::chart::frame::{
-    Attr, AttrValue, Attributes, Column, Frame, Group, Tree, common_attributes,
+    Attr, AttrValue, Attributes, Column, Frame, Group, Tree, attributes_cost, common_attributes,
 };
 use crate::chart::problem::Problem;
 use crate::chart::spec::{
@@ -353,10 +353,11 @@ pub fn resample(
             (Some(lo), Some(hi)) if lo <= hi => series::grid(lo, hi, points),
             _ => Vec::new(),
         };
-        // The new points, and the frames' attributes, which they keep.
+        // The new points, and the frames' attributes, which they keep (the
+        // attributes of their points are dropped).
         let attrs = frames
             .iter()
-            .map(|f| f.cost().saturating_sub(f.len()))
+            .map(|f| attributes_cost(&f.attrs))
             .fold(0, usize::saturating_add);
         total = total
             .saturating_add(frames.len().saturating_mul(grid.len()))
