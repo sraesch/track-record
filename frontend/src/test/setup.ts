@@ -19,6 +19,10 @@ vi.mock('../charts/EChart', () => import('./fakeChart'))
 // charts in reading order.
 vi.mock('../dashboards/grid/GridLayout', () => import('./fakeGrid'))
 
+// jsdom does not lay out, which the graph of the chart editor needs;
+// tests see its nodes and edges as lists.
+vi.mock('../charts/editor/graph/GraphCanvas', () => import('./fakeGraph'))
+
 // jsdom does not lay out text, which CodeMirror needs; tests type into a
 // text area instead.
 vi.mock('../dsl/DslEditor', () => import('./fakeDslEditor'))

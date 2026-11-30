@@ -47,8 +47,11 @@ describe('built-in charts', () => {
     const notes = screen.getByRole('region', { name: 'Annotations' })
     expect(within(notes).getByText('new driver')).toBeInTheDocument()
     // Only a copy can be changed.
-    expect(screen.getByRole('button', { name: 'Duplicate' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Duplicate' })).toHaveAttribute(
+      'href',
+      '/charts/new?from=trends',
+    )
+    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'History' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
     expect(screen.getByText('Built-in')).toBeInTheDocument()
@@ -96,8 +99,8 @@ describe('built-in charts', () => {
     )
     expect(within(rows[0]!).getByText('Built-in')).toBeInTheDocument()
     expect(
-      within(rows[0]!).getByRole('button', { name: 'Duplicate Trends' }),
-    ).toBeInTheDocument()
+      within(rows[0]!).getByRole('link', { name: 'Duplicate Trends' }),
+    ).toHaveAttribute('href', '/charts/new?from=trends')
     expect(within(rows[0]!).queryByRole('button', { name: /^Delete/ })).toBeNull()
     expect(
       within(rows[1]!).getByRole('button', { name: 'Delete Load time' }),
@@ -117,8 +120,8 @@ describe('built-in charts', () => {
     })
     const user = userEvent.setup()
     renderApp('/trends?v.metric=load_time')
-    await user.click(await screen.findByRole('button', { name: 'Duplicate' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByLabelText(/^Title/)).toHaveValue('Copy of Trends')
+    await user.click(await screen.findByRole('link', { name: 'Duplicate' }))
+    expect(await screen.findByLabelText(/^Title/)).toHaveValue('Copy of Trends')
+    expect(screen.getByRole('heading', { name: 'New chart', level: 1 })).toBeInTheDocument()
   })
 })

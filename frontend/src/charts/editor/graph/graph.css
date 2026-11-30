@@ -1,0 +1,67 @@
+/* The canvas of the chart editor (ADR 0024): React Flow on Graphite's tokens. */
+.tr-editor-canvas {
+  height: 420px;
+  border: 1px solid var(--border-100);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.tr-editor-canvas .react-flow {
+  --xy-background-color: var(--bg-100);
+  --xy-node-color: var(--text-primary);
+  --xy-node-background-color: var(--bg-000);
+  --xy-node-border: 1px solid var(--border-200);
+  --xy-node-border-radius: var(--radius-sm);
+  --xy-node-boxshadow-hover: none;
+  --xy-node-boxshadow-selected: 0 0 0 2px var(--accent);
+  --xy-edge-stroke: var(--text-muted);
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-edge-label-background-color: var(--bg-100);
+  --xy-edge-label-color: var(--text-secondary);
+  --xy-connectionline-stroke: var(--accent);
+  --xy-handle-background-color: var(--bg-000);
+  --xy-handle-border-color: var(--text-secondary);
+  --xy-controls-button-background-color: var(--bg-000);
+  --xy-controls-button-background-color-hover: var(--bg-200);
+  --xy-controls-button-color: var(--text-primary);
+  --xy-controls-button-color-hover: var(--text-primary);
+  --xy-controls-button-border-color: var(--border-100);
+  --xy-controls-box-shadow: var(--shadow-popover);
+  --xy-attribution-background-color: transparent;
+  font-family: var(--font-sans);
+}
+.tr-editor-canvas .react-flow__node:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+.tr-editor-canvas .react-flow__handle { width: 10px; height: 10px; }
+.tr-editor-canvas .react-flow__attribution a { color: var(--text-muted); }
+
+.tr-editor-node {
+  min-width: 140px;
+  padding: var(--space-2) var(--space-3);
+  display: grid;
+  gap: 2px;
+  background: var(--bg-000);
+  border: 1px solid var(--border-200);
+  border-left: 4px solid var(--chart-1);
+  border-radius: var(--radius-sm);
+  position: relative;
+}
+.tr-editor-node[data-family='arrange'] { border-left-color: var(--chart-2); }
+.tr-editor-node[data-family='merge'] { border-left-color: var(--chart-3); }
+.tr-editor-node[data-family='visualization'] { border-left-color: var(--chart-4); }
+.tr-editor-node[data-selected] { box-shadow: 0 0 0 2px var(--accent); }
+.tr-editor-node[data-invalid] { border-color: var(--danger); }
+.tr-editor-node-type { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+.tr-editor-node-id { font-family: var(--font-mono); font-size: 13px; }
+.tr-editor-node-problems {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: var(--danger);
+  color: var(--on-danger);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}

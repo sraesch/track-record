@@ -8,6 +8,8 @@ import { aboutPath, homePath, type NavItemId, navItems } from './navigation'
 import { AttachmentPage } from './attachments/AttachmentPage'
 import { BuiltinChartPage, ChartPage } from './charts/pages/ChartPage'
 import { ChartsPage } from './charts/pages/ChartsPage'
+import { EditChartPage, NewChartPage } from './charts/editor/ChartEditorPage'
+import { newChartPath } from './charts/pages/paths'
 import { DashboardPage } from './dashboards/DashboardPage'
 import { DashboardsPage } from './dashboards/DashboardsPage'
 import { CaseExecutionPage } from './runs/case/CaseExecutionPage'
@@ -60,7 +62,9 @@ export const routes: RouteObject[] = [
         path: '/runs/:runId/attachments/:attachmentId',
         element: <AttachmentPage />,
       },
+      { path: newChartPath, element: <NewChartPage /> },
       { path: '/charts/:chartId', element: <ChartPage /> },
+      { path: '/charts/:chartId/edit', element: <EditChartPage /> },
       { path: '/dashboards/:dashboardId', element: <DashboardPage /> },
       { path: aboutPath, element: <AboutPage /> },
       { path: '*', element: <NotFoundPage /> },

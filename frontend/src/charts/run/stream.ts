@@ -10,6 +10,7 @@ import type { components } from '../../api/schema'
 type Schemas = components['schemas']
 export type ChartEvent = Schemas['ChartEvent']
 export type RunSavedChart = Schemas['RunSavedChart']
+export type RunChart = Schemas['RunChart']
 export type ExportFormat = Schemas['ExportFormat']
 export type Excluded = Schemas['Excluded']
 export type ChartTree = Schemas['ChartTree']
@@ -45,6 +46,9 @@ export class ChartRunError extends Error {
 /** The path of the run of a saved or built-in chart on the UI port. */
 export const chartRunPath = (key: number | string) =>
   `/ui/api/v1/charts/${key}/run`
+
+/** The path of the run of a spec that is not saved, e.g. a preview. */
+export const chartSpecRunPath = '/ui/api/v1/charts/run'
 
 /**
  * Runs a read of the network; a failure other than an abort (the server
@@ -135,7 +139,7 @@ type RunOptions = {
  */
 export async function runChart(
   path: string,
-  body: RunSavedChart,
+  body: RunSavedChart | RunChart,
   { signal, onProgress }: RunOptions = {},
 ): Promise<ChartResult> {
   const response = await postJson(path, body, signal)

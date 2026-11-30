@@ -45,6 +45,8 @@ type Props = {
   error?: string
   /** The variable has no default: the chart needs a value. */
   required?: boolean
+  /** The label; the name of the variable by default. */
+  label?: string
 }
 
 /** The input for the value of one variable, by its type (ADR 0022). */
@@ -54,9 +56,9 @@ export function VariableInput({
   onChange,
   error,
   required,
+  label = variable.name,
 }: Props) {
   const { t } = useTranslation()
-  const label = variable.name
   const help =
     error ??
     (variable.list
@@ -365,7 +367,7 @@ function RunFilterInput({ label, draft, onChange, error, raw }: FilterProps) {
   )
 }
 
-function FilterFieldInput({
+export function FilterFieldInput({
   field,
   value,
   onChange,

@@ -1,5 +1,4 @@
 // Pure helpers of the chart pages.
-import type { Spec } from './queries'
 
 /** Items whose title or description contains the search, ignoring case. */
 export function matchesSearch(
@@ -65,25 +64,3 @@ export function isSaved<T extends Keyed & { revision?: number | null }>(
   return typeof chart.id === 'number' && typeof chart.revision === 'number'
 }
 
-/**
- * A spec to start from: a table of the latest runs of a metric that the
- * variable `metric` names.
- */
-export const templateSpec: Spec = {
-  format: 1,
-  variables: [{ name: 'metric', type: 'metric' }],
-  nodes: [
-    {
-      id: 'runs',
-      type: 'source',
-      metric: { var: 'metric' },
-      filter: { latest_runs: 10 },
-    },
-    {
-      id: 'chart',
-      type: 'table',
-      input: 'runs',
-      columns: ['run.started_at', 'device.name', 'y'],
-    },
-  ],
-}

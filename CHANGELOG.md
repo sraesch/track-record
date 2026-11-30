@@ -89,8 +89,7 @@ change that they can see.
   lists, creates, duplicates and deletes charts; `/charts/:id` runs one
   with the values of its variables in the URL (`?v.<name>=`), shows the
   progress of the run, says why a chart cannot run, exports its data as
-  CSV, JSON or Parquet and restores earlier revisions. Until the node
-  editor exists, a spec is edited as JSON and checked while typing.
+  CSV, JSON or Parquet and restores earlier revisions.
   `/dashboards` and `/dashboards/:id` place charts on a grid, pass the
   dashboard's variables to them and edit placements by drag and drop or
   with fields ([ADR 0023](docs/adr/0023-dashboard-grid.md),
@@ -107,6 +106,22 @@ change that they can see.
   hold them to the numbers of the analysis endpoints. Their variables are
   in `docs/rest/charts.md`. In the web UI, `/trends`, `/compare` and
   `/series` show them.
+- Node graph editor for charts in the web UI (FR-23, FR-25, FR-26,
+  [#33](https://github.com/sraesch/track-record/issues/33),
+  [ADR 0024](docs/adr/0024-node-graph-editor.md), React Flow):
+  `/charts/new` (with `?from=<id or name>` for a copy) and
+  `/charts/:id/edit` replace the JSON dialog. Nodes are added, connected,
+  moved, renamed and removed on a canvas or in a list, each node type has
+  a form for its settings, and any setting that takes a variable can be
+  bound to one of the chart's variables. The graph is validated while it
+  is edited (`POST /charts/validate`), with problems at their node and
+  setting; the selected node is previewed on the latest run of each source
+  (`POST /charts/run` with `until` and `preview`), marked as partial. A
+  save names the revision the edit started from; after a
+  `409 chart_changed` the work can be saved as a new chart or copied as
+  JSON. Node positions are kept in the spec (`position`). The spec can
+  still be edited as JSON from the editor. Derive and combine expressions
+  complete attribute names, inputs and their columns.
 - Chart spec format 1 (FR-25, ADR 0022): a variable can be `optional`
   (without a value, the settings it stands for are left out), an entry of
   a list of attributes can be a variable that stands for its items

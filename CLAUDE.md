@@ -29,8 +29,9 @@ rename and delete, unit catalogue, custom units), the derived metrics page (list
 uses and users, editor that creates or changes a metric with live validation
 and a preview on a case execution), the chart pages (list with create,
 duplicate and delete, a chart with the values of its variables in the
-URL, run progress, export and history; specs are edited as JSON until the
-node editor exists), the dashboards (charts on a grid with variables
+URL, run progress, export and history), the chart editor (a node graph
+with forms for every node, validation while editing, a partial preview of
+the selected node and saving based on a revision), the dashboards (charts on a grid with variables
 passed to them, editing with drag and drop, history), the built-in charts
 on `/trends`, `/compare` and `/series`, the API tokens page (list, create
 with the secret shown once, revoke) and the About page (the app changelog,
@@ -40,11 +41,10 @@ stack from the published images. Add build, test and run commands here as they a
 
 **Planned:** the rest of the chart and dashboard designer (FR-22 to FR-27,
 [ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md),
-[issue 23](https://github.com/sraesch/track-record/issues/23)): the node
-graph editor is specified but not built. The chart endpoints will replace
-the analysis endpoints and the MCP analysis tools; until that switch, the
-analysis endpoints stay as they are, and tests hold the built-in charts to
-their numbers (`tests/builtin_charts.rs`).
+[issue 23](https://github.com/sraesch/track-record/issues/23)): the chart
+endpoints will replace the analysis endpoints and the MCP analysis tools;
+until that switch, the analysis endpoints stay as they are, and tests hold
+the built-in charts to their numbers (`tests/builtin_charts.rs`).
 
 ## Commands
 
@@ -229,11 +229,27 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   ([ADR 0023](docs/adr/0023-dashboard-grid.md)), imported only by
   `grid/GridLayout.tsx` and loaded lazily; tests replace it with
   `src/test/fakeGrid.tsx`.
+- The chart editor (`src/charts/editor/`, FR-23,
+  [ADR 0024](docs/adr/0024-node-graph-editor.md)) lives at `/charts/new`
+  (`?from=<key>` duplicates) and `/charts/:id/edit`. What it does to a
+  spec is pure code in `model/` (graph operations, layout, problems per
+  node and setting); `model/catalogue.ts` lists per node type its inputs,
+  starting settings and the variables each setting takes, in step with
+  `NodeKind::visit` in `track-record-core::chart::spec`. Only
+  `graph/GraphCanvas.tsx` imports React Flow (lazy chunk `graph`); tests
+  replace it with `src/test/fakeGraph.tsx`. The node list and the forms
+  are the accessible way to build a chart: everything the canvas does
+  must stay possible there. Previews run `POST /charts/run` with `until`
+  and `preview`; a save sends the revision the edit started from.
 - DSL expressions are edited with CodeMirror 6
   ([ADR 0016](docs/adr/0016-expression-editor.md)) through
   `<ExpressionField>` (`src/dsl/`, lazily loaded `editor` chunk).
   Highlighting and completion use the tokenizer in `src/dsl/syntax.ts`;
-  keep its function list in step with `track-record-core::dsl`. The server
+  keep its function list in step with `track-record-core::dsl`. Its
+  modes (`metric`, `attributes` for derive, `columns` for combine) follow
+  `dsl::parse`, `parse_attributes` and `parse_columns`; keep
+  `scalarFunctions` and `attributePrefixes` in step with
+  `dsl::SCALAR_FUNCTIONS` and `chart::attributes`. The server
   validates while typing; its byte offsets go through `toProblems()`.
   Tests replace the editor with a text area (`src/test/fakeDslEditor.tsx`).
 - The image (`frontend/Dockerfile`) is nginx serving the build and proxying
@@ -326,7 +342,8 @@ Testing Library. Routing (React Router) in ADR 0011; the Graphite design
 system, Lucide icons and bundled Geist fonts in ADR 0019 (replacing MUI); API types, client and TanStack Query in ADR 0012; Markdown
 rendering (react-markdown) for attachment previews in ADR 0013; charting
 library (Apache ECharts) in ADR 0015; expression editor (CodeMirror 6) in
-ADR 0016; dashboard grid (react-grid-layout) in ADR 0023.
+ADR 0016; dashboard grid (react-grid-layout) in ADR 0023; node graph of
+the chart editor (React Flow) in ADR 0024.
 
 Releases ([ADR 0020](docs/adr/0020-release-process.md)): `develop` is merged
 `--no-ff` into `main` and tagged `vX.Y.Z`; the version is set in the backend
@@ -342,8 +359,9 @@ The chart and dashboard designer is decided in
 [ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md): frames and their
 attributes, the nodes of a graph, the JSON spec, variables, the built-in
 charts, storage with a history, and the endpoints that replace the analysis
-endpoints. The library of its node editor is still open; the grid of
-dashboards is [ADR 0023](docs/adr/0023-dashboard-grid.md).
+endpoints. The library of its node editor is
+[ADR 0024](docs/adr/0024-node-graph-editor.md); the grid of dashboards is
+[ADR 0023](docs/adr/0023-dashboard-grid.md).
 
 Still open: cache strategy.
 Record design decisions as ADRs in `docs/adr/` (numbered `NNNN-title.md`), not

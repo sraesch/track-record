@@ -8,19 +8,18 @@ import { PageHeader } from '../../pages/PageHeader'
 import { SearchField } from '../../pages/SearchField'
 import { Time } from '../../pages/Time'
 import {
-  Alert,
-  Button,
   Chip,
   IconButton,
+  IconLinkButton,
+  LinkButton,
   ProgressBar,
   Table,
   VisuallyHidden,
 } from '../../ui'
 import { builtinTitle } from '../../dashboards/builtin'
 import { DeleteChartDialog } from './ChartDialogs'
-import { useSpecDialog } from './useSpecDialog'
 import { type Saved, isSaved, knownKey, matchesSearch } from './chartModel'
-import { chartHref } from './paths'
+import { chartHref, duplicateHref, newChartPath } from './paths'
 import { type ChartSummary, useCharts } from './queries'
 import './chartPages.css'
 
@@ -57,7 +56,6 @@ export function ChartsPage() {
         .filter((row) => matchesSearch(row, search)),
     [charts.data, search, t],
   )
-  const spec = useSpecDialog()
   const [deleting, setDeleting] = useState<{
     chart: Saved<ChartSummary>
     open: boolean
@@ -69,13 +67,9 @@ export function ChartsPage() {
         title={t('nav.items.charts')}
         description={t('pages.charts.description')}
         actions={
-          <Button
-            variant="primary"
-            icon={Plus}
-            onClick={() => spec.open({ kind: 'create' })}
-          >
+          <LinkButton variant="primary" icon={Plus} to={newChartPath}>
             {t('chartPages.create')}
-          </Button>
+          </LinkButton>
         }
       />
       <div className="tr-chart-list-toolbar">
@@ -90,7 +84,6 @@ export function ChartsPage() {
       <div className="tr-chart-list-progress">
         {charts.isFetching && <ProgressBar />}
       </div>
-      {spec.loadError && <Alert tone="error">{spec.loadError.message}</Alert>}
 
       {charts.isError && !charts.data ? (
         <ErrorAlert
@@ -131,14 +124,12 @@ export function ChartsPage() {
                   <td className="g-r">{chart.revision}</td>
                   <td>{chart.updated_at && <Time iso={chart.updated_at} />}</td>
                   <td className="g-r ui-nowrap">
-                    <IconButton
+                    <IconLinkButton
                       size="sm"
                       icon={Copy}
                       label={t('chartPages.duplicateNamed', { title })}
                       tooltip={t('chartPages.duplicate')}
-                      loading={spec.loading === key}
-                      disabled={spec.loading !== undefined}
-                      onClick={() => spec.duplicate(key)}
+                      to={duplicateHref(key)}
                     />
                     {isSaved(chart) && (
                       <IconButton
@@ -160,7 +151,6 @@ export function ChartsPage() {
         </>
       )}
 
-      {spec.dialog}
       {deleting && (
         <DeleteChartDialog
           chart={deleting.chart}
