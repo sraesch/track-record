@@ -162,7 +162,14 @@ function highlightTokens(text: string, how: Highlight): DecorationSet {
   return builder.finish()
 }
 
-/** Highlighting with the DSL's tokenizer (syntax.ts), on every change. */
+/** Asks the highlighting to run again: the mode or the inputs changed. */
+const rehighlight = StateEffect.define<null>()
+
+/**
+ * Highlighting with the DSL's tokenizer (syntax.ts), on every change of the
+ * text, and when the mode or the names of the inputs change (they arrive
+ * with the validation of the graph, after the editor is shown).
+ */
 const highlighting = (how: () => Highlight) =>
   ViewPlugin.fromClass(
     class {
@@ -171,7 +178,10 @@ const highlighting = (how: () => Highlight) =>
         this.decorations = highlightTokens(view.state.doc.toString(), how())
       }
       update(update: ViewUpdate) {
-        if (update.docChanged) {
+        const again = update.transactions.some((tr) =>
+          tr.effects.some((e) => e.is(rehighlight)),
+        )
+        if (update.docChanged || again) {
           this.decorations = highlightTokens(update.state.doc.toString(), how())
         }
       }
@@ -338,6 +348,12 @@ export function DslEditor(props: DslEditorProps) {
   useEffect(() => {
     view.current?.dispatch({ effects: setProblems.of(problems) })
   }, [problems])
+
+  const how = highlightOf(props)
+  const howKey = `${how.mode}:${how.inputs.join(',')}`
+  useEffect(() => {
+    view.current?.dispatch({ effects: rehighlight.of(null) })
+  }, [howKey])
 
   useEffect(() => {
     view.current?.dispatch({
