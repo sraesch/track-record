@@ -213,6 +213,14 @@ change that they can see.
   (`` `frame-time` ``, `` derived.`load time` ``). Picking such a metric,
   for example on `/trends`, gave an expression that read as `frame - time`
   or did not parse.
+- The point budget of a chart run (`TR_CHART_MAX_POINTS`, ADR 0022,
+  [#52](https://github.com/sraesch/track-record/issues/52)) counts the
+  attributes of every frame too: 6 points per attribute and one more per
+  16 bytes of its texts, about 180 for the frame of one sample. Before,
+  such a frame counted as one point, so a scalar source within every
+  documented limit could take several GB of memory. Sources, match and
+  resample charge the cost; at the default budget a scalar source fits
+  about 55,000 samples.
 
 ## [0.1.0] - 2026-11-23
 

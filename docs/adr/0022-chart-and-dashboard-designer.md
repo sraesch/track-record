@@ -450,8 +450,14 @@ The settings that the sections above leave open, as
   so that the names it has keep theirs.
 - **Budget at run time:** the run counts the points of its sources, of
   every result that a node still needs, and of the copies a result gets
-  for a second reader. resample and match, which make
-  points, check what is left before they allocate; a run over the budget
+  for a second reader. A frame also counts its attributes and those of its
+  points (`Frame::cost`, issue 52): each attribute 6 points and one more
+  per 16 bytes of its name, value and unit, since a point takes 16 to 32
+  bytes and an attribute's map entry about 100 before its texts. A frame
+  of one scalar with the 25 or so attributes of its sample costs about
+  180 points, so the budget bounds the memory of a run, not only its
+  points. resample and match, which make
+  points and frames, check what is left before they allocate; a run over the budget
   fails at the node that goes over it. The budget limits what the run
   holds between nodes; a node may briefly hold its input and its output,
   bounded by what the budget already allowed.
@@ -719,8 +725,14 @@ Only on the UI port (NFR-2): `POST /charts`, `PUT /charts/{id}`,
   rules protect.
 - The result of a run arrives in one piece, with progress before it.
   Today's comparison sends its rows as they are computed; that is lost.
-- Memory per run is bounded by the point budget. Charts over raw series of
-  whole runs do not fit; they have to reduce in the metric expression.
+- Memory per run is bounded by the point budget, attributes included:
+  about 16 to 32 bytes per point of the budget (160 to 320 MB at the
+  default), and up to twice that while the result is converted into the
+  response and sent (MCP converts it once more). Charts over raw series of
+  whole runs do not fit; they have to reduce in the metric expression. A
+  scalar source fits about 55,000 samples at the default budget, well below
+  the 2,000,000 samples a source may select; raise `TR_CHART_MAX_POINTS`
+  with the memory of the server for more.
 - A saved chart can stop working when a metric changes. Renames are
   followed, deletes are blocked, other changes are reported by the chart.
 - A URL shows the current definition, not the one the chart had when the

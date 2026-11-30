@@ -6,7 +6,9 @@ use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
 
 use super::*;
-use crate::chart::frame::{Attr, AttrValue, Attributes, Column, Frame, Group, Tree};
+use crate::chart::frame::{
+    ATTRIBUTE_POINTS, Attr, AttrValue, Attributes, Column, Frame, Group, Tree,
+};
 use crate::chart::spec::{
     CombineNode, DeriveNode, FilterNode, FlattenNode, GroupNode, MatchNode, ReduceNode,
     ResampleNode, SelectLatestNode, SortNode,
@@ -1923,9 +1925,12 @@ fn nodes_that_make_points_stay_within_the_budget() {
     let b = Tree::Frames(vec![case_frame("ref", "ref", num(10), &[Some(1.0); 10])]);
     let spec = node::<MatchNode>(json!({"except": ["run"]}));
     let inputs = || vec![("a".to_owned(), a.clone()), ("b".to_owned(), b.clone())];
-    let err = compute::match_frames("m", &spec, inputs(), 32).unwrap_err();
+    // Each of the three groups costs a's frame and a copy of b's, with
+    // their attributes.
+    let all = 3 * (frames(&a)[0].cost() + frames(&b)[0].cost());
+    let err = compute::match_frames("m", &spec, inputs(), all - 1).unwrap_err();
     assert!(err.message.contains("budget"), "{err}");
-    assert!(compute::match_frames("m", &spec, inputs(), 33).is_ok());
+    assert!(compute::match_frames("m", &spec, inputs(), all).is_ok());
 
     // A run counts its sources and fails at the node that goes over.
     let (spec, graph) = bound_spec(json!([
@@ -2204,9 +2209,10 @@ fn copies_for_several_readers_count_against_the_budget() {
         )])
     };
     // The first filter gets a copy while the source is still needed.
-    let err = run(&spec, &graph, sources(), None, &catalogue(), 19).unwrap_err();
+    let both = 2 * sample("r1", 1, &[1.0; 10]).cost();
+    let err = run(&spec, &graph, sources(), None, &catalogue(), both - 1).unwrap_err();
     assert_eq!(err.node.as_deref(), Some("a"));
-    assert!(run(&spec, &graph, sources(), None, &catalogue(), 20).is_ok());
+    assert!(run(&spec, &graph, sources(), None, &catalogue(), both).is_ok());
 }
 
 #[test]
@@ -2847,4 +2853,45 @@ fn a_category_without_a_unit_follows_another_axis_of_its_column() {
     .unwrap();
     assert_eq!(col(&frames(&out)[0], "y"), [Some(1.5)]);
     assert_eq!(frames(&out)[0].columns[0].unit, "s");
+}
+
+// Issue 52: attributes count against the budget -----------------------------------------
+
+#[test]
+fn a_frame_costs_its_points_and_its_attributes() {
+    let bare = frame(&[], &[Some(1.0), Some(2.0)]);
+    assert_eq!(bare.cost(), 2);
+    // Each attribute costs ATTRIBUTE_POINTS, and a point per 16 bytes of
+    // its name, value and unit.
+    let one = frame(&[("run.id", text("r1"))], &[Some(1.0)]);
+    assert_eq!(one.cost(), 1 + ATTRIBUTE_POINTS);
+    let long = frame(&[("metric", text(&"x".repeat(100)))], &[Some(1.0)]);
+    assert_eq!(long.cost(), 1 + ATTRIBUTE_POINTS + (6 + 100) / 16);
+    // Point attributes count too.
+    let mut points = frame(&[], &[Some(1.0), Some(2.0)]);
+    points.point_attrs = Some(vec![
+        Attributes::from([("run.id".to_owned(), Attr::new(text("r1")))]),
+        Attributes::new(),
+    ]);
+    assert_eq!(points.cost(), 2 + ATTRIBUTE_POINTS);
+}
+
+#[test]
+fn frames_of_one_point_with_many_attributes_fill_the_budget() {
+    // A scalar source: one point per frame, but each frame carries the
+    // attributes of its sample, which take far more memory.
+    let (spec, graph) = bound_spec(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "chart", "type": "table", "input": "runs", "columns": ["y"]}
+    ]));
+    let scalars: Vec<Frame> = (0..100)
+        .map(|i| sample(&format!("r{i}"), 1, &[1.0]))
+        .collect();
+    let cost: usize = scalars.iter().map(Frame::cost).sum();
+    assert!(cost > 100 * ATTRIBUTE_POINTS, "{cost}");
+    let sources = || BTreeMap::from([("runs".to_owned(), Tree::Frames(scalars.clone()))]);
+    // 100 points would fit the old count; their attributes do not.
+    let err = run(&spec, &graph, sources(), None, &catalogue(), 100 * 2).unwrap_err();
+    assert!(err.message.contains("attributes"), "{err}");
+    assert!(run(&spec, &graph, sources(), None, &catalogue(), cost).is_ok());
 }

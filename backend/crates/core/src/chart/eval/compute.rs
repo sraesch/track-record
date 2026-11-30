@@ -167,8 +167,9 @@ fn over_budget(id: &str, limit: usize) -> Problem {
     Problem::node(
         id,
         format!(
-            "the output would hold more than the {limit} points left of the chart's budget; \
-             narrow the filter of a source, use fewer grid points, or reduce the frames first"
+            "the output would hold more than the {limit} points left of the chart's budget \
+             (the attributes of a frame count as points too); narrow the filter of a source, \
+             use fewer grid points, or reduce the frames first"
         ),
     )
 }
@@ -269,8 +270,8 @@ pub fn reduce(id: &str, n: &ReduceNode, tree: Tree, catalogue: &UnitCatalogue) -
 /// the group's frames. Every other column is interpolated at the grid
 /// (FR-19); before a series, next to no value, and after it unless step
 /// interpolation holds its last value, there is no value. x is converted
-/// to the unit of the first frame of the group. The output may hold at most
-/// `limit` points.
+/// to the unit of the first frame of the group. The output may cost at most
+/// `limit` points ([`Frame::cost`]).
 pub fn resample(
     id: &str,
     n: &ResampleNode,
@@ -352,7 +353,14 @@ pub fn resample(
             (Some(lo), Some(hi)) if lo <= hi => series::grid(lo, hi, points),
             _ => Vec::new(),
         };
-        total = total.saturating_add(frames.len().saturating_mul(grid.len()));
+        // The new points, and the frames' attributes, which they keep.
+        let attrs = frames
+            .iter()
+            .map(|f| f.cost().saturating_sub(f.len()))
+            .fold(0, usize::saturating_add);
+        total = total
+            .saturating_add(frames.len().saturating_mul(grid.len()))
+            .saturating_add(attrs);
         if total > limit {
             return Err(over_budget(id, limit));
         }
@@ -450,8 +458,9 @@ fn show_key(key: &MatchKeyValues) -> String {
 /// have the same key: each becomes a group of `a`'s frame and its
 /// partners, where `a`'s tree had the frame. A frame of `a` without a
 /// partner in every other input is dropped, unless `unmatched` keeps it.
-/// `inputs` holds the trees by input name, `a` first. The output may hold
-/// at most `limit` points; a partner of several frames counts for each.
+/// `inputs` holds the trees by input name, `a` first. The output may cost
+/// at most `limit` points ([`Frame::cost`]); a partner of several frames
+/// counts for each.
 pub fn match_frames(
     id: &str,
     n: &MatchNode,
@@ -514,8 +523,8 @@ pub fn match_frames(
             let points = found
                 .iter()
                 .zip(&others)
-                .filter_map(|(i, o)| Some(o[(*i)?].1.len()))
-                .fold(f.len(), usize::saturating_add);
+                .filter_map(|(i, o)| Some(o[(*i)?].1.cost()))
+                .fold(f.cost(), usize::saturating_add);
             total = total.saturating_add(points);
             if total > limit {
                 return Err(over_budget(id, limit));

@@ -216,6 +216,41 @@ impl Attr {
 /// Attributes by name.
 pub type Attributes = BTreeMap<String, Attr>;
 
+// cost -----------------------------------------------------------------------------------
+
+/// What one attribute costs in the budget of a run, in points, besides its
+/// texts (ADR 0022, "Budget at run time"). A point takes 16 to 32 bytes (a
+/// value per column); an attribute's map entry with its name, value and
+/// unit takes about 100 bytes before the texts it owns.
+pub const ATTRIBUTE_POINTS: usize = 6;
+
+/// Bytes of an attribute's texts that cost one more point.
+const TEXT_BYTES_PER_POINT: usize = 16;
+
+impl AttrValue {
+    /// Bytes of text the value owns.
+    fn text_len(&self) -> usize {
+        match self {
+            AttrValue::Text(s) => s.len(),
+            AttrValue::List(items) => items.iter().map(AttrValue::text_len).sum(),
+            AttrValue::Bool(_) | AttrValue::Number(_) | AttrValue::Time(_) => 0,
+        }
+    }
+}
+
+/// What the attributes cost in the budget of a run, in points: each one
+/// [`ATTRIBUTE_POINTS`] and a point per 16 bytes of its name, value and
+/// unit.
+pub fn attributes_cost(attrs: &Attributes) -> usize {
+    attrs
+        .iter()
+        .map(|(name, a)| {
+            ATTRIBUTE_POINTS
+                + (name.len() + a.value.text_len() + a.unit.len()) / TEXT_BYTES_PER_POINT
+        })
+        .sum()
+}
+
 /// The attributes that all frames share: same value and unit. A frame
 /// merged from them (reduce, concatenate, combine) keeps these.
 pub fn common_attributes<'a>(frames: impl IntoIterator<Item = &'a Frame>) -> Attributes {
@@ -268,6 +303,22 @@ impl Frame {
 
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    /// What the frame costs in the budget of a run, in points: its points
+    /// and its attributes, those of its points included
+    /// ([`attributes_cost`]). The budget bounds the memory of a run, and the
+    /// attributes of a frame of one point take far more than the point.
+    pub fn cost(&self) -> usize {
+        let points = self
+            .point_attrs
+            .iter()
+            .flatten()
+            .map(attributes_cost)
+            .fold(0, usize::saturating_add);
+        self.len()
+            .saturating_add(attributes_cost(&self.attrs))
+            .saturating_add(points)
     }
 
     /// Index of the column `name`.
@@ -364,6 +415,20 @@ impl Tree {
         match self {
             Tree::Frames(_) => 0,
             Tree::Groups(groups) => 1 + groups.first().map_or(0, |g| g.tree.depth()),
+        }
+    }
+
+    /// What the frames cost in the budget of a run ([`Frame::cost`]).
+    pub fn cost(&self) -> usize {
+        match self {
+            Tree::Frames(frames) => frames
+                .iter()
+                .map(Frame::cost)
+                .fold(0, usize::saturating_add),
+            Tree::Groups(groups) => groups
+                .iter()
+                .map(|g| g.tree.cost())
+                .fold(0, usize::saturating_add),
         }
     }
 

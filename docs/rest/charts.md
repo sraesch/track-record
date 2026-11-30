@@ -52,7 +52,10 @@ nothing. An empty one is a problem of `filter.<field>`.
 - 100 nodes and 8 sources per graph.
 - 2,000,000 samples per source.
 - A budget of points that one run may hold, over all its sources and
-  nodes: 10 million by default, set with `TR_CHART_MAX_POINTS`.
+  nodes: 10 million by default, set with `TR_CHART_MAX_POINTS`. The
+  attributes of a frame count as points too, about 180 for the frame of
+  one sample, so a source of scalars fits about 55,000 samples at the
+  default.
 
 A run over a limit fails with a message that says how to stay below it:
 narrow the filter of a source, or reduce the series in the metric
