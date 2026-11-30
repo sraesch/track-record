@@ -25,121 +25,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/ui/api/v1/analysis/aggregates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Aggregates across samples per run, case and client device (FR-12). */
-        post: operations["aggregates"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ui/api/v1/analysis/compare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Compare side by side along a dimension (FR-16), streamed (NFR-7).
-         * @description The response is NDJSON: a `start` event, `progress` events, one `row`
-         *     event per matching key, and `done` (or `error`) last.
-         */
-        post: operations["compare"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ui/api/v1/analysis/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Export per-sample values or aggregates as CSV, NDJSON or Parquet
-         *     (FR-20), streamed.
-         */
-        post: operations["export"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ui/api/v1/analysis/series/aggregate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Aggregate series across samples per run, case and device: percentiles
-         *     per grid point, e.g. a median with a band (FR-19).
-         */
-        post: operations["series_aggregate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ui/api/v1/analysis/series/overlay": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Overlay series of many samples, optionally resampled onto a common grid
-         *     (FR-19).
-         */
-        post: operations["series_overlay"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ui/api/v1/analysis/trend": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Trend of a case, metric and client device across runs (FR-18). */
-        post: operations["trend"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/ui/api/v1/annotations": {
         parameters: {
             query?: never;
@@ -1037,40 +922,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        AggregateGroup: {
-            case: components["schemas"]["CaseInfo"];
-            case_execution_ids: string[];
-            /** @description Device name after aliases. */
-            client_device: string;
-            run: components["schemas"]["RunRef"];
-            stats: components["schemas"]["Stats"];
-        };
-        AggregatesRequest: {
-            /**
-             * Format: double
-             * @description Level of the confidence interval; default 0.95.
-             */
-            confidence?: number;
-            /** @description Run filter (FR-11). `limit` and `cursor` do not apply. */
-            filter?: components["schemas"]["RunFilter"];
-            /** @description Include warmup samples (FR-12; excluded by default). */
-            include_warmup?: boolean;
-            /**
-             * @description The metric: an uploaded scalar metric (`load_time`), a derived metric
-             *     (`derived.throughput`) or any scalar DSL expression.
-             */
-            metric: string;
-            /** @description Percentiles in [0, 100]; default 5, 25, 75, 95. */
-            percentiles?: number[] | null;
-            /** @description Convert values to this unit (FR-13). */
-            unit?: string | null;
-        };
-        AggregatesResponse: {
-            excluded: components["schemas"]["Excluded"];
-            /** @description One group per run, case and client device, in run order. */
-            groups: components["schemas"]["AggregateGroup"][];
-            metric: components["schemas"]["MetricInfo"];
-        };
         Alias: {
             /** @description `client_device` or `parameter:<name>`. */
             dimension: string;
@@ -1157,11 +1008,6 @@ export interface components {
             unit?: string;
             value: unknown;
         };
-        BandValues: {
-            /** Format: double */
-            p: number;
-            values: (number | null)[];
-        };
         CaseExecutionDetail: components["schemas"]["CaseExecutionSummary"] & {
             /** @description Details of the client device for this execution. */
             device_details: Record<string, never>;
@@ -1191,32 +1037,6 @@ export interface components {
             /** Format: uuid */
             supersedes_id?: string | null;
             test_case: components["schemas"]["TestCaseSummary"];
-        };
-        /** @description A case: scenario version, assets and parameters after aliases. */
-        CaseInfo: {
-            assets: components["schemas"]["AssetRef"][];
-            parameter_units: Record<string, never>;
-            /**
-             * @description Parameters after aliases (only those in the matching key, for a
-             *     comparison).
-             */
-            parameters: Record<string, never>;
-            scenario: string;
-            /** Format: int32 */
-            scenario_version: number;
-            /** Format: int64 */
-            scenario_version_id: number;
-            /**
-             * @description Test cases that make up this case; several when aliases merge
-             *     parameter values.
-             */
-            test_case_ids: number[];
-        };
-        CellRun: {
-            /** @description Values of the parameters taken out of the matching key, as objects. */
-            excluded_parameters: Record<string, never>[];
-            run: components["schemas"]["RunRef"];
-            stats: components["schemas"]["Stats"];
         };
         /**
          * @description A saved chart: its current revision, whether it can run, and the
@@ -1433,84 +1253,6 @@ export interface components {
              */
             unit?: string | null;
         };
-        CompareCell: {
-            difference?: null | components["schemas"]["Difference"];
-            is_reference: boolean;
-            /**
-             * @description True if this cell or the reference has no value, so no difference
-             *     can be computed (FR-12a).
-             */
-            not_computable: boolean;
-            /** @description One aggregate per run, oldest first. The last is the one compared. */
-            runs: components["schemas"]["CellRun"][];
-            /** @description The latest run has another shared environment than the reference's. */
-            shared_environment_differs: boolean;
-            /** @description The latest run has another SUT version than the reference's. */
-            sut_version_differs: boolean;
-            /** @description The dimension value of this column. */
-            value: Record<string, never>;
-        };
-        /** @enum {string} */
-        CompareDimension: "run" | "client_device" | "parameters";
-        /** @description One line of the NDJSON stream. */
-        CompareEvent: {
-            dimension: components["schemas"]["CompareDimension"];
-            metric: components["schemas"]["MetricInfo"];
-            reference?: Record<string, never> | null;
-            total_samples: number;
-            /** @enum {string} */
-            type: "start";
-            values: Record<string, never>[];
-        } | {
-            done: number;
-            total: number;
-            /** @enum {string} */
-            type: "progress";
-        } | (components["schemas"]["CompareRow"] & {
-            /** @enum {string} */
-            type: "row";
-        }) | {
-            excluded: components["schemas"]["Excluded"];
-            rows: number;
-            /** @enum {string} */
-            type: "done";
-        } | {
-            code: string;
-            detail: string;
-            /** @enum {string} */
-            type: "error";
-        };
-        CompareRequest: {
-            /** Format: double */
-            confidence?: number;
-            dimension: components["schemas"]["CompareDimension"];
-            /** @description Parameters taken out of the matching key. */
-            exclude_from_key?: string[];
-            /** @description Runs to compare (FR-11): one run or a filtered set. */
-            filter?: components["schemas"]["RunFilter"];
-            include_warmup?: boolean;
-            /** @description A scalar metric: uploaded, derived or any DSL expression. */
-            metric: string;
-            /** @description The compared parameters, for `dimension = parameters`. */
-            parameters?: string[];
-            percentiles?: number[] | null;
-            /** @description The reference value; default the first value. */
-            reference?: Record<string, never> | null;
-            unit?: string | null;
-            /**
-             * @description Values of the dimension to show, in this order. Default: all values
-             *     found (runs by start time, others sorted).
-             */
-            values?: Record<string, never>[] | null;
-        };
-        CompareRow: {
-            /** @description The matching key: the case without compared and excluded parameters. */
-            case: components["schemas"]["CaseInfo"];
-            /** @description Only columns with results, in column order. */
-            cells: components["schemas"]["CompareCell"][];
-            /** @description Device name after aliases; absent when devices are compared. */
-            client_device?: string | null;
-        };
         CreateAnnotation: {
             body: string;
             /**
@@ -1665,24 +1407,6 @@ export interface components {
             /** @description Name after aliases; trends and comparisons use this. */
             resolved_name: string;
         };
-        Difference: {
-            /**
-             * Format: double
-             * @description Mean minus the reference mean.
-             */
-            absolute: number;
-            /**
-             * Format: double
-             * @description Mean divided by the reference mean (normalization, FR-13).
-             */
-            ratio?: number | null;
-            /**
-             * Format: double
-             * @description `absolute` divided by the absolute reference mean; absent if the
-             *     reference mean is 0.
-             */
-            relative?: number | null;
-        };
         DslDiagnostic: {
             end: number;
             message: string;
@@ -1729,21 +1453,6 @@ export interface components {
         };
         /** @enum {string} */
         ExportFormat: "csv" | "json" | "parquet";
-        /** @enum {string} */
-        ExportLevel: "samples" | "aggregates";
-        ExportRequest: {
-            /** Format: double */
-            confidence?: number;
-            filter?: components["schemas"]["RunFilter"];
-            format: components["schemas"]["ExportFormat"];
-            include_warmup?: boolean;
-            level?: components["schemas"]["ExportLevel"];
-            /** @description A scalar metric: uploaded, derived or any DSL expression. */
-            metric: string;
-            /** @description For `level = aggregates`. */
-            percentiles?: number[] | null;
-            unit?: string | null;
-        };
         ExpressionInputs: {
             /**
              * @description Uploaded scalar metrics the expression needs (including through the
@@ -1753,21 +1462,6 @@ export interface components {
             /** @description Uploaded series it needs. */
             series: string[];
         };
-        /**
-         * @description A common x grid: `points` evenly spaced values from `from` to `to`.
-         *     Without `from`/`to` the grid covers the series (per group when
-         *     aggregating).
-         */
-        GridSpec: {
-            /** Format: double */
-            from?: number | null;
-            /** @description Number of grid points, 2 to 10000 (default 200). */
-            points?: number | null;
-            /** Format: double */
-            to?: number | null;
-        };
-        /** @enum {string} */
-        InterpParam: "linear" | "step";
         InvalidateRun: {
             /** @description Why the run is invalid. */
             reason: string;
@@ -1866,14 +1560,6 @@ export interface components {
         };
         /** @enum {string} */
         MetricDirection: "higher_is_better" | "lower_is_better";
-        MetricInfo: {
-            /** @description The metric expression as requested. */
-            expression: string;
-            /** @description `scalar` or `series`. */
-            kind: string;
-            /** @description Unit of all values. */
-            unit: string;
-        };
         /** @enum {string} */
         MetricValueType: "float" | "integer" | "boolean";
         /** @description The output of a node as validation infers it. */
@@ -1887,39 +1573,6 @@ export interface components {
             columns: components["schemas"]["ColumnShape"][];
             /** @description Group levels, outermost first. */
             levels: components["schemas"]["LevelShape"][];
-        };
-        OverlayResponse: {
-            excluded: components["schemas"]["Excluded"];
-            /** @description The common grid, if one was requested. */
-            grid?: number[] | null;
-            metric: components["schemas"]["MetricInfo"];
-            series: components["schemas"]["OverlaySeries"][];
-            /** @description True if more series matched than `max_series`. */
-            truncated: boolean;
-            x_dimension: string;
-            x_unit: string;
-        };
-        OverlaySeries: {
-            case: components["schemas"]["CaseInfo"];
-            /** Format: uuid */
-            case_execution_id: string;
-            client_device: string;
-            is_warmup: boolean;
-            /** Format: int32 */
-            repetition: number;
-            run: components["schemas"]["RunRef"];
-            /** Format: uuid */
-            sample_id: string;
-            /** @description x values; absent when resampled onto the grid. */
-            x?: number[] | null;
-            /** @description y values; null where the series has no value at a grid point. */
-            y: (number | null)[];
-        };
-        PercentileValue: {
-            /** Format: double */
-            p: number;
-            /** Format: double */
-            value?: number | null;
         };
         /**
          * @description The chart of a placement: a saved chart by id, or a built-in chart by
@@ -2043,104 +1696,10 @@ export interface components {
             /** @description Details of the shared environment. */
             shared_environment: Record<string, never>;
         };
-        /**
-         * @description Run filters (FR-11). Filters on case executions (device, scenario, asset,
-         *     parameters, metric) match runs with at least one current case execution
-         *     that satisfies all of them. Device and parameter filters use the values
-         *     after aliases.
-         */
-        RunFilter: {
-            /** @description Asset name. */
-            asset?: string | null;
-            /** @description Client device name after aliases. */
-            client_device?: string | null;
-            /** @description `next_cursor` of the previous page. */
-            cursor?: string | null;
-            /**
-             * Format: int64
-             * @description Of the runs that match all other conditions, only the N (at least 1)
-             *     with the newest measured start. `limit` and `cursor` page through them.
-             */
-            latest_runs?: number | null;
-            /**
-             * Format: int64
-             * @description Page size, 1 to 500 (default 50).
-             */
-            limit?: number | null;
-            /** @description Metric name with a measurement or series in the run. */
-            metric?: string | null;
-            /**
-             * @description Parameter filter `name=value`, repeatable. The value is read as JSON
-             *     (`size=10` is a number, `mode="10"` a string); anything that is not a
-             *     JSON scalar is a string (`mode=fast`).
-             */
-            param?: string[];
-            /** @description Run id; repeat for several. */
-            run_id?: string[];
-            /** @description Scenario name. */
-            scenario?: string | null;
-            /** Format: int64 */
-            shared_environment_id?: number | null;
-            /**
-             * @description Measured start at or after that of the earliest run whose SUT version
-             *     has this tag, e.g. a release. Looked up among all runs, whatever the
-             *     other conditions say; 422 if no run has the tag.
-             */
-            since_sut_tag?: string | null;
-            /**
-             * @description Measured start at or after that of the earliest run with this run tag.
-             *     The marked run is looked up among all runs, whatever the other
-             *     conditions say; 422 if no run has the tag.
-             */
-            since_tag?: string | null;
-            /**
-             * Format: date-time
-             * @description Measured start time at or after this time.
-             */
-            started_after?: string | null;
-            /**
-             * Format: date-time
-             * @description Measured start time before this time.
-             */
-            started_before?: string | null;
-            /**
-             * Format: int64
-             * @description Measured start within the last N days (at least 1), counted from the
-             *     server's time at the request.
-             */
-            started_within_days?: number | null;
-            /** @description Status; repeat for several. */
-            status?: components["schemas"]["RunStatus"][];
-            /** @description Suite name. */
-            suite?: string | null;
-            sut_branch?: string | null;
-            sut_build_config?: string | null;
-            sut_commit?: string | null;
-            sut_tag?: string | null;
-            /** @description Tag; repeat to require several. */
-            tag?: string[];
-            triggered_by?: null | components["schemas"]["RunTrigger"];
-            /** @description Valid runs by default (FR-9). */
-            validity?: components["schemas"]["Validity"];
-        };
         RunList: {
             /** @description Pass as `cursor` to get the next page; absent on the last page. */
             next_cursor?: string | null;
             runs: components["schemas"]["RunSummary"][];
-        };
-        RunRef: {
-            /** Format: uuid */
-            id: string;
-            is_valid: boolean;
-            /** Format: int64 */
-            shared_environment_id: number;
-            /**
-             * Format: date-time
-             * @description Measured start time.
-             */
-            started_at: string;
-            status: components["schemas"]["RunStatus"];
-            sut_version: components["schemas"]["SutVersion"];
         };
         /** @description Runs a saved chart: [`RunChart`] without the spec. */
         RunSavedChart: {
@@ -2243,24 +1802,6 @@ export interface components {
              */
             created: boolean;
         };
-        SeriesAggregateResponse: {
-            excluded: components["schemas"]["Excluded"];
-            groups: components["schemas"]["SeriesGroup"][];
-            metric: components["schemas"]["MetricInfo"];
-            x_dimension: string;
-            x_unit: string;
-        };
-        /** @description Series of one run, case and device aggregated across samples. */
-        SeriesGroup: {
-            case: components["schemas"]["CaseInfo"];
-            client_device: string;
-            /** @description Number of series with a value at each grid point. */
-            n: number[];
-            n_series: number;
-            percentiles: components["schemas"]["BandValues"][];
-            run: components["schemas"]["RunRef"];
-            x: number[];
-        };
         SeriesMeta: {
             /** Format: uuid */
             id: string;
@@ -2286,31 +1827,6 @@ export interface components {
             x: number[];
             y: number[];
         };
-        SeriesViewRequest: {
-            filter?: components["schemas"]["RunFilter"];
-            grid?: null | components["schemas"]["GridSpec"];
-            include_warmup?: boolean;
-            /** @description Interpolation for resampling. */
-            interp?: components["schemas"]["InterpParam"];
-            /**
-             * @description Overlay without grid: downsample each series to at most this many
-             *     points (default 2000).
-             */
-            max_points?: number | null;
-            /** @description Most series in an overlay (default 500, at most 5000). */
-            max_series?: number | null;
-            /**
-             * @description A series: `series.<name>`, a derived series metric or a series
-             *     expression.
-             */
-            metric: string;
-            /** @description Aggregation: percentiles per grid point (default 25, 50, 75). */
-            percentiles?: number[] | null;
-            /** @description Unit of y. */
-            unit?: string | null;
-            /** @description Unit of x; default the x unit of the most recent series. */
-            x_unit?: string | null;
-        };
         /**
          * @description Sets or (with `target: null`) removes an alias. Every change is a new
          *     alias version (FR-7).
@@ -2327,35 +1843,6 @@ export interface components {
         SourceSamples: {
             id: string;
             samples: number;
-        };
-        /**
-         * @description Aggregate across the samples of one run, case and device (FR-12).
-         *     Samples without a value (FR-12a) are counted in `n_no_value` and left
-         *     out of the statistics.
-         */
-        Stats: {
-            /** Format: double */
-            ci_high?: number | null;
-            /**
-             * Format: double
-             * @description Confidence interval of the mean.
-             */
-            ci_low?: number | null;
-            /** Format: double */
-            max?: number | null;
-            /** Format: double */
-            mean?: number | null;
-            /** Format: double */
-            median?: number | null;
-            /** Format: double */
-            min?: number | null;
-            /** @description Samples with a value. */
-            n: number;
-            /** @description Samples without a value. */
-            n_no_value: number;
-            percentiles: components["schemas"]["PercentileValue"][];
-            /** Format: double */
-            stddev?: number | null;
         };
         SuiteRef: {
             name: string;
@@ -2395,58 +1882,6 @@ export interface components {
          * @enum {string}
          */
         TokenScope: "read" | "annotate" | "write";
-        /** @enum {string} */
-        TrendMarker: "device_details_changed" | "shared_environment_changed" | "sut_version_changed";
-        /** @enum {string} */
-        TrendOrder: "started_at" | "sut_version";
-        TrendPoint: {
-            device_environment_ids: number[];
-            markers: components["schemas"]["TrendMarker"][];
-            /**
-             * Format: double
-             * @description Mean divided by the reference run's mean, if a reference is set.
-             */
-            relative_to_reference?: number | null;
-            run: components["schemas"]["RunRef"];
-            stats: components["schemas"]["Stats"];
-        };
-        TrendRequest: {
-            /** @description Client device name after aliases. */
-            client_device: string;
-            /** Format: double */
-            confidence?: number;
-            /** @description Further restrictions, e.g. a time range or a branch (FR-11). */
-            filter?: components["schemas"]["RunFilter"];
-            include_warmup?: boolean;
-            metric: string;
-            order_by?: components["schemas"]["TrendOrder"];
-            percentiles?: number[] | null;
-            /**
-             * Format: uuid
-             * @description Normalize to the mean of this run (FR-13).
-             */
-            reference_run_id?: string | null;
-            /**
-             * Format: int64
-             * @description Any test case of the case. Test cases whose parameters are equal
-             *     after aliases belong to the same case; other scenario versions never
-             *     do.
-             */
-            test_case_id: number;
-            unit?: string | null;
-        };
-        TrendResponse: {
-            /**
-             * @description Annotations on the runs, on the case's test cases, and points in time
-             *     within the trend.
-             */
-            annotations: components["schemas"]["Annotation"][];
-            case: components["schemas"]["CaseInfo"];
-            client_device: string;
-            excluded: components["schemas"]["Excluded"];
-            metric: components["schemas"]["MetricInfo"];
-            points: components["schemas"]["TrendPoint"][];
-        };
         Unit: {
             name: string;
             quantity: string;
@@ -2591,242 +2026,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": null | components["schemas"]["Alias"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    aggregates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AggregatesRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AggregatesResponse"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    compare: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CompareRequest"];
-            };
-        };
-        responses: {
-            /** @description NDJSON stream of events */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/x-ndjson": components["schemas"]["CompareEvent"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    export: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExportRequest"];
-            };
-        };
-        responses: {
-            /** @description The file (text/csv, application/x-ndjson or application/vnd.apache.parquet) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": unknown;
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    series_aggregate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SeriesViewRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SeriesAggregateResponse"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    series_overlay: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SeriesViewRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OverlayResponse"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    trend: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TrendRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrendResponse"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             422: {

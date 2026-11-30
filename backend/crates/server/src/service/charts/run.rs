@@ -27,7 +27,7 @@ use super::export;
 use super::model::{ChartEvent, RunChart, SourceSamples};
 use super::source::{Budget, Limits, Selected, select};
 use crate::error::{ApiError, ApiResult};
-use crate::service::analysis::Excluded;
+use crate::service::dataset::Excluded;
 use crate::service::table::ExportFormat;
 
 /// Points per line for display unless the request says otherwise.

@@ -4,6 +4,7 @@
 mod common;
 
 use bytes::Bytes;
+use chrono::{SecondsFormat, TimeDelta, Utc};
 use reqwest::StatusCode;
 use serde_json::{Value, json};
 use track_record_server::db::TokenScope;
@@ -811,7 +812,6 @@ async fn an_export_keeps_parameter_types_digits_and_names_apart() {
 #[tokio::test]
 async fn reads_work_with_one_database_connection() {
     use std::time::Duration;
-    use track_record_server::service::analysis::{compare, export};
     use track_record_server::service::charts::{model, run, validate};
     use track_record_server::service::derived;
 
@@ -832,25 +832,6 @@ async fn reads_work_with_one_database_connection() {
     let out = derived::evaluate(&pool, &req).await.unwrap();
     assert_eq!(out.samples.len(), 2);
 
-    let req = serde_json::from_value(json!({
-        "metric": "load_time", "dimension": "client_device"
-    }))
-    .unwrap();
-    let mut rx = compare::compare(pool.clone(), req).await.unwrap();
-    let mut last = None;
-    while let Some(e) = rx.recv().await {
-        last = Some(serde_json::to_value(e).unwrap());
-    }
-    assert_eq!(last.unwrap()["type"], "done");
-
-    let req = serde_json::from_value(json!({"metric": "load_time", "format": "csv"})).unwrap();
-    let mut rx = export::export(pool.clone(), req).await.unwrap();
-    let mut bytes = 0;
-    while let Some(chunk) = rx.recv().await {
-        bytes += chunk.unwrap().len();
-    }
-    assert!(bytes > 0);
-
     let req = serde_json::from_value(json!({"spec": trend()})).unwrap();
     let report = validate::validate(&pool, &req).await.unwrap();
     assert!(report.valid);
@@ -866,6 +847,20 @@ async fn reads_work_with_one_database_connection() {
         last = Some(serde_json::to_value(e).unwrap());
     }
     assert_eq!(last.unwrap()["type"], "done");
+
+    let req: model::RunChart =
+        serde_json::from_value(json!({"spec": trend(), "format": "csv"})).unwrap();
+    let run::RunOutput::File { mut stream, .. } = run::run(&pool, source::Limits::default(), req)
+        .await
+        .unwrap()
+    else {
+        panic!("file")
+    };
+    let mut bytes = 0;
+    while let Some(chunk) = stream.recv().await {
+        bytes += chunk.unwrap().len();
+    }
+    assert!(bytes > 0);
 }
 
 #[tokio::test]
@@ -917,6 +912,116 @@ async fn the_sources_of_a_run_share_one_cutoff_for_relative_filters() {
     let second = filter.resolve(&mut snapshot).await.unwrap().started_after;
     assert!(first.is_some());
     assert_eq!(first, second, "one cutoff within a snapshot");
+}
+
+#[tokio::test]
+async fn sources_select_runs_relative_to_now_and_to_marked_runs() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    let read = app.as_scope(TokenScope::Read).await;
+    let now = Utc::now();
+    let ago = |days: i64| (now - TimeDelta::days(days)).to_rfc3339_opts(SecondsFormat::Secs, true);
+    let run = |started_at: String, sut: Value, tags: Value| {
+        let write = write.clone();
+        let url = app.m("/runs");
+        async move {
+            let id = Uuid::new_v4();
+            let mut body = run_body(&started_at);
+            body["sut_version"] = sut;
+            body["tags"] = tags;
+            let (status, b) = write.put(&format!("{url}/{id}"), &body).await;
+            assert_eq!(status, StatusCode::CREATED, "{b}");
+            id
+        }
+    };
+    let main = json!({"commit": "abc", "branch": "main"});
+    let r1 = run(
+        ago(40),
+        json!({"commit": "rel", "branch": "release", "tag": "v1.0.0"}),
+        json!(["baseline"]),
+    )
+    .await;
+    let r2 = run(ago(10), main.clone(), json!(["baseline"])).await;
+    let r3 = run(ago(2), main.clone(), json!([])).await;
+    let r4 = run(ago(1), main.clone(), json!([])).await;
+    for (r, v) in [(r1, 1.0), (r2, 2.0), (r3, 3.0)] {
+        add_ce(&write, &app, r, Ce::default(), json!([s(0, v, false)])).await;
+    }
+    // The newest run has no case execution on pixel-8.
+    let iphone = Ce {
+        device: "iphone",
+        ..Default::default()
+    };
+    add_ce(&write, &app, r4, iphone, json!([s(0, 4.0, false)])).await;
+
+    // A source of every sample, run on the machine port.
+    let chart = |filter: Value| {
+        json!({"spec": {"format": 1, "nodes": [
+            {"id": "runs", "type": "source", "metric": "load_time", "filter": filter},
+            {"id": "chart", "type": "table", "input": "runs", "columns": ["y"]}
+        ]}})
+    };
+    let selected = |filter: Value| {
+        let read = read.clone();
+        let url = app.m("/charts/run");
+        let body = chart(filter.clone());
+        async move {
+            let (status, events) = ndjson(&read, &url, &body).await;
+            assert_eq!(status, StatusCode::OK, "{filter}: {events:?}");
+            let mut runs: Vec<Uuid> = result(&events)["tree"]["frames"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|f| {
+                    f["attributes"]["run.id"]["value"]
+                        .as_str()
+                        .unwrap()
+                        .parse()
+                        .unwrap()
+                })
+                .collect();
+            runs.dedup();
+            runs
+        }
+    };
+
+    assert_eq!(selected(json!({})).await, vec![r1, r2, r3, r4]);
+    assert_eq!(
+        selected(json!({"started_within_days": 30})).await,
+        vec![r2, r3, r4]
+    );
+    assert_eq!(selected(json!({"latest_runs": 2})).await, vec![r3, r4]);
+    assert_eq!(
+        selected(json!({"latest_runs": 2, "client_device": "pixel-8"})).await,
+        vec![r2, r3],
+        "latest_runs applies after the case execution conditions"
+    );
+    assert_eq!(
+        selected(json!({"since_tag": "baseline"})).await,
+        vec![r1, r2, r3, r4],
+        "the earliest marked run"
+    );
+    assert_eq!(
+        selected(json!({"since_sut_tag": "v1.0.0", "sut_branch": "main"})).await,
+        vec![r2, r3, r4]
+    );
+    assert_eq!(
+        selected(
+            json!({"since_tag": "baseline", "started_within_days": 5, "latest_runs": 1,
+                        "client_device": "pixel-8"})
+        )
+        .await,
+        vec![r3]
+    );
+    let (status, out) = read
+        .post(&app.m("/charts/run"), &chart(json!({"since_tag": "nope"})))
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{out}");
+    assert_eq!(out["code"], "validation_failed");
+    let (status, out) = read
+        .post(&app.m("/charts/run"), &chart(json!({"latest_runs": 0})))
+        .await;
+    assert!(status.is_client_error(), "{out}");
 }
 
 #[tokio::test]

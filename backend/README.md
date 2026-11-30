@@ -136,7 +136,7 @@ A metric has one definition and no versions; `GET /metrics` lists them with
 - `DELETE /ui/api/v1/metrics/{name}` deletes a metric without results that
   no derived metric, chart or dashboard uses; otherwise 409 `metric_in_use`.
 
-### Derived metrics and analysis
+### Derived metrics
 
 Derived metrics are DSL expressions over the metrics of one sample
 ([ADR 0009](../docs/adr/0009-derived-metric-dsl-and-analysis.md)), e.g.
@@ -149,7 +149,7 @@ Derived metrics are DSL expressions over the metrics of one sample
 - `PUT /ui/api/v1/derived-metrics/{name}` creates a derived metric (201) or
   changes its definition (200), UI port only. There are no versions
   ([ADR 0017](../docs/adr/0017-derived-metrics-without-versions.md)): a
-  change applies to every analysis and to the derived metrics built on the
+  change applies to every chart and to the derived metrics built on the
   changed one, and is rejected with 422 if it would make one of them invalid.
 - `POST /ui/api/v1/derived-metrics/{name}/rename` renames a derived metric
   and rewrites the expressions of the derived metrics that use it
@@ -159,33 +159,21 @@ Derived metrics are DSL expressions over the metrics of one sample
 - `POST /derived-metrics/evaluate` evaluates an expression or a saved derived
   metric on the samples of one case execution.
 
-The analysis endpoints take a JSON view spec with a run filter, the metric as
-a DSL expression, an optional unit and `include_warmup`:
+### Analysis and charts
 
-| Endpoint | Result |
-|---|---|
-| `POST /analysis/aggregates` | Statistics per run, case and device (FR-12) |
-| `POST /analysis/trend` | One case, metric and device across runs, with markers and annotations (FR-18) |
-| `POST /analysis/compare` | Side-by-side comparison along run, device or parameters, streamed as NDJSON (FR-16) |
-| `POST /analysis/series/overlay`, `/analysis/series/aggregate` | Series on a common grid, percentile bands (FR-19) |
-| `POST /analysis/export` | CSV, NDJSON or Parquet, streamed (FR-20) |
-
-For example:
-
-```bash
-curl -s -X POST localhost:8081/ui/api/v1/analysis/aggregates \
-  -H 'Content-Type: application/json' \
-  -d '{"metric": "load_time", "unit": "ms", "filter": {"sut_branch": "main"}}'
-```
-
-Charts ([ADR 0022](../docs/adr/0022-chart-and-dashboard-designer.md)) are
-graphs of nodes from sources to one visualization:
+Analysis across runs is done with charts
+([ADR 0022](../docs/adr/0022-chart-and-dashboard-designer.md)): graphs of
+nodes from sources to one visualization. The analysis endpoints of 0.1.0
+(`/analysis/*`) are gone; the built-in charts `trends`, `compare` and
+`series` return their numbers ([docs/rest/analysis.md](../docs/rest/analysis.md)
+maps the old requests to them):
 
 - `POST /charts/run` runs a spec (NDJSON events, or a file with `format`),
   `POST /charts/validate` checks one.
 - `GET /charts`, `GET /charts/{id}` and `POST /charts/{id}/run` list, read
-  and run saved charts; `GET /dashboards` and `GET /dashboards/{id}` list
-  and read dashboards. Both ports, any token scope.
+  and run saved charts, and the built-in ones by name; `GET /dashboards`
+  and `GET /dashboards/{id}` list and read dashboards. Both ports, any
+  token scope.
 - Saving is UI port only: `POST /charts`, `PUT /charts/{id}` (with the
   `based_on` revision; 409 `chart_changed` on an old one),
   `DELETE /charts/{id}` (409 `chart_in_use` while a dashboard places it),
@@ -196,6 +184,14 @@ graphs of nodes from sources to one visualization:
   and dashboard that uses it (`rewritten_charts`, `rewritten_dashboards`);
   one that a chart or dashboard uses cannot be deleted.
 
+For example, the trend of `load_time` on `main`:
+
+```bash
+curl -sN -X POST localhost:8081/ui/api/v1/charts/trends/run \
+  -H 'Content-Type: application/json' \
+  -d '{"variables": {"metric": "load_time", "unit": "ms", "filter": {"sut_branch": "main"}}}'
+```
+
 ## MCP
 
 `/mcp` on the machine port is an MCP server (streamable HTTP, stateless, JSON
@@ -203,10 +199,11 @@ responses). It authenticates with the same API tokens as `/api`:
 
 - any token gets the read tools: runs and case executions, the catalogue
   (suites, scenarios, test cases, metrics, devices, derived metrics,
-  annotations), `aggregates`, `trend`, `compare`, the derived metric
+  annotations), the derived metric
   `validate_derived_metric` / `evaluate_derived_metric`, and charts and
-  dashboards: `list_charts`, `get_chart`, `run_chart` (a saved chart or a
-  spec, the stream collected into one result), `validate_chart`,
+  dashboards: `list_charts`, `get_chart`, `run_chart` (a saved or built-in
+  chart or a spec, the stream collected into one result; analysis runs the
+  built-in `trends`, `compare` and `series`), `validate_chart`,
   `list_dashboards`, `get_dashboard`;
 - an `annotate` token also gets the tag and annotation tools.
 

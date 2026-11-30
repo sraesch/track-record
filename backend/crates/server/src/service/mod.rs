@@ -2,12 +2,12 @@
 //! Handlers only translate HTTP to these functions, so every interface gets
 //! the same validation, alias resolution and defaults.
 
-pub mod analysis;
 pub mod annotations;
 pub mod attachments;
 pub mod catalog;
 pub mod charts;
 pub mod dashboards;
+pub mod dataset;
 pub mod derived;
 pub mod ingest;
 pub mod lifecycle;
