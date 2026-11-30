@@ -135,6 +135,8 @@ change that they can see.
   `annotations` of the runs, test cases and time range it covers (FR-18).
 - Chart frames have the attribute `test_case.id` (family `sample`), the
   test case of the sample (FR-22).
+- `server.config.chartMaxPoints` in the Helm chart sets
+  `TR_CHART_MAX_POINTS`, the points one chart run may hold (NFR-7).
 
 ### Changed
 
@@ -142,6 +144,29 @@ change that they can see.
   `updated_at` only for saved charts; built-in charts have `builtin`
   instead. The path parameter `chart_id` takes an id or the name of a
   built-in chart (FR-27, [#36](https://github.com/sraesch/track-record/issues/36)).
+- Chart runs after the review of the designer branch (FR-16, FR-20,
+  FR-22, NFR-7):
+  - The `error` event of a chart run has a `status`, the HTTP status the
+    same problem has before the stream starts; MCP `run_chart` errors
+    during a run have `status`, `code` and `detail` like every other tool
+    error, plus `node` and `setting`.
+  - An export (`format`) evaluates the chart before the file starts: a
+    node that fails on the data is `422 chart_failed`, more points than
+    the chart may hold or a column named like an attribute is
+    `422 validation_failed`, instead of a `200` that breaks off.
+  - The built-in `compare` takes only parameters (`param.<name>`) in
+    `exclude`; another attribute is `422 invalid_chart`.
+  - `param.*` and `asset.*` are patterns, not attribute names: a key or a
+    role that names one is a validation problem.
+  - Progress is reported after every batch a source loads, not every
+    2,000 samples, and a run whose client went away stops loading and
+    gives its database connection back.
+  - Evaluating metric expressions, converting, serializing and exporting
+    results run off the async runtime, so a large chart no longer stalls
+    other requests.
+  - A dashboard variable that feeds a chart's metric or run filter
+    variable of another type counts as a use of the metric it names and
+    is renamed with it (FR-26).
 - Uploads reject a parameter whose name contains a backtick (`` ` ``) with
   `422 validation_failed` (FR-4): expressions quote names in backticks, so
   such a parameter could not be read in a chart's derive expression. An

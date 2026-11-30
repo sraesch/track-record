@@ -271,7 +271,9 @@ impl Selected {
         let y = Column::new("y", prepared.signature.unit.clone());
         let mut excluded = Excluded::default();
         let mut frames = Vec::new();
-        let mut evaluator = prepared.evaluator();
+        // Shared with the blocking tasks that evaluate the batches.
+        let prepared = std::sync::Arc::new(prepared);
+        let evaluator = prepared.evaluator();
         let mut done = 0;
         for chunk in ds.samples.chunks(CHUNK) {
             // The series a chunk reads are loaded in batches of a bounded number
@@ -299,16 +301,31 @@ impl Selected {
                 start = end;
                 let ids: Vec<Uuid> = batch.iter().map(|s| s.sample_id).collect();
                 let mut data = derived::load_sample_data(conn, &ids, evaluator.inputs()).await?;
-                for s in batch {
-                    let input = data.remove(&s.sample_id).unwrap_or_default();
-                    // A run deleted while the source loads has no attributes
-                    // any more; its samples are gone with it, before they are
-                    // evaluated, counted or charged to the budget.
-                    let Some(attrs) = attrs.of(s) else {
-                        continue;
-                    };
-                    let out = evaluator.evaluate(&input);
-                    drop(input);
+                // A run deleted while the source loads has no attributes
+                // any more; its samples are gone with it, before they are
+                // evaluated, counted or charged to the budget.
+                let present: Vec<_> = batch
+                    .iter()
+                    .filter_map(|s| attrs.of(s).map(|a| (s, a)))
+                    .collect();
+                let inputs: Vec<_> = present
+                    .iter()
+                    .map(|(s, _)| data.remove(&s.sample_id).unwrap_or_default())
+                    .collect();
+                drop(data);
+                // Evaluating up to a batch of input points is CPU work: off
+                // the async runtime. Inputs are dropped as they are done.
+                let shared = std::sync::Arc::clone(&prepared);
+                let outs = tokio::task::spawn_blocking(move || {
+                    let mut evaluator = shared.evaluator();
+                    inputs
+                        .into_iter()
+                        .map(|input| evaluator.evaluate(&input))
+                        .collect::<Vec<_>>()
+                })
+                .await
+                .map_err(|e| ApiError::Internal(e.into()))?;
+                for ((_, attrs), out) in present.into_iter().zip(outs) {
                     let out = match out {
                         Ok(out) => out,
                         Err(e) => {

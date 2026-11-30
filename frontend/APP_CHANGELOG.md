@@ -38,6 +38,20 @@
 - Where a difference cannot be computed because a value is missing, the
   chart says "not computable", and tooltips show how many samples had a
   value.
+- A metric or derived metric that saved charts or dashboards use cannot
+  be deleted; its dialog links them. Renaming it says that they get a new
+  revision with the new name.
+- On lines with many points, a single point between two gaps is still
+  drawn as a dot. Bar and heatmap tooltips also say "not computable".
+- Bars with error bars stay in the chart: their legend only names the
+  colors.
+- In the chart editor, renaming an input of a match renames it in the
+  expressions and settings below, and the JSON dialog refuses two nodes
+  with the same id. Run filter fields follow the same rules as in the
+  variable form.
+- An export that cannot be made says why instead of breaking off.
+- On dashboards, the keyboard moves through the charts in the order they
+  are shown.
 
 ### Fixes
 

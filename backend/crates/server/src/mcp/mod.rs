@@ -301,7 +301,11 @@ async fn collect_chart_run(state: &AppState, p: RunChartTool) -> Result<CallTool
             } => {
                 result["node"] = json!(node);
                 result["partial"] = json!(partial);
-                result["tree"] = serde_json::to_value(&tree).expect("the tree serializes");
+                // A large tree takes a while: off the async runtime.
+                result["tree"] = tokio::task::spawn_blocking(move || serde_json::to_value(&tree))
+                    .await
+                    .map_err(|e| ErrorData::internal_error(e.to_string(), None))?
+                    .expect("the tree serializes");
                 result["excluded"] = serde_json::to_value(&excluded).expect("excluded serializes");
                 if let Some(annotations) = annotations {
                     result["annotations"] =

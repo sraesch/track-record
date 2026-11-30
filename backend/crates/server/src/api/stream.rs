@@ -12,12 +12,19 @@ use tokio::sync::mpsc;
 
 use crate::service::table::ExportFormat;
 
-/// One JSON object per line, as the events arrive.
+/// One JSON object per line, as the events arrive. Each is serialized off
+/// the async runtime: the result of a chart run can hold millions of
+/// points, which would stall other requests for seconds.
 pub fn ndjson<T: Serialize + Send + 'static>(rx: mpsc::Receiver<T>) -> Response {
     let body = stream::unfold(rx, |mut rx| async move {
         let event = rx.recv().await?;
-        let mut line = serde_json::to_vec(&event).expect("events serialize");
-        line.push(b'\n');
+        let line = tokio::task::spawn_blocking(move || {
+            let mut line = serde_json::to_vec(&event).expect("events serialize");
+            line.push(b'\n');
+            line
+        })
+        .await
+        .expect("serializing an event does not panic");
         Some((Ok::<_, Infallible>(Bytes::from(line)), rx))
     });
     let mut response = Response::new(Body::from_stream(body));

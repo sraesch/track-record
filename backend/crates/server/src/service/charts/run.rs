@@ -169,12 +169,11 @@ pub async fn run(pool: &PgPool, limits: Limits, req: RunChart) -> ApiResult<RunO
                 .map_err(Failure::api)?;
             export::check(&tree, format)?;
             let (tx, rx) = mpsc::channel(8);
-            tokio::spawn(async move {
-                if let Err(e) = export::write(&tree, format, &tx).await {
+            // Rows and encoding are CPU work: off the async runtime.
+            tokio::task::spawn_blocking(move || {
+                if let Err(e) = export::write_blocking(&tree, format, &tx) {
                     tracing::error!(error = ?e, "chart export failed");
-                    let _ = tx
-                        .send(Err(std::io::Error::other("internal server error")))
-                        .await;
+                    let _ = tx.blocking_send(Err(std::io::Error::other("internal server error")));
                 }
             });
             Ok(RunOutput::File { stream: rx, format })

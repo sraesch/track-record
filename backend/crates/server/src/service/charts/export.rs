@@ -220,9 +220,11 @@ pub fn check(tree: &Tree, format: ExportFormat) -> ApiResult<()> {
 }
 
 /// Writes the frames of `tree` as a file in `format`, sending the bytes as
-/// they are made. Stops quietly when the receiver is gone. Call [`check`]
-/// first: a clash of column names here is an internal error.
-pub async fn write(
+/// they are made. Blocking: building the rows and encoding them is CPU
+/// work, so this runs in `spawn_blocking`, never on the async runtime.
+/// Stops quietly when the receiver is gone. Call [`check`] first: a clash
+/// of column names here is an internal error.
+pub fn write_blocking(
     tree: &Tree,
     format: ExportFormat,
     tx: &mpsc::Sender<Result<Bytes, std::io::Error>>,
@@ -238,7 +240,10 @@ pub async fn write(
         for i in 0..f.len() {
             rows.push(layout.row(f, i));
             if rows.len() == CHUNK_ROWS {
-                if tx.send(Ok(writer.write(&columns, &rows)?)).await.is_err() {
+                if tx
+                    .blocking_send(Ok(writer.write(&columns, &rows)?))
+                    .is_err()
+                {
                     return Ok(());
                 }
                 rows.clear();
@@ -248,11 +253,14 @@ pub async fn write(
     }
     if !rows.is_empty() || !wrote {
         // The header of a CSV file without rows, too.
-        if tx.send(Ok(writer.write(&columns, &rows)?)).await.is_err() {
+        if tx
+            .blocking_send(Ok(writer.write(&columns, &rows)?))
+            .is_err()
+        {
             return Ok(());
         }
     }
-    let _ = tx.send(Ok(writer.finish()?)).await;
+    let _ = tx.blocking_send(Ok(writer.finish()?));
     Ok(())
 }
 

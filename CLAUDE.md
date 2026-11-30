@@ -124,7 +124,9 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   (`charts::snapshot`), so the read path of sources takes a
   `&mut PgConnection`, not the pool. `source::select` picks the samples
   (request errors come before the stream), `Selected::load` the points.
-  `eval::run` runs in `spawn_blocking` after the snapshot ends. The API
+  `eval::run` runs in `spawn_blocking` after the snapshot ends; so do the
+  metric evaluation of each batch, the conversion and serialization of the
+  result and the export (`export::write_blocking`). The API
   types are in `charts::model`, because core types have no `ToSchema`.
   Validation gets metric units through `charts::env::ChartEnv`.
 - Built-in charts (`trends`, `compare`, `series`, FR-27) are JSON specs in
