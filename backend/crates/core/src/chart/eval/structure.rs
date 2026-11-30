@@ -2,6 +2,7 @@
 //! "Nodes"): filter, group, flatten, sort, select_latest and concatenate.
 
 use std::cmp::Ordering;
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
@@ -440,18 +441,41 @@ fn permute<T>(items: Vec<T>, cmp: impl Fn(usize, usize) -> Ordering) -> Vec<T> {
 /// Runs are ordered as the run list orders them: by measured start, then
 /// by id. Frames, or points, without a run are dropped.
 pub fn select_latest(id: &str, n: &SelectLatestNode, tree: Tree) -> Result<Tree> {
+    select_runs(id, n, tree, false)
+}
+
+/// [`select_latest`] where the innermost groups are the groups of a match:
+/// with `target: frames`, the latest runs are chosen for each input on its
+/// own, so that a reference run older than the frame of `a` keeps its
+/// frame and a combine after it still finds every input.
+pub fn select_latest_in_match(id: &str, n: &SelectLatestNode, tree: Tree) -> Result<Tree> {
+    select_runs(id, n, tree, true)
+}
+
+fn select_runs(id: &str, n: &SelectLatestNode, tree: Tree, inputs_apart: bool) -> Result<Tree> {
     let runs = match &n.runs {
         Some(s) => *bound(id, "runs", s)? as usize,
         None => 1,
     };
     let tree = match n.target {
         On::Frames => map_frames(tree, &mut |mut frames| {
-            let keep = latest(
-                frames.iter().map(|f| run_of(|name| f.attrs.get(name))),
-                runs,
-            );
+            // The latest runs of each input, or of all frames as one.
+            let input = |f: &Frame| if inputs_apart { f.input.clone() } else { None };
+            let mut keep: HashMap<Option<String>, HashSet<String>> = HashMap::new();
+            for name in frames.iter().map(input) {
+                if let Entry::Vacant(e) = keep.entry(name) {
+                    let ids = latest(
+                        frames
+                            .iter()
+                            .filter(|f| input(f) == *e.key())
+                            .map(|f| run_of(|a| f.attrs.get(a))),
+                        runs,
+                    );
+                    e.insert(ids);
+                }
+            }
             frames.retain(|f| {
-                run_of(|name| f.attrs.get(name)).is_some_and(|(id, _)| among(&keep, id))
+                run_of(|a| f.attrs.get(a)).is_some_and(|(id, _)| among(&keep[&input(f)], id))
             });
             Ok(frames)
         })?,
