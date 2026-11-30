@@ -443,7 +443,9 @@ The settings that the sections above leave open, as
   a match group (a group, then a concatenate or reduce) keeps the input of
   its frames: a group whose innermost groups are those of a match never
   puts frames of different inputs into one subgroup, whatever its key, so
-  the merge never mixes inputs. Units are checked per group, with the units that group has,
+  the merge never mixes inputs. Such subgroups can have the same key (the
+  input is not part of it), so a visualization that shows that level as
+  panels or colors shows them under one label. Units are checked per group, with the units that group has,
   also in a group without points (from its columns and frame attributes),
   so that an expression is not accepted only because a group is empty. A
   name the group lacks (a missing partner) takes its unit over the inputs,
@@ -726,10 +728,17 @@ Only on the UI port (NFR-2): `POST /charts`, `PUT /charts/{id}`,
   rules protect.
 - The result of a run arrives in one piece, with progress before it.
   Today's comparison sends its rows as they are computed; that is lost.
-- Memory per run is bounded by the point budget, attributes included:
-  about 16 to 32 bytes per point of the budget (160 to 320 MB at the
-  default), and up to twice that while the result is converted into the
-  response and sent (MCP converts it once more). Charts over raw series of
+- The frames of a run are bounded by the point budget, attributes
+  included: about 16 to 32 bytes per point of the budget (160 to 320 MB
+  at the default). On top come the result while it is converted into the
+  response and sent (up to twice the frames, three times for MCP, which
+  converts it once more), and the rows of the selected samples, which
+  every source holds from its selection until it is loaded and which the
+  budget does not count: about 120 bytes per sample, so up to 240 MB for
+  a source at the limit of 2,000,000 samples and eight times that for a
+  graph of eight such sources. A source that selects more samples than
+  the budget can hold frames for passes the selection and fails while it
+  loads, after its progress events. Charts over raw series of
   whole runs do not fit; they have to reduce in the metric expression. A
   scalar source fits about 55,000 samples at the default budget, and half
   of that when two nodes read it (the built-in trend reads its source for

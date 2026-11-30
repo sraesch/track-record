@@ -893,6 +893,27 @@ fn binding_replaces_variables_by_values_or_defaults() {
 }
 
 #[test]
+fn an_empty_text_in_a_source_filter_is_a_problem() {
+    // Issue 52: "" filtered for runs with an empty branch.
+    let p = problems(json!({"format": 1, "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time",
+         "filter": {"sut_branch": ""}},
+        {"id": "chart", "type": "table", "input": "runs", "columns": ["y"]}
+    ]}));
+    assert_problem(&p, Some("runs"), Some("filter.sut_branch"), "empty");
+
+    // So is an empty value of a variable that stands for a filter field.
+    let spec = Spec::from_json(&adr_example()).unwrap();
+    let p = spec.bind(&values(json!({"branch": ""}))).unwrap_err();
+    assert_problem(
+        &p,
+        Some("runs"),
+        Some("filter.sut_branch"),
+        "variable \"branch\"",
+    );
+}
+
+#[test]
 fn binding_needs_a_value_for_every_variable() {
     let value = json!({
       "format": 1,
