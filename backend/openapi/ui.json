@@ -716,7 +716,7 @@
             }
           },
           "409": {
-            "description": "The chart was changed since `based_on` (`chart_changed`)",
+            "description": "The chart was changed since `based_on` (`chart_changed`), or it is a built-in chart (`builtin_chart`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -769,7 +769,7 @@
             }
           },
           "409": {
-            "description": "A dashboard places the chart (`chart_in_use`)",
+            "description": "A dashboard places the chart (`chart_in_use`), or it is a built-in chart (`builtin_chart`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -831,7 +831,7 @@
             }
           },
           "409": {
-            "description": "The chart was changed since `based_on` (`chart_changed`)",
+            "description": "The chart was changed since `based_on` (`chart_changed`), or it is a built-in chart (`builtin_chart`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -876,7 +876,7 @@
             }
           },
           "404": {
-            "description": "",
+            "description": "No such chart; built-in charts have no revisions",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1466,7 +1466,7 @@
         "tags": [
           "ui"
         ],
-        "summary": "Create a derived metric or change its definition (FR-17). A derived\nmetric has no versions: the change applies to every analysis, historical\nruns included, and to the derived metrics built on it. The expression is\nvalidated first (FR-17a), together with those metrics.",
+        "summary": "Create a derived metric or change its definition (FR-17). A derived\nmetric has no versions: the change applies to every chart and result,\nhistorical runs included, and to the derived metrics built on it. The expression is\nvalidated first (FR-17a), together with those metrics.",
         "operationId": "save_derived_metric",
         "parameters": [
           {
@@ -1569,7 +1569,7 @@
         "tags": [
           "ui"
         ],
-        "summary": "Rename a derived metric. The expressions of the derived metrics that use\nit are changed to the new name (`rewritten`), and the charts and\ndashboards that use it get a new revision with the new name\n(`rewritten_charts`, `rewritten_dashboards`). Analysis views and other\nexpressions that use the old name stop working.",
+        "summary": "Rename a derived metric. The expressions of the derived metrics that use\nit are changed to the new name (`rewritten`), and the charts and\ndashboards that use it get a new revision with the new name\n(`rewritten_charts`, `rewritten_dashboards`). Chart URLs and ad-hoc\nexpressions that use the old name stop working.",
         "operationId": "rename_derived_metric",
         "parameters": [
           {
@@ -1809,7 +1809,7 @@
         "tags": [
           "ui"
         ],
-        "summary": "Rename an uploaded metric. Its results stay with it, the expressions of\nthe derived metrics that use it are changed to the new name\n(`rewritten`), and the charts and dashboards that use it get a new\nrevision with the new name (`rewritten_charts`, `rewritten_dashboards`).\nAnalysis views and other expressions that use the old name stop\nworking, and an upload under the old name creates a new metric.",
+        "summary": "Rename an uploaded metric. Its results stay with it, the expressions of\nthe derived metrics that use it are changed to the new name\n(`rewritten`), and the charts and dashboards that use it get a new\nrevision with the new name (`rewritten_charts`, `rewritten_dashboards`).\nChart URLs and ad-hoc expressions that use the old name stop\nworking, and an upload under the old name creates a new metric.",
         "operationId": "rename_metric",
         "parameters": [
           {
@@ -3507,6 +3507,7 @@
             "type": "object",
             "description": "The run failed after it started. `node` and `setting` say where,\nfor an error of a node.",
             "required": [
+              "status",
               "code",
               "detail",
               "type"
@@ -3529,6 +3530,12 @@
                   "string",
                   "null"
                 ]
+              },
+              "status": {
+                "type": "integer",
+                "format": "int32",
+                "description": "The HTTP status the same problem has before the stream starts.",
+                "minimum": 0
               },
               "type": {
                 "type": "string",

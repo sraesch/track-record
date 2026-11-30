@@ -63,6 +63,8 @@ fn invalid_chart(problems: &[Problem]) -> ApiError {
 enum Failure {
     Api(ApiError),
     Node(Problem),
+    /// Nobody waits for the run any more: it stops without a report.
+    Cancelled,
 }
 
 impl From<ApiError> for Failure {
@@ -80,7 +82,9 @@ impl From<sqlx::Error> for Failure {
 impl Failure {
     fn event(self) -> ChartEvent {
         match self {
+            Failure::Cancelled => unreachable!("a cancelled run reports nothing"),
             Failure::Node(p) => ChartEvent::Error {
+                status: StatusCode::UNPROCESSABLE_ENTITY.as_u16(),
                 code: "chart_failed".into(),
                 detail: p.to_string(),
                 node: p.node,
@@ -95,6 +99,7 @@ impl Failure {
                     }
                 };
                 ChartEvent::Error {
+                    status: e.status().as_u16(),
                     code: e.code().to_owned(),
                     detail,
                     node: None,
@@ -104,16 +109,17 @@ impl Failure {
         }
     }
 
-    fn io(self) -> std::io::Error {
-        let detail = match self {
-            Failure::Node(p) => p.to_string(),
-            Failure::Api(ApiError::Problem { detail, .. }) => detail,
-            Failure::Api(ApiError::Internal(err)) => {
-                tracing::error!(error = ?err, "chart export failed");
-                "internal server error".to_owned()
-            }
-        };
-        std::io::Error::other(detail)
+    /// The problem details of a failure before a file starts.
+    fn api(self) -> ApiError {
+        match self {
+            Failure::Api(e) => e,
+            Failure::Node(p) => ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "chart_failed",
+                p.to_string(),
+            ),
+            Failure::Cancelled => ApiError::Internal(anyhow::anyhow!("the run was cancelled")),
+        }
     }
 }
 
@@ -155,16 +161,20 @@ pub async fn run(pool: &PgPool, limits: Limits, req: RunChart) -> ApiResult<RunO
     let prepared = prepare(pool, limits, &req).await?;
     match req.format {
         Some(format) => {
+            // Nothing streams before the file starts, so a failure of the
+            // evaluation is still a problem response. A client that goes
+            // away drops this future, which ends the run.
+            let (tree, _) = evaluate(prepared, &mut |_| true)
+                .await
+                .map_err(Failure::api)?;
+            export::check(&tree, format)?;
             let (tx, rx) = mpsc::channel(8);
             tokio::spawn(async move {
-                let result = match evaluate(prepared, &mut |_| {}).await {
-                    Ok((tree, _)) => export::write(&tree, format, &tx)
-                        .await
-                        .map_err(|e| Failure::Api(ApiError::Internal(e))),
-                    Err(f) => Err(f),
-                };
-                if let Err(f) = result {
-                    let _ = tx.send(Err(f.io())).await;
+                if let Err(e) = export::write(&tree, format, &tx).await {
+                    tracing::error!(error = ?e, "chart export failed");
+                    let _ = tx
+                        .send(Err(std::io::Error::other("internal server error")))
+                        .await;
                 }
             });
             Ok(RunOutput::File { stream: rx, format })
@@ -236,10 +246,12 @@ async fn prepare(pool: &PgPool, limits: Limits, req: &RunChart) -> ApiResult<Pre
 }
 
 /// Loads the sources of a prepared run, then ends its snapshot and
-/// evaluates the nodes. `progress` gets the samples done over all sources.
+/// evaluates the nodes. `progress` gets the samples done over all sources
+/// and returns whether anyone still waits; if not, the run stops
+/// ([`Failure::Cancelled`]) and gives its connection back.
 async fn evaluate(
     prepared: Prepared,
-    progress: &mut (dyn FnMut(usize) + Send),
+    progress: &mut (dyn FnMut(usize) -> bool + Send),
 ) -> Result<(Tree, BTreeMap<String, Excluded>), Failure> {
     let Prepared {
         spec,
@@ -257,17 +269,23 @@ async fn evaluate(
     let mut before = 0;
     for (id, selected) in sources {
         let samples = selected.samples();
-        let loaded = selected
+        let Some(loaded) = selected
             .load(&mut snapshot, &limits, &mut budget, &mut |done| {
                 progress(before + done)
             })
-            .await?;
+            .await?
+        else {
+            return Err(Failure::Cancelled);
+        };
         before += samples;
         trees.insert(id.clone(), loaded.tree);
         excluded.insert(id, loaded.excluded);
     }
     // Everything is read: end the snapshot before the evaluation.
     snapshot.rollback().await?;
+    if !progress(before) {
+        return Err(Failure::Cancelled);
+    }
 
     let until = spec.nodes[target].id.clone();
     let tree = tokio::task::spawn_blocking(move || {
@@ -313,8 +331,12 @@ async fn stream(pool: PgPool, prepared: Prepared, max_points: usize, tx: mpsc::S
     };
     let progress_tx = tx.clone();
     let result = evaluate(prepared, &mut |done| {
-        // Progress is best effort: a slow reader skips some.
-        let _ = progress_tx.try_send(ChartEvent::Progress { done, total });
+        // Progress is best effort: a slow reader skips some. A closed
+        // channel means the client went away, which cancels the run.
+        !matches!(
+            progress_tx.try_send(ChartEvent::Progress { done, total }),
+            Err(mpsc::error::TrySendError::Closed(_))
+        )
     })
     .await;
     let event = match result {
@@ -330,17 +352,33 @@ async fn stream(pool: PgPool, prepared: Prepared, max_points: usize, tx: mpsc::S
             } else {
                 None
             };
-            if let Some(y) = &line {
-                for_each_frame(&mut tree, &mut |f| display::downsample(f, y, max_points));
-            }
+            // Downsampling and converting a large result take a while:
+            // off the async runtime, like the evaluation.
+            let converted = tokio::task::spawn_blocking(move || {
+                if let Some(y) = &line {
+                    for_each_frame(&mut tree, &mut |f| display::downsample(f, y, max_points));
+                }
+                (&tree).into()
+            })
+            .await;
+            let tree = match converted {
+                Ok(tree) => tree,
+                Err(e) => {
+                    let _ = tx
+                        .send(Failure::Api(ApiError::Internal(e.into())).event())
+                        .await;
+                    return;
+                }
+            };
             ChartEvent::Result {
                 node,
                 partial,
-                tree: (&tree).into(),
+                tree,
                 excluded,
                 annotations,
             }
         }
+        Err(Failure::Cancelled) => return,
         Err(f) => {
             let _ = tx.send(f.event()).await;
             return;

@@ -13,8 +13,10 @@ please fix the text.
 
 The web UI uses a second API, `/ui/api/v1`, on the UI port. It has the same
 read, tag and annotation endpoints plus the operations that are reserved for
-the web UI (invalidating and deleting runs, API tokens, aliases, changing
-metrics and derived metrics). That API is not covered here.
+the web UI (invalidating and deleting runs, API tokens, aliases, changing,
+renaming and deleting metrics and derived metrics, and saving, restoring
+and deleting charts and dashboards and reading their history). That API is
+not covered here.
 
 ## Pages
 
@@ -123,7 +125,7 @@ token of any scope.
 |---|---|---|---|
 | `POST` | [`/api/v1/charts/run`](charts.md#run-a-chart) | read | Run a chart spec, streamed as NDJSON, or export its data |
 | `POST` | [`/api/v1/charts/validate`](charts.md#validate-a-chart) | read | Check a chart spec: problems and the output of each node |
-| `GET` | [`/api/v1/charts`](charts.md#list-charts) | read | Saved charts |
+| `GET` | [`/api/v1/charts`](charts.md#list-charts) | read | Built-in and saved charts |
 | `GET` | [`/api/v1/charts/{chart_id}`](charts.md#get-a-chart) | read | A saved chart with its spec |
 | `POST` | [`/api/v1/charts/{chart_id}/run`](charts.md#run-a-saved-chart) | read | Run a saved chart, or a [built-in one](analysis.md#run-a-built-in-chart) (`trends`, `compare`, `series`), streamed as NDJSON, or export its data |
 | `GET` | [`/api/v1/dashboards`](charts.md#list-dashboards) | read | Dashboards |

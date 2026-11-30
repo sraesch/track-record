@@ -144,7 +144,7 @@ pub fn run_filter(id: &str, node: &SourceNode) -> ApiResult<RunFilter> {
 
 /// Loads the frames of the bound source `id`: [`select`], then
 /// [`Selected::load`]. `progress` is called with the number of samples done
-/// after each chunk.
+/// after each batch.
 pub async fn load(
     conn: &mut PgConnection,
     id: &str,
@@ -155,8 +155,12 @@ pub async fn load(
 ) -> ApiResult<Loaded> {
     select(conn, id, node, limits, false)
         .await?
-        .load(conn, limits, budget, progress)
+        .load(conn, limits, budget, &mut |done| {
+            progress(done);
+            true
+        })
         .await
+        .map(|l| l.expect("a load that is never cancelled"))
 }
 
 /// The samples a source selects and their attributes, before any series is
@@ -246,14 +250,16 @@ impl Selected {
     }
 
     /// Loads the frames of the selected samples (the second phase of
-    /// [`load`]), charging their points to `budget`.
+    /// [`load`]), charging their points to `budget`. `progress` gets the
+    /// samples done after every batch and returns whether anyone still
+    /// waits for the run; when nobody does, loading stops with `None`.
     pub async fn load(
         self,
         conn: &mut PgConnection,
         limits: &Limits,
         budget: &mut Budget,
-        progress: &mut (dyn FnMut(usize) + Send),
-    ) -> ApiResult<Loaded> {
+        progress: &mut (dyn FnMut(usize) -> bool + Send),
+    ) -> ApiResult<Option<Loaded>> {
         let Selected {
             id,
             prepared,
@@ -360,16 +366,20 @@ impl Selected {
                     budget.take(id, frame.cost())?;
                     frames.push(frame);
                 }
+                // Per batch, not per chunk: a few samples of long series
+                // take most of the time (NFR-7).
+                if !progress(done + end) {
+                    return Ok(None);
+                }
                 tokio::task::yield_now().await;
             }
             done += chunk.len();
-            progress(done);
         }
-        Ok(Loaded {
+        Ok(Some(Loaded {
             tree: Tree::Frames(frames),
             excluded,
             samples: ds.samples.len(),
-        })
+        }))
     }
 }
 

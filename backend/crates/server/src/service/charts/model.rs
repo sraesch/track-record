@@ -420,6 +420,8 @@ pub enum ChartEvent {
     /// The run failed after it started. `node` and `setting` say where,
     /// for an error of a node.
     Error {
+        /// The HTTP status the same problem has before the stream starts.
+        status: u16,
         code: String,
         detail: String,
         #[serde(skip_serializing_if = "Option::is_none")]

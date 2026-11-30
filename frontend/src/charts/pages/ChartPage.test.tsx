@@ -163,7 +163,7 @@ describe('ChartPage', () => {
       [run]: () =>
         ndjson([
           { type: 'start', node: 'chart', partial: false, sources: [], total_samples: 3 },
-          { type: 'error', code: 'chart_failed', detail: 'over the point budget', node: 'stats' },
+          { type: 'error', status: 422, code: 'chart_failed', detail: 'over the point budget', node: 'stats' },
         ]),
     })
     renderApp('/charts/1')

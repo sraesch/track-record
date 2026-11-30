@@ -460,8 +460,8 @@ export interface paths {
         get: operations["get_derived_metric"];
         /**
          * Create a derived metric or change its definition (FR-17). A derived
-         *     metric has no versions: the change applies to every analysis, historical
-         *     runs included, and to the derived metrics built on it. The expression is
+         *     metric has no versions: the change applies to every chart and result,
+         *     historical runs included, and to the derived metrics built on it. The expression is
          *     validated first (FR-17a), together with those metrics.
          */
         put: operations["save_derived_metric"];
@@ -490,7 +490,7 @@ export interface paths {
          * Rename a derived metric. The expressions of the derived metrics that use
          *     it are changed to the new name (`rewritten`), and the charts and
          *     dashboards that use it get a new revision with the new name
-         *     (`rewritten_charts`, `rewritten_dashboards`). Analysis views and other
+         *     (`rewritten_charts`, `rewritten_dashboards`). Chart URLs and ad-hoc
          *     expressions that use the old name stop working.
          */
         post: operations["rename_derived_metric"];
@@ -578,7 +578,7 @@ export interface paths {
          *     the derived metrics that use it are changed to the new name
          *     (`rewritten`), and the charts and dashboards that use it get a new
          *     revision with the new name (`rewritten_charts`, `rewritten_dashboards`).
-         *     Analysis views and other expressions that use the old name stop
+         *     Chart URLs and ad-hoc expressions that use the old name stop
          *     working, and an upload under the old name creates a new metric.
          */
         post: operations["rename_metric"];
@@ -1115,6 +1115,11 @@ export interface components {
             detail: string;
             node?: string | null;
             setting?: string | null;
+            /**
+             * Format: int32
+             * @description The HTTP status the same problem has before the stream starts.
+             */
+            status: number;
             /** @enum {string} */
             type: "error";
         };
@@ -2485,7 +2490,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The chart was changed since `based_on` (`chart_changed`) */
+            /** @description The chart was changed since `based_on` (`chart_changed`), or it is a built-in chart (`builtin_chart`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2531,7 +2536,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A dashboard places the chart (`chart_in_use`) */
+            /** @description A dashboard places the chart (`chart_in_use`), or it is a built-in chart (`builtin_chart`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2574,7 +2579,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The chart was changed since `based_on` (`chart_changed`) */
+            /** @description The chart was changed since `based_on` (`chart_changed`), or it is a built-in chart (`builtin_chart`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2605,6 +2610,7 @@ export interface operations {
                     "application/json": components["schemas"]["ChartRevision"][];
                 };
             };
+            /** @description No such chart; built-in charts have no revisions */
             404: {
                 headers: {
                     [name: string]: unknown;

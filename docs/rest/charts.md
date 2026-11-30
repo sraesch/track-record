@@ -96,7 +96,7 @@ a `type`:
 | `progress` | While the sources load | `done`, `total` (samples over all sources) |
 | `result` | Once, on success | `node`, `partial`, `tree` (`ChartTree`), `excluded` (`Excluded` per source id), and for a `line` with `annotations: true` the `annotations` (`Annotation`[]) of the runs, test cases and time range its points cover |
 | `done` | Last, on success | |
-| `error` | Last, on failure | `code`, `detail`, and `node` and `setting` for an error of a node |
+| `error` | Last, on failure | `status` (the HTTP status the same problem has before the stream), `code`, `detail`, and `node` and `setting` for an error of a node |
 
 `partial` is `true` for a preview, and when `until` names a node other than
 the visualization.
@@ -209,8 +209,13 @@ have such a name.
 - An empty cell (`null` in JSON) is no value, or an attribute the point
   does not have. In CSV, a text column that has an empty text holds JSON
   text, so that `""` stays apart from an empty cell.
-- A chart column that has the name of an attribute fails the export; rename
-  it in the node that makes it.
+- A chart column that has the name of an attribute fails the export
+  (`422 validation_failed`); rename it in the node that makes it.
+- An export evaluates the chart before the file starts. Everything that
+  would end an event stream with an `error` (a node that fails on the
+  data, `422 chart_failed`; more points than the chart may hold,
+  `422 validation_failed`) is a problem response instead, never a file
+  that breaks off.
 
 ```bash
 curl -s -X POST "$TR_URL/api/v1/charts/run" \

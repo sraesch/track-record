@@ -21,6 +21,7 @@ use tokio::sync::mpsc;
 use track_record_core::chart::{Attr, AttrValue, Frame, Tree};
 
 use super::model::attr_value;
+use crate::error::{ApiError, ApiResult};
 use crate::service::table::{Cell, ColType, Columns, ExportFormat, TableWriter};
 
 /// Rows written at a time.
@@ -211,8 +212,16 @@ fn cell(v: &AttrValue, ty: ColType) -> Cell {
     }
 }
 
+/// The columns of the file for the frames of `tree`. A clash of column
+/// names is the chart's (422 `invalid`), found before anything is written.
+pub fn check(tree: &Tree, format: ExportFormat) -> ApiResult<()> {
+    let columns = Layout::of(&tree.frames(), format).columns();
+    check_unique(&columns).map_err(ApiError::invalid)
+}
+
 /// Writes the frames of `tree` as a file in `format`, sending the bytes as
-/// they are made. Stops quietly when the receiver is gone.
+/// they are made. Stops quietly when the receiver is gone. Call [`check`]
+/// first: a clash of column names here is an internal error.
 pub async fn write(
     tree: &Tree,
     format: ExportFormat,
@@ -221,7 +230,7 @@ pub async fn write(
     let frames = tree.frames();
     let layout = Layout::of(&frames, format);
     let columns = layout.columns();
-    check_unique(&columns)?;
+    check_unique(&columns).map_err(anyhow::Error::msg)?;
     let mut writer = TableWriter::new(format, &columns)?;
     let mut rows = Vec::with_capacity(CHUNK_ROWS);
     let mut wrote = false;
@@ -249,14 +258,14 @@ pub async fn write(
 
 /// A column of the chart named like an attribute without a family
 /// (`source`, `metric`) would give the file two columns of one name.
-fn check_unique(columns: &Columns) -> anyhow::Result<()> {
+fn check_unique(columns: &Columns) -> Result<(), String> {
     let mut seen = BTreeSet::new();
     for (name, _) in columns {
         if !seen.insert(name.as_str()) {
-            anyhow::bail!(
+            return Err(format!(
                 "the file would have two columns {name:?}: a column of the chart has the name \
                  of an attribute; rename it in the node that makes it"
-            );
+            ));
         }
     }
     Ok(())

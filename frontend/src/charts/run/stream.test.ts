@@ -85,7 +85,7 @@ describe('runChart', () => {
       [path]: () =>
         ndjson([
           { type: 'start', node: 'chart', partial: false, sources: [], total_samples: 1 },
-          { type: 'error', code: 'chart_failed', detail: 'over the budget', node: 'stats' },
+          { type: 'error', status: 422, code: 'chart_failed', detail: 'over the budget', node: 'stats' },
         ]),
     })
     const error = await runChart(path, {}).catch((e: unknown) => e)

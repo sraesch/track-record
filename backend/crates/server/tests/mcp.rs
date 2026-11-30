@@ -563,3 +563,58 @@ async fn chart_tools_list_read_run_and_check_charts_with_every_scope() {
         assert_eq!(checked["problems"][0]["node"], "runs");
     }
 }
+
+/// Errors after a run started have the shape of every other tool error,
+/// with the node (review of the designer branch).
+#[tokio::test]
+async fn run_chart_errors_during_the_run_carry_status_code_and_node() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    seed_run(&write, &app, "pixel-8", "2026-11-02T10:00:00Z").await;
+    let client = mcp(&app, TokenScope::Read).await;
+
+    // Matching by case alone finds two samples of the reference per case.
+    let spec = json!({
+        "format": 1,
+        "nodes": [
+            {"id": "runs", "type": "source", "metric": "load_time"},
+            {"id": "ref", "type": "source", "metric": "load_time"},
+            {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+             "only": ["case"]},
+            {"id": "ratio", "type": "combine", "input": "pairs",
+             "expressions": [{"name": "ratio", "expression": "a.y / b.y"}]},
+            {"id": "chart", "type": "line", "input": "ratio", "x": "run.started_at", "y": "ratio"}
+        ]
+    });
+    let err = call_err(
+        &client,
+        "run_chart",
+        json!({"spec": spec, "until": "pairs"}),
+    )
+    .await;
+    assert_eq!(
+        (&err["status"], &err["code"], &err["node"]),
+        (&json!(422), &json!("chart_failed"), &json!("pairs")),
+        "{err}"
+    );
+
+    // Four samples do not fit into a budget of two points.
+    let app = app!(|s: &mut track_record_server::AppState| s.chart_limits.max_points = 2);
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    let client = mcp(&app, TokenScope::Read).await;
+    let err = call_err(&client, "run_chart", json!({"spec": trend_spec()})).await;
+    assert_eq!(
+        (&err["status"], &err["code"]),
+        (&json!(422), &json!("validation_failed")),
+        "{err}"
+    );
+    assert!(
+        err["detail"]
+            .as_str()
+            .unwrap()
+            .contains("narrow the filter"),
+        "{err}"
+    );
+}

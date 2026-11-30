@@ -671,8 +671,9 @@ async fn a_run_reads_its_sources_in_one_snapshot() {
     // has no series.
     let mut budget = source::Budget::new(limits.max_points);
     let loaded = selected
-        .load(&mut snapshot, &limits, &mut budget, &mut |_| {})
+        .load(&mut snapshot, &limits, &mut budget, &mut |_| true)
         .await
+        .unwrap()
         .unwrap();
     assert_eq!(loaded.excluded.missing, 1, "{:?}", loaded.excluded);
     let track_record_core::chart::Tree::Frames(frames) = &loaded.tree else {
@@ -1135,4 +1136,62 @@ async fn validation_reads_every_name_the_language_takes() {
     assert_eq!(report["problems"][0]["setting"], "metric");
     let (status, _) = ndjson(&ui, &app.u("/charts/run"), &json!({"spec": spec})).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+/// An export evaluates before the file starts: whatever fails there is a
+/// problem response, not a broken download (review of the designer branch).
+#[tokio::test]
+async fn an_export_that_cannot_be_made_is_a_problem_before_the_file() {
+    let limits = source::Limits::default();
+    let app = app!(move |s: &mut track_record_server::AppState| {
+        s.chart_limits.max_points = 8.min(limits.max_points)
+    });
+    seed(&app).await;
+    let ui = app.ui_client();
+    let url = app.u("/charts/run");
+
+    // Over the budget of points: the same message as a run.
+    let body = json!({"spec": fps_lines(), "format": "csv"});
+    let (status, events) = ndjson(&ui, &url, &body).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{events:?}");
+    assert!(
+        events[0]["detail"]
+            .as_str()
+            .unwrap()
+            .contains("narrow the filter"),
+        "{events:?}"
+    );
+
+    // A node that fails on the data.
+    let app = app!();
+    seed(&app).await;
+    let ui = app.ui_client();
+    let url = app.u("/charts/run");
+    let spec = |only: Value, name: &str| {
+        json!({"format": 1, "nodes": [
+            {"id": "runs", "type": "source", "metric": "load_time"},
+            {"id": "ref", "type": "source", "metric": "load_time"},
+            {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"}, "only": only},
+            {"id": "ratio", "type": "combine", "input": "pairs",
+             "expressions": [{"name": name, "expression": "a.y / b.y"}]},
+            {"id": "chart", "type": "table", "input": "ratio", "columns": [name]}
+        ]})
+    };
+    let body = json!({"spec": spec(json!(["case"]), "ratio"), "format": "csv"});
+    let (status, events) = ndjson(&ui, &url, &body).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{events:?}");
+    assert_eq!(events[0]["code"], "chart_failed", "{events:?}");
+
+    // A column named like an attribute: the chart's mistake, said as such.
+    let body = json!({"spec": spec(json!(["sample"]), "metric"), "format": "csv"});
+    let (status, events) = ndjson(&ui, &url, &body).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{events:?}");
+    assert_eq!(events[0]["code"], "validation_failed", "{events:?}");
+    assert!(
+        events[0]["detail"]
+            .as_str()
+            .unwrap()
+            .contains("two columns \"metric\""),
+        "{events:?}"
+    );
 }

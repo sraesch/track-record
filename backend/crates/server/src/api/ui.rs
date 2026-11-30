@@ -119,8 +119,8 @@ pub async fn set_alias(
 }
 
 /// Create a derived metric or change its definition (FR-17). A derived
-/// metric has no versions: the change applies to every analysis, historical
-/// runs included, and to the derived metrics built on it. The expression is
+/// metric has no versions: the change applies to every chart and result,
+/// historical runs included, and to the derived metrics built on it. The expression is
 /// validated first (FR-17a), together with those metrics.
 #[utoipa::path(put, path = "/derived-metrics/{name}", tag = "ui",
     params(("name" = String, Path)),
@@ -148,7 +148,7 @@ pub async fn save_derived_metric(
 /// Rename a derived metric. The expressions of the derived metrics that use
 /// it are changed to the new name (`rewritten`), and the charts and
 /// dashboards that use it get a new revision with the new name
-/// (`rewritten_charts`, `rewritten_dashboards`). Analysis views and other
+/// (`rewritten_charts`, `rewritten_dashboards`). Chart URLs and ad-hoc
 /// expressions that use the old name stop working.
 #[utoipa::path(post, path = "/derived-metrics/{name}/rename", tag = "ui",
     params(("name" = String, Path)),
@@ -210,7 +210,7 @@ pub async fn save_metric(
 /// the derived metrics that use it are changed to the new name
 /// (`rewritten`), and the charts and dashboards that use it get a new
 /// revision with the new name (`rewritten_charts`, `rewritten_dashboards`).
-/// Analysis views and other expressions that use the old name stop
+/// Chart URLs and ad-hoc expressions that use the old name stop
 /// working, and an upload under the old name creates a new metric.
 #[utoipa::path(post, path = "/metrics/{name}/rename", tag = "ui",
     params(("name" = String, Path)),
@@ -275,7 +275,8 @@ pub async fn create_chart(
     responses((status = 200, body = Chart),
               (status = 404, content_type = "application/problem+json", body = Problem),
               (status = 409, description = "The chart was changed since `based_on` \
-                                            (`chart_changed`)",
+                                            (`chart_changed`), or it is a built-in chart \
+                                            (`builtin_chart`)",
                content_type = "application/problem+json", body = Problem),
               (status = 422, description = "No title, or a spec that is not well-formed",
                content_type = "application/problem+json", body = Problem)))]
@@ -296,7 +297,8 @@ pub async fn update_chart(
         description = "The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series`")),
     responses((status = 204),
               (status = 404, content_type = "application/problem+json", body = Problem),
-              (status = 409, description = "A dashboard places the chart (`chart_in_use`)",
+              (status = 409, description = "A dashboard places the chart (`chart_in_use`), \
+                                            or it is a built-in chart (`builtin_chart`)",
                content_type = "application/problem+json", body = Problem)))]
 pub async fn delete_chart(
     State(state): State<AppState>,
@@ -312,7 +314,8 @@ pub async fn delete_chart(
     params(("chart_id" = String, Path,
         description = "The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series`")),
     responses((status = 200, body = Vec<ChartRevision>),
-              (status = 404, content_type = "application/problem+json", body = Problem)))]
+              (status = 404, description = "No such chart; built-in charts have no revisions",
+               content_type = "application/problem+json", body = Problem)))]
 pub async fn chart_revisions(
     State(state): State<AppState>,
     ApiPath(key): ApiPath<String>,
@@ -330,7 +333,8 @@ pub async fn chart_revisions(
     responses((status = 200, body = Chart),
               (status = 404, content_type = "application/problem+json", body = Problem),
               (status = 409, description = "The chart was changed since `based_on` \
-                                            (`chart_changed`)",
+                                            (`chart_changed`), or it is a built-in chart \
+                                            (`builtin_chart`)",
                content_type = "application/problem+json", body = Problem)))]
 pub async fn restore_chart(
     State(state): State<AppState>,

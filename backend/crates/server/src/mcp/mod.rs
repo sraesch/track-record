@@ -310,12 +310,15 @@ async fn collect_chart_run(state: &AppState, p: RunChartTool) -> Result<CallTool
             }
             ChartEvent::Done => return Ok(CallToolResult::structured(result)),
             ChartEvent::Error {
+                status,
                 code,
                 detail,
                 node,
                 setting,
             } => {
+                // The same shape as every other tool error, with where.
                 return Ok(CallToolResult::structured_error(json!({
+                    "status": status,
                     "code": code,
                     "detail": detail,
                     "node": node,

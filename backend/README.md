@@ -116,8 +116,10 @@ not exist yet and never changes one
 metric, direction and description are ignored, and another unit or value
 type is rejected with 409 `metric_definition_conflict`.
 
-Invalidation, hard delete, token management, alias editing, changing metrics
-and saving derived metrics exist only on the UI port.
+Invalidation, hard delete, token management, alias editing, changing,
+renaming and deleting metrics and derived metrics, saving derived metrics,
+and saving, restoring and deleting charts and dashboards (and reading their
+history) exist only on the UI port.
 
 ### Metrics
 
