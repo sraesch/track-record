@@ -1,0 +1,78 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { renderApp } from '../test/render'
+
+describe('help', () => {
+  it('opens from the app bar with the start page and the page tree', async () => {
+    const user = userEvent.setup()
+    const router = renderApp('/runs')
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Help' }))
+    expect(router.state.location.pathname).toBe('/help')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Help' })).toBeInTheDocument()
+    const tree = screen.getByRole('navigation', { name: 'Help pages' })
+    expect(within(tree).getByRole('link', { name: 'Help' })).toHaveAttribute('aria-current', 'page')
+    expect(within(tree).getByRole('link', { name: 'Glossary' })).toBeInTheDocument()
+    expect(within(tree).getByRole('link', { name: 'Charts' })).toBeInTheDocument()
+  })
+
+  it('shows a page with anchors for its sections', async () => {
+    renderApp('/help/glossary#sample')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Glossary' })).toBeInTheDocument()
+    expect(document.title).toBe('Glossary · Track Record')
+    const sample = screen.getByRole('heading', { level: 2, name: /^Sample/ })
+    expect(sample).toHaveAttribute('id', 'sample')
+    expect(sample).toHaveFocus()
+    expect(within(sample).getByRole('link', { name: 'Link to this section' })).toHaveAttribute(
+      'href',
+      '/help/glossary#sample',
+    )
+  })
+
+  it('follows links between pages and marks pages not written yet', async () => {
+    const user = userEvent.setup()
+    const router = renderApp('/help/charts')
+    await screen.findByRole('heading', { level: 1, name: 'Charts' })
+    expect(screen.getByRole('navigation', { name: /Where this page is/ })).toHaveTextContent('Help')
+    expect(screen.getByRole('link', { name: 'Match' })).toHaveClass('tr-help-missing')
+    await user.click(screen.getAllByRole('link', { name: 'frames' })[0]!)
+    expect(router.state.location.pathname).toBe('/help/glossary')
+    expect(router.state.location.hash).toBe('#frame')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Glossary' })).toBeInTheDocument()
+  })
+
+  it('shows the images of a page', async () => {
+    renderApp('/help/charts/nodes/source')
+    const image = await screen.findByRole('img', { name: /The Add node list/ })
+    expect(image.getAttribute('src')).toMatch(/source-add\.png/)
+  })
+
+  it('searches and leads to the section of a hit', async () => {
+    const user = userEvent.setup()
+    const router = renderApp('/help')
+    const search = await screen.findByRole('searchbox', { name: 'Search the help' })
+    await user.type(search, 'warmup')
+    expect(router.state.location.search).toBe('?q=warmup')
+    expect(await screen.findByRole('heading', { level: 2, name: /results for “warmup”/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Source › Include warmup samples' }))
+    expect(router.state.location.pathname).toBe('/help/charts/nodes/source')
+    expect(router.state.location.hash).toBe('#include-warmup-samples')
+  })
+
+  it('says when nothing is found', async () => {
+    renderApp('/help?q=zzzzqqq')
+    expect(await screen.findByRole('heading', { name: 'Nothing found for “zzzzqqq”. Try fewer or shorter words.' })).toBeInTheDocument()
+  })
+
+  it('says when a page is not written yet', async () => {
+    renderApp('/help/charts/nodes/match')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Not written yet' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to the start page of the help.' })).toHaveAttribute('href', '/help')
+  })
+
+  it('lists the pages of a folder without its own page', async () => {
+    renderApp('/help/charts/nodes')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Nodes' })).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveTextContent('Source')
+  })
+})

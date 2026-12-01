@@ -1,9 +1,9 @@
 import { cx } from '@graphite/react'
-import { Info, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { CircleHelp, Info, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet } from 'react-router'
-import { aboutPath, homePath } from '../navigation'
+import { aboutPath, helpPath, homePath } from '../navigation'
 import { breakpoints, IconButton, IconLinkButton, useMediaQuery } from '../ui'
 import { ColorModeMenu } from './ColorModeMenu'
 import './layout.css'
@@ -52,6 +52,7 @@ export function AppLayout() {
           {t('app.name')}
         </Link>
         <div className="g-titlebar-actions">
+          <IconLinkButton icon={CircleHelp} label={t('help.label')} to={helpPath} />
           <IconLinkButton icon={Info} label={t('about.label')} to={aboutPath} />
           <ColorModeMenu />
         </div>

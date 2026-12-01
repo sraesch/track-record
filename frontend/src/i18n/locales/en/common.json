@@ -35,6 +35,28 @@
     "loadFailed": "The changes could not be loaded. Reload the page to try again.",
     "reload": "Reload"
   },
+  "help": {
+    "label": "Help",
+    "title": "Help",
+    "navLabel": "Help pages",
+    "breadcrumbs": "Where this page is in the help",
+    "searchLabel": "Search the help",
+    "searchPlaceholder": "Search the help",
+    "searchTitle": "Search the help",
+    "results_one": "{{count}} result for “{{query}}”",
+    "results_other": "{{count}} results for “{{query}}”",
+    "noResults": "Nothing found for “{{query}}”. Try fewer or shorter words.",
+    "notWrittenTitle": "Not written yet",
+    "notWritten": "This help page is not written yet.",
+    "notWrittenLink": "This help page is not written yet",
+    "backToStart": "Go to the start page of the help.",
+    "linkToSection": "Link to this section",
+    "expand": "Show the pages of {{title}}",
+    "collapse": "Hide the pages of {{title}}",
+    "loadFailed": "The help could not be loaded. Reload the page to try again.",
+    "reload": "Reload",
+    "open": "Help: {{topic}}"
+  },
   "colorMode": {
     "label": "Color mode",
     "system": "System",

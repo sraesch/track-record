@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton, Select } from '../../../ui'
 import { fieldLabel } from '../../variables/errors'
@@ -19,6 +19,8 @@ type Props = {
   label: string
   value: unknown
   onChange: (value: unknown) => void
+  /** A link to the help next to the label. */
+  help?: ReactNode
 }
 
 type Draft = string | string[]
@@ -49,7 +51,7 @@ function valueOf(field: RunFilterField, draft: Draft): unknown {
  * and a field to add another. Each field can be a variable of the field's
  * type (`{"sut_branch": {"var": "branch"}}`).
  */
-export function RunFilterSetting({ label, value, onChange }: Props) {
+export function RunFilterSetting({ label, value, onChange, help }: Props) {
   const { t } = useTranslation()
   const { problems, node } = useFormContext()
   const filter =
@@ -88,7 +90,10 @@ export function RunFilterSetting({ label, value, onChange }: Props) {
   }
   return (
     <fieldset className="tr-editor-list">
-      <legend className="g-label">{label}</legend>
+      <legend className="g-label tr-editor-legend">
+        {label}
+        {help}
+      </legend>
       {used.length === 0 && (
         <p className="ui-text ui-secondary">{t('variables.filterEmpty')}</p>
       )}

@@ -3,6 +3,7 @@
 // and by the dialog that a node on the canvas opens for a setting.
 import { useTranslation } from 'react-i18next'
 import { ExpressionField } from '../../../dsl/ExpressionField'
+import { HelpLink } from '../../../help/HelpLink'
 import { combineFunctions, type FieldSpec } from '../model/catalogue'
 import { problemsAt } from '../model/problems'
 import type { ChartProblem, NodeShape } from '../model/types'
@@ -60,7 +61,14 @@ export function Setting({
       literal = <MetricSetting label={label} value={value} onChange={onChange} />
       break
     case 'runFilter':
-      literal = <RunFilterSetting label={label} value={value} onChange={onChange} />
+      literal = (
+        <RunFilterSetting
+          label={label}
+          value={value}
+          onChange={onChange}
+          help={<HelpLink topic="sourceRunFilter" subject={label} newTab />}
+        />
+      )
       break
     case 'text':
       literal = (

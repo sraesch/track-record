@@ -68,6 +68,14 @@
 - On dashboards, the keyboard moves through the charts in the order they
   are shown.
 
+### Help
+
+- **Help** in the title bar (the **?**) opens the help: pages about the
+  chart editor and a glossary, in a tree of topics. Search finds the
+  section a word is in. Every page and section has its own link to share,
+  and the **?** next to the source and its run filter in the chart editor
+  opens the help about them.
+
 ### Fixes
 
 - Derived metrics can combine metrics in your own units with spaces or

@@ -1,3 +1,7 @@
+---
+order: 1
+---
+
 # Source
 
 A source is where every chart starts. It reads the stored results and turns
