@@ -16,6 +16,17 @@ describe('help', () => {
     expect(within(tree).getByRole('link', { name: 'Charts' })).toBeInTheDocument()
   })
 
+  it('has no side menu of the app, which comes back on leaving the help', async () => {
+    const user = userEvent.setup()
+    const router = renderApp('/help')
+    await screen.findByRole('navigation', { name: 'Help pages' })
+    expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /navigation$/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Track Record home' }))
+    expect(router.state.location.pathname).toBe('/runs')
+    expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument()
+  })
+
   it('shows a page with anchors for its sections', async () => {
     renderApp('/help/glossary#sample')
     expect(await screen.findByRole('heading', { level: 1, name: 'Glossary' })).toBeInTheDocument()

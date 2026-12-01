@@ -57,6 +57,10 @@ the corpus is small, so the index is built when the help opens.
 ([ADR 0013](0013-attachment-previews.md)): HTML in the Markdown is dropped,
 never rendered. Images come from the bundle only.
 
+**Layout.** The help has no side menu of the app: its own tree of pages
+takes that place, and the page gets the width. The title bar stays, with
+the way home and to the help.
+
 **Loading.** `HelpPage` loads `HelpView` lazily; the pages, the index and
 MiniSearch (chunk `help`) come with it, the Markdown renderer with its own
 chunk.
