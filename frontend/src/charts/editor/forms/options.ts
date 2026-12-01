@@ -2,7 +2,7 @@
 // infers for each node (POST /charts/validate, ADR 0022 "Format 1 →
 // Validation"). Pure, so it is unit-tested.
 import { accepts, type VarExpect } from '../model/catalogue'
-import type { NodeShape, Variable } from '../model/types'
+import type { NodeShape, SpecNode, Variable } from '../model/types'
 
 /** The families a key can name for all their attributes. */
 export const keyFamilies = ['run', 'case', 'device', 'sample', 'source'] as const
@@ -98,4 +98,20 @@ export type FunctionSetting = string | { function: string; p?: number }
 export function functionColumn(f: FunctionSetting): string {
   if (typeof f === 'string') return f
   return f.function === 'percentile' ? `p${f.p ?? ''}` : f.function
+}
+
+/** What the group levels of a visualization become, outermost first. */
+export const levelChoices = ['panel,color', 'color,panel', 'panel', 'color', 'none'] as const
+export type LevelChoice = (typeof levelChoices)[number]
+
+/** What the fields of a node offer comes from its input; a match keys by input a. */
+export function inputShape(
+  node: SpecNode,
+  shapes: Readonly<Record<string, NodeShape>>,
+): NodeShape | undefined {
+  return typeof node.input === 'string'
+    ? shapes[node.input]
+    : typeof node.inputs?.a === 'string'
+      ? shapes[node.inputs.a]
+      : undefined
 }

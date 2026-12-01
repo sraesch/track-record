@@ -78,6 +78,26 @@ Options:
   spec edited as JSON) gets one from a pure layered layout in
   `src/charts/editor/model/layout.ts`: a column per longest path from a
   source, rows in the order of the spec. No layout library.
+- **Settings inside the nodes** (as in the node editors of 3D tools): a
+  node shows its type, id and output in its head, then a row per input
+  with its connection point (a match also has a "New input" row), then its
+  settings. Required settings are always shown. Optional ones are grouped
+  into sections (`section` of a setting in `model/catalogue.ts`: runs,
+  units, layout, …) that open and close; a section starts open when one
+  of its settings is set or has a problem, and which sections are open is
+  kept only while the editor is open, not in the spec. Simple settings
+  (text, number, choice, yes/no, a column or attribute, group levels) are
+  edited in the node with native controls marked `nodrag nokey`, so
+  dragging and React Flow's keys leave them alone. The others (lists,
+  expressions, the run filter, axes, the combine and the match key) and
+  every setting bound to a variable show a one-line summary
+  (`graph/summary.ts`); a click opens the setting in a dialog with the
+  field of the form. A simple setting that a variable of the chart can
+  stand for has a button that opens the same dialog, where its variable
+  switch is. The body (`graph/NodeBody.tsx`, with `NodeEditing.tsx` for the
+  dialog) does not import React Flow, so it is tested in jsdom; the
+  canvas passes it the connection points. The form in the inspector stays
+  unchanged and edits the same spec.
 - **Styling:** React Flow's stylesheet is imported with the chunk; its
   variables are set from Graphite's tokens in `graph.css`, so both color
   modes follow the app. Nodes are the app's own component on Graphite's
@@ -98,5 +118,7 @@ Options:
   tested.
 - Positions are part of the spec, so moving a node is a change that a save
   keeps as a new revision.
+- Nodes are wider and taller than a label, so a graph takes more room on
+  the canvas; closed sections keep them short.
 - Edges cannot be selected or deleted on their own; a connection is
   changed where the node that reads it is edited.

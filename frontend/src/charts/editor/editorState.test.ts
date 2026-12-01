@@ -37,7 +37,7 @@ describe('editorReducer', () => {
     const next = editorReducer(state, { type: 'replace', spec })
     expect(next.spec.nodes.map((n) => n.position)).toEqual([
       { x: 0, y: 0 },
-      { x: 240, y: 0 },
+      { x: 320, y: 0 },
     ])
   })
 

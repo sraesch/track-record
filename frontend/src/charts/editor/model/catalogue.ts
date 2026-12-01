@@ -87,6 +87,25 @@ export type ChoiceOption =
   | 'drop'
   | 'keep'
 
+/**
+ * Groups of optional settings, which a node on the canvas shows as
+ * sections that open and close (required settings are always shown).
+ */
+export type SectionName =
+  | 'runs'
+  | 'units'
+  | 'scope'
+  | 'key'
+  | 'levels'
+  | 'range'
+  | 'grid'
+  | 'matching'
+  | 'statistics'
+  | 'band'
+  | 'marks'
+  | 'comparison'
+  | 'layout'
+
 export type FieldSpec = {
   /**
    * The key of the setting in the node; `combine` and `key` stand for
@@ -97,6 +116,8 @@ export type FieldSpec = {
   field: FieldKind
   /** The variables that can stand for it; none if it takes no variable. */
   variable?: VarExpect
+  /** The section of an optional setting on the canvas. */
+  section?: SectionName
 }
 
 export type Inputs = 'none' | 'one' | 'named'
@@ -157,13 +178,26 @@ const role = (
   name: SettingName,
   required: boolean,
   accepts: RoleAccepts,
-): FieldSpec => ({ name, required, field: { kind: 'role', accepts }, variable: attr })
+  section?: SectionName,
+): FieldSpec => ({
+  name,
+  required,
+  field: { kind: 'role', accepts },
+  variable: attr,
+  ...(section ? { section } : {}),
+})
 
-const levels: FieldSpec = { name: 'levels', required: false, field: { kind: 'levels' } }
+const levels: FieldSpec = {
+  name: 'levels',
+  required: false,
+  field: { kind: 'levels' },
+  section: 'layout',
+}
 const axes = (...roles: SettingName[]): FieldSpec => ({
   name: 'axes',
   required: false,
   field: { kind: 'axes', roles },
+  section: 'layout',
 })
 
 const types: readonly NodeTypeInfo[] = [
@@ -184,15 +218,17 @@ const types: readonly NodeTypeInfo[] = [
         required: false,
         field: { kind: 'runFilter' },
         variable: { type: 'run_filter', list: false },
+        section: 'runs',
       },
-      { name: 'unit', required: false, field: { kind: 'text' }, variable: text },
-      { name: 'x_unit', required: false, field: { kind: 'text' }, variable: text },
       {
         name: 'include_warmup',
         required: false,
         field: { kind: 'boolean' },
         variable: { type: 'boolean', list: false },
+        section: 'runs',
       },
+      { name: 'unit', required: false, field: { kind: 'text' }, variable: text, section: 'units' },
+      { name: 'x_unit', required: false, field: { kind: 'text' }, variable: text, section: 'units' },
     ],
   },
   {
@@ -201,12 +237,13 @@ const types: readonly NodeTypeInfo[] = [
     inputs: 'one',
     initial: () => ({ conditions: [] }),
     fields: [
+      { name: 'conditions', required: true, field: { kind: 'conditions' } },
       {
         name: 'on',
         required: false,
         field: { kind: 'choice', options: ['frames', 'points'] },
+        section: 'scope',
       },
-      { name: 'conditions', required: true, field: { kind: 'conditions' } },
     ],
   },
   {
@@ -217,7 +254,7 @@ const types: readonly NodeTypeInfo[] = [
     fields: [
       { name: 'name', required: true, field: { kind: 'identifier' } },
       { name: 'expression', required: true, field: { kind: 'expression' } },
-      { name: 'unit', required: false, field: { kind: 'text' } },
+      { name: 'unit', required: false, field: { kind: 'text' }, section: 'units' },
     ],
   },
   {
@@ -227,7 +264,13 @@ const types: readonly NodeTypeInfo[] = [
     initial: () => ({ by: [] }),
     fields: [
       { name: 'by', required: true, field: { kind: 'attrList' }, variable: attrs },
-      { name: 'except', required: false, field: { kind: 'attrList' }, variable: attrs },
+      {
+        name: 'except',
+        required: false,
+        field: { kind: 'attrList' },
+        variable: attrs,
+        section: 'key',
+      },
     ],
   },
   {
@@ -235,7 +278,9 @@ const types: readonly NodeTypeInfo[] = [
     family: 'arrange',
     inputs: 'one',
     initial: () => ({}),
-    fields: [{ name: 'levels', required: false, field: { kind: 'flattenLevels' } }],
+    fields: [
+      { name: 'levels', required: false, field: { kind: 'flattenLevels' }, section: 'levels' },
+    ],
   },
   {
     type: 'sort',
@@ -243,12 +288,13 @@ const types: readonly NodeTypeInfo[] = [
     inputs: 'one',
     initial: () => ({ by: [] }),
     fields: [
+      { name: 'by', required: true, field: { kind: 'sortKeys' } },
       {
         name: 'target',
         required: false,
         field: { kind: 'choice', options: ['frames', 'groups', 'points'] },
+        section: 'scope',
       },
-      { name: 'by', required: true, field: { kind: 'sortKeys' } },
     ],
   },
   {
@@ -262,11 +308,13 @@ const types: readonly NodeTypeInfo[] = [
         required: false,
         field: { kind: 'number', integer: true, min: 1 },
         variable: number,
+        section: 'scope',
       },
       {
         name: 'target',
         required: false,
         field: { kind: 'choice', options: ['frames', 'points'] },
+        section: 'scope',
       },
     ],
   },
@@ -277,18 +325,26 @@ const types: readonly NodeTypeInfo[] = [
     initial: () => ({}),
     fields: [
       {
+        name: 'from',
+        required: false,
+        field: { kind: 'number' },
+        variable: number,
+        section: 'range',
+      },
+      { name: 'to', required: false, field: { kind: 'number' }, variable: number, section: 'range' },
+      {
         name: 'points',
         required: false,
         field: { kind: 'number', integer: true, min: 2, max: 10000 },
         variable: number,
+        section: 'grid',
       },
-      { name: 'from', required: false, field: { kind: 'number' }, variable: number },
-      { name: 'to', required: false, field: { kind: 'number' }, variable: number },
       {
         name: 'interp',
         required: false,
         field: { kind: 'choice', options: ['linear', 'step'] },
         variable: text,
+        section: 'grid',
       },
     ],
   },
@@ -298,11 +354,12 @@ const types: readonly NodeTypeInfo[] = [
     inputs: 'named',
     initial: () => ({}),
     fields: [
-      { name: 'key', required: false, field: { kind: 'matchKey' } },
+      { name: 'key', required: false, field: { kind: 'matchKey' }, section: 'matching' },
       {
         name: 'unmatched',
         required: false,
         field: { kind: 'choice', options: ['drop', 'keep'] },
+        section: 'matching',
       },
     ],
   },
@@ -312,17 +369,19 @@ const types: readonly NodeTypeInfo[] = [
     inputs: 'one',
     initial: () => ({ functions: ['mean'] }),
     fields: [
-      { name: 'column', required: false, field: { kind: 'role', accepts: 'column' }, variable: attr },
+      role('column', false, 'column', 'statistics'),
       {
         name: 'functions',
         required: false,
         field: { kind: 'functions', allowed: reduceFunctions },
+        section: 'statistics',
       },
       {
         name: 'confidence',
         required: false,
         field: { kind: 'number', min: 0, max: 1 },
         variable: number,
+        section: 'statistics',
       },
     ],
   },
@@ -348,10 +407,16 @@ const types: readonly NodeTypeInfo[] = [
     fields: [
       role('x', true, 'any'),
       role('y', true, 'column'),
-      role('low', false, 'column'),
-      role('high', false, 'column'),
-      { name: 'marks', required: false, field: { kind: 'attrList' }, variable: attrs },
-      { name: 'annotations', required: false, field: { kind: 'boolean' } },
+      role('low', false, 'column', 'band'),
+      role('high', false, 'column', 'band'),
+      {
+        name: 'marks',
+        required: false,
+        field: { kind: 'attrList' },
+        variable: attrs,
+        section: 'marks',
+      },
+      { name: 'annotations', required: false, field: { kind: 'boolean' }, section: 'marks' },
       levels,
       axes('x', 'y'),
     ],
@@ -371,8 +436,8 @@ const types: readonly NodeTypeInfo[] = [
     fields: [
       role('category', true, 'any'),
       role('value', true, 'column'),
-      role('low', false, 'column'),
-      role('high', false, 'column'),
+      role('low', false, 'column', 'band'),
+      role('high', false, 'column', 'band'),
       levels,
       axes('category', 'value'),
     ],
@@ -407,7 +472,12 @@ const types: readonly NodeTypeInfo[] = [
     family: 'visualization',
     inputs: 'one',
     initial: () => ({ value: '' }),
-    fields: [role('value', true, 'column'), role('compare', false, 'column'), levels, axes('value')],
+    fields: [
+      role('value', true, 'column'),
+      role('compare', false, 'column', 'comparison'),
+      levels,
+      axes('value'),
+    ],
   },
   {
     type: 'table',
@@ -421,8 +491,14 @@ const types: readonly NodeTypeInfo[] = [
         field: { kind: 'attrList', columns: true },
         variable: attrs,
       },
-      role('across', false, 'attribute'),
-      { name: 'differs', required: false, field: { kind: 'attrList' }, variable: attrs },
+      role('across', false, 'attribute', 'comparison'),
+      {
+        name: 'differs',
+        required: false,
+        field: { kind: 'attrList' },
+        variable: attrs,
+        section: 'comparison',
+      },
       levels,
     ],
   },
@@ -454,4 +530,35 @@ export function accepts(expect: VarExpect, type: VariableType, list: boolean): b
     return ['text', 'number', 'boolean', 'time'].includes(type)
   }
   return expect.type === type && expect.list === list
+}
+
+/** A section of optional settings of a node, in the order of its fields. */
+export type Section = { name: SectionName; fields: FieldSpec[] }
+
+/**
+ * How a node on the canvas lays out its settings: the required ones
+ * always shown, the optional ones in sections that open and close.
+ */
+export function nodeLayout(type: NodeType): { required: FieldSpec[]; sections: Section[] } {
+  const required: FieldSpec[] = []
+  const sections: Section[] = []
+  for (const field of nodeTypeInfo(type).fields) {
+    if (field.required || !field.section) {
+      required.push(field)
+      continue
+    }
+    const section = sections.find((s) => s.name === field.section)
+    if (section) section.fields.push(field)
+    else sections.push({ name: field.section, fields: [field] })
+  }
+  return { required, sections }
+}
+
+/**
+ * Settings that are edited in the node on the canvas; the others (lists,
+ * expressions, the run filter, axes) show a summary there and are edited
+ * in a dialog.
+ */
+export function editedInNode(kind: FieldKind['kind']): boolean {
+  return ['text', 'identifier', 'boolean', 'number', 'choice', 'role', 'levels', 'flattenLevels'].includes(kind)
 }

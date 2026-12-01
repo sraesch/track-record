@@ -1365,7 +1365,38 @@
       "chart": "Chart",
       "variables": "Variables"
     },
-    "selectNode": "Select a node on the canvas or in the list of nodes to change its settings."
+    "selectNode": "Select a node on the canvas or in the list of nodes to change its settings.",
+    "sections": {
+      "runs": "Runs",
+      "units": "Units",
+      "scope": "Scope",
+      "key": "Key",
+      "levels": "Levels",
+      "range": "Range",
+      "grid": "Grid",
+      "matching": "Matching",
+      "statistics": "Statistics",
+      "band": "Error band",
+      "marks": "Marks",
+      "comparison": "Comparison",
+      "layout": "Layout"
+    },
+    "node": {
+      "newInput": "New input",
+      "notSet": "Not set",
+      "default": "Default",
+      "edit": "Edit {{setting}}",
+      "dialogTitle": "{{setting}} of {{id}}",
+      "variable": "${{name}}",
+      "functionsOf": "{{functions}} of {{column}}",
+      "except": "All except {{list}}",
+      "only": "Only {{list}}",
+      "log": "log",
+      "oneLevel": "Default (1)",
+      "setCount_one": "{{count}} setting set",
+      "setCount_other": "{{count}} settings set",
+      "sectionProblems": "Has problems"
+    }
   },
   "dashboards": {
     "create": "New dashboard",

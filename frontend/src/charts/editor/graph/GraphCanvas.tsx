@@ -14,17 +14,19 @@ import {
   Position as Side,
   ReactFlow,
   type ReactFlowInstance,
+  useUpdateNodeInternals,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { type DragEvent, type KeyboardEvent, useMemo, useState } from 'react'
+import { type DragEvent, type KeyboardEvent, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { isVisualization, nodeTypeInfo } from '../model/catalogue'
+import { isNodeType, isVisualization, nodeTypeInfo } from '../model/catalogue'
 import { connectable, edgesOf } from '../model/graph'
-import { isNodeType } from '../model/catalogue'
 import type { NodeType, Position } from '../model/types'
 import { nodeDragType } from '../NodeList'
 import { nodeIcons } from '../nodeIcons'
 import type { GraphViewProps } from './GraphView'
+import { NodeBody, newInput } from './NodeBody'
+import { NodeEditingProvider } from './NodeEditing'
 import './graph.css'
 
 type NodeData = {
@@ -38,12 +40,17 @@ type NodeData = {
 
 type ChartFlowNode = FlowNode<NodeData, 'chart'>
 
-/** A new input of a match, dropped on its last handle. */
-const newInput = '__new'
-
+/**
+ * A node: its type, id and output in the head, and its body with a row
+ * per input and its settings (NodeBody).
+ */
 function ChartNode({ data, selected }: NodeProps<ChartFlowNode>) {
   const info = nodeTypeInfo(data.type)
   const Icon = nodeIcons[data.type]
+  // Handles of match inputs come and go with the rows.
+  const update = useUpdateNodeInternals()
+  const inputsKey = data.inputs.join(',')
+  useEffect(() => update(data.id), [update, data.id, inputsKey])
   return (
     <div
       className="tr-editor-node"
@@ -51,28 +58,27 @@ function ChartNode({ data, selected }: NodeProps<ChartFlowNode>) {
       data-selected={selected || undefined}
       data-invalid={data.problems > 0 || undefined}
     >
-      {info.inputs === 'one' && <Handle type="target" position={Side.Left} />}
-      {info.inputs === 'named' &&
-        [...data.inputs, newInput].map((name, index, all) => (
-          <Handle
-            key={name}
-            id={name}
-            type="target"
-            position={Side.Left}
-            style={{ top: `${((index + 1) / (all.length + 1)) * 100}%` }}
-          />
-        ))}
-      <span className="tr-editor-node-type">
-        <Icon size={12} aria-hidden />
-        {data.typeLabel}
-      </span>
-      <span className="tr-editor-node-id">{data.id}</span>
+      <div className="tr-editor-node-head">
+        <Icon size={14} aria-hidden />
+        <span className="tr-editor-node-type">{data.typeLabel}</span>
+        <span className="tr-editor-node-id">{data.id}</span>
+        {!isVisualization(data.type) && <Handle type="source" position={Side.Right} />}
+      </div>
       {data.problems > 0 && (
         <span className="tr-editor-node-problems" title={data.problemLabel}>
           {data.problems}
         </span>
       )}
-      {!isVisualization(data.type) && <Handle type="source" position={Side.Right} />}
+      <NodeBody
+        id={data.id}
+        handle={(name) => (
+          <Handle
+            type="target"
+            position={Side.Left}
+            {...(name === undefined ? {} : { id: name })}
+          />
+        )}
+      />
     </div>
   )
 }
@@ -89,6 +95,10 @@ export function GraphCanvas({
   onRemove,
   onDrop,
   label,
+  shapes,
+  problems,
+  names,
+  onChange,
 }: GraphViewProps) {
   const { t } = useTranslation()
   const [flow, setFlow] = useState<ReactFlowInstance<ChartFlowNode>>()
@@ -130,7 +140,8 @@ export function GraphCanvas({
         id: `${edge.from}->${edge.to}:${edge.input ?? ''}`,
         source: edge.from,
         target: edge.to,
-        ...(edge.input ? { targetHandle: edge.input, label: edge.input } : {}),
+        // The rows of a match name its inputs.
+        ...(edge.input ? { targetHandle: edge.input } : {}),
         focusable: false,
         selectable: false,
         deletable: false,
@@ -156,12 +167,14 @@ export function GraphCanvas({
   }
 
   // Delete removes the focused node, and only while the focus is on the
-  // canvas: React Flow's own delete key listens on the whole page, where
-  // Backspace in a button of the forms would remove the selected node.
+  // node itself: React Flow's own delete key listens on the whole page,
+  // where Backspace in a button of the forms, or in a field of a node,
+  // would remove the selected node.
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Delete' && event.key !== 'Backspace') return
-    const node = (event.target as HTMLElement).closest('.react-flow__node')
-    const id = node?.getAttribute('data-id')
+    const node = event.target as HTMLElement
+    if (!node.classList.contains('react-flow__node')) return
+    const id = node.getAttribute('data-id')
     if (id) {
       event.preventDefault()
       onRemove(id)
@@ -199,43 +212,51 @@ export function GraphCanvas({
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys of the focused node inside
     <section className="tr-editor-canvas" aria-label={label} onKeyDown={onKeyDown}>
-      <ReactFlow<ChartFlowNode>
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        onNodesChange={onNodesChange}
-        onInit={setFlow}
-        onDragOver={onDragOver}
-        onDrop={onDropType}
-        onPaneClick={() => onSelect(undefined)}
-        onConnect={(connection) =>
-          onConnect(
-            connection.source,
-            connection.target,
-            connection.targetHandle && connection.targetHandle !== newInput
-              ? connection.targetHandle
-              : undefined,
-          )
-        }
-        isValidConnection={(connection) =>
-          connectable(spec, connection.source, connection.target)
-        }
-        deleteKeyCode={null}
-        multiSelectionKeyCode={null}
-        selectionKeyCode={null}
-        nodesFocusable
-        edgesFocusable={false}
-        // The page scrolls over the canvas; Cmd or Ctrl with the wheel,
-        // pinching and the controls zoom.
-        zoomOnScroll={false}
-        preventScrolling={false}
-        fitView
-        fitViewOptions={{ maxZoom: 1 }}
-        minZoom={0.2}
-        ariaLabelConfig={ariaLabelConfig}
+      <NodeEditingProvider
+        spec={spec}
+        shapes={shapes}
+        problems={problems}
+        names={names}
+        onChange={onChange}
       >
-        <Controls showInteractive={false} />
-      </ReactFlow>
+        <ReactFlow<ChartFlowNode>
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          onInit={setFlow}
+          onDragOver={onDragOver}
+          onDrop={onDropType}
+          onPaneClick={() => onSelect(undefined)}
+          onConnect={(connection) =>
+            onConnect(
+              connection.source,
+              connection.target,
+              connection.targetHandle && connection.targetHandle !== newInput
+                ? connection.targetHandle
+                : undefined,
+            )
+          }
+          isValidConnection={(connection) =>
+            connectable(spec, connection.source, connection.target)
+          }
+          deleteKeyCode={null}
+          multiSelectionKeyCode={null}
+          selectionKeyCode={null}
+          nodesFocusable
+          edgesFocusable={false}
+          // The page scrolls over the canvas; Cmd or Ctrl with the wheel,
+          // pinching and the controls zoom.
+          zoomOnScroll={false}
+          preventScrolling={false}
+          fitView
+          fitViewOptions={{ maxZoom: 1 }}
+          minZoom={0.2}
+          ariaLabelConfig={ariaLabelConfig}
+        >
+          <Controls showInteractive={false} />
+        </ReactFlow>
+      </NodeEditingProvider>
     </section>
   )
 }

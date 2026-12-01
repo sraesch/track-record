@@ -82,7 +82,7 @@ describe('addNode', () => {
     expect(id).toBe('reduce')
     const node = spec.nodes.find((n) => n.id === 'reduce')
     expect(node).toMatchObject({ input: 'runs', functions: ['mean'] })
-    expect(node?.position).toEqual({ x: 240, y: 0 })
+    expect(node?.position).toEqual({ x: 320, y: 0 })
   })
 
   it('reads a node as input a of a match', () => {
@@ -98,8 +98,8 @@ describe('addNode', () => {
   it('finds a place that is free', () => {
     let spec = addNode(trend, 'filter', 'runs').spec
     spec = addNode(spec, 'derive', 'runs').spec
-    expect(spec.nodes.at(-2)?.position).toEqual({ x: 240, y: 0 })
-    expect(spec.nodes.at(-1)?.position).toEqual({ x: 240, y: 110 })
+    expect(spec.nodes.at(-2)?.position).toEqual({ x: 320, y: 0 })
+    expect(spec.nodes.at(-1)?.position).toEqual({ x: 320, y: 300 })
   })
 
   it('numbers ids that are taken', () => {

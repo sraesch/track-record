@@ -1,0 +1,165 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { describe, expect, it } from 'vitest'
+import { createQueryClient } from '../../../api/queryClient'
+import type { ChartProblem, EditorSpec, NodeShape } from '../model/types'
+import { NodeBody } from './NodeBody'
+import { NodeEditingProvider } from './NodeEditing'
+
+const shapes: Record<string, NodeShape> = {
+  runs: {
+    attributes: ['run.id', 'device.name'],
+    columns: [{ name: 'y', unit: 'ms' }],
+    levels: [],
+  },
+}
+
+/** The bodies of the nodes, editing a spec kept in state. */
+function Bodies({
+  initial,
+  problems = new Map(),
+  onSpec,
+}: {
+  initial: EditorSpec
+  problems?: ReadonlyMap<string, ChartProblem[]>
+  onSpec: (spec: EditorSpec) => void
+}) {
+  const [spec, setSpec] = useState(initial)
+  return (
+    <NodeEditingProvider
+      spec={spec}
+      shapes={shapes}
+      problems={problems}
+      names={{ metrics: ['load_time'], derived: [] }}
+      onChange={(next) => {
+        setSpec(next)
+        onSpec(next)
+      }}
+    >
+      {spec.nodes.map((node) => (
+        <section key={node.id} aria-label={node.id}>
+          <NodeBody id={node.id} />
+        </section>
+      ))}
+    </NodeEditingProvider>
+  )
+}
+
+function show(initial: EditorSpec, problems?: ReadonlyMap<string, ChartProblem[]>) {
+  const latest: { spec?: EditorSpec } = {}
+  render(
+    <QueryClientProvider client={createQueryClient({ retry: false })}>
+      <Bodies
+        initial={initial}
+        problems={problems}
+        onSpec={(spec) => {
+          latest.spec = spec
+        }}
+      />
+    </QueryClientProvider>,
+  )
+  return { user: userEvent.setup(), latest }
+}
+
+const node = (id: string) => within(screen.getByRole('region', { name: id }))
+
+describe('NodeBody', () => {
+  it('edits required settings in the node', async () => {
+    const { user, latest } = show({
+      format: 1,
+      nodes: [
+        { id: 'runs', type: 'source', metric: 'load_time' },
+        { id: 'chart', type: 'line', input: 'runs', x: 'x', y: '' },
+      ],
+    })
+    const chart = node('chart')
+    expect(chart.getByText('runs')).toBeInTheDocument()
+    await user.type(chart.getByRole('combobox', { name: 'y' }), 'y')
+    expect(latest.spec?.nodes[1]).toMatchObject({ x: 'x', y: 'y' })
+  })
+
+  it('keeps optional settings in sections, closed until they hold a value', async () => {
+    const { user, latest } = show({
+      format: 1,
+      nodes: [{ id: 'runs', type: 'source', metric: 'load_time', filter: { latest_runs: 10 } }],
+    })
+    const runs = node('runs')
+    expect(runs.getByRole('button', { name: /^Runs/ })).toHaveAttribute('aria-expanded', 'true')
+    const units = runs.getByRole('button', { name: /^Units/ })
+    expect(units).toHaveAttribute('aria-expanded', 'false')
+    expect(runs.queryByRole('textbox', { name: 'Unit' })).not.toBeInTheDocument()
+
+    await user.click(units)
+    await user.type(runs.getByRole('textbox', { name: 'Unit' }), 's')
+    expect(latest.spec?.nodes[0]).toMatchObject({ unit: 's' })
+    // The section stays open and counts its values.
+    expect(units).toHaveAttribute('aria-expanded', 'true')
+    expect(units).toHaveTextContent('1')
+  })
+
+  it('opens a section with a problem', () => {
+    show(
+      { format: 1, nodes: [{ id: 'runs', type: 'source', metric: 'load_time' }] },
+      new Map([['runs', [{ node: 'runs', setting: 'x_unit', message: 'Unknown unit.' }]]]),
+    )
+    const runs = node('runs')
+    expect(runs.getByRole('button', { name: /^Units/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(runs.getByText('Unknown unit.')).toBeInTheDocument()
+  })
+
+  it('summarizes a list and edits it in a dialog', async () => {
+    const { user, latest } = show({
+      format: 1,
+      nodes: [
+        { id: 'runs', type: 'source', metric: 'load_time' },
+        { id: 'keep', type: 'filter', input: 'runs', conditions: [{ attribute: 'x', op: '<', value: 5 }] },
+      ],
+    })
+    const summary = node('keep').getByRole('button', { name: /Conditions/ })
+    expect(summary).toHaveTextContent('x < 5')
+    await user.click(summary)
+    const dialog = screen.getByRole('dialog', { name: 'Conditions of keep' })
+    await user.click(within(dialog).getByRole('button', { name: 'Add condition' }))
+    expect(latest.spec?.nodes[1]?.conditions).toHaveLength(2)
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows a setting bound to a variable as the variable', () => {
+    show({
+      format: 1,
+      variables: [{ name: 'm', type: 'metric' }],
+      nodes: [{ id: 'runs', type: 'source', metric: { var: 'm' } }],
+    })
+    expect(node('runs').getByRole('button', { name: /Metric/ })).toHaveTextContent('$m')
+  })
+
+  it('offers a variable for a simple setting when one fits', async () => {
+    const { user } = show({
+      format: 1,
+      variables: [{ name: 'n', type: 'number' }],
+      nodes: [{ id: 'last', type: 'select_latest', runs: 3 }],
+    })
+    const last = node('last')
+    expect(last.getByRole('textbox', { name: 'Runs' })).toHaveValue('3')
+    await user.click(last.getByRole('button', { name: 'Use a variable for Runs' }))
+    expect(screen.getByRole('dialog', { name: 'Runs of last' })).toBeInTheDocument()
+  })
+
+  it('names the inputs of a match', () => {
+    show({
+      format: 1,
+      nodes: [
+        { id: 'one', type: 'source', metric: 'load_time' },
+        { id: 'two', type: 'source', metric: 'load_time' },
+        { id: 'pair', type: 'match', inputs: { a: 'one', b: 'two' } },
+      ],
+    })
+    const pair = node('pair')
+    expect(pair.getByText('a')).toBeInTheDocument()
+    expect(pair.getByText('two')).toBeInTheDocument()
+    expect(pair.getByText('New input')).toBeInTheDocument()
+  })
+})

@@ -18,6 +18,11 @@
   everything with the keyboard in the list of nodes and the forms. If someone else saved
   the chart meanwhile, your changes stay and can be saved as a new chart.
   The spec can still be edited as JSON.
+- The nodes on the canvas show their settings. Required settings are always
+  visible, optional ones are grouped into sections that you open and
+  close. Simple settings are edited right in the node; lists, expressions
+  and the run filter show a short summary there and open in a dialog when
+  you click them.
 - Open a chart to see it. Its variables (a branch, a metric, a run filter,
   …) are in a form above it, and their values go into the link, so the
   link shows the same chart again. While a chart runs, you see how many
