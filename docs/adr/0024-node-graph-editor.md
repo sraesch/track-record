@@ -97,7 +97,10 @@ Options:
   switch is. The body (`graph/NodeBody.tsx`, with `NodeEditing.tsx` for the
   dialog) does not import React Flow, so it is tested in jsdom; the
   canvas passes it the connection points. The form in the inspector stays
-  unchanged and edits the same spec.
+  unchanged and edits the same spec. A node is as wide as its content
+  needs, from 232 to 360px; its rows share three columns (label, field,
+  icon) through CSS subgrid, so fields line up across rows and sections.
+  The automatic layout spaces columns 420px and rows 300px apart.
 - **Styling:** React Flow's stylesheet is imported with the chunk; its
   variables are set from Graphite's tokens in `graph.css`, so both color
   modes follow the app. Nodes are the app's own component on Graphite's

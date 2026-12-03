@@ -20,9 +20,9 @@ describe('withPositions', () => {
     expect(positions).toEqual({
       runs: { x: 0, y: 0 },
       ref: { x: 0, y: 300 },
-      stats: { x: 320, y: 0 },
-      pair: { x: 640, y: 0 },
-      chart: { x: 960, y: 0 },
+      stats: { x: 420, y: 0 },
+      pair: { x: 840, y: 0 },
+      chart: { x: 1260, y: 0 },
     })
   })
 
@@ -36,7 +36,7 @@ describe('withPositions', () => {
     }
     const nodes = withPositions(spec).nodes
     expect(nodes[0]?.position).toEqual({ x: 50, y: 300 })
-    expect(nodes[1]?.position).toEqual({ x: 320, y: 600 })
+    expect(nodes[1]?.position).toEqual({ x: 420, y: 600 })
   })
 
   it('returns the spec as it is when all nodes have a position', () => {

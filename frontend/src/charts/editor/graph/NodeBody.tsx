@@ -117,7 +117,7 @@ function InputRows({
       })}
       <div className="tr-node-row tr-node-input">
         {handle?.(newInput)}
-        <span className="tr-node-muted">{t('chartEditor.node.newInput')}</span>
+        <span className="tr-node-muted tr-node-span">{t('chartEditor.node.newInput')}</span>
       </div>
     </>
   )
