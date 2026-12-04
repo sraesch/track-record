@@ -71,11 +71,13 @@ Options:
   asking (the dialog is outside React Flow, so its clicks and keys do not
   reach the canvas); the focus then goes to the node list, as after a
   removal in the form. The page scrolls over the canvas; the wheel zooms only
-  with Cmd or Ctrl. Edges are not focusable, since they are changed
-  through the form of the node they lead to. Dragging from the output
-  handle of one node to the input handle of another connects them, and a
-  connection that would make a cycle or read a visualization is refused
-  while dragging.
+  with Cmd or Ctrl. Edges are not focusable, selectable or deletable,
+  since they are changed through the node they lead to: its form, or the
+  button on the row of a connected input in the node, which disconnects
+  it (an extra input of a match is removed with it). Dragging from the
+  output handle of one node to the input handle of another connects
+  them, and a connection that would make a cycle or read a visualization
+  is refused while dragging.
 - **Positions** of nodes are kept in the spec (`position: {x, y}`, which
   evaluation ignores). A node without one (a duplicated built-in chart, a
   spec edited as JSON) gets one from a pure layered layout in

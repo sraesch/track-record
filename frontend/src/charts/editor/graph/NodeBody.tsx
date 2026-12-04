@@ -2,9 +2,10 @@
 // nodes of a shader editor: a row per input with its connection point,
 // the required settings, and the optional ones in sections that open and
 // close. Simple settings are edited in the node; the others show a
-// summary that opens them in a dialog. The form of the node in the
+// summary that opens them in a dialog. A connected input has a button
+// that disconnects it (an extra input of a match goes with it). The form of the node in the
 // inspector stays the accessible way to edit all of it.
-import { ChevronRight, SquarePen, Variable } from 'lucide-react'
+import { ChevronRight, SquarePen, Unplug, Variable } from 'lucide-react'
 import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { problemText } from '../forms/FormContext'
@@ -23,7 +24,7 @@ import {
   nodeTypeInfo,
   type Section,
 } from '../model/catalogue'
-import { findNode, setSetting, settingsOf } from '../model/graph'
+import { findNode, setInput, setMatchInput, setSetting, settingsOf } from '../model/graph'
 import { problemsAt } from '../model/problems'
 import { type ChartProblem, isVar, type NodeShape, type SpecNode } from '../model/types'
 import { useNodeEditing } from './nodeEditingContext'
@@ -79,6 +80,7 @@ function InputRows({
   problems: readonly ChartProblem[]
 }) {
   const { t } = useTranslation()
+  const { spec, onChange } = useNodeEditing()
   const info = nodeTypeInfo(node.type)
   if (info.inputs === 'one') {
     const error = problemText(problemsAt(problems, 'input'))
@@ -89,6 +91,12 @@ function InputRows({
         <span className="tr-node-muted">
           {typeof node.input === 'string' ? node.input : t('chartEditor.noInput')}
         </span>
+        {typeof node.input === 'string' && (
+          <Disconnect
+            label={t('chartEditor.node.disconnect', { id: node.id })}
+            onClick={() => onChange(setInput(spec, node.id, undefined))}
+          />
+        )}
       </div>
     )
   }
@@ -112,6 +120,12 @@ function InputRows({
             {handle?.(name)}
             <span className="tr-node-label tr-node-mono">{name}</span>
             <span className="tr-node-muted">{inputs[name] ?? t('chartEditor.noInput')}</span>
+            {inputs[name] !== undefined && (
+              <Disconnect
+                label={t('chartEditor.node.disconnectNamed', { id: node.id, name })}
+                onClick={() => onChange(setMatchInput(spec, node.id, name, undefined))}
+              />
+            )}
           </div>
         )
       })}
@@ -120,6 +134,21 @@ function InputRows({
         <span className="tr-node-muted tr-node-span">{t('chartEditor.node.newInput')}</span>
       </div>
     </>
+  )
+}
+
+/** Disconnects an input; the edge on the canvas goes with it. */
+function Disconnect({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="tr-node-icon nodrag nokey"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <Unplug size={14} aria-hidden />
+    </button>
   )
 }
 

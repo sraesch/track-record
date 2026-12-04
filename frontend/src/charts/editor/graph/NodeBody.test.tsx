@@ -162,4 +162,38 @@ describe('NodeBody', () => {
     expect(pair.getByText('two')).toBeInTheDocument()
     expect(pair.getByText('New input')).toBeInTheDocument()
   })
+
+  it('disconnects an input', async () => {
+    const { user, latest } = show({
+      format: 1,
+      nodes: [
+        { id: 'runs', type: 'source', metric: 'load_time' },
+        { id: 'chart', type: 'line', input: 'runs', x: 'x', y: 'y' },
+      ],
+    })
+    expect(node('runs').queryByRole('button', { name: /^Disconnect/ })).not.toBeInTheDocument()
+    await user.click(node('chart').getByRole('button', { name: 'Disconnect the input of chart' }))
+    expect(latest.spec?.nodes[1]).not.toHaveProperty('input')
+    expect(node('chart').getByText('None')).toBeInTheDocument()
+    expect(node('chart').queryByRole('button', { name: /^Disconnect/ })).not.toBeInTheDocument()
+  })
+
+  it('disconnects an input of a match, which removes an extra one', async () => {
+    const { user, latest } = show({
+      format: 1,
+      nodes: [
+        { id: 'one', type: 'source', metric: 'load_time' },
+        { id: 'two', type: 'source', metric: 'load_time' },
+        { id: 'pair', type: 'match', inputs: { a: 'one', b: 'two' } },
+      ],
+    })
+    const pair = node('pair')
+    await user.click(pair.getByRole('button', { name: 'Disconnect input b of pair' }))
+    expect(latest.spec?.nodes[2]?.inputs).toEqual({ a: 'one' })
+    expect(pair.queryByText('b')).not.toBeInTheDocument()
+    await user.click(pair.getByRole('button', { name: 'Disconnect input a of pair' }))
+    expect(latest.spec?.nodes[2]?.inputs).toEqual({})
+    // The row of a stays: it is where the frames that get partners connect.
+    expect(pair.getByText('a')).toBeInTheDocument()
+  })
 })

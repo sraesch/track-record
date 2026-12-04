@@ -148,6 +148,7 @@
 .tr-node-muted { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tr-node-input > .tr-node-muted { grid-column: 2 / -1; min-width: 0; }
 .tr-node-input > .tr-node-span { grid-column: 1 / -1; }
+.tr-node-input:has(> .tr-node-icon) > .tr-node-muted { grid-column: 2; }
 .tr-node-mono { font-family: var(--font-mono); }
 .tr-node-control {
   grid-column: 2 / -1;

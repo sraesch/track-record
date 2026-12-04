@@ -28,6 +28,8 @@
   content again.
 - Remove a node with the bin in its head on the canvas; you are asked
   before it goes.
+- Disconnect an input with the plug button on its row in the node on the
+  canvas. An extra input of a match is removed with it.
 - Open a chart to see it. Its variables (a branch, a metric, a run filter,
   …) are in a form above it, and their values go into the link, so the
   link shows the same chart again. While a chart runs, you see how many

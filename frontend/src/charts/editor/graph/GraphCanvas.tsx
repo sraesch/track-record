@@ -1,9 +1,10 @@
 // The graph of a chart on a canvas (ADR 0024). The only module that
 // imports React Flow; GraphView loads it lazily, as its own chunk. What it
 // does is also possible in the node list and the forms, which are the
-// accessible way: here nodes are moved, resized, connected, selected and
-// removed (the button in their head asks first) with the pointer, and
-// selected, moved and removed with the keyboard.
+// accessible way: here nodes are moved, resized, connected, disconnected
+// (the button on an input's row), selected and removed (the button in
+// their head asks first) with the pointer, and selected, moved and removed
+// with the keyboard.
 import {
   type AriaLabelConfig,
   Controls,

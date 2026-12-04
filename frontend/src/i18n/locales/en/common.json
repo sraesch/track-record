@@ -1384,6 +1384,8 @@
     },
     "node": {
       "newInput": "New input",
+      "disconnect": "Disconnect the input of {{id}}",
+      "disconnectNamed": "Disconnect input {{name}} of {{id}}",
       "rename": "Rename {{id}}",
       "remove": "Remove",
       "removeTitle": "Remove {{id}}?",
