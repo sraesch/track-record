@@ -1383,6 +1383,7 @@
     },
     "node": {
       "newInput": "New input",
+      "rename": "Rename {{id}}",
       "notSet": "Not set",
       "default": "Default",
       "edit": "Edit {{setting}}",

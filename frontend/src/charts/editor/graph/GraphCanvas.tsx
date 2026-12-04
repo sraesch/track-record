@@ -27,6 +27,7 @@ import { nodeIcons } from '../nodeIcons'
 import type { GraphViewProps } from './GraphView'
 import { NodeBody, newInput } from './NodeBody'
 import { NodeEditingProvider } from './NodeEditing'
+import { NodeId } from './NodeId'
 import './graph.css'
 
 type NodeData = {
@@ -61,7 +62,7 @@ function ChartNode({ data, selected }: NodeProps<ChartFlowNode>) {
       <div className="tr-editor-node-head">
         <Icon size={14} aria-hidden />
         <span className="tr-editor-node-type">{data.typeLabel}</span>
-        <span className="tr-editor-node-id">{data.id}</span>
+        <NodeId id={data.id} />
         {!isVisualization(data.type) && <Handle type="source" position={Side.Right} />}
       </div>
       {data.problems > 0 && (

@@ -11,7 +11,8 @@ export type NodeEditingProps = {
   /** Problems per node id. */
   problems: ReadonlyMap<string, readonly ChartProblem[]>
   names: DslNames
-  onChange: (spec: EditorSpec) => void
+  /** A changed spec; `selected` is the node to select (after a rename). */
+  onChange: (spec: EditorSpec, selected?: string) => void
 }
 
 export type NodeEditingValue = NodeEditingProps & {
