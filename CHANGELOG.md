@@ -115,7 +115,7 @@ change that they can see.
   [ADR 0024](docs/adr/0024-node-graph-editor.md), React Flow):
   `/charts/new` (with `?from=<id or name>` for a copy) and
   `/charts/:id/edit` replace the JSON dialog. Nodes are added, connected,
-  moved, renamed and removed on a canvas or in a list, each node type has
+  moved, resized, renamed and removed on a canvas or in a list, each node type has
   a form for its settings, and any setting that takes a variable can be
   bound to one of the chart's variables. The graph is validated while it
   is edited (`POST /charts/validate`), with problems at their node and
@@ -123,7 +123,8 @@ change that they can see.
   (`POST /charts/run` with `until` and `preview`), marked as partial. A
   save names the revision the edit started from; after a
   `409 chart_changed` the work can be saved as a new chart or copied as
-  JSON. Node positions are kept in the spec (`position`). The spec can
+  JSON. Node positions are kept in the spec (`position`), with the
+  `width` of a node that was resized on the canvas. The spec can
   still be edited as JSON from the editor. Derive and combine expressions
   complete attribute names, inputs and their columns. The editor fills the
   window: the chart's nodes and a palette of node types (search, click or

@@ -9,8 +9,10 @@ import {
   inputNameProblem,
   moveNode,
   nextInputName,
+  nodeWidths,
   removeNode,
   renameMatchInput,
+  resizeNode,
   renameVariable,
   renameNode,
   setInput,
@@ -82,7 +84,7 @@ describe('addNode', () => {
     expect(id).toBe('reduce')
     const node = spec.nodes.find((n) => n.id === 'reduce')
     expect(node).toMatchObject({ input: 'runs', functions: ['mean'] })
-    expect(node?.position).toEqual({ x: 240, y: 0 })
+    expect(node?.position).toEqual({ x: 420, y: 0 })
   })
 
   it('reads a node as input a of a match', () => {
@@ -98,8 +100,8 @@ describe('addNode', () => {
   it('finds a place that is free', () => {
     let spec = addNode(trend, 'filter', 'runs').spec
     spec = addNode(spec, 'derive', 'runs').spec
-    expect(spec.nodes.at(-2)?.position).toEqual({ x: 240, y: 0 })
-    expect(spec.nodes.at(-1)?.position).toEqual({ x: 240, y: 110 })
+    expect(spec.nodes.at(-2)?.position).toEqual({ x: 420, y: 0 })
+    expect(spec.nodes.at(-1)?.position).toEqual({ x: 420, y: 300 })
   })
 
   it('numbers ids that are taken', () => {
@@ -250,6 +252,24 @@ describe('settings', () => {
 
   it('rounds positions', () => {
     expect(moveNode(trend, 'runs', { x: 10.4, y: 3.6 }).nodes[0]?.position).toEqual({ x: 10, y: 4 })
+  })
+
+  it('keeps the width of a node it moves', () => {
+    const wide = resizeNode(trend, 'runs', 480)
+    expect(moveNode(wide, 'runs', { x: 5, y: 6 }).nodes[0]?.position).toEqual({ x: 5, y: 6, width: 480 })
+  })
+
+  it('resizes a node within limits and back to its content', () => {
+    const at = (spec: EditorSpec, id: string) => spec.nodes.find((n) => n.id === id)?.position
+    expect(at(resizeNode(trend, 'runs', 480.6), 'runs')).toEqual({ x: 0, y: 0, width: 481 })
+    expect(at(resizeNode(trend, 'runs', 10), 'runs')?.width).toBe(nodeWidths.min)
+    expect(at(resizeNode(trend, 'runs', 5000), 'runs')?.width).toBe(nodeWidths.max)
+    expect(at(resizeNode(resizeNode(trend, 'runs', 480), 'runs', undefined), 'runs')).toEqual({
+      x: 0,
+      y: 0,
+    })
+    // A node without a position gets one.
+    expect(at(resizeNode(trend, 'ref', 300), 'ref')).toEqual({ x: 0, y: 0, width: 300 })
   })
 
   it('leaves out an empty list of variables', () => {

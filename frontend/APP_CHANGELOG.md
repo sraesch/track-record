@@ -18,6 +18,18 @@
   everything with the keyboard in the list of nodes and the forms. If someone else saved
   the chart meanwhile, your changes stay and can be saved as a new chart.
   The spec can still be edited as JSON.
+- The nodes on the canvas show their settings. Required settings are always
+  visible, optional ones are grouped into sections that you open and
+  close. Simple settings are edited right in the node; lists, expressions
+  and the run filter show a short summary there and open in a dialog when
+  you click them.
+- Make a node on the canvas wider or narrower by dragging its right edge;
+  the chart keeps the width. Double-click the edge to fit the node to its
+  content again.
+- Remove a node with the bin in its head on the canvas; you are asked
+  before it goes.
+- Disconnect an input with the plug button on its row in the node on the
+  canvas. An extra input of a match is removed with it.
 - Open a chart to see it. Its variables (a branch, a metric, a run filter,
   …) are in a form above it, and their values go into the link, so the
   link shows the same chart again. While a chart runs, you see how many

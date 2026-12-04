@@ -24,12 +24,13 @@ import {
   findNode,
   moveNode,
   removeNode,
+  resizeNode,
   renameVariable,
   setVariables,
   withoutPositions,
 } from './model/graph'
 import { indexProblems, noProblems } from './model/problems'
-import type { EditorSpec, NodeType, Position } from './model/types'
+import type { EditorSpec, NodeShape, NodeType, Position } from './model/types'
 import { NodeList } from './NodeList'
 import type { Checked } from './preview/Preview'
 import { PreviewDock } from './preview/PreviewDock'
@@ -38,6 +39,8 @@ import './editor.css'
 
 /** What the panel on the right shows. */
 type InspectorTab = 'node' | 'chart' | 'variables'
+
+const noShapes: Readonly<Record<string, NodeShape>> = {}
 
 /** Pause in editing after which the spec is checked. */
 const validationDelay = 400
@@ -293,8 +296,13 @@ export function ChartEditor({ base, initial, back }: Props) {
               spec={state.spec}
               selected={state.selected}
               problemCounts={problemCounts}
+              shapes={result?.nodes ?? noShapes}
+              problems={index.byNode}
+              names={names}
+              onChange={change}
               onSelect={select}
               onMove={(id, position) => change(moveNode(state.spec, id, position))}
+              onResize={(id, width) => change(resizeNode(state.spec, id, width))}
               onConnect={(from, to, input) => change(connect(state.spec, from, to, input))}
               onRemove={remove}
               onDrop={add}

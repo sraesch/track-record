@@ -3,8 +3,8 @@
 // source, rows in the order of the spec. Nodes that have a position keep it.
 import type { EditorSpec, Position, SpecNode } from './types'
 
-export const columnWidth = 240
-export const rowHeight = 110
+export const columnWidth = 420
+export const rowHeight = 300
 
 /** The column of each node: the length of the longest path that reaches it. */
 function columns(nodes: readonly SpecNode[]): Map<string, number> {

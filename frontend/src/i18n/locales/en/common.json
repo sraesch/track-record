@@ -1331,7 +1331,8 @@
       "zoomOut": "Zoom out",
       "fitView": "Fit the graph",
       "interactive": "Lock the graph",
-      "handle": "Connection point"
+      "handle": "Connection point",
+      "resize": "Drag to resize the node; double-click to fit it to its content again"
     },
     "preview": {
       "title": "Preview",
@@ -1365,7 +1366,44 @@
       "chart": "Chart",
       "variables": "Variables"
     },
-    "selectNode": "Select a node on the canvas or in the list of nodes to change its settings."
+    "selectNode": "Select a node on the canvas or in the list of nodes to change its settings.",
+    "sections": {
+      "runs": "Runs",
+      "units": "Units",
+      "scope": "Scope",
+      "key": "Key",
+      "levels": "Levels",
+      "range": "Range",
+      "grid": "Grid",
+      "matching": "Matching",
+      "statistics": "Statistics",
+      "band": "Error band",
+      "marks": "Marks",
+      "comparison": "Comparison",
+      "layout": "Layout"
+    },
+    "node": {
+      "newInput": "New input",
+      "disconnect": "Disconnect the input of {{id}}",
+      "disconnectNamed": "Disconnect input {{name}} of {{id}}",
+      "rename": "Rename {{id}}",
+      "remove": "Remove",
+      "removeTitle": "Remove {{id}}?",
+      "removeText": "The node {{id}} is removed, and the nodes that read it lose that input. Nothing is saved until you save the chart.",
+      "notSet": "Not set",
+      "default": "Default",
+      "edit": "Edit {{setting}}",
+      "dialogTitle": "{{setting}} of {{id}}",
+      "variable": "${{name}}",
+      "functionsOf": "{{functions}} of {{column}}",
+      "except": "All except {{list}}",
+      "only": "Only {{list}}",
+      "log": "log",
+      "oneLevel": "Default (1)",
+      "setCount_one": "{{count}} setting set",
+      "setCount_other": "{{count}} settings set",
+      "sectionProblems": "Has problems"
+    }
   },
   "dashboards": {
     "create": "New dashboard",

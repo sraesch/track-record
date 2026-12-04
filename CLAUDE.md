@@ -245,7 +245,12 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   `graph/GraphCanvas.tsx` imports React Flow (lazy chunk `graph`); tests
   replace it with `src/test/fakeGraph.tsx`. The node list and the forms
   are the accessible way to build a chart: everything the canvas does
-  must stay possible there. The editor fills the window
+  must stay possible there. Nodes on the canvas show their settings
+  (`graph/NodeBody.tsx`, without React Flow, tested in jsdom): required
+  ones always, optional ones in sections (`section` in the catalogue),
+  simple ones edited in place, the others summarized
+  (`graph/summary.ts`) and edited in a dialog with the form's field
+  (`forms/Setting.tsx`). The editor fills the window
   (`.tr-page:has(> .tr-workspace)`): `NodeList.tsx` (nodes and the
   palette, whose types can be dragged onto the canvas) on the left, the
   canvas and `preview/PreviewDock.tsx` in the middle, inspector tabs on

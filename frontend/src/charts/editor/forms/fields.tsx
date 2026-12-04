@@ -9,7 +9,7 @@ import { Plus } from 'lucide-react'
 import type { ChoiceOption } from '../model/catalogue'
 import { isVar, type Var } from '../model/types'
 import { useFormContext } from './FormContext'
-import { variablesFor } from './options'
+import { type LevelChoice, levelChoices, variablesFor } from './options'
 
 type FieldProps<T> = {
   label: string
@@ -267,8 +267,6 @@ export function AttrListSetting({
   )
 }
 
-const levelChoices = ['panel,color', 'color,panel', 'panel', 'color', 'none'] as const
-type LevelChoice = (typeof levelChoices)[number]
 
 /** Which group levels become panels and colors, outermost first. */
 export function LevelsSetting({ label, value, onChange, error }: FieldProps<unknown>) {

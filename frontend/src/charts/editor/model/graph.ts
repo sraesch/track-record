@@ -408,11 +408,32 @@ export function connect(
   return setInput(spec, to, from)
 }
 
+/** Moves a node; a width it was resized to stays. */
 export function moveNode(spec: EditorSpec, id: string, position: Position): EditorSpec {
   return mapNode(spec, id, (node) => ({
     ...node,
-    position: { x: Math.round(position.x), y: Math.round(position.y) },
+    position: {
+      ...node.position,
+      x: Math.round(position.x),
+      y: Math.round(position.y),
+    },
   }))
+}
+
+/** The narrowest and widest a node can be resized to on the canvas. */
+export const nodeWidths = { min: 232, max: 960 } as const
+
+/**
+ * Sets the width of a node on the canvas, within `nodeWidths`;
+ * `undefined` makes it as wide as its content again.
+ */
+export function resizeNode(spec: EditorSpec, id: string, width: number | undefined): EditorSpec {
+  return mapNode(spec, id, (node) => {
+    const position = { x: node.position?.x ?? 0, y: node.position?.y ?? 0 }
+    if (width === undefined) return { ...node, position }
+    const clamped = Math.min(nodeWidths.max, Math.max(nodeWidths.min, Math.round(width)))
+    return { ...node, position: { ...position, width: clamped } }
+  })
 }
 
 /** Sets a setting of a node; `undefined` removes it. */

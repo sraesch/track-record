@@ -278,8 +278,9 @@ frame per case and device with a point per run.
 
 - `format` is the version of the spec format, so that it can change later.
 - A node has an `id`, a `type`, its `input` (or named `inputs` for a match)
-  and its settings. The editor keeps the position of a node in the spec;
-  evaluation ignores it.
+  and its settings. The editor keeps the position of a node in the spec
+  (`position: {x, y}`, and `width` once it was resized); evaluation
+  ignores it.
 - **Well-formed** means: known node types and settings, unique ids, inputs
   that exist, no cycle, exactly one visualization. Only a well-formed spec
   can be saved.

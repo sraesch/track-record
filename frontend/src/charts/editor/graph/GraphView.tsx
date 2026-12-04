@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ErrorBoundary } from '../../../pages/ErrorBoundary'
 import { Alert, Skeleton } from '../../../ui'
 import type { EditorSpec, NodeType, Position } from '../model/types'
+import type { NodeEditingProps } from './nodeEditingContext'
 
 // React Flow is loaded with the first graph, as its own chunk (ADR 0024,
 // vite.config.ts). Tests replace GraphCanvas with src/test/fakeGraph.tsx.
@@ -10,13 +11,15 @@ const GraphCanvas = lazy(() =>
   import('./GraphCanvas').then((module) => ({ default: module.GraphCanvas })),
 )
 
-export type GraphViewProps = {
+export type GraphViewProps = NodeEditingProps & {
   spec: EditorSpec
   selected: string | undefined
   /** Problems per node id. */
   problemCounts: Readonly<Record<string, number>>
   onSelect: (id: string | undefined) => void
   onMove: (id: string, position: Position) => void
+  /** A node was resized; `undefined` sizes it to its content again. */
+  onResize: (id: string, width: number | undefined) => void
   /** `input` names the input of a match; a new one when left out. */
   onConnect: (from: string, to: string, input?: string) => void
   onRemove: (id: string) => void

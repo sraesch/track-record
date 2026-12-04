@@ -87,7 +87,7 @@ describe('chart editor', () => {
         format: 1,
         nodes: [
           { id: 'source', type: 'source', metric: 'load_time', position: { x: 0, y: 0 } },
-          { id: 'table', type: 'table', input: 'source', columns: ['y'], position: { x: 240, y: 0 } },
+          { id: 'table', type: 'table', input: 'source', columns: ['y'], position: { x: 420, y: 0 } },
         ],
       },
     })
@@ -278,7 +278,7 @@ describe('chart editor', () => {
       description: 'Nightly trend',
       spec: {
         ...trendSpec,
-        nodes: trendSpec.nodes.map((n, i) => ({ ...n, position: { x: i * 240, y: 0 } })),
+        nodes: trendSpec.nodes.map((n, i) => ({ ...n, position: { x: i * 420, y: 0 } })),
       },
     })
   })
