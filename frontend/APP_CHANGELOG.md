@@ -26,6 +26,8 @@
 - Make a node on the canvas wider or narrower by dragging its right edge;
   the chart keeps the width. Double-click the edge to fit the node to its
   content again.
+- Remove a node with the bin in its head on the canvas; you are asked
+  before it goes.
 - Open a chart to see it. Its variables (a branch, a metric, a run filter,
   …) are in a form above it, and their values go into the link, so the
   link shows the same chart again. While a chart runs, you see how many

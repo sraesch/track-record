@@ -2,8 +2,8 @@
 // imports React Flow; GraphView loads it lazily, as its own chunk. What it
 // does is also possible in the node list and the forms, which are the
 // accessible way: here nodes are moved, resized, connected, selected and
-// removed with the pointer, and selected, moved and removed with the
-// keyboard.
+// removed (the button in their head asks first) with the pointer, and
+// selected, moved and removed with the keyboard.
 import {
   type AriaLabelConfig,
   Controls,
@@ -40,6 +40,7 @@ import type { GraphViewProps } from './GraphView'
 import { NodeBody, newInput } from './NodeBody'
 import { NodeEditingProvider } from './NodeEditing'
 import { NodeId } from './NodeId'
+import { NodeRemove } from './NodeRemove'
 import './graph.css'
 
 type NodeData = {
@@ -57,7 +58,7 @@ type ChartFlowNode = FlowNode<NodeData, 'chart'>
 const ResizeContext = createContext<(id: string, width: number | undefined) => void>(() => {})
 
 /**
- * A node: its type, id and output in the head, and its body with a row
+ * A node: its type, id, remove button and output in the head, and its body with a row
  * per input and its settings (NodeBody).
  */
 function ChartNode({ id, data, selected }: NodeProps<ChartFlowNode>) {
@@ -85,6 +86,7 @@ function ChartNode({ id, data, selected }: NodeProps<ChartFlowNode>) {
         <Icon size={14} aria-hidden />
         <span className="tr-editor-node-type">{data.typeLabel}</span>
         <NodeId id={data.id} />
+        <NodeRemove id={data.id} />
         {!isVisualization(data.type) && <Handle type="source" position={Side.Right} />}
       </div>
       {data.problems > 0 && (

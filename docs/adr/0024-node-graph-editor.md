@@ -67,7 +67,10 @@ Options:
   Enter selects one (and opens its form), the arrow keys move it, and
   Delete or Backspace removes it, only while the focus is on that node
   (React Flow's own delete key listens on the whole page, so it is
-  switched off). The page scrolls over the canvas; the wheel zooms only
+  switched off). The head of a node has a button that removes it after
+  asking (the dialog is outside React Flow, so its clicks and keys do not
+  reach the canvas); the focus then goes to the node list, as after a
+  removal in the form. The page scrolls over the canvas; the wheel zooms only
   with Cmd or Ctrl. Edges are not focusable, since they are changed
   through the form of the node they lead to. Dragging from the output
   handle of one node to the input handle of another connects them, and a

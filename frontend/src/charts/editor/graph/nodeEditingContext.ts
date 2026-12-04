@@ -21,6 +21,8 @@ export type NodeEditingValue = NodeEditingProps & {
   /** Whether a section of a node is open; undefined until it is toggled. */
   isOpen: (node: string, section: SectionName) => boolean | undefined
   setOpen: (node: string, section: SectionName, open: boolean) => void
+  /** Asks whether to remove a node, and removes it if the answer is yes. */
+  remove: (node: string) => void
 }
 
 export const NodeEditingContext = createContext<NodeEditingValue | undefined>(undefined)

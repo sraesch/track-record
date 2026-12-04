@@ -1,15 +1,19 @@
 // What the nodes on the canvas need to edit their settings (FR-23,
-// ADR 0024): the spec and what validation found, and the dialog in which a
-// setting that a node only summarizes is edited. Kept apart from React
-// Flow, so that the node body is tested without the canvas.
+// ADR 0024): the spec and what validation found, the dialog in which a
+// setting that a node only summarizes is edited, and the one that asks
+// before a node is removed. Kept apart from React Flow, so that the node
+// body is tested without the canvas; the dialogs are outside the nodes, so
+// their clicks and keys do not reach React Flow.
 import { type ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ConfirmDialog } from '../../../pages/ConfirmDialog'
 import { Button, Dialog } from '../../../ui'
+import { nodesHeading } from '../editorState'
 import { FormContext, type FormContextValue } from '../forms/FormContext'
 import { inputShape } from '../forms/options'
 import { Setting } from '../forms/Setting'
 import { nodeTypeInfo, type SectionName, type SettingName } from '../model/catalogue'
-import { findNode, setSetting, setSettings, settingsOf } from '../model/graph'
+import { findNode, removeNode, setSetting, setSettings, settingsOf } from '../model/graph'
 import { NodeEditingContext, type NodeEditingProps, type NodeEditingValue } from './nodeEditingContext'
 
 const sectionKey = (node: string, section: SectionName) => `${node}\u0000${section}`
@@ -26,7 +30,9 @@ export function NodeEditingProvider({
   onChange,
   children,
 }: NodeEditingProps & { children: ReactNode }) {
+  const { t } = useTranslation()
   const [editing, setEditing] = useState<{ node: string; setting: SettingName }>()
+  const [removing, setRemoving] = useState<string>()
   const [open, setOpenState] = useState<Readonly<Record<string, boolean>>>({})
   const value = useMemo(
     (): NodeEditingValue => ({
@@ -39,6 +45,7 @@ export function NodeEditingProvider({
       isOpen: (node, section) => open[sectionKey(node, section)],
       setOpen: (node, section, next) =>
         setOpenState((current) => ({ ...current, [sectionKey(node, section)]: next })),
+      remove: setRemoving,
     }),
     [spec, shapes, problems, names, onChange, open],
   )
@@ -53,6 +60,23 @@ export function NodeEditingProvider({
           onClose={() => setEditing(undefined)}
         />
       )}
+      <ConfirmDialog
+        open={removing !== undefined}
+        title={t('chartEditor.node.removeTitle', { id: removing })}
+        confirmLabel={t('chartEditor.node.remove')}
+        destructive
+        onClose={() => setRemoving(undefined)}
+        onConfirm={() => {
+          // The editor drops the selection of a node that is gone.
+          if (removing !== undefined) onChange(removeNode(spec, removing))
+          setRemoving(undefined)
+          // The button that asked is gone with its node: as after a
+          // removal in the form, the focus goes to the list of nodes.
+          requestAnimationFrame(() => document.getElementById(nodesHeading)?.focus())
+        }}
+      >
+        <p className="ui-text">{t('chartEditor.node.removeText', { id: removing })}</p>
+      </ConfirmDialog>
     </NodeEditingContext.Provider>
   )
 }

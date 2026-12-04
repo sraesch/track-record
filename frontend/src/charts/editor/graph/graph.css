@@ -285,3 +285,5 @@ input.tr-editor-node-id {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* The remove button in the head of a node, after its id. */
+.tr-editor-node-remove { flex: none; margin-right: -4px; }
