@@ -30,6 +30,9 @@ export type NodeType =
 /** Where the editor shows a node; evaluation ignores it. */
 export type Position = { x: number; y: number }
 
+/** The place of a node on the canvas, and its width once it was resized. */
+export type NodePosition = Position & { width?: number }
+
 /** A node: its envelope and its settings, flat. */
 export type SpecNode = {
   id: string
@@ -38,7 +41,7 @@ export type SpecNode = {
   input?: string
   /** The named inputs of a match: name → node id; `a` is the first. */
   inputs?: Record<string, string>
-  position?: Position
+  position?: NodePosition
   [setting: string]: unknown
 }
 

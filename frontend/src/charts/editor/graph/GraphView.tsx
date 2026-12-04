@@ -18,6 +18,8 @@ export type GraphViewProps = NodeEditingProps & {
   problemCounts: Readonly<Record<string, number>>
   onSelect: (id: string | undefined) => void
   onMove: (id: string, position: Position) => void
+  /** A node was resized; `undefined` sizes it to its content again. */
+  onResize: (id: string, width: number | undefined) => void
   /** `input` names the input of a match; a new one when left out. */
   onConnect: (from: string, to: string, input?: string) => void
   onRemove: (id: string) => void

@@ -100,6 +100,12 @@ Options:
   unchanged and edits the same spec. A node is as wide as its content
   needs, from 232 to 360px; its rows share three columns (label, field,
   icon) through CSS subgrid, so fields line up across rows and sections.
+  Dragging its right edge (React Flow's `NodeResizeControl`, horizontal
+  only) resizes a node from 232 to 960px; the width is kept in the spec
+  (`position.width`) and a double click on the edge removes it, so the
+  node fits its content again. Nodes keep the height of their content:
+  sections open and close, so a fixed height would cut them off or leave
+  them empty.
   The automatic layout spaces columns 420px and rows 300px apart.
 - **Styling:** React Flow's stylesheet is imported with the chunk; its
   variables are set from Graphite's tokens in `graph.css`, so both color

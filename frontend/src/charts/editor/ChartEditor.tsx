@@ -24,6 +24,7 @@ import {
   findNode,
   moveNode,
   removeNode,
+  resizeNode,
   renameVariable,
   setVariables,
   withoutPositions,
@@ -301,6 +302,7 @@ export function ChartEditor({ base, initial, back }: Props) {
               onChange={change}
               onSelect={select}
               onMove={(id, position) => change(moveNode(state.spec, id, position))}
+              onResize={(id, width) => change(resizeNode(state.spec, id, width))}
               onConnect={(from, to, input) => change(connect(state.spec, from, to, input))}
               onRemove={remove}
               onDrop={add}

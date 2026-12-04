@@ -240,6 +240,33 @@ fn the_format_and_the_settings_of_a_spec_are_checked() {
 }
 
 #[test]
+fn the_position_of_a_node_keeps_its_width() {
+    let value = json!({"format": 1, "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time",
+         "position": {"x": 1.0, "y": 2.0, "width": 480.0}},
+        {"id": "chart", "type": "table", "input": "runs", "columns": ["y"],
+         "position": {"x": 400.0, "y": 2.0}}
+    ]});
+    let spec = Spec::from_json(&value).unwrap_or_else(|p| panic!("{p:?}"));
+    let json = serde_json::to_value(&spec).unwrap();
+    assert_eq!(
+        json["nodes"][0]["position"],
+        json!({"x": 1.0, "y": 2.0, "width": 480.0})
+    );
+    assert_eq!(json["nodes"][1]["position"], json!({"x": 400.0, "y": 2.0}));
+    let p = malformed(spec_with(json!([
+        {"id": "chart", "type": "table", "input": "runs", "columns": ["y"],
+         "position": {"x": 0.0, "y": 0.0, "height": 80.0}}
+    ])));
+    assert_problem(
+        &p,
+        Some("chart"),
+        Some("position"),
+        "unknown field `height`",
+    );
+}
+
+#[test]
 fn unknown_types_and_settings_are_reported_per_node() {
     let p = malformed(spec_with(json!([
         {"id": "pie", "type": "pie", "input": "runs"},

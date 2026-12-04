@@ -23,6 +23,9 @@
   close. Simple settings are edited right in the node; lists, expressions
   and the run filter show a short summary there and open in a dialog when
   you click them.
+- Make a node on the canvas wider or narrower by dragging its right edge;
+  the chart keeps the width. Double-click the edge to fit the node to its
+  content again.
 - Open a chart to see it. Its variables (a branch, a metric, a run filter,
   …) are in a form above it, and their values go into the link, so the
   link shows the same chart again. While a chart runs, you see how many

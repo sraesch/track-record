@@ -30,12 +30,16 @@ pub struct Spec {
     pub nodes: Vec<Node>,
 }
 
-/// Where the editor shows a node. Evaluation ignores it.
+/// Where the editor shows a node, and how wide when it was resized.
+/// Evaluation ignores it.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Position {
     pub x: f64,
     pub y: f64,
+    /// Width of the node on the canvas; as wide as its content without.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<f64>,
 }
 
 /// A node of the graph.

@@ -1331,7 +1331,8 @@
       "zoomOut": "Zoom out",
       "fitView": "Fit the graph",
       "interactive": "Lock the graph",
-      "handle": "Connection point"
+      "handle": "Connection point",
+      "resize": "Drag to resize the node; double-click to fit it to its content again"
     },
     "preview": {
       "title": "Preview",

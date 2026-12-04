@@ -68,7 +68,25 @@
 .tr-editor-node[data-family='arrange'] .tr-editor-node-head { border-top-color: var(--chart-2); }
 .tr-editor-node[data-family='merge'] .tr-editor-node-head { border-top-color: var(--chart-3); }
 .tr-editor-node[data-family='visualization'] .tr-editor-node-head { border-top-color: var(--chart-4); }
+.tr-editor-node[data-resized] { min-width: 0; max-width: none; }
 .tr-editor-node[data-selected] { box-shadow: 0 0 0 2px var(--accent); }
+/* The right edge resizes a node: a strip wider than React Flow's line,
+   marked on hover; the output's connection point stays on top of it. */
+.tr-editor-node-resize-area { display: contents; }
+.tr-editor-canvas .react-flow__resize-control.tr-editor-node-resize {
+  width: 8px;
+  border-width: 0;
+  z-index: 1;
+}
+.tr-editor-node-resize::after {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+  border-radius: var(--radius-full);
+}
+.tr-editor-node-resize:hover::after,
+.tr-editor-node-resize:active::after { background: var(--accent); }
+.tr-editor-node .react-flow__handle { z-index: 2; }
 .tr-editor-node[data-invalid] { border-color: var(--danger); }
 .tr-editor-node-type { font-weight: 500; color: var(--text-primary); white-space: nowrap; }
 .tr-editor-node-id {
