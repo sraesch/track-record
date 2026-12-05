@@ -77,6 +77,13 @@
   and the **?** next to every node and the run filter in the chart editor
   opens the help about them. The screenshots in the help follow the color
   mode, light or dark. Diagrams in the help are drawn in the color mode too.
+  and the **?** next to every node in the chart editor opens the help about
+  it. The screenshots in the help follow the color mode, light or dark.
+- In the chart editor, every setting of a node has a **?** next to its
+  name, in the form and in the dialog that a node on the canvas opens. It
+  opens the help at the section about that setting in a new tab, so your
+  chart stays open. **Variables** and a setting that uses a variable link
+  to the help on variables.
 
 ### Fixes
 

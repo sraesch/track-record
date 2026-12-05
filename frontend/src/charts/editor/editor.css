@@ -157,6 +157,18 @@
 .tr-editor-form-head { display: grid; gap: var(--space-1); }
 .tr-editor-form-title { display: flex; align-items: center; gap: var(--space-2); }
 .tr-editor-legend { display: flex; align-items: center; gap: var(--space-1); }
+/* The "?" of a setting's help, in the line of its label without making it higher. */
+.tr-editor-help { display: inline-flex; margin-block: calc((16px - var(--control-sm)) / 2); }
+/*
+ * A field (Graphite's g-field: label, control, help) with the "?" next to
+ * its label: the field's parts become cells of this grid, the label and
+ * the link share the first row.
+ */
+.tr-editor-helped { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-1); row-gap: var(--space-1); min-width: 0; }
+.tr-editor-helped > .g-field { display: contents; }
+.tr-editor-helped > .g-field > * { grid-column: 1 / -1; }
+.tr-editor-helped > .g-field > .g-label { grid-column: 1; grid-row: 1; }
+.tr-editor-helped > .tr-editor-help { grid-column: 2; grid-row: 1; justify-self: start; }
 .tr-editor-other-problems { color: var(--danger); }
 .tr-editor-error { color: var(--danger); }
 
@@ -176,7 +188,7 @@
 .tr-editor-row { display: flex; gap: var(--space-2); align-items: flex-end; }
 .tr-editor-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .tr-editor-varor { display: flex; gap: var(--space-2); align-items: flex-start; }
-.tr-editor-varswitch { margin-top: 26px; white-space: nowrap; }
+.tr-editor-varswitch { display: flex; align-items: center; gap: var(--space-1); margin-top: 26px; white-space: nowrap; }
 .tr-editor-varor[data-inline] { align-items: center; }
 .tr-editor-varor[data-inline] .tr-editor-varswitch { margin-top: 0; }
 

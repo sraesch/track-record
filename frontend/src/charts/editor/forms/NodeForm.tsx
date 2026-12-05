@@ -3,7 +3,6 @@ import { Plus, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HelpLink } from '../../../help/HelpLink'
-import type { HelpTopic } from '../../../help/helpTopics'
 import type { DslNames } from '../../../dsl/syntax'
 import { Button, IconButton, Select } from '../../../ui'
 import { ProblemList } from '../../run/ChartRunView'
@@ -22,11 +21,13 @@ import {
   settingsOf,
 } from '../model/graph'
 import { otherProblems, problemsAt } from '../model/problems'
-import type { ChartProblem, EditorSpec, NodeShape, NodeType, SpecNode } from '../model/types'
+import type { ChartProblem, EditorSpec, NodeShape, SpecNode } from '../model/types'
 import { FormContext, type FormContextValue, problemText } from './FormContext'
 import { ListProblems } from './listFields'
 import { inputShape } from './options'
+import { nodeHelp } from './help'
 import { Setting } from './Setting'
+import { useSettingHelp } from './useSettingHelp'
 import { settingPaths } from '../graph/summary'
 
 type Props = {
@@ -41,29 +42,6 @@ type Props = {
   onRemove: () => void
 }
 
-/** The help page of each node type (ADR 0025). */
-const nodeHelp: Record<NodeType, HelpTopic> = {
-  source: 'sourceNode',
-  filter: 'filterNode',
-  derive: 'deriveNode',
-  group: 'groupNode',
-  flatten: 'flattenNode',
-  sort: 'sortNode',
-  select_latest: 'selectLatestNode',
-  resample: 'resampleNode',
-  match: 'matchNode',
-  reduce: 'reduceNode',
-  concatenate: 'concatenateNode',
-  combine: 'combineNode',
-  line: 'lineNode',
-  scatter: 'scatterNode',
-  bar: 'barNode',
-  box: 'boxNode',
-  heatmap: 'heatmapNode',
-  value: 'valueNode',
-  table: 'tableNode',
-}
-
 /**
  * The form of one node: its id, its inputs, its settings by type, and
  * removing it (ADR 0024: with the node list, the accessible way to build
@@ -74,8 +52,8 @@ export function NodeForm({ spec, node, shapes, problems, names, onChange, onRemo
   const info = nodeTypeInfo(node.type)
   const input = inputShape(node, shapes)
   const context: FormContextValue = useMemo(
-    () => ({ node: node.id, problems, input, variables: spec.variables ?? [], names }),
-    [node.id, problems, input, spec.variables, names],
+    () => ({ node: node.id, type: node.type, problems, input, variables: spec.variables ?? [], names }),
+    [node.id, node.type, problems, input, spec.variables, names],
   )
   const settings = settingsOf(node)
   const set = (name: string, value: unknown) => onChange(setSetting(spec, node.id, name, value))
@@ -234,9 +212,13 @@ function MatchInputs({
   const inputs = node.inputs ?? {}
   const names = Object.keys(inputs).sort((a, b) => (a === 'a' ? -1 : b === 'a' ? 1 : a.localeCompare(b)))
   if (!names.includes('a')) names.unshift('a')
+  const help = useSettingHelp('inputs', t('chartEditor.inputs'))
   return (
     <fieldset className="tr-editor-list">
-      <legend className="g-label">{t('chartEditor.inputs')}</legend>
+      <legend className="g-label tr-editor-legend">
+        {t('chartEditor.inputs')}
+        {help}
+      </legend>
       <ListProblems problems={problems} path="inputs" />
       <p className="ui-text ui-secondary">{t('chartEditor.inputsHelp')}</p>
       {names.map((name) => (
