@@ -1,6 +1,6 @@
 # ADR 0022: Chart and dashboard designer
 
-**Status:** proposed · **Date:** 2026-11-27
+**Status:** proposed · **Date:** 2026-11-27 · partial previews superseded by [ADR 0027](0027-preview-of-a-node-on-demand.md)
 
 ## Context
 
@@ -80,7 +80,8 @@ charts are in the [chart spec](../rest/chart-spec.md).
 - **Axis units are converted by the server**, so the picture, the export
   and `run_chart` show the same numbers.
 - **Previews** run a graph up to a node on the latest run of each source,
-  marked partial (FR-23).
+  marked partial (FR-23). Replaced by a preview on all runs that loads on
+  demand ([ADR 0027](0027-preview-of-a-node-on-demand.md)).
 - **Saved charts and dashboards keep a history.** Every save adds a
   revision, restoring saves an old one again. Metrics and derived metrics
   have none ([ADR 0017](0017-derived-metrics-without-versions.md),

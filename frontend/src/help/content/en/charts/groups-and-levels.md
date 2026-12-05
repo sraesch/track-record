@@ -72,8 +72,10 @@ groups. Nodes that work per group, such as [Resample](nodes/resample.md)
 or [Select latest](nodes/select-latest.md), work on these. All frames are
 always at the same depth: there are no groups next to frames.
 
-The preview below the graph shows the groups of the selected node, each
-with its key, and inside them the groups of the next level or the frames.
+The preview below the graph shows the groups of the selected node as a
+tree, each with its key, and inside them the groups of the next level or
+the frames. Attributes that all frames of a group share, apart from its
+key, are shown once in the group.
 Here, the frame rate of the smaller model on `pixel-8-lab-1`, grouped by
 pipeline and then by bandwidth:
 

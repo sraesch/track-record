@@ -1109,6 +1109,25 @@ export interface components {
             /** @enum {string} */
             type: "result";
         } | {
+            excluded: {
+                [key: string]: components["schemas"]["Excluded"];
+            };
+            /**
+             * @description A hash of the node's output; name it in the next `view` of
+             *     this preview.
+             */
+            fingerprint: string;
+            level: components["schemas"]["ChartLevel"];
+            node: string;
+            /** @enum {string} */
+            type: "level";
+        } | {
+            fingerprint: string;
+            node: string;
+            points: components["schemas"]["ChartPoints"];
+            /** @enum {string} */
+            type: "points";
+        } | {
             /** @enum {string} */
             type: "done";
         } | {
@@ -1139,6 +1158,27 @@ export interface components {
             key: components["schemas"]["KeyValue"][];
             tree: components["schemas"]["ChartTree"];
         };
+        /** @description A page of the children of one level of a node's output. */
+        ChartLevel: {
+            /** @description Frames in the whole level, all groups down. */
+            frame_count: number;
+            /** @description The frames from `offset`; absent for a level of groups. */
+            frames?: components["schemas"]["LevelFrame"][] | null;
+            /** @description The groups from `offset`; absent for a level of frames. */
+            groups?: components["schemas"]["LevelGroup"][] | null;
+            /** @description The index of the first child returned. */
+            offset: number;
+            /**
+             * @description Attributes that every frame of the level has with one value, apart
+             *     from those of the levels above and the keys of the groups on the
+             *     path. None for fewer than two frames.
+             */
+            shared: {
+                [key: string]: components["schemas"]["AttrJson"];
+            };
+            /** @description Children of the level: groups or frames. */
+            total: number;
+        };
         /** @description A `ChartEvent`, or with `format: json` a row of the file: attributes and columns by name. */
         ChartLine: components["schemas"]["ChartEvent"] | {
             [key: string]: unknown;
@@ -1152,6 +1192,15 @@ export interface components {
                 [key: string]: components["schemas"]["AttrJson"];
             };
             values: (number | null)[];
+        };
+        /** @description A page of the points of one frame. */
+        ChartPoints: {
+            columns: components["schemas"]["ChartColumn"][];
+            /** @description The index of the first point returned. */
+            offset: number;
+            points: components["schemas"]["ChartPoint"][];
+            /** @description Points of the frame. */
+            total: number;
         };
         /** @description One problem of a spec or of a run. */
         ChartProblem: {
@@ -1233,6 +1282,12 @@ export interface components {
             nodes: {
                 [key: string]: components["schemas"]["NodeShape"];
             };
+            /**
+             * @description Nodes can be previewed (a run with `until`): well-formed, or only
+             *     without a visualization yet. Then `problems` and `nodes` cover the
+             *     nodes there are.
+             */
+            previewable: boolean;
             problems: components["schemas"]["ChartProblem"][];
             /** @description The spec can be run: well-formed and without problems. */
             valid: boolean;
@@ -1498,6 +1553,29 @@ export interface components {
             /** Format: int32 */
             y: number;
         };
+        /** @description A frame of a level, without its points. */
+        LevelFrame: {
+            /** @description Its attributes that the levels above do not share. */
+            attributes: {
+                [key: string]: components["schemas"]["AttrJson"];
+            };
+            columns: components["schemas"]["ChartColumn"][];
+            /** @description Its index in the level. */
+            index: number;
+            /** @description The input of a match the frame came from. */
+            input?: string | null;
+            /** @description Number of points. */
+            points: number;
+        };
+        /** @description A group of a level, without its members. */
+        LevelGroup: {
+            /** @description Frames in it, all groups down. */
+            frame_count: number;
+            /** @description Groups directly below it; 0 if its members are frames. */
+            groups: number;
+            key: components["schemas"]["KeyValue"][];
+            level?: null | components["schemas"]["ChartLevel"];
+        };
         /**
          * @description A group level: made by a group node (`by`, `except`) or by a match
          *     (`inputs`).
@@ -1688,6 +1766,7 @@ export interface components {
             variables?: {
                 [key: string]: unknown;
             };
+            view?: null | components["schemas"]["ViewRequest"];
         };
         RunDetail: components["schemas"]["RunSummary"] & {
             annotations: components["schemas"]["Annotation"][];
@@ -1983,6 +2062,32 @@ export interface components {
             id: number;
             name: string;
             versions: components["schemas"]["DefinitionVersion"][];
+        };
+        /**
+         * @description A part of the output of a node (ADR 0027): a page of the children of
+         *     one level, or a page of the points of one frame of it.
+         */
+        ViewRequest: {
+            /**
+             * @description The fingerprint of the answer this part extends. If the output of
+             *     the node has changed since, the run fails with 409
+             *     `preview_changed`.
+             */
+            fingerprint?: string | null;
+            /**
+             * @description The points of this frame of the level (its index) instead of the
+             *     level.
+             */
+            frame?: number | null;
+            /** @description Children or points to return, 1 to 1000 (default 100). */
+            limit?: number | null;
+            /** @description The first child of the level, or the first point of the frame. */
+            offset?: number;
+            /**
+             * @description Indices of the groups from the root to the level; empty for the
+             *     root.
+             */
+            path?: number[];
         };
     };
     responses: never;

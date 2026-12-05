@@ -192,9 +192,43 @@
 .tr-editor-varor[data-inline] { align-items: center; }
 .tr-editor-varor[data-inline] .tr-editor-varswitch { margin-top: 0; }
 
-.tr-editor-tree { display: grid; gap: var(--space-2); }
-.tr-editor-frame { display: grid; gap: var(--space-1); padding: var(--space-2) 0; border-top: 1px solid var(--border-100); }
-.tr-editor-attributes { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; }
-.tr-editor-attributes > div { display: flex; gap: var(--space-1); }
-.tr-editor-attributes dd { margin: 0; }
-.tr-editor-points { overflow-x: auto; }
+/* The preview of a node: a virtual tree of groups, frames, attributes and
+   points (ADR 0027). Rows are one line each, placed by the virtualizer. */
+.tr-preview-tree { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.tr-tree { position: relative; font-size: 13px; }
+.tr-tree-row {
+  --tr-tree-step: 18px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 26px;
+  padding: 0 var(--space-2) 0 calc(var(--tr-tree-level, 0) * var(--tr-tree-step) + var(--space-1));
+  border-radius: var(--radius-sm);
+  outline: none;
+  white-space: nowrap;
+  /* Guide lines, one per level above the row. */
+  background-image: repeating-linear-gradient(to right, var(--border-100) 0 1px, transparent 1px var(--tr-tree-step));
+  background-position: calc(var(--space-1) + 7px) 0;
+  background-size: calc(var(--tr-tree-level, 0) * var(--tr-tree-step)) 100%;
+  background-repeat: no-repeat;
+}
+.tr-tree-row[aria-expanded] { cursor: pointer; }
+.tr-tree-row:hover { background-color: var(--bg-300); }
+.tr-tree-row:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.tr-tree-chevron { display: inline-flex; flex: none; width: 14px; color: var(--text-secondary); transition: transform 120ms; }
+.tr-tree-chevron[data-open] { transform: rotate(90deg); }
+.tr-tree-name { flex: none; font-weight: 500; }
+.tr-tree-key { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tr-tree-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); }
+.tr-tree-meta { flex: none; margin-left: auto; padding-left: var(--space-3); color: var(--text-secondary); }
+.tr-tree-attribute { display: flex; gap: var(--space-3); min-width: 0; }
+.tr-tree-attribute > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+/* Points: a header and one row per point, in columns of one width. */
+.tr-tree-cells { display: flex; gap: var(--space-3); min-width: 0; font-variant-numeric: tabular-nums; }
+.tr-tree-cells > span:not(.tr-tree-detail) { flex: none; width: 96px; text-align: right; overflow: hidden; text-overflow: ellipsis; }
+.tr-tree-head { color: var(--text-secondary); font-weight: 500; font-size: 12px; }
+.tr-tree-pending, .tr-tree-failed { display: inline-flex; align-items: center; gap: var(--space-2); }

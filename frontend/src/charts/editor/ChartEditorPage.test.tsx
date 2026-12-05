@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { chartRunEvents, mockApi, ndjson, problem } from '../../test/api'
 import { chart, created, trendSpec, trendTree } from '../../test/charts'
 import { enterText } from '../../test/input'
+import { previewRun } from '../../test/preview'
 import { renderApp } from '../../test/render'
 
 const list = '/ui/api/v1/charts'
@@ -14,12 +15,24 @@ const load = chart(1, 'Load time', { revision: 2, description: 'Nightly trend' }
 
 type Spec = { nodes: { id: string; type: string }[] }
 
-/** Well-formed with one visualization, as the server says. */
+/**
+ * Well-formed with one visualization and previewable without one, as the
+ * server says.
+ */
 const validation = (spec: Spec, problems: unknown[] = []) => {
-  const wellFormed = spec.nodes.filter((n) =>
+  const visualizations = spec.nodes.filter((n) =>
     ['line', 'table', 'scatter', 'bar', 'box', 'heatmap', 'value'].includes(n.type),
-  ).length === 1
-  return { well_formed: wellFormed, valid: wellFormed && problems.length === 0, problems, nodes: {} }
+  ).length
+  const wellFormed = visualizations === 1
+  return {
+    well_formed: wellFormed,
+    previewable: visualizations <= 1,
+    valid: wellFormed && problems.length === 0,
+    problems: wellFormed
+      ? problems
+      : [{ setting: 'nodes', message: 'a chart needs a visualization' }, ...problems],
+    nodes: {},
+  }
 }
 
 const validates = (problems: unknown[] = []) => async (_: URL, request: Request) =>
@@ -50,9 +63,7 @@ describe('chart editor', () => {
       [validate]: validates(),
       [preview]: async (_, request) => {
         previews.push((await request.json()) as Record<string, unknown>)
-        return ndjson(
-          chartRunEvents(trendTree).map((e) => ('partial' in e ? { ...e, partial: true } : e)),
-        )
+        return ndjson(chartRunEvents(trendTree))
       },
       '/ui/api/v1/charts/9': () => chart(9, 'Mine'),
       '/ui/api/v1/charts/9/run': () => ndjson(chartRunEvents(trendTree)),
@@ -71,9 +82,9 @@ describe('chart editor', () => {
     await user.keyboard('{Enter}')
     expect(screen.getByText('source → table')).toBeInTheDocument()
 
-    // The preview runs the selected node on the latest run of each source.
-    expect(await screen.findByText('Partial')).toBeInTheDocument()
-    expect(previews.at(-1)).toMatchObject({ until: 'table', preview: true, variables: {} })
+    // The preview runs the selected node on all runs.
+    await waitFor(() => expect(previews.at(-1)).toMatchObject({ until: 'table', variables: {} }))
+    expect(previews.every((p) => !('preview' in p))).toBe(true)
 
     const save = screen.getByRole('button', { name: 'Save' })
     await waitFor(() => expect(save).toBeEnabled())
@@ -133,10 +144,7 @@ describe('chart editor', () => {
     mockApi({
       [path]: () => chart(1, 'Load time', { revision: 2, spec }),
       [validate]: validates(),
-      [preview]: async (_, request) => {
-        previews.push((await request.json()) as Record<string, unknown>)
-        return ndjson(chartRunEvents(trendTree))
-      },
+      [preview]: previewRun(trendTree, previews),
     })
     const user = userEvent.setup()
     renderApp('/charts/1/edit')
@@ -144,8 +152,8 @@ describe('chart editor', () => {
     await user.click(within(nodes).getByRole('button', { name: /^stats/ }))
     // The box is unchecked: false, and the preview runs with it.
     expect(screen.getByRole('checkbox', { name: 'warmup' })).not.toBeChecked()
-    await waitFor(() => expect(previews).toHaveLength(1))
-    expect(previews[0]).toMatchObject({ until: 'stats', variables: { warmup: false } })
+    await waitFor(() => expect(previews.length).toBeGreaterThan(0))
+    expect(previews[0]).toMatchObject({ until: 'stats', variables: { warmup: false }, view: { path: [] } })
   })
 
   it('saves a change based on the revision it started from', async () => {
@@ -220,8 +228,12 @@ describe('chart editor', () => {
     expect(puts).toBe(0)
   })
 
-  it('does not save a graph that is not complete, and says why', async () => {
-    mockApi({ [validate]: validates() })
+  it('does not save a graph without a visualization, and says why, but previews it', async () => {
+    const previews: Record<string, unknown>[] = []
+    mockApi({
+      [validate]: validates(),
+      [preview]: previewRun(trendTree, previews),
+    })
     const user = userEvent.setup()
     renderApp('/charts/new')
     await enterText(user, await screen.findByLabelText(/^Title/), 'Broken')
@@ -230,7 +242,42 @@ describe('chart editor', () => {
       await screen.findByText('The graph cannot be saved until it is complete: see the problems.'),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
-    expect(screen.getByText('A preview needs a complete graph with one visualization.')).toBeInTheDocument()
+    // The source is previewed all the same.
+    await waitFor(() => expect(previews.length).toBeGreaterThan(0))
+    expect(previews[0]).toMatchObject({ until: 'source', view: { path: [] } })
+    expect(previews[0]).not.toHaveProperty('preview')
+    expect(await screen.findByRole('tree', { name: 'Groups and frames the node produces' })).toBeInTheDocument()
+    expect(screen.queryByText(/A preview needs/)).not.toBeInTheDocument()
+  })
+
+  it('leads Save to the title field when the chart has none', async () => {
+    let posted = 0
+    mockApi({
+      [validate]: validates(),
+      [preview]: previewRun(trendTree),
+      [list]: (_, request) => {
+        if (request.method === 'POST') posted++
+        return []
+      },
+    })
+    const user = userEvent.setup()
+    renderApp('/charts/new')
+    await user.click(await screen.findByRole('button', { name: 'Add Source' }))
+    await user.click(screen.getByRole('button', { name: 'Add Table' }))
+    // A node is selected, so the title is on the hidden Chart tab.
+    expect(await screen.findByRole('tab', { name: 'Node', selected: true })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Title/)).not.toBeInTheDocument()
+    const save = screen.getByRole('button', { name: 'Save' })
+    await waitFor(() => expect(save).toBeEnabled())
+    await user.click(save)
+    const title = await screen.findByLabelText(/^Title/)
+    await waitFor(() => expect(title).toHaveFocus())
+    expect(title).toHaveAccessibleDescription('Enter a title: a chart is saved under its title.')
+    expect(posted).toBe(0)
+    // The note next to Save leads there too.
+    await user.click(screen.getByRole('tab', { name: 'Node' }))
+    await user.click(screen.getByRole('button', { name: 'Give the chart a title to save it.' }))
+    await waitFor(() => expect(screen.getByLabelText(/^Title/)).toHaveFocus())
   })
 
   it('asks before leaving with changes', async () => {

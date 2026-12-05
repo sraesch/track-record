@@ -55,6 +55,11 @@ describe('blocksPreview', () => {
     )
     expect(blocksPreview(spec, indexProblems(spec, [{ message: 'x' }]), 'runs')).toBe(true)
   })
+
+  it('does not stop for a missing visualization', () => {
+    const missing = indexProblems(spec, [{ setting: 'nodes', message: 'needs a visualization' }])
+    expect(blocksPreview(spec, missing, 'runs')).toBe(false)
+  })
 })
 
 describe('catalogue', () => {

@@ -304,6 +304,119 @@ async fn a_preview_reads_the_latest_run_and_stops_at_a_node() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
+/// The `level` or `points` event of a run with `view`.
+fn part<'a>(events: &'a [Value], kind: &str) -> &'a Value {
+    events
+        .iter()
+        .find(|e| e["type"] == kind)
+        .unwrap_or_else(|| panic!("no {kind} event: {events:#?}"))
+}
+
+#[tokio::test]
+async fn a_preview_loads_levels_and_points_on_demand() {
+    let app = app!();
+    seed(&app).await;
+    let ui = app.ui_client();
+    let url = app.u("/charts/run");
+
+    // The root of `per_run`: one line (case and device), then a group per
+    // run, with the first path nested and no points.
+    let body = json!({"spec": trend(), "until": "per_run", "view": {}});
+    let (status, events) = ndjson(&ui, &url, &body).await;
+    assert_eq!(status, StatusCode::OK, "{events:?}");
+    let kinds = types(&events);
+    assert_eq!((kinds[0], kinds[kinds.len() - 1]), ("start", "done"));
+    assert!(
+        kinds.contains(&"level") && !kinds.contains(&"result"),
+        "{kinds:?}"
+    );
+    let level = &part(&events, "level")["level"];
+    assert_eq!(
+        (&level["total"], &level["frame_count"]),
+        (&json!(1), &json!(4))
+    );
+    assert_eq!(level["shared"]["suite.name"]["value"], "nightly");
+    let line = &level["groups"][0];
+    assert_eq!(
+        (&line["groups"], &line["frame_count"]),
+        (&json!(2), &json!(4))
+    );
+    let runs = &line["level"];
+    assert_eq!(runs["total"], 2);
+    let frames = &runs["groups"][0]["level"]["frames"];
+    assert_eq!(frames.as_array().unwrap().len(), 2, "two samples per run");
+    assert_eq!(frames[0]["points"], 1);
+    assert!(
+        frames[0].get("values").is_none() && frames[0]["attributes"].get("suite.name").is_none()
+    );
+    let fingerprint = part(&events, "level")["fingerprint"].clone();
+
+    // The next page of a level, and the points of a frame, with the
+    // fingerprint of the root.
+    let body = json!({"spec": trend(), "until": "per_run",
+        "view": {"path": [0], "offset": 1, "limit": 1, "fingerprint": fingerprint}});
+    let (status, events) = ndjson(&ui, &url, &body).await;
+    assert_eq!(status, StatusCode::OK, "{events:?}");
+    let page = &part(&events, "level")["level"];
+    assert_eq!(
+        (&page["offset"], page["groups"].as_array().unwrap().len()),
+        (&json!(1), 1)
+    );
+    assert!(
+        page["groups"][0].get("level").is_none(),
+        "only a first page nests"
+    );
+
+    let body = json!({"spec": trend(), "until": "per_run",
+        "view": {"path": [0, 0], "frame": 1, "fingerprint": fingerprint}});
+    let (status, events) = ndjson(&ui, &url, &body).await;
+    assert_eq!(status, StatusCode::OK, "{events:?}");
+    let points = &part(&events, "points")["points"];
+    assert_eq!(
+        (&points["total"], &points["offset"]),
+        (&json!(1), &json!(0))
+    );
+    assert_eq!(column(points, "y"), [json!(1.25)]);
+
+    // Another fingerprint: the data changed since; the run says so.
+    let body = json!({"spec": trend(), "until": "per_run",
+        "view": {"path": [0], "fingerprint": "0000000000000000"}});
+    let (status, events) = ndjson(&ui, &url, &body).await;
+    assert_eq!(status, StatusCode::OK);
+    let last = events.last().unwrap();
+    assert_eq!(
+        (&last["type"], &last["status"], &last["code"]),
+        (&json!("error"), &json!(409), &json!("preview_changed"))
+    );
+
+    // A view needs until and a page size within bounds.
+    let (status, _) = ndjson(&ui, &url, &json!({"spec": trend(), "view": {}})).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let body = json!({"spec": trend(), "until": "per_run", "view": {"limit": 0}});
+    let (status, _) = ndjson(&ui, &url, &body).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn a_node_can_be_previewed_before_the_chart_has_a_visualization() {
+    let app = app!();
+    seed(&app).await;
+    let ui = app.ui_client();
+    let url = app.u("/charts/run");
+    let mut spec = trend();
+    spec["nodes"].as_array_mut().unwrap().pop();
+
+    let body = json!({"spec": spec.clone(), "until": "stats", "preview": true});
+    let (status, events) = ndjson(&ui, &url, &body).await;
+    assert_eq!(status, StatusCode::OK, "{events:?}");
+    let line = &result(&events)["tree"]["frames"][0];
+    assert_eq!(column(line, "mean"), [json!(1.375)]);
+
+    // A whole run still needs one.
+    let (status, events) = ndjson(&ui, &url, &json!({"spec": spec})).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{events:?}");
+}
+
 #[tokio::test]
 async fn lines_are_downsampled_for_display() {
     let app = app!();
@@ -588,7 +701,8 @@ async fn validation_reports_problems_and_the_output_of_each_node() {
         (&json!(12), &json!(16))
     );
 
-    // Not well-formed: no visualization.
+    // Not well-formed but previewable: no visualization yet. The nodes
+    // there are are still checked.
     let spec = json!({"format": 1, "nodes": [
         {"id": "runs", "type": "source", "metric": "load_time"}
     ]});
@@ -596,8 +710,27 @@ async fn validation_reports_problems_and_the_output_of_each_node() {
         .post(&app.u("/charts/validate"), &json!({"spec": spec}))
         .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body["well_formed"], false);
-    assert!(!body["problems"].as_array().unwrap().is_empty());
+    assert_eq!(
+        (&body["well_formed"], &body["previewable"], &body["valid"]),
+        (&json!(false), &json!(true), &json!(false))
+    );
+    assert_eq!(body["problems"].as_array().unwrap().len(), 1, "{body}");
+    assert_eq!(body["problems"][0]["setting"], "nodes");
+    assert!(body["nodes"]["runs"].is_object(), "{body}");
+
+    // Neither: an input that does not exist.
+    let spec = json!({"format": 1, "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "chart", "type": "table", "input": "nowhere", "columns": ["y"]}
+    ]});
+    let (status, body) = ui
+        .post(&app.u("/charts/validate"), &json!({"spec": spec}))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        (&body["well_formed"], &body["previewable"]),
+        (&json!(false), &json!(false))
+    );
     assert_eq!(body["nodes"], json!({}));
 
     // A derived metric counts with the units of what it reads.

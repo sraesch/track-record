@@ -92,6 +92,19 @@
 
 ### Fixes
 
+- **Chart editor:** nodes show their preview before the chart has a
+  visualization, so you can check each step while you build it. Saving
+  still needs the visualization.
+- **Chart editor:** saving a chart without a title takes you to the
+  title field (on the **Chart** tab) and says what is missing, instead of
+  a greyed-out **Save** button.
+- **Chart editor:** the preview shows all frames of a node, on all runs
+  instead of the latest run of each source. Long lists fill in as you
+  scroll, and the points of a frame load when you open it.
+- **Chart editor:** the preview of a node is a tree of groups, frames,
+  attributes and points that opens and closes by click or with the arrow
+  keys. Frames are named by what sets them apart, and attributes that all
+  frames share are shown once instead of in every frame.
 - In the chart editor, **Select latest** and **Derive** no longer give an
   empty result without a word: a select latest after a merge across runs
   has a problem on **Target**, and a derive that no frame gets says why,

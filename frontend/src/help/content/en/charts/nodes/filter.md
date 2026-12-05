@@ -132,9 +132,6 @@ their only point and were removed.
 
 ![The preview of the filter with y > 10 on points: 1 frame with param.bandwidth 20 Mbit/s, param.pipeline draco and the asset city-block.glb, and its one point with y 24.25 s](images/filter-points-preview.png)
 
-The preview reads only the latest run of each source. When the chart runs,
-the filter sees all runs of the source.
-
 ## Use variables
 
 The **Value** of each condition has a **Variable** switch. It takes a

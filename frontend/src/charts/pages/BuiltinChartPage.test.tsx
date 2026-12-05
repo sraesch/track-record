@@ -112,7 +112,7 @@ describe('built-in charts', () => {
       '/ui/api/v1/charts/trends': () => trends,
       '/ui/api/v1/charts/trends/run': () => ndjson(chartRunEvents(trendTree)),
       '/ui/api/v1/charts/validate': () => ({
-        well_formed: true,
+        well_formed: true, previewable: true,
         valid: true,
         problems: [],
         nodes: {},

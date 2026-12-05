@@ -265,6 +265,7 @@ impl RunSavedChart {
             preview: self.preview,
             max_points: self.max_points,
             format: self.format,
+            view: None,
         }
     }
 }

@@ -60,16 +60,25 @@ export function otherProblems(
 }
 
 /**
- * Whether the problems stop a preview of node `id`: a preview runs only the
- * nodes `id` needs, so problems of the spec itself and of those nodes stop
- * it, and problems of other nodes do not (docs/rest/chart-spec.md,
- * "Evaluation").
+ * Whether a problem of the spec is about its list of nodes (`nodes`): a
+ * missing visualization or a graph over its limits. In a previewable spec
+ * it can only be the missing visualization, which a preview does not need.
+ */
+function isNodesProblem(problem: ChartProblem): boolean {
+  return problem.setting === 'nodes'
+}
+
+/**
+ * Whether the problems of a previewable spec stop a preview of node `id`: a
+ * preview runs only the nodes `id` needs, so problems of the spec itself and
+ * of those nodes stop it, and problems of other nodes do not, nor a missing
+ * visualization (docs/rest/chart-spec.md, "Evaluation").
  */
 export function blocksPreview(
   spec: EditorSpec,
   index: ProblemIndex,
   id: string,
 ): boolean {
-  if (index.spec.length > 0) return true
+  if (index.spec.some((p) => !isNodesProblem(p))) return true
   return [id, ...upstream(spec, id)].some((n) => index.byNode.has(n))
 }

@@ -82,10 +82,11 @@ Request body `RunChart`:
 |---|---|---|---|
 | `spec` | object | required | The spec |
 | `variables` | map name → value | `{}` | Values of the chart's variables. A missing value takes the variable's default; without a default the run is rejected, unless the variable is `optional`: the settings it stands for are then left out |
-| `until` | string | | Stops at this node and returns its output (a preview of a node). Problems of nodes it does not evaluate do not stop the run; without `until`, every node must be valid, also one the visualization does not read |
+| `until` | string | | Stops at this node and returns its output (a preview of a node). The spec need not have a visualization yet, and problems of nodes it does not evaluate do not stop the run; without `until`, every node must be valid, also one the visualization does not read |
 | `preview` | boolean | `false` | Each source reads only the latest run that matches its filter |
 | `max_points` | integer | `2000` | Most points per line for display, at least 2. Only applies to a `line` whose `y` is a column. Each frame keeps the minimum and maximum of each bucket of its points. A gap in a bucket stays a gap, unless `max_points` is 2: then minimum and maximum take priority |
-| `format` | `csv` \| `json` \| `parquet` | | Returns the data as a file instead of events, see [Export](#export). Not with `until`, `preview` or `max_points` |
+| `format` | `csv` \| `json` \| `parquet` | | Returns the data as a file instead of events, see [Export](#export). Not with `until`, `preview`, `max_points` or `view` |
+| `view` | `ViewRequest` | | With `until`: returns a part of the node's output instead of all of it, see [Parts of a node's output](#parts-of-a-nodes-output) |
 
 The response is `application/x-ndjson`: one JSON event per line, each with
 a `type`:
@@ -95,11 +96,52 @@ a `type`:
 | `start` | First | `node` (whose output the result is), `partial`, `sources` (`[{id, samples}]`), `total_samples` |
 | `progress` | While the sources load | `done`, `total` (samples over all sources) |
 | `result` | Once, on success | `node`, `partial`, `tree` (`ChartTree`), `excluded` (`Excluded` per source id), and for a `line` with `annotations: true` the `annotations` (`Annotation`[]) of the runs, test cases and time range its points cover |
+| `level` | Once, on success of a `view` of a level, in place of `result` | `node`, `fingerprint`, `level` (`ChartLevel`), `excluded` |
+| `points` | Once, on success of a `view` of a frame's points, in place of `result` | `node`, `fingerprint`, `points` (`ChartPoints`) |
 | `done` | Last, on success | |
 | `error` | Last, on failure | `status` (the HTTP status the same problem has before the stream), `code`, `detail`, and `node` and `setting` for an error of a node |
 
 `partial` is `true` for a preview, and when `until` names a node other than
 the visualization.
+
+### Parts of a node's output
+
+A node can give more frames and points than a client should hold. With
+`view`, a run with `until` returns one part of the node's output
+([ADR 0027](../adr/0027-preview-of-a-node-on-demand.md)); the chart editor
+loads its preview this way, on all runs. The server keeps nothing between
+requests: each part evaluates the chart again.
+
+`ViewRequest`, all fields optional:
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `path` | integer[] | `[]` | Indices of the groups from the root to the level; `[]` is the root |
+| `frame` | integer | | The points of this frame of the level (its index) instead of the level |
+| `offset` | integer | `0` | The first child of the level, or the first point of the frame |
+| `limit` | integer | `100` | Children or points to return, 1 to 1000 |
+| `fingerprint` | string | | The `fingerprint` of the answer this part extends. If the node's output changed since (a new or invalidated run, a changed alias or derived metric), the run ends with an `error` of status `409`, code `preview_changed`: load the root again |
+
+`ChartLevel`, the answer for a level:
+- `total`: its children (groups or frames); `offset`: the first one given.
+- `frame_count`: the frames in the whole level, all groups down.
+- `shared`: attributes (`AttrJson` by name) that every frame of the level
+  has with one value, except those shared by the levels above and the
+  keys of the groups on the path. Empty for fewer than two frames.
+- `groups` or `frames`: the page of children. A group has its `key`,
+  `groups` (the groups directly below it, 0 if its members are frames) and
+  `frame_count`. The first group of the first page also has `level`, the
+  first page of its own level, and so on down: the path a preview opens at
+  first. A frame has its `index`, the `attributes` that are not shared
+  above, its `columns`, `points` (their number, not the points) and
+  `input`.
+
+`ChartPoints`, the answer for a frame: `total`, `offset`, `columns` and
+the page of `points` (`ChartPoint`[]).
+
+A path or frame that does not exist ends the run with an `error` of status
+`400`. A `view` without `until`, or with `limit` outside 1 to 1000, is a
+`400` before the stream starts.
 
 Request errors are problem details returned **before** the stream starts.
 These include a spec that is not well-formed or not valid, a missing
@@ -172,7 +214,7 @@ with requests.post(f"{TR_URL}/api/v1/charts/run", json={"spec": spec}, stream=Tr
 
 | Status | Code | When |
 |---|---|---|
-| `400` | `bad_request` | `format` with `until`, `preview` or `max_points`; `max_points` below 2 |
+| `400` | `bad_request` | `format` with `until`, `preview`, `max_points` or `view`; `max_points` below 2; `view` without `until` or with `limit` outside 1 to 1000 |
 | `422` | `invalid_chart` | The spec is not well-formed or not valid (e.g. a field a source filter does not have, such as `limit` or `cursor`), a variable has no value or one of the wrong type, `until` names no node. `detail` lists the problems; use [validate](#validate-a-chart) to get them per node and setting |
 | `422` | `invalid_expression` | The metric expression of a source is invalid |
 | `422` | `validation_failed` | A source selects more than 2,000,000 samples, or its filter or options do not fit |
@@ -237,6 +279,8 @@ Checks a spec without running it:
 - **well-formed:** known node types and settings, unique ids, inputs that
   exist, no cycle, exactly one visualization, within the limits. Only a
   well-formed spec can be saved.
+- **previewable:** well-formed, or all of that but the visualization, which
+  is still missing. Its nodes can be run with `until`.
 - **valid:** the expressions, attributes, variables, columns, units and
   group levels fit. Only a valid spec can run.
 
@@ -250,9 +294,10 @@ Response `ChartValidation`:
 | Field | Type | Meaning |
 |---|---|---|
 | `well_formed` | boolean | The spec can be saved |
+| `previewable` | boolean | Nodes can be run with `until`: well-formed, or only without a visualization yet. Then the first problem says the visualization is missing, and `problems` and `nodes` cover the nodes there are |
 | `valid` | boolean | The spec can run |
 | `problems` | `ChartProblem`[] | `node`, `setting` (e.g. `metric`, `filter.sut_branch`, `functions[1]`, `variables[0].default`), `message`, and `start`/`end`: byte offsets inside the setting's expression, as the [expression validation](derived-metrics.md#validate-an-expression) gives them |
-| `nodes` | map node id → `NodeShape` | The output of each node whose inputs could be checked; empty when the spec is not well-formed |
+| `nodes` | map node id → `NodeShape` | The output of each node whose inputs could be checked; empty when the spec is not previewable |
 
 `NodeShape`:
 - `levels`: group levels, outermost first. Each is

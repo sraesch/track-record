@@ -179,6 +179,60 @@ export async function runChart(
   return result
 }
 
+export type ViewRequest = Schemas['ViewRequest']
+export type ChartLevel = Schemas['ChartLevel']
+export type ChartPoints = Schemas['ChartPoints']
+
+/** A part of a node's output (ADR 0027): a page of a level, or of points. */
+export type ChartPart =
+  | { kind: 'level'; fingerprint: string; level: ChartLevel; excluded: Record<string, Excluded> }
+  | { kind: 'points'; fingerprint: string; points: ChartPoints }
+
+/**
+ * Runs a chart up to a node and returns the part of its output that
+ * `body.view` asks for (docs/rest/charts.md, "Parts of a node's output").
+ * Fails as `runChart` does; a changed output since the fingerprint is a
+ * ChartRunError with the code `preview_changed`.
+ */
+export async function runChartPart(
+  path: string,
+  body: RunChart & { view: ViewRequest },
+  { signal, onProgress }: RunOptions = {},
+): Promise<ChartPart> {
+  const response = await postJson(path, body, signal)
+  await throwIfFailed(response)
+  if (!response.body) throw new Error(i18n.t('chartRun.cutOff'))
+  let part: ChartPart | undefined
+  let failed: ChartRunError | undefined
+  let done = false
+  await network(() => readNdjson(response.body!, (line) => {
+    const event = line as ChartEvent
+    switch (event.type) {
+      case 'start':
+        onProgress?.({ done: 0, total: event.total_samples })
+        break
+      case 'progress':
+        onProgress?.({ done: event.done, total: event.total })
+        break
+      case 'level':
+        part = { kind: 'level', fingerprint: event.fingerprint, level: event.level, excluded: event.excluded }
+        break
+      case 'points':
+        part = { kind: 'points', fingerprint: event.fingerprint, points: event.points }
+        break
+      case 'error':
+        failed = new ChartRunError(event)
+        break
+      case 'done':
+        done = true
+        break
+    }
+  }))
+  if (failed) throw failed
+  if (!done || !part) throw new Error(i18n.t('chartRun.cutOff'))
+  return part
+}
+
 /** Thrown inside `readNdjson` to stop reading once the answer is known. */
 const enoughRead = Symbol('enough')
 

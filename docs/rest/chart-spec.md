@@ -254,7 +254,9 @@ frame per case and device with a point per run.
   ignores it.
 - **Well-formed** means: known node types and settings, unique ids, inputs
   that exist, no cycle, exactly one visualization. Only a well-formed spec
-  can be saved.
+  can be saved. A spec that is all of that but still lacks its
+  visualization is **previewable**: its nodes can be run up to one of
+  them (`until`).
 - **Valid** means in addition: the expressions pass the DSL's checks,
   attributes and variables exist, columns and units fit from node to node,
   and the group levels fit the visualization. Validation reports problems
@@ -520,10 +522,13 @@ The settings that the sections above leave open, as
 - **Preview:** a run can stop at a node (`until`) and be limited to part of
   the data (`preview`): each source then reads only the latest run that
   matches its filter. The result is marked `partial`, also when `until`
-  names a node other than the visualization. Problems of nodes that
-  `until` does not need do not stop the run (problems of the spec itself
-  do); a whole run needs every node to be valid. The editor uses this for the selected
-  node.
+  names a node other than the visualization. A run with `until` does not
+  need a visualization yet, and problems of nodes that `until` does not
+  need do not stop it (problems of the spec itself do); a whole run needs
+  the visualization and every node to be valid. The editor previews the
+  selected node on all runs and loads its output in parts (`view`, see
+  [Parts of a node's output](charts.md#parts-of-a-nodes-output)): a level
+  at a time, and the points of a frame when they are shown.
 - **Export** (FR-20): with `format` `csv`, `json` or `parquet`, a run
   streams the data that reaches the visualization as a file, one row per
   point with its attributes and columns. A column or attribute with a

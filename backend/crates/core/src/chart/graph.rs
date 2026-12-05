@@ -10,7 +10,8 @@ use super::problem::Problem;
 use super::spec::{Spec, is_identifier};
 use super::{MAX_NODES, MAX_SOURCES};
 
-/// The graph of a well-formed spec.
+/// The graph of a well-formed spec, or of one that only lacks its
+/// visualization ([`Graph::partial`]).
 #[derive(Debug, Clone)]
 pub struct Graph {
     index: HashMap<String, usize>,
@@ -19,12 +20,23 @@ pub struct Graph {
     inputs: Vec<Vec<(Option<String>, usize)>>,
     /// Nodes in an order in which every node comes after its inputs.
     order: Vec<usize>,
-    visualization: usize,
+    visualization: Option<usize>,
 }
 
 impl Graph {
     /// Checks that the spec is well-formed and orders its nodes.
     pub fn new(spec: &Spec) -> Result<Graph, Vec<Problem>> {
+        Self::build(spec, true)
+    }
+
+    /// [`Graph::new`] without needing a visualization: the graph of a spec
+    /// whose nodes can be run up to one of them (`until`) while the chart
+    /// is still being built. Every other check holds.
+    pub fn partial(spec: &Spec) -> Result<Graph, Vec<Problem>> {
+        Self::build(spec, false)
+    }
+
+    fn build(spec: &Spec, needs_visualization: bool) -> Result<Graph, Vec<Problem>> {
         let mut problems = Vec::new();
         if spec.nodes.len() > MAX_NODES {
             problems.push(Problem::spec_setting(
@@ -165,6 +177,7 @@ impl Graph {
             .map(|(i, _)| i)
             .collect();
         match visualizations.as_slice() {
+            [] if !needs_visualization => {}
             [] => problems.push(Problem::spec_setting(
                 "nodes",
                 "a chart needs a visualization: a line, scatter, bar, box, heatmap, value or table",
@@ -200,7 +213,7 @@ impl Graph {
                 index,
                 inputs,
                 order,
-                visualization: visualizations[0],
+                visualization: visualizations.first().copied(),
             })
         } else {
             Err(problems)
@@ -223,8 +236,9 @@ impl Graph {
         self.index.get(id).copied()
     }
 
-    /// The index of the visualization.
-    pub fn visualization(&self) -> usize {
+    /// The index of the visualization; always there in a graph from
+    /// [`Graph::new`].
+    pub fn visualization(&self) -> Option<usize> {
         self.visualization
     }
 

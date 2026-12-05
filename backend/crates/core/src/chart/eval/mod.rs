@@ -76,7 +76,9 @@ pub fn run_with(
         Some(id) => graph
             .index(id)
             .ok_or_else(|| Problem::spec_setting("until", format!("there is no node {id:?}")))?,
-        None => graph.visualization(),
+        None => graph.visualization().ok_or_else(|| {
+            Problem::spec_setting("nodes", "a run without until needs a visualization")
+        })?,
     };
     let needed = graph.upstream(target);
     // How many of the evaluated nodes still read each result.

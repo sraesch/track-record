@@ -159,6 +159,28 @@ change that they can see.
 
 ### Changed
 
+- In the chart editor, **Save** without a title opens the **Chart** tab,
+  focuses the title field and marks it as missing; the note next to
+  **Save** leads there too. Only an incomplete graph or a running save
+  disables it (FR-23).
+- The chart editor previews a node on all runs, no longer on the latest run
+  of each source, and loads its output on demand (FR-23, NFR-7,
+  [ADR 0027](docs/adr/0027-preview-of-a-node-on-demand.md)): a chart run
+  with `until` takes a `view` and answers with a `level` (a page of groups
+  or frames, without points, with the attributes the frames share) or the
+  `points` of one frame instead of `result`. Every answer has a
+  `fingerprint`; a follow-up that names one of an output that changed
+  since ends with `409 preview_changed`. The tree draws only the rows in
+  view (new dependency `@tanstack/react-virtual`) and loads only the parts
+  they show.
+- The preview of a node in the chart editor is a tree (WAI-ARIA tree view)
+  of groups, frames, attributes and points (FR-23): frames are named by
+  the attributes that set them apart, attributes that every frame below a
+  level shares are shown once there, and the first path is open.
+- The nodes of a chart can be previewed before it has a visualization
+  (FR-23): a chart run with `until` no longer needs one, and
+  `POST /charts/validate` says so in the new field `previewable`, with the
+  problems and the output of each node of such a spec.
 - `ChartSummary` and `Chart` have `id`, `revision`, `created_at` and
   `updated_at` only for saved charts; built-in charts have `builtin`
   instead. The path parameter `chart_id` takes an id or the name of a

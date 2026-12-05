@@ -6,7 +6,8 @@
 //! - [`spec`]: the spec, format 1, read with [`Spec::from_json`].
 //! - [`graph`]: the checks that make a spec **well-formed** ([`Graph::new`]):
 //!   ids, inputs, no cycle, one visualization, limits. Only a well-formed
-//!   spec can be saved.
+//!   spec can be saved; one that only lacks its visualization can be
+//!   previewed ([`Graph::partial`]).
 //! - [`infer`]: the checks that make it **valid** ([`validate`]): variables,
 //!   values, expressions, attributes, and the columns, units and group
 //!   levels of each node. A spec with problems can be saved but not run.
@@ -61,6 +62,10 @@ pub const MAX_SOURCES: usize = 8;
 pub struct Report {
     /// The spec can be saved.
     pub well_formed: bool,
+    /// Its nodes can be run up to one of them (`until`): well-formed, or
+    /// only lacking its visualization. Validation then checks the nodes
+    /// there are.
+    pub previewable: bool,
     /// The spec can be run: well-formed and without problems.
     pub valid: bool,
     pub problems: Vec<Problem>,
@@ -74,15 +79,23 @@ pub fn check(value: &Value, env: &mut dyn Env, catalogue: &UnitCatalogue) -> Rep
         Ok(spec) => spec,
         Err(problems) => return Report::malformed(problems),
     };
-    let graph = match Graph::new(&spec) {
+    let graph = match Graph::partial(&spec) {
         Ok(graph) => graph,
         Err(problems) => return Report::malformed(problems),
     };
     let v = validate(&spec, &graph, env, catalogue);
+    // Without a visualization the problem of Graph::new comes first.
+    let mut problems = match graph.visualization() {
+        Some(_) => Vec::new(),
+        None => Graph::new(&spec).err().unwrap_or_default(),
+    };
+    let well_formed = problems.is_empty();
+    problems.extend(v.problems);
     Report {
-        well_formed: true,
-        valid: v.problems.is_empty(),
-        problems: v.problems,
+        well_formed,
+        previewable: true,
+        valid: problems.is_empty(),
+        problems,
         nodes: v.shapes,
     }
 }
@@ -91,6 +104,7 @@ impl Report {
     fn malformed(problems: Vec<Problem>) -> Self {
         Self {
             well_formed: false,
+            previewable: false,
             valid: false,
             problems,
             nodes: Default::default(),

@@ -68,9 +68,9 @@ export const shots: Shot[] = [
       await dock(page).getByText('4 groups', { exact: true }).waitFor({ timeout: 30_000 })
       await growPreview(page)
       // The first group is open; close it so that all four keys show.
-      const buttons = dock(page).locator('.ui-disclosure-button')
-      await buttons.first().click()
-      return dockUntil(page, buttons.last())
+      const groups = dock(page).locator('[role="treeitem"][aria-level="1"] > .tr-tree-row')
+      await dock(page).locator('[role="treeitem"][aria-level="1"][aria-expanded="true"] > .tr-tree-row').first().click()
+      return dockUntil(page, groups.last())
     },
   },
   {

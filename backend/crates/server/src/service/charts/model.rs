@@ -43,6 +43,37 @@ pub struct RunChart {
     /// events (FR-20): one row per point with its attributes and columns.
     #[serde(default)]
     pub format: Option<ExportFormat>,
+    /// With `until`: returns a part of the node's output (a `level` or
+    /// `points` event) instead of all of it (the preview of a node in the
+    /// editor, ADR 0027).
+    #[serde(default)]
+    pub view: Option<ViewRequest>,
+}
+
+/// A part of the output of a node (ADR 0027): a page of the children of
+/// one level, or a page of the points of one frame of it.
+#[derive(Debug, Clone, Default, Deserialize, ToSchema, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ViewRequest {
+    /// Indices of the groups from the root to the level; empty for the
+    /// root.
+    #[serde(default)]
+    pub path: Vec<usize>,
+    /// The points of this frame of the level (its index) instead of the
+    /// level.
+    #[serde(default)]
+    pub frame: Option<usize>,
+    /// The first child of the level, or the first point of the frame.
+    #[serde(default)]
+    pub offset: usize,
+    /// Children or points to return, 1 to 1000 (default 100).
+    #[serde(default)]
+    pub limit: Option<usize>,
+    /// The fingerprint of the answer this part extends. If the output of
+    /// the node has changed since, the run fails with 409
+    /// `preview_changed`.
+    #[serde(default)]
+    pub fingerprint: Option<String>,
 }
 
 /// Checks a chart spec without running it.
@@ -61,6 +92,10 @@ pub struct ChartValidation {
     /// The spec can be saved: known node types and settings, unique ids,
     /// inputs that exist, no cycle, one visualization, within the limits.
     pub well_formed: bool,
+    /// Nodes can be previewed (a run with `until`): well-formed, or only
+    /// without a visualization yet. Then `problems` and `nodes` cover the
+    /// nodes there are.
+    pub previewable: bool,
     /// The spec can be run: well-formed and without problems.
     pub valid: bool,
     pub problems: Vec<ChartProblem>,
@@ -182,6 +217,7 @@ impl From<chart::Report> for ChartValidation {
     fn from(r: chart::Report) -> Self {
         Self {
             well_formed: r.well_formed,
+            previewable: r.previewable,
             valid: r.valid,
             problems: r.problems.iter().map(Into::into).collect(),
             nodes: r.nodes.iter().map(|(k, v)| (k.clone(), v.into())).collect(),
@@ -270,47 +306,65 @@ pub fn attr_value(v: &AttrValue) -> Value {
     }
 }
 
-fn attr_json(a: &Attr) -> AttrJson {
+pub fn attr_json(a: &Attr) -> AttrJson {
     AttrJson {
         value: attr_value(&a.value),
         unit: a.unit.clone(),
     }
 }
 
-fn attributes(a: &Attributes) -> BTreeMap<String, AttrJson> {
+pub fn attributes(a: &Attributes) -> BTreeMap<String, AttrJson> {
     a.iter().map(|(k, v)| (k.clone(), attr_json(v))).collect()
+}
+
+/// Point `i` of a frame: its values, and the attributes in which it
+/// differs from the frame.
+pub fn chart_point(f: &Frame, i: usize) -> ChartPoint {
+    ChartPoint {
+        values: f.values.iter().map(|c| c[i]).collect(),
+        attributes: f
+            .point_attrs
+            .as_ref()
+            .and_then(|p| p.get(i))
+            .map(|own| {
+                own.iter()
+                    .filter(|(k, v)| !f.attrs.get(*k).is_some_and(|a| a.same(v)))
+                    .map(|(k, v)| (k.clone(), attr_json(v)))
+                    .collect()
+            })
+            .unwrap_or_default(),
+    }
+}
+
+/// The columns of a frame.
+pub fn chart_columns(f: &Frame) -> Vec<ChartColumn> {
+    f.columns
+        .iter()
+        .map(|c| ChartColumn {
+            name: c.name.clone(),
+            unit: c.unit.clone(),
+            dimension: c.dimension.clone(),
+        })
+        .collect()
+}
+
+/// The key of a group.
+pub fn key_values(key: &[(String, Option<Attr>)]) -> Vec<KeyValue> {
+    key.iter()
+        .map(|(name, a)| KeyValue {
+            name: name.clone(),
+            value: a.as_ref().map_or(Value::Null, |a| attr_value(&a.value)),
+            unit: a.as_ref().map(|a| a.unit.clone()).unwrap_or_default(),
+        })
+        .collect()
 }
 
 impl From<&Frame> for ChartFrame {
     fn from(f: &Frame) -> Self {
-        let points = (0..f.len())
-            .map(|i| ChartPoint {
-                values: f.values.iter().map(|c| c[i]).collect(),
-                attributes: f
-                    .point_attrs
-                    .as_ref()
-                    .and_then(|p| p.get(i))
-                    .map(|own| {
-                        own.iter()
-                            .filter(|(k, v)| !f.attrs.get(*k).is_some_and(|a| a.same(v)))
-                            .map(|(k, v)| (k.clone(), attr_json(v)))
-                            .collect()
-                    })
-                    .unwrap_or_default(),
-            })
-            .collect();
         Self {
             attributes: attributes(&f.attrs),
-            columns: f
-                .columns
-                .iter()
-                .map(|c| ChartColumn {
-                    name: c.name.clone(),
-                    unit: c.unit.clone(),
-                    dimension: c.dimension.clone(),
-                })
-                .collect(),
-            points,
+            columns: chart_columns(f),
+            points: (0..f.len()).map(|i| chart_point(f, i)).collect(),
             input: f.input.clone(),
         }
     }
@@ -328,15 +382,7 @@ impl From<&Tree> for ChartTree {
                     groups
                         .iter()
                         .map(|g| ChartGroup {
-                            key: g
-                                .key
-                                .iter()
-                                .map(|(name, a)| KeyValue {
-                                    name: name.clone(),
-                                    value: a.as_ref().map_or(Value::Null, |a| attr_value(&a.value)),
-                                    unit: a.as_ref().map(|a| a.unit.clone()).unwrap_or_default(),
-                                })
-                                .collect(),
+                            key: key_values(&g.key),
                             tree: (&g.tree).into(),
                         })
                         .collect(),
@@ -345,6 +391,70 @@ impl From<&Tree> for ChartTree {
             },
         }
     }
+}
+
+// Parts of a result (ADR 0027) -----------------------------------------------------
+
+/// A page of the children of one level of a node's output.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct ChartLevel {
+    /// Children of the level: groups or frames.
+    pub total: usize,
+    /// The index of the first child returned.
+    pub offset: usize,
+    /// Frames in the whole level, all groups down.
+    pub frame_count: usize,
+    /// Attributes that every frame of the level has with one value, apart
+    /// from those of the levels above and the keys of the groups on the
+    /// path. None for fewer than two frames.
+    pub shared: BTreeMap<String, AttrJson>,
+    /// The groups from `offset`; absent for a level of frames.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub groups: Option<Vec<LevelGroup>>,
+    /// The frames from `offset`; absent for a level of groups.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frames: Option<Vec<LevelFrame>>,
+}
+
+/// A group of a level, without its members.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct LevelGroup {
+    pub key: Vec<KeyValue>,
+    /// Groups directly below it; 0 if its members are frames.
+    pub groups: usize,
+    /// Frames in it, all groups down.
+    pub frame_count: usize,
+    /// The first page of its own level: given for the first group of the
+    /// first page, down the tree, where a preview opens at first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(no_recursion)]
+    pub level: Option<Box<ChartLevel>>,
+}
+
+/// A frame of a level, without its points.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct LevelFrame {
+    /// Its index in the level.
+    pub index: usize,
+    /// Its attributes that the levels above do not share.
+    pub attributes: BTreeMap<String, AttrJson>,
+    pub columns: Vec<ChartColumn>,
+    /// Number of points.
+    pub points: usize,
+    /// The input of a match the frame came from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<String>,
+}
+
+/// A page of the points of one frame.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct ChartPoints {
+    /// Points of the frame.
+    pub total: usize,
+    /// The index of the first point returned.
+    pub offset: usize,
+    pub columns: Vec<ChartColumn>,
+    pub points: Vec<ChartPoint>,
 }
 
 // Events ----------------------------------------------------------------------------
@@ -415,6 +525,22 @@ pub enum ChartEvent {
         /// cases and time range its points cover (FR-18).
         #[serde(skip_serializing_if = "Option::is_none")]
         annotations: Option<Vec<Annotation>>,
+    },
+    /// With `view`: a page of a level, in place of `result`.
+    Level {
+        node: String,
+        /// A hash of the node's output; name it in the next `view` of
+        /// this preview.
+        fingerprint: String,
+        level: ChartLevel,
+        excluded: BTreeMap<String, Excluded>,
+    },
+    /// With `view` and `frame`: a page of the points of a frame, in place
+    /// of `result`.
+    Points {
+        node: String,
+        fingerprint: String,
+        points: ChartPoints,
     },
     Done,
     /// The run failed after it started. `node` and `setting` say where,

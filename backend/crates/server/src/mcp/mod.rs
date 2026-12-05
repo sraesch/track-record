@@ -312,6 +312,8 @@ async fn collect_chart_run(state: &AppState, p: RunChartTool) -> Result<CallTool
                         serde_json::to_value(&annotations).expect("annotations serialize");
                 }
             }
+            // Only a run with `view` answers in parts, and MCP sends none.
+            ChartEvent::Level { .. } | ChartEvent::Points { .. } => {}
             ChartEvent::Done => return Ok(CallToolResult::structured(result)),
             ChartEvent::Error {
                 status,
