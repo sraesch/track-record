@@ -1,6 +1,6 @@
-// The scatter plot (ADR 0022, "Visualizations"; FR-15, FR-24): one dot per
-// point, x and y each a column or an attribute. A point without a place on
-// either axis is counted instead, by why it has none.
+// The scatter plot (docs/rest/chart-spec.md, "Visualizations"; FR-15, FR-24):
+// one dot per point, x and y each a column or an attribute. A point without a
+// place on either axis is counted instead, by why it has none.
 import type { ChartOption, ScatterSeriesOption } from '../echarts'
 import {
   type AxisInfo,

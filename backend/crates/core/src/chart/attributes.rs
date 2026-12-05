@@ -1,5 +1,5 @@
 //! Attributes: the dimensions of the domain model that frames and points
-//! carry, under fixed names (ADR 0022, "Attributes").
+//! carry, under fixed names (docs/rest/chart-spec.md, "Attributes").
 
 use serde::Serialize;
 

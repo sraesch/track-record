@@ -1,5 +1,5 @@
-//! Saved dashboards (FR-26, FR-27, ADR 0022, "Variables", "Storage and
-//! history").
+//! Saved dashboards (FR-26, FR-27, docs/rest/chart-spec.md, "Variables",
+//! "Storage and history").
 //!
 //! A dashboard arranges charts and passes its variables to them. Like a
 //! chart it has revisions: every save adds one and names the revision it
@@ -58,7 +58,7 @@ pub struct DashboardRef {
     pub title: String,
 }
 
-/// The type of a variable (ADR 0022, "Variables").
+/// The type of a variable (docs/rest/chart-spec.md, "Variables").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum VariableType {

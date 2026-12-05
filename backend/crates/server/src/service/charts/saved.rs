@@ -1,5 +1,5 @@
-//! Saved and built-in charts (FR-26, FR-27, ADR 0022, "Storage and
-//! history", "Interfaces").
+//! Saved and built-in charts (FR-26, FR-27, docs/rest/chart-spec.md, "Storage
+//! and history"; ADR 0022).
 //!
 //! A chart is addressed by a [`ChartKey`]: the id of a saved chart, or the
 //! name of a built-in one (`trends`, `compare`, `series`). Built-in charts
@@ -168,7 +168,7 @@ impl ChartSummary {
 pub struct Chart {
     #[serde(flatten)]
     pub summary: ChartSummary,
-    /// The spec (format 1, ADR 0022).
+    /// The spec (format 1, docs/rest/chart-spec.md).
     #[schema(value_type = HashMap<String, serde_json::Value>)]
     pub spec: Value,
     /// The chart can run: its spec has no problems with the current
@@ -199,8 +199,8 @@ pub struct CreateChart {
     pub title: String,
     #[serde(default)]
     pub description: String,
-    /// The spec (format 1, ADR 0022). It must be well-formed; other
-    /// problems are reported and do not block the save.
+    /// The spec (format 1, docs/rest/chart-spec.md). It must be well-formed;
+    /// other problems are reported and do not block the save.
     #[schema(value_type = HashMap<String, serde_json::Value>)]
     pub spec: Value,
 }
@@ -215,8 +215,8 @@ pub struct UpdateChart {
     pub title: String,
     #[serde(default)]
     pub description: String,
-    /// The spec (format 1, ADR 0022). It must be well-formed; other
-    /// problems are reported and do not block the save.
+    /// The spec (format 1, docs/rest/chart-spec.md). It must be well-formed;
+    /// other problems are reported and do not block the save.
     #[schema(value_type = HashMap<String, serde_json::Value>)]
     pub spec: Value,
 }
@@ -486,7 +486,7 @@ fn malformed(problems: &[Problem]) -> ApiError {
     )
 }
 
-/// Checks that a spec can be saved (ADR 0022, "Spec").
+/// Checks that a spec can be saved (docs/rest/chart-spec.md, "Spec").
 fn well_formed(spec: &Value) -> ApiResult<()> {
     let parsed = Spec::from_json(spec).map_err(|p| malformed(&p))?;
     Graph::new(&parsed).map_err(|p| malformed(&p))?;

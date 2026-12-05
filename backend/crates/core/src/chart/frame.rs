@@ -1,5 +1,5 @@
-//! The data that flows through the graph of a chart (ADR 0022, "Frames,
-//! points and groups").
+//! The data that flows through the graph of a chart (docs/rest/chart-spec.md,
+//! "Frames, points and groups").
 //!
 //! A frame is an ordered list of points with the same columns. Values are
 //! stored per column, so that a column can go to [`crate::stats`] as it is.
@@ -219,9 +219,9 @@ pub type Attributes = BTreeMap<String, Attr>;
 // cost -----------------------------------------------------------------------------------
 
 /// What one attribute costs in the budget of a run, in points, besides its
-/// texts (ADR 0022, "Budget at run time"). A point takes 16 to 32 bytes (a
-/// value per column); an attribute's map entry with its name, value and
-/// unit takes about 100 bytes before the texts it owns.
+/// texts (docs/rest/chart-spec.md, "Budget at run time"). A point takes 16 to
+/// 32 bytes (a value per column); an attribute's map entry with its name, value
+/// and unit takes about 100 bytes before the texts it owns.
 pub const ATTRIBUTE_POINTS: usize = 6;
 
 /// Bytes of an attribute's texts that cost one more point.

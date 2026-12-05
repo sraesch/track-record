@@ -1,4 +1,4 @@
-// What the editor knows about each node type (ADR 0022, "Nodes",
+// What the editor knows about each node type (docs/rest/chart-spec.md, "Nodes",
 // "Visualizations", "Format 1"): its family, its inputs, the settings a
 // new node starts with, and per setting the field that edits it and the
 // variables that can stand for it. In step with `NodeKind::visit` and the

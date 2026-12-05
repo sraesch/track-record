@@ -396,7 +396,8 @@ async fn a_graph_runs_on_the_frames_of_its_sources() {
         add_ce(&write, &app, run, &body).await;
     }
 
-    // The trend of ADR 0022 up to the samples per run, case and device.
+    // The trend of docs/rest/chart-spec.md up to the samples per run, case and
+    // device.
     let spec = json!({
         "format": 1,
         "variables": [{"name": "branch", "type": "text", "default": "main"}],
@@ -701,7 +702,7 @@ async fn a_sample_without_the_metric_needs_no_room() {
         .unwrap()
         .tree
         .cost();
-    // ADR 0022 and docs/rest/charts.md say about 180 points.
+    // docs/rest/chart-spec.md and charts.md say about 180 points.
     assert!((120..=260).contains(&cost), "{cost}");
     let mut budget = Budget::new(cost);
     let out = source::load(

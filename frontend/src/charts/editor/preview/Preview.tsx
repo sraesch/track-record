@@ -47,10 +47,10 @@ type Props = {
 const previewHeight = 320
 
 /**
- * What the selected node produces on a part of the data (FR-23, ADR 0022
- * "Preview"): each source reads only its latest run. A visualization is
- * drawn as the chart page draws it; any other node as its groups and
- * frames. The result is marked partial.
+ * What the selected node produces on a part of the data (FR-23,
+ * docs/rest/chart-spec.md, "Evaluation"): each source reads only its latest
+ * run. A visualization is drawn as the chart page draws it; any other node as
+ * its groups and frames. The result is marked partial.
  */
 export function Preview({ spec, node, checked, height = previewHeight }: Props) {
   const { t } = useTranslation()

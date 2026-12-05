@@ -1,6 +1,6 @@
 // What the forms of the editor offer, from the shapes that validation
-// infers for each node (POST /charts/validate, ADR 0022 "Format 1 →
-// Validation"). Pure, so it is unit-tested.
+// infers for each node (POST /charts/validate, docs/rest/chart-spec.md "Format
+// 1 → Validation"). Pure, so it is unit-tested.
 import { accepts, type VarExpect } from '../model/catalogue'
 import type { NodeShape, SpecNode, Variable } from '../model/types'
 
@@ -67,7 +67,7 @@ export function variablesFor(
 /**
  * A value typed into a condition: JSON where it is one (`10`, `true`,
  * `["a", "b"]`), else the text itself. Values keep their JSON type
- * (ADR 0022, "filter"): `10` is not `"10"`.
+ * (docs/rest/chart-spec.md, "filter"): `10` is not `"10"`.
  */
 export function parseLiteral(text: string): unknown {
   const trimmed = text.trim()

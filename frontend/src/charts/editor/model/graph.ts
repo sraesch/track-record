@@ -1,6 +1,6 @@
-// Changes to the graph of a chart (ADR 0022, "Spec"; ADR 0024): adding,
-// connecting, renaming, moving and removing nodes. Pure: each takes a spec
-// and returns a new one, so the editor can keep its state in a reducer.
+// Changes to the graph of a chart (docs/rest/chart-spec.md, "Spec"; ADR 0024):
+// adding, connecting, renaming, moving and removing nodes. Pure: each takes a
+// spec and returns a new one, so the editor can keep its state in a reducer.
 import { attributePrefixes, tokenize } from '../../../dsl/syntax'
 import { isNodeType, isVisualization, nodeTypeInfo } from './catalogue'
 import { columnWidth, rowHeight } from './layout'

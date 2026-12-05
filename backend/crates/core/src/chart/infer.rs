@@ -1,5 +1,5 @@
-//! The checks that make a well-formed spec valid (ADR 0022, "Spec"):
-//! variables, values, the expressions of sources, attributes, and the
+//! The checks that make a well-formed spec valid (docs/rest/chart-spec.md,
+//! "Spec"): variables, values, the expressions of sources, attributes, and the
 //! columns, units and group levels from node to node. A chart with such
 //! problems can be saved, because a later change to a metric can cause them
 //! anyway, but it cannot be run.

@@ -9,8 +9,8 @@ export const pointsShown = 20
 export const framesShown = 20
 
 /**
- * What a node that is not a visualization produces (ADR 0022, "Frames,
- * points and groups"): groups with their keys, frames with their
+ * What a node that is not a visualization produces (docs/rest/chart-spec.md,
+ * "Frames, points and groups"): groups with their keys, frames with their
  * attributes, columns and the first points.
  */
 export function TreePreview({ tree }: { tree: ChartTree }) {

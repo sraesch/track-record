@@ -55,7 +55,8 @@ pub async fn run_chart(
 
 /// Check a chart spec: whether it is well-formed and valid, its problems
 /// per node and setting, and the columns, attributes and group levels of
-/// each node (ADR 0022, "Spec"). Problems are part of the answer.
+/// each node (docs/rest/chart-spec.md, "Spec"). Problems are part of the
+/// answer.
 #[utoipa::path(post, path = "/charts/validate", tag = "charts",
     request_body = ValidateChart,
     responses((status = 200, body = ChartValidation),

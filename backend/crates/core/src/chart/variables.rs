@@ -1,4 +1,4 @@
-//! Variables of a chart (FR-25, ADR 0022, "Variables").
+//! Variables of a chart (FR-25, docs/rest/chart-spec.md, "Variables").
 //!
 //! A chart declares variables with a type and an optional default. A value
 //! setting of a node, or one field of a run filter, can be
@@ -303,7 +303,7 @@ pub enum Entry {
 
 /// A list of attributes (a key, the columns of a table). Its entries can
 /// be variables of type list of attributes, each of which stands for its
-/// items: `["run", {"var": "along"}]` (ADR 0022, "Format 1").
+/// items: `["run", {"var": "along"}]` (docs/rest/chart-spec.md, "Format 1").
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct AttrList(pub Vec<Entry>);
 

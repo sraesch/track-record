@@ -99,7 +99,7 @@ question open.
   and `src/api/schema.d.ts`, document machine endpoints in `docs/rest/`, pgTAP tests for schema
   changes, a new migration instead of editing a merged one, i18n keys for user-facing text,
   `values.yaml` + `values.schema.json` for Helm values, ...).
-- Every change gets tests. Record design decisions as an ADR in `docs/adr/`.
+- Every change gets tests. Record design decisions as an ADR in `docs/adr/` (`adr` skill).
 - Changelogs: an entry under `## [Unreleased]` in `CHANGELOG.md` citing the requirement IDs, the
   issue and later the PR; for anything a web UI user would notice, also an entry under
   `## Unreleased` in `frontend/APP_CHANGELOG.md` in user language, without links or IDs (see the

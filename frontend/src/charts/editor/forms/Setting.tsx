@@ -1,6 +1,6 @@
-// One setting of a node, by the kind of its field (ADR 0022, "Format 1"),
-// with a variable where it takes one. Used by the form of a node and by
-// the dialog that a node on the canvas opens for a setting.
+// One setting of a node, by the kind of its field (docs/rest/chart-spec.md,
+// "Format 1"), with a variable where it takes one. Used by the form of a node
+// and by the dialog that a node on the canvas opens for a setting.
 import { useTranslation } from 'react-i18next'
 import { ExpressionField } from '../../../dsl/ExpressionField'
 import { combineFunctions, type FieldSpec } from '../model/catalogue'

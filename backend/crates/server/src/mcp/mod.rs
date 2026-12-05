@@ -227,7 +227,7 @@ pub struct RunChartTool {
     /// built-in one: `trends`, `compare` or `series`.
     #[serde(default)]
     pub chart_id: Option<ChartKey>,
-    /// A spec that is not saved (format 1, ADR 0022).
+    /// A spec that is not saved (format 1, docs/rest/chart-spec.md).
     #[serde(default)]
     pub spec: Option<Value>,
     /// Values of the chart's variables, by name. A variable without a value

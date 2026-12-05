@@ -48,8 +48,8 @@ type Props = {
 }
 
 /**
- * The spec of the chart being edited as JSON (ADR 0022, "Spec"), checked
- * by the server while typing. Applying it replaces the graph in the
+ * The spec of the chart being edited as JSON (docs/rest/chart-spec.md, "Spec"),
+ * checked by the server while typing. Applying it replaces the graph in the
  * editor; saving is still the editor's.
  */
 export function SpecJsonDialog({ open, spec, onClose, onExited, onApply }: Props) {

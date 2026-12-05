@@ -1,5 +1,5 @@
-//! The source of a chart (ADR 0022, "Sources", FR-11, FR-12a, FR-14): a run
-//! filter and a metric expression give one frame per sample.
+//! The source of a chart (docs/rest/chart-spec.md, "Sources", FR-11, FR-12a,
+//! FR-14): a run filter and a metric expression give one frame per sample.
 //!
 //! A source reads the samples of its run filter ([`load_dataset`]: invalid
 //! runs and warmup samples are left out unless asked for, superseded case
@@ -378,7 +378,8 @@ impl Selected {
                         }
                     };
                     // Charged with its attributes, which take more memory
-                    // than the point of a scalar (ADR 0022, "Limits").
+                    // than the point of a scalar (docs/rest/chart-spec.md,
+                    // "Limits").
                     let frame = Frame::new(attrs, columns, values);
                     budget.take(id, frame.cost())?;
                     frames.push(frame);

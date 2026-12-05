@@ -234,7 +234,7 @@ type Expression = { name?: string; expression?: string; unit?: string }
 
 /**
  * A combine: functions across the frames of a group, or expressions over
- * the frames of a match (ADR 0022, "combine"); one or the other.
+ * the frames of a match (docs/rest/chart-spec.md, "combine"); one or the other.
  */
 export function CombineSetting({
   settings,
@@ -374,8 +374,8 @@ export function CombineSetting({
 }
 
 /**
- * The key of a match: all attributes except some, or only some (ADR 0022,
- * "match"). The family `source` never counts.
+ * The key of a match: all attributes except some, or only some
+ * (docs/rest/chart-spec.md, "match"). The family `source` never counts.
  */
 export function MatchKeySetting({
   settings,

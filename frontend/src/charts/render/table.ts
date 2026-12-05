@@ -1,7 +1,7 @@
-// The table (ADR 0022, "Visualizations"; FR-16, FR-24): one row per point
-// with the listed columns and attributes. `across` pivots an attribute
-// into columns; `differs` marks where an attribute differs from the same
-// attribute of a matched partner (`sut.id` and `b.sut.id`). No value is
+// The table (docs/rest/chart-spec.md, "Visualizations"; FR-16, FR-24): one row
+// per point with the listed columns and attributes. `across` pivots an
+// attribute into columns; `differs` marks where an attribute differs from the
+// same attribute of a matched partner (`sut.id` and `b.sut.id`). No value is
 // shown as such (FR-12a).
 import type { TFunction } from 'i18next'
 import { formatNumber } from '../../format'

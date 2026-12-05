@@ -14,7 +14,7 @@ fn test_env() -> TestEnv {
     e
 }
 
-/// The spec example of ADR 0022: a trend.
+/// The spec example of docs/rest/chart-spec.md: a trend.
 fn adr_example() -> Value {
     json!({
       "format": 1,

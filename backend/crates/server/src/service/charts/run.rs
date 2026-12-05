@@ -1,4 +1,5 @@
-//! Running a chart (ADR 0022, "Evaluation", FR-20, FR-22, FR-23, NFR-7).
+//! Running a chart (docs/rest/chart-spec.md, "Evaluation", FR-20, FR-22, FR-23,
+//! NFR-7).
 //!
 //! Before anything streams, a run reads the spec, binds the values of its
 //! variables, validates it and selects the samples of every source it

@@ -1,5 +1,5 @@
-//! The JSON spec of a chart, format 1 (ADR 0022, "Spec", "Nodes",
-//! "Visualizations").
+//! The JSON spec of a chart, format 1 (docs/rest/chart-spec.md, "Spec",
+//! "Nodes", "Visualizations").
 //!
 //! [`Spec::from_json`] reads a spec and reports unknown node types and
 //! settings per node and setting. A spec serializes back to the same JSON,

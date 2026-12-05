@@ -1,5 +1,5 @@
-//! The derive node (ADR 0022, "Nodes"): an attribute computed from numeric
-//! attributes, `attr.<name>`.
+//! The derive node (docs/rest/chart-spec.md, "Nodes"): an attribute computed
+//! from numeric attributes, `attr.<name>`.
 //!
 //! The expression uses the DSL's grammar, operators, scalar functions and
 //! unit rules ([`crate::dsl::parse_attributes`]). The units of attributes

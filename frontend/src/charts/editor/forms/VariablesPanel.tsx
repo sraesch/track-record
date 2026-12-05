@@ -30,9 +30,9 @@ type Props = {
 }
 
 /**
- * The variables of a chart (ADR 0022, "Variables"): name, type, a list or
- * not, and a default, or optional. Settings of nodes use them through the
- * switch next to each setting that takes one.
+ * The variables of a chart (docs/rest/chart-spec.md, "Variables"): name, type,
+ * a list or not, and a default, or optional. Settings of nodes use them through
+ * the switch next to each setting that takes one.
  */
 export function VariablesPanel({ variables, onChange, onRename, problems }: Props) {
   const { t } = useTranslation()

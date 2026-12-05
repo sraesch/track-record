@@ -1,6 +1,6 @@
-// Running a chart on the server (ADR 0022, "Evaluation", NFR-7). The run
-// answers with an NDJSON stream: `start`, `progress`, one `result`, then
-// `done` or `error`. openapi-fetch reads a body at once, so the stream is
+// Running a chart on the server (docs/rest/chart-spec.md, "Evaluation", NFR-7).
+// The run answers with an NDJSON stream: `start`, `progress`, one `result`,
+// then `done` or `error`. openapi-fetch reads a body at once, so the stream is
 // read here with fetch. Request errors (problem details) come before the
 // stream starts and become an ApiError, as everywhere else.
 import i18n from '../../i18n'

@@ -1,7 +1,7 @@
-//! The annotations a line shows (FR-18, ADR 0022, "Visualizations"): those
-//! of the runs, the test cases and the time range its points cover. Nodes
-//! do no I/O, so the service adds them to the result of a run whose line
-//! asks for them (`annotations: true`).
+//! The annotations a line shows (FR-18, docs/rest/chart-spec.md,
+//! "Visualizations"): those of the runs, the test cases and the time range its
+//! points cover. Nodes do no I/O, so the service adds them to the result of a
+//! run whose line asks for them (`annotations: true`).
 //!
 //! What a result covers is read from its attributes: `run.id` and
 //! `test_case.id` of its groups, frames and points, and the range of

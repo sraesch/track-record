@@ -32,6 +32,7 @@ not covered here.
 | [Derived metrics](derived-metrics.md) | Listing, validating and evaluating derived metrics; the expression language |
 | [Analysis](analysis.md) | Run filter, the built-in charts for trends, comparisons and series, and how the removed analysis endpoints map to them |
 | [Charts](charts.md) | Running and checking chart specs, export of their data, saved charts and dashboards |
+| [Chart spec](chart-spec.md) | Format 1 of a chart spec: frames, attributes, nodes, visualizations, variables, evaluation, the built-in charts, values in the URL |
 
 ## Quick start
 

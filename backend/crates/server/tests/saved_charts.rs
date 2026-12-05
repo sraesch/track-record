@@ -1,7 +1,7 @@
-//! Saved charts and dashboards (FR-26, FR-27, ADR 0022, "Storage and
-//! history", "Interfaces"): listing, reading and running on both ports with
-//! every token scope, saving only on the UI port, the history, and the
-//! metrics and derived metrics that charts use.
+//! Saved charts and dashboards (FR-26, FR-27, docs/rest/chart-spec.md, "Storage
+//! and history"; ADR 0022): listing, reading and running on both ports with
+//! every token scope, saving only on the UI port, the history, and the metrics
+//! and derived metrics that charts use.
 
 mod common;
 

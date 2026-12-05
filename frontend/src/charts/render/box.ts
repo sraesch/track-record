@@ -1,8 +1,8 @@
-// The box plot (ADR 0022, "Visualizations"; FR-24): one box per frame,
-// from the values of its points: minimum, quartiles, median and maximum.
-// Points without a value are counted, not drawn (FR-12a); the tooltip
-// states both counts. A box with values of 0 or below has no place on a
-// log scale and is counted instead.
+// The box plot (docs/rest/chart-spec.md, "Visualizations"; FR-24): one box per
+// frame, from the values of its points: minimum, quartiles, median and maximum.
+// Points without a value are counted, not drawn (FR-12a); the tooltip states
+// both counts. A box with values of 0 or below has no place on a log scale and
+// is counted instead.
 import type { BoxplotSeriesOption, ChartOption } from '../echarts'
 import {
   type AxisInfo,

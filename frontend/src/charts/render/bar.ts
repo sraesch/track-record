@@ -1,5 +1,5 @@
-// The bar chart (ADR 0022, "Visualizations"; FR-24): one bar per point on
-// a category axis, frames side by side, with optional error bars from
+// The bar chart (docs/rest/chart-spec.md, "Visualizations"; FR-24): one bar per
+// point on a category axis, frames side by side, with optional error bars from
 // `low` to `high`. A point without a value has no bar and says so in the
 // tooltip of its category; one that a log scale cannot show gives its value.
 import type {

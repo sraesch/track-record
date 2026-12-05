@@ -1,5 +1,5 @@
-// The spec of a chart as the editor changes it (ADR 0022, "Spec" and
-// "Format 1"; ADR 0024). Settings sit flat on a node, as the server reads
+// The spec of a chart as the editor changes it (docs/rest/chart-spec.md, "Spec"
+// and "Format 1"; ADR 0024). Settings sit flat on a node, as the server reads
 // them; the editor keeps what it does not know as it is.
 import type { components } from '../../../api/schema'
 import type { Variable } from '../../variables/variables'

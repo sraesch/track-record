@@ -17,8 +17,8 @@ and `get_dashboard`.
 
 A spec is JSON in format 1: `variables` and `nodes`. Each node has an `id`,
 a `type`, its `input` (or named `inputs` for a match) and its settings. The
-last node is the visualization. ADR 0022 ("Nodes", "Visualizations",
-"Variables", "Spec" and "Format 1") defines every node type and setting.
+last node is the visualization. The [chart spec](chart-spec.md) defines
+every node type and setting.
 
 This trend of `load_time` gives one line per case and device, with the
 mean of each run:

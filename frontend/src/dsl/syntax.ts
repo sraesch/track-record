@@ -47,7 +47,7 @@ const functionNames: ReadonlySet<string> = new Set(
 )
 
 /**
- * What an expression computes with (ADR 0022, "Format 1"):
+ * What an expression computes with (docs/rest/chart-spec.md, "Format 1"):
  * - `metric`: metrics of one sample (derived metrics, sources);
  * - `attributes`: numeric attributes of a frame (`param.width`), as derive
  *   expressions read them;
