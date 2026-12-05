@@ -41,9 +41,27 @@ type Props = {
   onRemove: () => void
 }
 
-/** The help page of each node type that has one (ADR 0025). */
-const nodeHelp: Partial<Record<NodeType, HelpTopic>> = {
+/** The help page of each node type (ADR 0025). */
+const nodeHelp: Record<NodeType, HelpTopic> = {
   source: 'sourceNode',
+  filter: 'filterNode',
+  derive: 'deriveNode',
+  group: 'groupNode',
+  flatten: 'flattenNode',
+  sort: 'sortNode',
+  select_latest: 'selectLatestNode',
+  resample: 'resampleNode',
+  match: 'matchNode',
+  reduce: 'reduceNode',
+  concatenate: 'concatenateNode',
+  combine: 'combineNode',
+  line: 'lineNode',
+  scatter: 'scatterNode',
+  bar: 'barNode',
+  box: 'boxNode',
+  heatmap: 'heatmapNode',
+  value: 'valueNode',
+  table: 'tableNode',
 }
 
 /**
@@ -77,9 +95,7 @@ export function NodeForm({ spec, node, shapes, problems, names, onChange, onRemo
             <h2 id={`tr-editor-form-${node.id}`} className="title-3 ui-heading">
               {t('chartEditor.nodeTitle', { type: t(`chartEditor.types.${node.type}`), id: node.id })}
             </h2>
-            {nodeHelp[node.type] && (
-              <HelpLink topic={nodeHelp[node.type]!} subject={t(`chartEditor.types.${node.type}`)} newTab />
-            )}
+            <HelpLink topic={nodeHelp[node.type]} subject={t(`chartEditor.types.${node.type}`)} newTab />
           </div>
           <p className="ui-text ui-secondary">{t(`chartEditor.typeHelp.${node.type}`)}</p>
         </div>

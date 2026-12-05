@@ -281,8 +281,10 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   topics are in `helpTopics.ts` (no page content, so cheap to import) and
   a test checks each page and section. Search is MiniSearch (`search.ts`).
   Every image has a dark twin (`a.png` and `a.dark.png`, shown by the
-  theme); `scripts/help-screenshots.ts` takes both from the seeded app, so
-  add a new screenshot there, and retake them after a UI change they show.
+  theme); `scripts/help-screenshots/` takes both from the seeded app (a
+  module per page in `pages/`), so add a new screenshot there, and retake
+  them after a UI change they show. How to write a page is in
+  `frontend/README.md` ("Writing help pages").
 - The image (`frontend/Dockerfile`) is nginx serving the build and proxying
   `/ui/api` to `TR_UI_API_UPSTREAM`. `deploy/local/` runs the whole stack on
   Docker Desktop Kubernetes for trying the UI; it is not the Helm chart.

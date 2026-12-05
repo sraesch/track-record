@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "preview": "vite preview",
     "seed": "node scripts/seed.ts",
-    "help:screenshots": "node scripts/help-screenshots.ts",
+    "help:screenshots": "node scripts/help-screenshots/main.ts",
     "generate:api": "tools/openapi/generate.sh"
   },
   "dependencies": {

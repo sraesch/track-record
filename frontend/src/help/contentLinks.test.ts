@@ -10,16 +10,7 @@ import {
 
 // Pages that are linked before they are written; their links are shown
 // dashed. Remove a page from here when it is written.
-const notWrittenYet = new Set([
-  'charts/nodes/filter',
-  'charts/nodes/group',
-  'charts/nodes/reduce',
-  'charts/nodes/concatenate',
-  'charts/nodes/match',
-  'charts/nodes/combine',
-  'charts/variables',
-  'derived-metrics/dsl',
-])
+const notWrittenYet = new Set(['derived-metrics/dsl'])
 
 /** The targets of the links and images of a Markdown text, outside code. */
 function targets(markdown: string) {

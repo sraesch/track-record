@@ -40,12 +40,12 @@ describe('help', () => {
     )
   })
 
-  it('follows links between pages and marks pages not written yet', async () => {
+  it('follows links between pages', async () => {
     const user = userEvent.setup()
     const router = renderApp('/help/charts')
     await screen.findByRole('heading', { level: 1, name: 'Charts' })
     expect(screen.getByRole('navigation', { name: /Where this page is/ })).toHaveTextContent('Help')
-    expect(screen.getByRole('link', { name: 'Match' })).toHaveClass('tr-help-missing')
+    expect(screen.getByRole('link', { name: 'Match' })).not.toHaveClass('tr-help-missing')
     await user.click(screen.getAllByRole('link', { name: 'frames' })[0]!)
     expect(router.state.location.pathname).toBe('/help/glossary')
     expect(router.state.location.hash).toBe('#frame')
@@ -83,8 +83,14 @@ describe('help', () => {
     expect(await screen.findByRole('heading', { name: 'Nothing found for “zzzzqqq”. Try fewer or shorter words.' })).toBeInTheDocument()
   })
 
+  it('marks links to pages not written yet', async () => {
+    renderApp('/help/charts/nodes/source')
+    const link = (await screen.findAllByRole('link', { name: 'derived metrics' }))[0]!
+    expect(link).toHaveClass('tr-help-missing')
+  })
+
   it('says when a page is not written yet', async () => {
-    renderApp('/help/charts/nodes/match')
+    renderApp('/help/derived-metrics/dsl')
     expect(await screen.findByRole('heading', { level: 1, name: 'Not written yet' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Go to the start page of the help.' })).toHaveAttribute('href', '/help')
   })
