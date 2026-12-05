@@ -88,6 +88,7 @@ frontend/
   vite.config.ts        Vite and Vitest config, dev proxy to the backend
   test.sh               lint, type check, tests and build (what CI runs)
   scripts/seed.ts       Test data for UI development (npm run seed)
+  scripts/help-screenshots.ts  Screenshots of the help, light and dark (npm run help:screenshots)
   Dockerfile            Image: nginx serving the build, proxying /ui/api
   nginx.conf.template   nginx config (TR_UI_API_UPSTREAM substituted at start)
 ```
@@ -161,6 +162,24 @@ It covers the cases the UI has to show, over 30 days from day 0
 The script creates a temporary `write` token and revokes it at the end. It
 refuses to seed a database twice; start from an empty one
 (`deploy/local/down.sh`, `up.sh`).
+
+## Help screenshots
+
+The images of the help (`src/help/content/`) come in pairs: `a.png` for the
+light theme, which pages refer to and GitHub shows, and `a.dark.png`, which
+the app shows in the dark theme. A test fails when one of a pair is missing.
+`npm run help:screenshots` takes them all again from the app with the seeded
+data, so they follow changes to the UI:
+
+```bash
+npx playwright install chromium            # once
+npm run dev                                 # the app with this code, on the local stack
+npm run help:screenshots                    # all images, both themes
+npm run help:screenshots -- source-metric   # only these
+```
+
+The script (`scripts/help-screenshots.ts`) lists each image with the chart
+it shows and what to crop. Look at the images before committing them.
 
 ## Image
 

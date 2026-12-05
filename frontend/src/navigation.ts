@@ -77,3 +77,6 @@ export const homePath = '/runs'
 
 /** The About page, opened from the app bar rather than the side menu. */
 export const aboutPath = '/about'
+
+/** The in-app help (ADR 0025), opened from the app bar. */
+export const helpPath = '/help'

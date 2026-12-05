@@ -4,7 +4,7 @@ import { AboutPage } from './about/AboutPage'
 import { AliasesPage } from './aliases/AliasesPage'
 import { MetricsPage } from './metrics/MetricsPage'
 import { AppLayout } from './layout/AppLayout'
-import { aboutPath, homePath, type NavItemId, navItems } from './navigation'
+import { aboutPath, helpPath, homePath, type NavItemId, navItems } from './navigation'
 import { AttachmentPage } from './attachments/AttachmentPage'
 import { BuiltinChartPage, ChartPage } from './charts/pages/ChartPage'
 import { ChartsPage } from './charts/pages/ChartsPage'
@@ -14,6 +14,7 @@ import { DashboardPage } from './dashboards/DashboardPage'
 import { DashboardsPage } from './dashboards/DashboardsPage'
 import { CaseExecutionPage } from './runs/case/CaseExecutionPage'
 import { DerivedMetricsPage } from './derived/DerivedMetricsPage'
+import { HelpPage } from './help/HelpPage'
 import { ErrorPage } from './pages/ErrorPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
@@ -67,6 +68,8 @@ export const routes: RouteObject[] = [
       { path: '/charts/:chartId/edit', element: <EditChartPage /> },
       { path: '/dashboards/:dashboardId', element: <DashboardPage /> },
       { path: aboutPath, element: <AboutPage /> },
+      // Every page of the help has its own URL: /help/<path>#<section>.
+      { path: `${helpPath}/*`, element: <HelpPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

@@ -142,6 +142,14 @@ change that they can see.
   test case of the sample (FR-22).
 - `server.config.chartMaxPoints` in the Helm chart sets
   `TR_CHART_MAX_POINTS`, the points one chart run may hold (NFR-7).
+- In-app help under `/help` ([ADR 0025](docs/adr/0025-in-app-help.md)):
+  Markdown pages in `frontend/src/help/content/en/`, whose folders are the
+  page tree, search with MiniSearch that leads to the section of a hit,
+  deep links to every page and section (`/help/<path>#<section>`, FR-21),
+  and help links from the chart editor's source node and run filter
+  (FR-11, FR-22). A test checks every link and image of the pages.
+  Screenshots come in a light and a dark version, shown by the color mode;
+  `npm run help:screenshots` (Playwright) takes them from the seeded app.
 
 ### Changed
 

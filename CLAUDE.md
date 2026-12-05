@@ -34,8 +34,9 @@ with forms for every node, validation while editing, a partial preview of
 the selected node and saving based on a revision), the dashboards (charts on a grid with variables
 passed to them, editing with drag and drop, history), the built-in charts
 on `/trends`, `/compare` and `/series`, the API tokens page (list, create
-with the secret shown once, revoke) and the About page (the app changelog,
-`frontend/APP_CHANGELOG.md`, as Markdown).
+with the secret shown once, revoke), the About page (the app changelog,
+`frontend/APP_CHANGELOG.md`, as Markdown) and the help under `/help`
+(Markdown pages in a tree, search, deep links to sections).
 The Helm chart ([deploy/helm/](deploy/helm/README.md)) deploys the whole
 stack from the published images. Add build, test and run commands here as they appear. Do not invent commands that don't exist in the repo.
 
@@ -73,6 +74,7 @@ deploy/helm/test.sh               # Helm chart: lint, template, kubeconform, acc
 deploy/helm/install-test.sh       # install the chart into Docker Desktop Kubernetes and check it (KUBE_CONTEXT)
 deploy/helm/publish.sh 0.1.0 oci://ghcr.io/sraesch/charts   # package the chart (dry run without REGISTRY_PASSWORD)
 npm run seed                      # test data for UI development (in frontend/; needs an empty database, forward.sh)
+npm run help:screenshots          # retake the help's screenshots, light and dark (in frontend/; seeded stack, npm run dev)
 npm run generate:api              # regenerate src/api/schema.d.ts from backend/openapi/ui.json (in frontend/)
 ```
 
@@ -269,6 +271,18 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   `dsl::SCALAR_FUNCTIONS` and `chart::attributes`. The server
   validates while typing; its byte offsets go through `toProblems()`.
   Tests replace the editor with a text area (`src/test/fakeDslEditor.tsx`).
+- The help ([ADR 0025](docs/adr/0025-in-app-help.md), `src/help/`) is
+  Markdown in `content/<language>/`; folders are the tree and the file path
+  is the URL (`content/en/charts/nodes/source.md` →
+  `/help/charts/nodes/source#run-filter`, GitHub's heading anchors). Link
+  between pages with relative `.md` links so they work on GitHub too; a
+  page linked before it exists goes into `notWrittenYet` in
+  `contentLinks.test.ts`. Views link in with `<HelpLink topic=...>`;
+  topics are in `helpTopics.ts` (no page content, so cheap to import) and
+  a test checks each page and section. Search is MiniSearch (`search.ts`).
+  Every image has a dark twin (`a.png` and `a.dark.png`, shown by the
+  theme); `scripts/help-screenshots.ts` takes both from the seeded app, so
+  add a new screenshot there, and retake them after a UI change they show.
 - The image (`frontend/Dockerfile`) is nginx serving the build and proxying
   `/ui/api` to `TR_UI_API_UPSTREAM`. `deploy/local/` runs the whole stack on
   Docker Desktop Kubernetes for trying the UI; it is not the Helm chart.
@@ -360,7 +374,8 @@ system, Lucide icons and bundled Geist fonts in ADR 0019 (replacing MUI); API ty
 rendering (react-markdown) for attachment previews in ADR 0013; charting
 library (Apache ECharts) in ADR 0015; expression editor (CodeMirror 6) in
 ADR 0016; dashboard grid (react-grid-layout) in ADR 0023; node graph of
-the chart editor (React Flow) in ADR 0024.
+the chart editor (React Flow) in ADR 0024; in-app help (MiniSearch) in
+ADR 0025.
 
 Releases ([ADR 0020](docs/adr/0020-release-process.md)): `develop` is merged
 `--no-ff` into `main` and tagged `vX.Y.Z`; the version is set in the backend
