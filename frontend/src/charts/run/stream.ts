@@ -179,6 +179,42 @@ export async function runChart(
   return result
 }
 
+/** Thrown inside `readNdjson` to stop reading once the answer is known. */
+const enoughRead = Symbol('enough')
+
+/**
+ * How many samples a source selects with its filter, as the `start` event
+ * of a run up to that source says. The run is cancelled right after it,
+ * before any point is read. Each sample gives one frame, unless the metric
+ * does not apply to it (`excluded` of the result), so this is the most
+ * frames the source provides.
+ */
+export async function sourceSamples(
+  path: string,
+  body: RunChart,
+  source: string,
+  signal?: AbortSignal,
+): Promise<number> {
+  const response = await postJson(path, body, signal)
+  await throwIfFailed(response)
+  if (!response.body) throw new Error(i18n.t('chartRun.cutOff'))
+  let samples: number | undefined
+  try {
+    await network(() =>
+      readNdjson(response.body!, (line) => {
+        const event = line as ChartEvent
+        if (event.type !== 'start') return
+        samples = event.sources.find((s) => s.id === source)?.samples
+        throw enoughRead
+      }),
+    )
+  } catch (error) {
+    if (error !== enoughRead) throw error
+  }
+  if (samples === undefined) throw new Error(i18n.t('chartRun.cutOff'))
+  return samples
+}
+
 const extensions: Record<ExportFormat, string> = {
   csv: 'csv',
   json: 'ndjson',

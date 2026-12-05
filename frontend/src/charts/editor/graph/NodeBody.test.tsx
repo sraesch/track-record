@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { mockApi, ndjson } from '../../../test/api'
 import { createQueryClient } from '../../../api/queryClient'
 import type { ChartProblem, EditorSpec, NodeShape } from '../model/types'
 import { NodeBody } from './NodeBody'
@@ -68,7 +69,52 @@ function show(initial: EditorSpec, problems?: ReadonlyMap<string, ChartProblem[]
 
 const node = (id: string) => within(screen.getByRole('region', { name: id }))
 
+const startOf = (samples: number) => [
+  {
+    type: 'start',
+    node: 'runs',
+    partial: false,
+    sources: [{ id: 'runs', samples }],
+    total_samples: samples,
+  },
+  { type: 'done' },
+]
+
 describe('NodeBody', () => {
+  it('shows how many frames a source provides on its output row', async () => {
+    mockApi({ '/ui/api/v1/charts/run': () => ndjson(startOf(10)) })
+    show({ format: 1, nodes: [{ id: 'runs', type: 'source', metric: 'load_time' }] })
+    expect(await node('runs').findByText('10 frames')).toBeInTheDocument()
+    expect(node('runs').getByText('Output')).toBeInTheDocument()
+  })
+
+  it('counts a source without the rest of the graph, which may be unfinished', async () => {
+    const api = mockApi({ '/ui/api/v1/charts/run': () => ndjson(startOf(10)) })
+    show({
+      format: 1,
+      nodes: [
+        { id: 'runs', type: 'source', metric: 'load_time', position: { x: 0, y: 0 } },
+        { id: 'chart', type: 'table', input: 'runs' },
+      ],
+    })
+    expect(await node('runs').findByText('10 frames')).toBeInTheDocument()
+    const [request] = api.requests('/ui/api/v1/charts/run')
+    expect(request).toBeDefined()
+  })
+
+  it('says one frame in the singular and no metric without one', async () => {
+    mockApi({ '/ui/api/v1/charts/run': () => ndjson(startOf(1)) })
+    show({
+      format: 1,
+      nodes: [
+        { id: 'runs', type: 'source', metric: 'load_time' },
+        { id: 'empty', type: 'source', metric: '' },
+      ],
+    })
+    expect(await node('runs').findByText('1 frame')).toBeInTheDocument()
+    expect(node('empty').getByText('No metric')).toBeInTheDocument()
+  })
+
   it('edits required settings in the node', async () => {
     const { user, latest } = show({
       format: 1,

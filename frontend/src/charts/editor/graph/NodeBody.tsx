@@ -5,7 +5,7 @@
 // summary that opens them in a dialog. A connected input has a button
 // that disconnects it (an extra input of a match goes with it). The form of the node in the
 // inspector stays the accessible way to edit all of it.
-import { ChevronRight, SquarePen, Unplug, Variable } from 'lucide-react'
+import { ChevronRight, Layers, LoaderCircle, SquarePen, Unplug, Variable } from 'lucide-react'
 import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatNumber } from '../../../format'
@@ -30,6 +30,7 @@ import { problemsAt } from '../model/problems'
 import { type ChartProblem, isVar, type NodeShape, type SpecNode } from '../model/types'
 import { useNodeEditing } from './nodeEditingContext'
 import { isSet, settingPaths, summarize } from './summary'
+import { useSourceFrames } from './useSourceFrames'
 
 /** A new input of a match, connected on its last row. */
 export const newInput = '__new'
@@ -38,6 +39,8 @@ type Props = {
   id: string
   /** The connection point of an input (`name` of a match input, `newInput`). */
   handle?: (name?: string) => ReactNode
+  /** The connection point of the output, shown on the output row of a source. */
+  outputHandle?: ReactNode
 }
 
 /** Problems of the node that a setting shows. */
@@ -45,7 +48,7 @@ function fieldProblems(problems: readonly ChartProblem[], field: FieldSpec) {
   return settingPaths(field).flatMap((path) => problemsAt(problems, path))
 }
 
-export function NodeBody({ id, handle }: Props) {
+export function NodeBody({ id, handle, outputHandle }: Props) {
   const { spec, shapes, problems } = useNodeEditing()
   const node = findNode(spec, id)
   if (!node) return null
@@ -67,6 +70,61 @@ export function NodeBody({ id, handle }: Props) {
           input={input}
         />
       ))}
+      {node.type === 'source' && <SourceOutput node={node} problems={own} handle={outputHandle} />}
+    </div>
+  )
+}
+
+/**
+ * The output row of a source: how many frames it provides, at its
+ * connection point. The count is the samples the run filter selects; a
+ * sample the metric does not apply to gets no frame, so it is the most.
+ */
+function SourceOutput({
+  node,
+  problems,
+  handle,
+}: {
+  node: SpecNode
+  problems: readonly ChartProblem[]
+  handle: ReactNode
+}) {
+  const { t } = useTranslation()
+  const { spec } = useNodeEditing()
+  const ready = problems.length === 0 && typeof node.metric === 'string' && node.metric !== ''
+  const frames = useSourceFrames({ spec, node, enabled: ready })
+  let label: string
+  let state: 'ready' | 'loading' | 'none' | 'empty' | 'failed'
+  if (!ready) {
+    label = t('chartEditor.node.frames.noMetric')
+    state = 'none'
+  } else if (frames.isError) {
+    label = t('chartEditor.node.frames.failed')
+    state = 'failed'
+  } else if (frames.data === undefined) {
+    label = t('chartEditor.node.frames.counting')
+    state = 'loading'
+  } else {
+    label = t('chartEditor.node.frames.count', { count: frames.data })
+    state = frames.data === 0 ? 'empty' : 'ready'
+  }
+  return (
+    <div className="tr-node-row tr-node-output">
+      <span className="tr-node-label">{t('chartEditor.node.output')}</span>
+      <span
+        className="tr-node-frames"
+        data-state={state}
+        title={
+          frames.isError && ready
+            ? `${t('chartEditor.node.frames.hint')}\n\n${frames.error.message}`
+            : t('chartEditor.node.frames.hint')
+        }
+        aria-live="polite"
+      >
+        {state === 'loading' ? <LoaderCircle size={12} aria-hidden /> : <Layers size={12} aria-hidden />}
+        {label}
+      </span>
+      {handle}
     </div>
   )
 }

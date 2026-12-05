@@ -18,6 +18,11 @@
   everything with the keyboard in the list of nodes and the forms. If someone else saved
   the chart meanwhile, your changes stay and can be saved as a new chart.
   The spec can still be edited as JSON.
+- **Frames of a source:** the output row of a source node shows how many
+  frames it provides, one per sample its run filter selects. It counts
+  again while you change the source, and says so when there is no metric
+  yet. A sample the metric does not apply to gets no frame, so the number
+  is the most it provides.
 - The nodes on the canvas show their settings. Required settings are always
   visible, optional ones are grouped into sections that you open and
   close. Simple settings are edited right in the node; lists, expressions

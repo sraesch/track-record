@@ -88,7 +88,9 @@ function ChartNode({ id, data, selected }: NodeProps<ChartFlowNode>) {
         <span className="tr-editor-node-type">{data.typeLabel}</span>
         <NodeId id={data.id} />
         <NodeRemove id={data.id} />
-        {!isVisualization(data.type) && <Handle type="source" position={Side.Right} />}
+        {!isVisualization(data.type) && data.type !== 'source' && (
+          <Handle type="source" position={Side.Right} />
+        )}
       </div>
       {data.problems > 0 && (
         <span className="tr-editor-node-problems" title={data.problemLabel}>
@@ -97,6 +99,7 @@ function ChartNode({ id, data, selected }: NodeProps<ChartFlowNode>) {
       )}
       <NodeBody
         id={data.id}
+        outputHandle={<Handle type="source" position={Side.Right} />}
         handle={(name) => (
           <Handle
             type="target"

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { mockApi, ndjson, problem } from '../../test/api'
-import { ChartRunError, fileNameOf, readNdjson, runChart } from './stream'
+import { ChartRunError, fileNameOf, readNdjson, runChart, sourceSamples } from './stream'
 
 const path = '/ui/api/v1/charts/7/run'
 
@@ -116,5 +116,32 @@ describe('fileNameOf', () => {
     })
     expect(fileNameOf(named, 'csv')).toBe('track-record-chart.csv')
     expect(fileNameOf(new Response(''), 'json')).toBe('track-record-chart.ndjson')
+  })
+})
+
+describe('sourceSamples', () => {
+  const start = {
+    type: 'start',
+    node: 'runs',
+    partial: true,
+    sources: [
+      { id: 'other', samples: 7 },
+      { id: 'runs', samples: 42 },
+    ],
+    total_samples: 49,
+  }
+
+  it('reads the samples of the source from the start event and stops there', async () => {
+    mockApi({ '/ui/api/v1/charts/run': () => ndjson([start, { type: 'done' }]) })
+    const spec = { format: 1, nodes: [] }
+    await expect(sourceSamples('/ui/api/v1/charts/run', { spec, until: 'runs' }, 'runs')).resolves.toBe(42)
+  })
+
+  it('fails with the problem of a request that is refused', async () => {
+    mockApi({ '/ui/api/v1/charts/run': () => problem(422, 'invalid_chart', 'No metric.') })
+    const spec = { format: 1, nodes: [] }
+    await expect(
+      sourceSamples('/ui/api/v1/charts/run', { spec, until: 'runs' }, 'runs'),
+    ).rejects.toBeInstanceOf(ApiError)
   })
 })

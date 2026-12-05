@@ -1415,6 +1415,15 @@
     },
     "node": {
       "newInput": "New input",
+      "output": "Output",
+      "frames": {
+        "count_one": "{{count}} frame",
+        "count_other": "{{count}} frames",
+        "counting": "Counting…",
+        "noMetric": "No metric",
+        "failed": "Not counted",
+        "hint": "Frames this source provides: one per sample its run filter selects. A sample the metric does not apply to gets no frame."
+      },
       "disconnect": "Disconnect the input of {{id}}",
       "disconnectNamed": "Disconnect input {{name}} of {{id}}",
       "rename": "Rename {{id}}",
