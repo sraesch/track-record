@@ -2,7 +2,7 @@
 // takes the value as the spec holds it and gives back the new one; `undefined`
 // leaves an optional setting out.
 import { Checkbox, TextField } from '@graphite/react'
-import { useState, type KeyboardEvent } from 'react'
+import { type KeyboardEvent, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Chip, IconButton, Select, SuggestField } from '../../../ui'
 import { Plus } from 'lucide-react'
@@ -10,6 +10,7 @@ import type { ChoiceOption } from '../model/catalogue'
 import { isVar, type Var } from '../model/types'
 import { useFormContext } from './FormContext'
 import { type LevelChoice, levelChoices, variablesFor } from './options'
+import { WithHelp } from './SettingHelp'
 
 type FieldProps<T> = {
   label: string
@@ -18,6 +19,8 @@ type FieldProps<T> = {
   error?: string
   help?: string
   required?: boolean
+  /** A link to the help next to the label (`useSettingHelp`). */
+  helpLink?: ReactNode
 }
 
 /**
@@ -30,6 +33,7 @@ export function NumberSetting({
   onChange,
   error,
   help,
+  helpLink,
   integer,
   min,
   max,
@@ -52,28 +56,30 @@ export function NumberSetting({
       (min !== undefined && parsed < min) ||
       (max !== undefined && parsed > max))
   return (
-    <TextField
-      label={label}
-      value={text}
-      onChange={(event) => {
-        const next = event.target.value
-        setText(next)
-        const n = next.trim() === '' ? undefined : Number(next)
-        if (n === undefined) onChange(undefined)
-        else if (Number.isFinite(n)) onChange(n)
-      }}
-      numeric
-      inputMode="decimal"
-      help={help}
-      error={
-        bad
-          ? integer
-            ? t('chartEditor.wholeNumber', { min: min ?? 0 })
-            : t('chartEditor.number')
-          : error
-      }
-      autoComplete="off"
-    />
+    <WithHelp link={helpLink}>
+      <TextField
+        label={label}
+        value={text}
+        onChange={(event) => {
+          const next = event.target.value
+          setText(next)
+          const n = next.trim() === '' ? undefined : Number(next)
+          if (n === undefined) onChange(undefined)
+          else if (Number.isFinite(n)) onChange(n)
+        }}
+        numeric
+        inputMode="decimal"
+        help={help}
+        error={
+          bad
+            ? integer
+              ? t('chartEditor.wholeNumber', { min: min ?? 0 })
+              : t('chartEditor.number')
+            : error
+        }
+        autoComplete="off"
+      />
+    </WithHelp>
   )
 }
 
@@ -86,33 +92,39 @@ export function TextSetting({
   help,
   required,
   mono,
+  helpLink,
 }: FieldProps<unknown> & { mono?: boolean }) {
   return (
-    <TextField
-      label={label}
-      value={typeof value === 'string' ? value : ''}
-      onChange={(event) =>
-        onChange(event.target.value === '' && !required ? undefined : event.target.value)
-      }
-      help={help}
-      error={error}
-      required={required}
-      className={mono ? 'ui-mono-input' : undefined}
-      spellCheck={false}
-      autoComplete="off"
-    />
+    <WithHelp link={helpLink}>
+      <TextField
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        onChange={(event) =>
+          onChange(event.target.value === '' && !required ? undefined : event.target.value)
+        }
+        help={help}
+        error={error}
+        required={required}
+        className={mono ? 'ui-mono-input' : undefined}
+        spellCheck={false}
+        autoComplete="off"
+      />
+    </WithHelp>
   )
 }
 
 /** A yes or no; no leaves it out (false is the default of every one). */
-export function BooleanSetting({ label, value, onChange, error }: FieldProps<unknown>) {
+export function BooleanSetting({ label, value, onChange, error, helpLink }: FieldProps<unknown>) {
   return (
     <div>
-      <Checkbox
-        label={label}
-        checked={value === true}
-        onCheckedChange={(checked) => onChange(checked ? true : undefined)}
-      />
+      <div className="tr-editor-legend">
+        <Checkbox
+          label={label}
+          checked={value === true}
+          onCheckedChange={(checked) => onChange(checked ? true : undefined)}
+        />
+        {helpLink}
+      </div>
       {error && <p className="ui-text tr-editor-error">{error}</p>}
     </div>
   )
@@ -125,24 +137,27 @@ export function ChoiceSetting({
   onChange,
   error,
   options,
+  helpLink,
 }: FieldProps<unknown> & { options: readonly ChoiceOption[] }) {
   const { t } = useTranslation()
   const current = typeof value === 'string' ? value : ''
   return (
-    <Select<string>
-      label={label}
-      value={current}
-      onChange={(next) => onChange(next === '' ? undefined : next)}
-      options={[
-        { value: '', label: t('chartEditor.defaultChoice', { value: t(`chartEditor.options.${options[0] as ChoiceOption}`) }) },
-        ...options.map((o) => ({ value: o, label: t(`chartEditor.options.${o}`) })),
-        // A value the editor does not know is kept, so that it can be changed.
-        ...(current !== '' && !(options as readonly string[]).includes(current)
-          ? [{ value: current, label: current }]
-          : []),
-      ]}
-      help={error}
-    />
+    <WithHelp link={helpLink}>
+      <Select<string>
+        label={label}
+        value={current}
+        onChange={(next) => onChange(next === '' ? undefined : next)}
+        options={[
+          { value: '', label: t('chartEditor.defaultChoice', { value: t(`chartEditor.options.${options[0] as ChoiceOption}`) }) },
+          ...options.map((o) => ({ value: o, label: t(`chartEditor.options.${o}`) })),
+          // A value the editor does not know is kept, so that it can be changed.
+          ...(current !== '' && !(options as readonly string[]).includes(current)
+            ? [{ value: current, label: current }]
+            : []),
+        ]}
+        help={error}
+      />
+    </WithHelp>
   )
 }
 
@@ -155,18 +170,21 @@ export function NameSetting({
   help,
   required,
   options,
+  helpLink,
 }: FieldProps<unknown> & { options: readonly string[] }) {
   return (
-    <SuggestField
-      label={label}
-      value={typeof value === 'string' ? value : ''}
-      onChange={(text) => onChange(text === '' && !required ? undefined : text)}
-      options={options}
-      help={error ?? help}
-      invalid={error !== undefined}
-      required={required}
-      mono
-    />
+    <WithHelp link={helpLink}>
+      <SuggestField
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        onChange={(text) => onChange(text === '' && !required ? undefined : text)}
+        options={options}
+        help={error ?? help}
+        invalid={error !== undefined}
+        required={required}
+        mono
+      />
+    </WithHelp>
   )
 }
 
@@ -181,6 +199,7 @@ export function AttrListSetting({
   onChange,
   error,
   help,
+  helpLink,
   options,
 }: FieldProps<unknown> & { options: readonly string[] }) {
   const { t } = useTranslation()
@@ -213,7 +232,10 @@ export function AttrListSetting({
   }
   return (
     <fieldset className="tr-editor-list">
-      <legend className="g-label">{label}</legend>
+      <legend className="g-label tr-editor-legend">
+        {label}
+        {helpLink}
+      </legend>
       {items.length > 0 ? (
         <div className="tr-editor-chips">
           {items.map((entry, index) => (
@@ -269,38 +291,42 @@ export function AttrListSetting({
 
 
 /** Which group levels become panels and colors, outermost first. */
-export function LevelsSetting({ label, value, onChange, error }: FieldProps<unknown>) {
+export function LevelsSetting({ label, value, onChange, error, helpLink }: FieldProps<unknown>) {
   const { t } = useTranslation()
   const list = Array.isArray(value) ? (value as string[]) : undefined
   const current: LevelChoice | '' =
     list === undefined ? '' : list.length === 0 ? 'none' : (list.join(',') as LevelChoice)
   return (
-    <Select<string>
-      label={label}
-      value={(levelChoices as readonly string[]).includes(current) ? current : ''}
-      onChange={(next) =>
-        onChange(
-          next === '' ? undefined : next === 'none' ? [] : next.split(','),
-        )
-      }
-      options={[
-        { value: '', label: t('chartEditor.levels.default') },
-        ...levelChoices.map((c) => ({ value: c, label: t(`chartEditor.levels.${c}`) })),
-      ]}
-      help={error ?? t('chartEditor.levels.help')}
-    />
+    <WithHelp link={helpLink}>
+      <Select<string>
+        label={label}
+        value={(levelChoices as readonly string[]).includes(current) ? current : ''}
+        onChange={(next) =>
+          onChange(
+            next === '' ? undefined : next === 'none' ? [] : next.split(','),
+          )
+        }
+        options={[
+          { value: '', label: t('chartEditor.levels.default') },
+          ...levelChoices.map((c) => ({ value: c, label: t(`chartEditor.levels.${c}`) })),
+        ]}
+        help={error ?? t('chartEditor.levels.help')}
+      />
+    </WithHelp>
   )
 }
 
 /** How many levels a flatten removes: a number or all. */
-export function FlattenLevelsSetting({ label, value, onChange, error }: FieldProps<unknown>) {
+export function FlattenLevelsSetting({ label, value, onChange, error, helpLink }: FieldProps<unknown>) {
   const { t } = useTranslation()
   const all = value === 'all'
   return (
     <div className="tr-editor-row">
       <div className="ui-grow">
         {all ? (
-          <TextField label={label} value={t('chartEditor.allLevels')} disabled />
+          <WithHelp link={helpLink}>
+            <TextField label={label} value={t('chartEditor.allLevels')} disabled />
+          </WithHelp>
         ) : (
           <NumberSetting
             label={label}
@@ -310,6 +336,7 @@ export function FlattenLevelsSetting({ label, value, onChange, error }: FieldPro
             min={1}
             error={error}
             help={t('chartEditor.flattenHelp')}
+            helpLink={helpLink}
           />
         )}
       </div>

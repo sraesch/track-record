@@ -13,6 +13,7 @@ describe('help topics', () => {
 
   it('have URLs under /help', () => {
     expect(topicUrl('start')).toBe('/help')
-    expect(topicUrl('sourceRunFilter')).toBe('/help/charts/nodes/source#run-filter')
+    expect(topicUrl('variableInSetting')).toBe('/help/charts/variables#use-a-variable-in-a-setting')
+    expect(topicUrl({ page: 'charts/nodes/sort', section: 'by' })).toBe('/help/charts/nodes/sort#by')
   })
 })

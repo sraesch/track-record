@@ -1,9 +1,9 @@
 // One setting of a node, by the kind of its field (docs/rest/chart-spec.md,
 // "Format 1"), with a variable where it takes one. Used by the form of a node
 // and by the dialog that a node on the canvas opens for a setting.
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ExpressionField } from '../../../dsl/ExpressionField'
-import { HelpLink } from '../../../help/HelpLink'
 import { combineFunctions, type FieldSpec } from '../model/catalogue'
 import { problemsAt } from '../model/problems'
 import type { ChartProblem, NodeShape } from '../model/types'
@@ -28,6 +28,8 @@ import {
 } from './listFields'
 import { keyOptions, roleOptions } from './options'
 import { RunFilterSetting } from './RunFilterSetting'
+import { WithHelp } from './SettingHelp'
+import { useSettingHelp } from './useSettingHelp'
 import { VarOr } from './VarOr'
 
 /** One setting, by the kind of its field, with a variable where it takes one. */
@@ -54,11 +56,13 @@ export function Setting({
   const fieldProblems = problemsAt(problems, name)
   const error = problemText(fieldProblems)
   const kind = field.field
+  // The section of the node's help page on the setting (forms/help.ts).
+  const helpLink = useSettingHelp(name, label)
 
   let literal
   switch (kind.kind) {
     case 'metric':
-      literal = <MetricSetting label={label} value={value} onChange={onChange} />
+      literal = <MetricSetting label={label} value={value} onChange={onChange} helpLink={helpLink} />
       break
     case 'runFilter':
       literal = (
@@ -66,13 +70,20 @@ export function Setting({
           label={label}
           value={value}
           onChange={onChange}
-          help={<HelpLink topic="sourceRunFilter" subject={label} newTab />}
+          help={helpLink}
         />
       )
       break
     case 'text':
       literal = (
-        <TextSetting label={label} value={value} onChange={onChange} error={error} required={field.required} />
+        <TextSetting
+          label={label}
+          value={value}
+          onChange={onChange}
+          error={error}
+          required={field.required}
+          helpLink={helpLink}
+        />
       )
       break
     case 'identifier':
@@ -83,13 +94,16 @@ export function Setting({
           onChange={onChange}
           error={error}
           help={t('chartEditor.deriveNameHelp')}
+          helpLink={helpLink}
           required
           mono
         />
       )
       break
     case 'boolean':
-      literal = <BooleanSetting label={label} value={value} onChange={onChange} error={error} />
+      literal = (
+        <BooleanSetting label={label} value={value} onChange={onChange} error={error} helpLink={helpLink} />
+      )
       break
     case 'number':
       literal = (
@@ -101,12 +115,20 @@ export function Setting({
           integer={kind.integer}
           min={kind.min}
           max={kind.max}
+          helpLink={helpLink}
         />
       )
       break
     case 'choice':
       literal = (
-        <ChoiceSetting label={label} value={value} onChange={onChange} error={error} options={kind.options} />
+        <ChoiceSetting
+          label={label}
+          value={value}
+          onChange={onChange}
+          error={error}
+          options={kind.options}
+          helpLink={helpLink}
+        />
       )
       break
     case 'role':
@@ -119,6 +141,7 @@ export function Setting({
           required={field.required}
           options={roleOptions(input, kind.accepts)}
           help={name === 'column' ? t('chartEditor.columnHelp') : undefined}
+          helpLink={helpLink}
         />
       )
       break
@@ -130,37 +153,50 @@ export function Setting({
           onChange={onChange}
           error={error}
           options={keyOptions(input, kind.columns)}
+          helpLink={helpLink}
         />
       )
       break
     case 'levels':
-      literal = <LevelsSetting label={label} value={value} onChange={onChange} error={error} />
+      literal = (
+        <LevelsSetting label={label} value={value} onChange={onChange} error={error} helpLink={helpLink} />
+      )
       break
     case 'flattenLevels':
-      literal = <FlattenLevelsSetting label={label} value={value} onChange={onChange} error={error} />
+      literal = (
+        <FlattenLevelsSetting label={label} value={value} onChange={onChange} error={error} helpLink={helpLink} />
+      )
       break
     case 'conditions':
-      return <ConditionsSetting label={label} value={value} onChange={onChange} path={name} />
+      return (
+        <ConditionsSetting label={label} value={value} onChange={onChange} path={name} helpLink={helpLink} />
+      )
     case 'sortKeys':
-      return <SortKeysSetting label={label} value={value} onChange={onChange} path={name} />
+      return (
+        <SortKeysSetting label={label} value={value} onChange={onChange} path={name} helpLink={helpLink} />
+      )
     case 'functions':
       return (
-        <FunctionsSetting label={label} value={value} onChange={onChange} path={name} allowed={kind.allowed} />
+        <FunctionsSetting
+          label={label}
+          value={value}
+          onChange={onChange}
+          path={name}
+          allowed={kind.allowed}
+          helpLink={helpLink}
+        />
       )
     case 'expression':
-      literal = <DeriveExpression label={label} value={value} onChange={onChange} />
+      literal = <DeriveExpression label={label} value={value} onChange={onChange} helpLink={helpLink} />
       break
     case 'combine':
       return <CombineSetting settings={settings} onChange={(next) => setAll(() => next)} allowed={combineFunctions} />
     case 'matchKey':
       return (
-        <MatchKeySetting
-          settings={settings}
-          onChange={(next) => setAll(() => next)}
-        />
+        <MatchKeySetting settings={settings} onChange={(next) => setAll(() => next)} helpLink={helpLink} />
       )
     case 'axes':
-      return <AxesSetting value={value} onChange={onChange} roles={kind.roles} />
+      return <AxesSetting value={value} onChange={onChange} roles={kind.roles} helpLink={helpLink} />
   }
 
   if (!field.variable) return literal
@@ -173,6 +209,7 @@ export function Setting({
       empty={field.required ? emptyOf(kind.kind) : undefined}
       error={error}
       inline={kind.kind === 'boolean'}
+      helpLink={helpLink}
     >
       {literal}
     </VarOr>
@@ -187,15 +224,26 @@ function MetricSetting({
   label,
   value,
   onChange,
+  helpLink,
 }: {
   label: string
   value: unknown
   onChange: (value: unknown) => void
+  helpLink: ReactNode
 }) {
   const { t } = useTranslation()
   const text = typeof value === 'string' ? value : ''
   return (
-    <ContextExpression label={label} text={text} onChange={onChange} path="metric" mode="metric" help={t('chartEditor.metricHelp')} />
+    <WithHelp link={helpLink}>
+      <ContextExpression
+        label={label}
+        text={text}
+        onChange={onChange}
+        path="metric"
+        mode="metric"
+        help={t('chartEditor.metricHelp')}
+      />
+    </WithHelp>
   )
 }
 
@@ -204,22 +252,26 @@ function DeriveExpression({
   label,
   value,
   onChange,
+  helpLink,
 }: {
   label: string
   value: unknown
   onChange: (value: unknown) => void
+  helpLink: ReactNode
 }) {
   const { t } = useTranslation()
   const text = typeof value === 'string' ? value : ''
   return (
-    <ContextExpression
-      label={label}
-      text={text}
-      onChange={onChange}
-      path="expression"
-      mode="attributes"
-      help={t('chartEditor.deriveHelp')}
-    />
+    <WithHelp link={helpLink}>
+      <ContextExpression
+        label={label}
+        text={text}
+        onChange={onChange}
+        path="expression"
+        mode="attributes"
+        help={t('chartEditor.deriveHelp')}
+      />
+    </WithHelp>
   )
 }
 

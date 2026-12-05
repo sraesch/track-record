@@ -6,6 +6,7 @@ import type { VarExpect } from '../model/catalogue'
 import { isVar } from '../model/types'
 import { useFormContext } from './FormContext'
 import { variablesFor } from './options'
+import { LabelHelp, WithHelp } from './SettingHelp'
 
 type Props = {
   /** The label of the setting. */
@@ -20,6 +21,8 @@ type Props = {
   error?: string
   /** The field is one line high (a checkbox): the switch sits beside it. */
   inline?: boolean
+  /** The link to the help on the setting, also next to the choice of a variable. */
+  helpLink?: ReactNode
 }
 
 /**
@@ -27,7 +30,7 @@ type Props = {
  * "Variables"): its field for a value, or a choice of the chart's variables of
  * a fitting type, and a switch between them.
  */
-export function VarOr({ label, expect, value, onChange, empty, children, error, inline }: Props) {
+export function VarOr({ label, expect, value, onChange, empty, children, error, inline, helpLink }: Props) {
   const { t } = useTranslation()
   const { variables } = useFormContext()
   const bound = isVar(value)
@@ -42,32 +45,37 @@ export function VarOr({ label, expect, value, onChange, empty, children, error, 
     <div className="tr-editor-varor" data-inline={inline && !bound ? '' : undefined}>
       <div className="ui-grow">
         {bound ? (
-          <Select<string>
-            label={label}
-            value={current}
-            onChange={(name) => onChange({ var: name })}
-            options={[
-              ...(current === '' ? [{ value: '', label: t('chartEditor.chooseVariable') }] : []),
-              ...names.map((name) => ({ value: name, label: name })),
-            ]}
-            help={
-              error ??
-              (fitting.length === 0 ? t('chartEditor.noFittingVariable') : undefined)
-            }
-          />
+          <WithHelp link={helpLink}>
+            <Select<string>
+              label={label}
+              value={current}
+              onChange={(name) => onChange({ var: name })}
+              options={[
+                ...(current === '' ? [{ value: '', label: t('chartEditor.chooseVariable') }] : []),
+                ...names.map((name) => ({ value: name, label: name })),
+              ]}
+              help={
+                error ??
+                (fitting.length === 0 ? t('chartEditor.noFittingVariable') : undefined)
+              }
+            />
+          </WithHelp>
         ) : (
           children
         )}
       </div>
-      <Switch
-        className="tr-editor-varswitch"
-        label={t('chartEditor.variable')}
-        aria-label={t('chartEditor.useVariable', { setting: label })}
-        checked={bound}
-        onCheckedChange={(on) =>
-          onChange(on ? { var: fitting[0]?.name ?? '' } : empty)
-        }
-      />
+      <div className="tr-editor-varswitch">
+        <Switch
+          label={t('chartEditor.variable')}
+          aria-label={t('chartEditor.useVariable', { setting: label })}
+          checked={bound}
+          onCheckedChange={(on) =>
+            onChange(on ? { var: fitting[0]?.name ?? '' } : empty)
+          }
+        />
+        {/* How variables stand for settings, while one does. */}
+        {bound && <LabelHelp topic="variableInSetting" subject={t('chartEditor.variable')} />}
+      </div>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { createQueryClient } from '../../../api/queryClient'
 import type { ChartProblem, EditorSpec, NodeShape } from '../model/types'
@@ -51,13 +52,15 @@ function show(initial: EditorSpec, problems?: ReadonlyMap<string, ChartProblem[]
   const latest: { spec?: EditorSpec } = {}
   render(
     <QueryClientProvider client={createQueryClient({ retry: false })}>
-      <Bodies
-        initial={initial}
-        problems={problems}
-        onSpec={(spec) => {
-          latest.spec = spec
-        }}
-      />
+      <MemoryRouter>
+        <Bodies
+          initial={initial}
+          problems={problems}
+          onSpec={(spec) => {
+            latest.spec = spec
+          }}
+        />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
   return { user: userEvent.setup(), latest }
@@ -121,6 +124,11 @@ describe('NodeBody', () => {
     expect(summary).toHaveTextContent('x < 5')
     await user.click(summary)
     const dialog = screen.getByRole('dialog', { name: 'Conditions of keep' })
+    // The field of the form, with its link to the help.
+    expect(within(dialog).getByRole('link', { name: 'Help: Conditions' })).toHaveAttribute(
+      'href',
+      '/help/charts/nodes/filter#conditions',
+    )
     await user.click(within(dialog).getByRole('button', { name: 'Add condition' }))
     expect(latest.spec?.nodes[1]?.conditions).toHaveLength(2)
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
@@ -145,7 +153,11 @@ describe('NodeBody', () => {
     const last = node('last')
     expect(last.getByRole('textbox', { name: 'Runs' })).toHaveValue('3')
     await user.click(last.getByRole('button', { name: 'Use a variable for Runs' }))
-    expect(screen.getByRole('dialog', { name: 'Runs of last' })).toBeInTheDocument()
+    const dialog = screen.getByRole('dialog', { name: 'Runs of last' })
+    expect(within(dialog).getByRole('link', { name: 'Help: Runs' })).toHaveAttribute(
+      'href',
+      '/help/charts/nodes/select-latest#runs',
+    )
   })
 
   it('names the inputs of a match', () => {

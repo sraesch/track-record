@@ -19,6 +19,7 @@ import {
 import { problemsAt } from '../model/problems'
 import type { ChartProblem } from '../model/types'
 import { problemText } from './FormContext'
+import { LabelHelp } from './SettingHelp'
 
 type Props = {
   variables: readonly Variable[]
@@ -46,7 +47,10 @@ export function VariablesPanel({ variables, onChange, onRename, problems }: Prop
   }
   return (
     <fieldset className="tr-editor-list">
-      <legend className="g-label">{t('chartEditor.variables.title')}</legend>
+      <legend className="g-label tr-editor-legend">
+        {t('chartEditor.variables.title')}
+        <LabelHelp topic="chartVariables" subject={t('chartEditor.variables.title')} />
+      </legend>
       <p className="ui-text ui-secondary">{t('chartEditor.variables.help')}</p>
       {variables.map((variable, index) => (
         <VariableRow

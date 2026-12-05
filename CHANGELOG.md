@@ -147,8 +147,12 @@ change that they can see.
   page tree, search with MiniSearch that leads to the section of a hit,
   deep links to every page and section (`/help/<path>#<section>`, FR-21),
   a page per chart node and on groups and levels, visualizations and
-  variables, and help links from every node form and the run filter
-  (FR-11, FR-22). A test checks every link and image of the pages.
+  variables, and help links from every node form and every setting in it
+  (FR-11, FR-22). Settings link to their section through a map from node
+  type and setting (`frontend/src/charts/editor/forms/help.ts`), which a
+  test holds to the help's sections and to the editor's catalogue; the
+  Variables tab and a setting bound to a variable link to the page on
+  variables. A test checks every link and image of the pages.
   Screenshots come in a light and a dark version, shown by the color mode;
   `npm run help:screenshots` (Playwright) takes them from the seeded app,
   with a module per page (`scripts/help-screenshots/pages/`).

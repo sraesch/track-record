@@ -98,6 +98,7 @@ function SettingDialog({
   const input = node ? inputShape(node, shapes) : undefined
   const context: FormContextValue = {
     node: id,
+    type: node?.type,
     problems: own,
     input,
     variables: spec.variables ?? [],

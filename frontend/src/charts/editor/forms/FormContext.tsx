@@ -1,11 +1,13 @@
 import { createContext, useContext } from 'react'
 import { type DslNames, toProblems } from '../../../dsl/syntax'
-import type { ChartProblem, NodeShape, Variable } from '../model/types'
+import type { ChartProblem, NodeShape, NodeType, Variable } from '../model/types'
 
 /** What the fields of a node's form need besides their value. */
 export type FormContextValue = {
   /** Id of the node the form edits. */
   node: string
+  /** Type of the node, for the links to the help on its settings. */
+  type: NodeType | undefined
   /** The node's problems, from the last validation of the current spec. */
   problems: readonly ChartProblem[]
   /** The shape of the node's input (one input), as validation infers it. */
@@ -18,6 +20,7 @@ export type FormContextValue = {
 
 export const FormContext = createContext<FormContextValue>({
   node: '',
+  type: undefined,
   problems: [],
   input: undefined,
   variables: [],
