@@ -201,6 +201,12 @@ filter, so that it stays fast.
 
 ![The preview of the source: Partial, 19 frames, and frame 1 with one point and its attributes](images/source-preview.png)
 
+The preview is a tree: groups by their key, then the frames, each named
+by the attributes that set it apart from the others (`run.id: …`). The
+first path is open; click a row or use the arrow keys to open and close
+the others. Attributes that all frames share are shown once, under
+**Shared by all … frames**, and not again in each frame.
+
 For each [frame](../../glossary.md#frame), the preview shows its **attributes** and its **points**:
 
 - **Attributes** describe where the frame comes from: the run (`run.id`,

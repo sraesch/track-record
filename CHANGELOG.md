@@ -159,6 +159,10 @@ change that they can see.
 
 ### Changed
 
+- The preview of a node in the chart editor is a tree (WAI-ARIA tree view)
+  of groups, frames, attributes and points (FR-23): frames are named by
+  the attributes that set them apart, attributes that every frame below a
+  level shares are shown once there, and the first path is open.
 - The nodes of a chart can be previewed before it has a visualization
   (FR-23): a chart run with `until` no longer needs one, and
   `POST /charts/validate` says so in the new field `previewable`, with the

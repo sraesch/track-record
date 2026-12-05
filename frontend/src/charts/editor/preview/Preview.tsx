@@ -115,7 +115,7 @@ export function Preview({ spec, node, checked, height = previewHeight }: Props) 
         {viz ? (
           <ChartView viz={viz} tree={result.tree} height={height} annotations={result.annotations} />
         ) : (
-          <TreePreview tree={result.tree} />
+          <TreePreview key={target.id} tree={result.tree} />
         )}
         <ExcludedNote excluded={result.excluded} />
         {run.isFetching && (
