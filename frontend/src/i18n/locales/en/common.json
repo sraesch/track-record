@@ -1078,6 +1078,7 @@
     "notEditable": "This chart's spec cannot be shown as a graph.",
     "discardText": "The changes to this chart are not saved and will be lost.",
     "saveNeedsTitle": "Give the chart a title to save it.",
+    "titleMissing": "Enter a title: a chart is saved under its title.",
     "saveNeedsWellFormed": "The graph cannot be saved until it is complete: see the problems.",
     "specProblems": "Problems of the chart",
     "nodes": "Nodes",

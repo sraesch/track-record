@@ -159,6 +159,10 @@ change that they can see.
 
 ### Changed
 
+- In the chart editor, **Save** without a title opens the **Chart** tab,
+  focuses the title field and marks it as missing; the note next to
+  **Save** leads there too. Only an incomplete graph or a running save
+  disables it (FR-23).
 - The chart editor previews a node on all runs, no longer on the latest run
   of each source, and loads its output on demand (FR-23, NFR-7,
   [ADR 0027](docs/adr/0027-preview-of-a-node-on-demand.md)): a chart run

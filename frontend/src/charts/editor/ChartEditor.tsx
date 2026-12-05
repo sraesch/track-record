@@ -135,7 +135,12 @@ export function ChartEditor({ base, initial, back }: Props) {
   const conflict = update.error instanceof ApiError && update.error.code === 'chart_changed'
   const titleMissing = state.title.trim() === ''
   const notWellFormed = current && result?.well_formed === false
-  const canSave = !titleMissing && !notWellFormed && !pending
+  // Without a title, Save leads to the field; only an incomplete graph or
+  // a running save disables it.
+  const canSave = !notWellFormed && !pending
+  const titleField = useRef<HTMLInputElement>(null)
+  /** Set once Save asked for the title, so the field says what is missing. */
+  const [titleAsked, setTitleAsked] = useState(false)
 
   const leave = (chart: Chart) => {
     leaving.current = true
@@ -148,6 +153,10 @@ export function ChartEditor({ base, initial, back }: Props) {
   })
   const save = async () => {
     if (!canSave) return
+    if (titleMissing) {
+      askForTitle()
+      return
+    }
     create.reset()
     try {
       if (base) {
@@ -183,6 +192,13 @@ export function ChartEditor({ base, initial, back }: Props) {
   // The inspector shows the form of a node as soon as one is selected.
   const tabsId = useId()
   const [tab, setTab] = useState<InspectorTab>('chart')
+  /** Shows the title field, which may be on another tab or far below. */
+  const askForTitle = () => {
+    setTitleAsked(true)
+    setTab('chart')
+    // Focusing scrolls it into view, also where the inspector sits below.
+    requestAnimationFrame(() => titleField.current?.focus())
+  }
   const [shownSelection, setShownSelection] = useState(state.selected)
   if (shownSelection !== state.selected) {
     setShownSelection(state.selected)
@@ -235,10 +251,16 @@ export function ChartEditor({ base, initial, back }: Props) {
           count={result?.problems.length ?? 0}
         />
         <span className="ui-grow" />
-        {(titleMissing || notWellFormed) && (
-          <output className="ui-text ui-secondary tr-workspace-note">
-            {titleMissing ? t('chartEditor.saveNeedsTitle') : t('chartEditor.saveNeedsWellFormed')}
-          </output>
+        {notWellFormed ? (
+          <output className="ui-text ui-secondary tr-workspace-note">{t('chartEditor.saveNeedsWellFormed')}</output>
+        ) : (
+          titleMissing && (
+            <output className="ui-text tr-workspace-note">
+              <button type="button" className="ui-btn-link" onClick={askForTitle}>
+                {t('chartEditor.saveNeedsTitle')}
+              </button>
+            </output>
+          )
         )}
         <Stack row gap={1} wrap>
           <Button icon={Braces} onClick={() => setJsonOpen((n) => (n ?? 0) + 1)}>
@@ -356,7 +378,9 @@ export function ChartEditor({ base, initial, back }: Props) {
             {tab === 'chart' && (
               <section className="tr-editor-form" aria-labelledby={`${tabsId}-tab-chart`}>
                 <TextField
+                  ref={titleField}
                   label={t('chartPages.columns.title')}
+                  error={titleAsked && titleMissing ? t('chartEditor.titleMissing') : undefined}
                   value={state.title}
                   onChange={(event) => dispatch({ type: 'title', value: event.target.value })}
                   required

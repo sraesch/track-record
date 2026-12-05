@@ -250,6 +250,36 @@ describe('chart editor', () => {
     expect(screen.queryByText(/A preview needs/)).not.toBeInTheDocument()
   })
 
+  it('leads Save to the title field when the chart has none', async () => {
+    let posted = 0
+    mockApi({
+      [validate]: validates(),
+      [preview]: previewRun(trendTree),
+      [list]: (_, request) => {
+        if (request.method === 'POST') posted++
+        return []
+      },
+    })
+    const user = userEvent.setup()
+    renderApp('/charts/new')
+    await user.click(await screen.findByRole('button', { name: 'Add Source' }))
+    await user.click(screen.getByRole('button', { name: 'Add Table' }))
+    // A node is selected, so the title is on the hidden Chart tab.
+    expect(await screen.findByRole('tab', { name: 'Node', selected: true })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Title/)).not.toBeInTheDocument()
+    const save = screen.getByRole('button', { name: 'Save' })
+    await waitFor(() => expect(save).toBeEnabled())
+    await user.click(save)
+    const title = await screen.findByLabelText(/^Title/)
+    await waitFor(() => expect(title).toHaveFocus())
+    expect(title).toHaveAccessibleDescription('Enter a title: a chart is saved under its title.')
+    expect(posted).toBe(0)
+    // The note next to Save leads there too.
+    await user.click(screen.getByRole('tab', { name: 'Node' }))
+    await user.click(screen.getByRole('button', { name: 'Give the chart a title to save it.' }))
+    await waitFor(() => expect(screen.getByLabelText(/^Title/)).toHaveFocus())
+  })
+
   it('asks before leaving with changes', async () => {
     mockApi({ [validate]: validates() })
     const user = userEvent.setup()

@@ -95,6 +95,9 @@
 - **Chart editor:** nodes show their preview before the chart has a
   visualization, so you can check each step while you build it. Saving
   still needs the visualization.
+- **Chart editor:** saving a chart without a title takes you to the
+  title field (on the **Chart** tab) and says what is missing, instead of
+  a greyed-out **Save** button.
 - **Chart editor:** the preview shows all frames of a node, on all runs
   instead of the latest run of each source. Long lists fill in as you
   scroll, and the points of a frame load when you open it.
