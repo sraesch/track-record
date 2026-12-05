@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { helpContent, helpLanguages, resolveLink } from './content'
+import {
+  darkImageFile,
+  helpContent,
+  helpLanguages,
+  isDarkImageFile,
+  resolveImageFile,
+  resolveLink,
+} from './content'
 
 // Pages that are linked before they are written; their links are shown
 // dashed. Remove a page from here when it is written.
@@ -55,6 +62,25 @@ describe.each(helpLanguages)('help pages (%s)', (language) => {
       expect(broken).toEqual([])
     },
   )
+
+  it('have every image in the light and the dark theme, and no image unused', () => {
+    const used = new Set(
+      pages.flatMap((page) => targets(page.body).images.map((src) => resolveImageFile(page, src))),
+    )
+    const files = new Set(content.imageFiles)
+    const problems: string[] = []
+    for (const file of files) {
+      if (isDarkImageFile(file)) continue
+      if (!files.has(darkImageFile(file))) problems.push(`${file}: no ${darkImageFile(file)}`)
+      if (!used.has(file)) problems.push(`${file}: not used by any page`)
+    }
+    for (const file of files) {
+      if (!isDarkImageFile(file)) continue
+      const light = file.replace(/\.dark(\.[^./]+)?$/, '$1')
+      if (!files.has(light)) problems.push(`${file}: no light image ${light}`)
+    }
+    expect(problems).toEqual([])
+  })
 
   it('lists only pages that are still missing as not written', () => {
     expect([...notWrittenYet].filter((path) => content.pages.has(path))).toEqual([])

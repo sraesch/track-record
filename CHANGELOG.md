@@ -148,6 +148,8 @@ change that they can see.
   deep links to every page and section (`/help/<path>#<section>`, FR-21),
   and help links from the chart editor's source node and run filter
   (FR-11, FR-22). A test checks every link and image of the pages.
+  Screenshots come in a light and a dark version, shown by the color mode;
+  `npm run help:screenshots` (Playwright) takes them from the seeded app.
 
 ### Changed
 

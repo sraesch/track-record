@@ -11,6 +11,7 @@
 // `title:` overrides its first heading). Everything here is pure, so the
 // links of every page can be checked in a test.
 
+import type { ThemeName } from '@graphite/react'
 import { helpRoot } from './helpTopics'
 
 export { helpRoot, helpUrl } from './helpTopics'
@@ -67,8 +68,13 @@ export type HelpContent = {
   language: string
   pages: ReadonlyMap<string, HelpPage>
   tree: HelpNode
-  /** The URL of an image a page refers to, or undefined if it is missing. */
-  image: (page: HelpPage, src: string) => string | undefined
+  /** The image files of the language, relative to content/<language>/. */
+  imageFiles: readonly string[]
+  /**
+   * The URL of an image a page refers to, or undefined if it is missing. In
+   * the dark theme, its dark twin (`a.dark.png` next to `a.png`) if there is one.
+   */
+  image: (page: HelpPage, src: string, theme?: ThemeName) => string | undefined
 }
 
 // --- Slugs ------------------------------------------------------------------
@@ -339,6 +345,18 @@ export function resolveImageFile(page: Pick<HelpPage, 'file'>, src: string): str
   return resolvePath(folderOf(page.file), src)
 }
 
+/**
+ * The dark twin of an image file: `images/a.png` → `images/a.dark.png`.
+ * Pages refer to the light one, which GitHub shows; the app shows the twin in
+ * the dark theme.
+ */
+export function darkImageFile(file: string): string {
+  return file.replace(/(\.[^./]+)?$/, (ext) => `.dark${ext}`)
+}
+
+/** Whether an image file is the dark twin of another. */
+export const isDarkImageFile = (file: string) => /\.dark(\.[^./]+)?$/.test(file)
+
 // --- Content by language ----------------------------------------------------------
 
 /** Builds the help of one language from files keyed "./content/<language>/<file>". */
@@ -358,9 +376,16 @@ export function buildContent(
     language,
     pages,
     tree: buildTree(pages.values()),
-    image: (page, src) => {
+    imageFiles: Object.keys(images)
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => key.slice(prefix.length))
+      .sort(),
+    image: (page, src, theme = 'light') => {
       const file = resolveImageFile(page, src)
-      return file === undefined ? undefined : images[`${prefix}${file}`]
+      if (file === undefined) return undefined
+      const light = images[`${prefix}${file}`]
+      if (light === undefined || theme === 'light') return light
+      return images[`${prefix}${darkImageFile(file)}`] ?? light
     },
   }
 }

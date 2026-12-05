@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   buildContent,
   buildTree,
+  darkImageFile,
   helpContent,
+  isDarkImageFile,
   parseFrontMatter,
   parsePage,
   resolveImageFile,
@@ -141,6 +143,33 @@ describe('content', () => {
     const start = content.pages.get('')!
     expect(content.image(start, 'images/a.png')).toBe('/assets/a.png')
     expect(content.image(start, 'images/b.png')).toBeUndefined()
+  })
+
+  it('show the dark twin of an image in the dark theme', () => {
+    const content = buildContent(
+      'en',
+      { './content/en/index.md': '# Help' },
+      {
+        './content/en/images/a.png': '/assets/a.png',
+        './content/en/images/a.dark.png': '/assets/a.dark.png',
+        './content/en/images/b.png': '/assets/b.png',
+      },
+    )
+    const start = content.pages.get('')!
+    expect(content.imageFiles).toEqual(['images/a.dark.png', 'images/a.png', 'images/b.png'])
+    expect(content.image(start, 'images/a.png', 'light')).toBe('/assets/a.png')
+    expect(content.image(start, 'images/a.png', 'dark')).toBe('/assets/a.dark.png')
+    // Without a twin, the light image in both themes.
+    expect(content.image(start, 'images/b.png', 'dark')).toBe('/assets/b.png')
+    expect(content.image(start, 'images/c.png', 'dark')).toBeUndefined()
+  })
+
+  it('name dark twins next to the light image', () => {
+    expect(darkImageFile('charts/images/a.png')).toBe('charts/images/a.dark.png')
+    expect(darkImageFile('images/a.b.webp')).toBe('images/a.b.dark.webp')
+    expect(isDarkImageFile('images/a.dark.png')).toBe(true)
+    expect(isDarkImageFile('images/a.png')).toBe(false)
+    expect(isDarkImageFile('images/dark.png')).toBe(false)
   })
 
   it('falls back to English', () => {

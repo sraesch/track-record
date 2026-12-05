@@ -1,4 +1,4 @@
-import { cx } from '@graphite/react'
+import { cx, useTheme } from '@graphite/react'
 import type { Element, ElementContent, Root } from 'hast'
 import { Link as LinkIcon } from 'lucide-react'
 import { createElement, useMemo, type ReactNode } from 'react'
@@ -51,6 +51,7 @@ type Props = {
  */
 export function HelpMarkdown({ content, page }: Props) {
   const { t } = useTranslation()
+  const { resolved: theme } = useTheme()
   const rehypePlugins = useMemo(() => [headingIds(page.titleSlug)], [page.titleSlug])
 
   const components = useMemo((): Components => {
@@ -104,7 +105,7 @@ export function HelpMarkdown({ content, page }: Props) {
         }
       },
       img: ({ src, alt }) => {
-        const url = typeof src === 'string' ? content.image(page, src) : undefined
+        const url = typeof src === 'string' ? content.image(page, src, theme) : undefined
         return url ? (
           <img className="tr-help-image" src={url} alt={alt ?? ''} loading="lazy" />
         ) : (
@@ -118,7 +119,7 @@ export function HelpMarkdown({ content, page }: Props) {
       h5: heading('h5'),
       h6: heading('h6'),
     }
-  }, [content, page, t])
+  }, [content, page, t, theme])
 
   return (
     <div className="tr-help-markdown">

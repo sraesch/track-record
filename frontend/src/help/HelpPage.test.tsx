@@ -53,9 +53,17 @@ describe('help', () => {
   })
 
   it('shows the images of a page', async () => {
+    localStorage.setItem('track-record.color-mode', 'light')
     renderApp('/help/charts/nodes/source')
     const image = await screen.findByRole('img', { name: /The Add node list/ })
     expect(image.getAttribute('src')).toMatch(/source-add\.png/)
+  })
+
+  it('shows the images in the dark theme', async () => {
+    localStorage.setItem('track-record.color-mode', 'dark')
+    renderApp('/help/charts/nodes/source')
+    const image = await screen.findByRole('img', { name: /The Add node list/ })
+    expect(image.getAttribute('src')).toMatch(/source-add\.dark\.png/)
   })
 
   it('searches and leads to the section of a hit', async () => {

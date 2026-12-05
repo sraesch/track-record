@@ -46,6 +46,13 @@ Options for search:
 - **Rendering as for attachments** ([ADR 0013](0013-attachment-previews.md)):
   react-markdown without the HTML in the Markdown; images only from the
   bundle.
+- **Screenshots in both themes**: next to `a.png`, which pages refer to and
+  GitHub shows, `a.dark.png`, which the app shows in the dark theme. A
+  convention rather than markup, since the help drops HTML such as
+  `<picture>`.
+- **Screenshots are taken by a script** (`npm run help:screenshots`,
+  Playwright) from the app with the seeded data, so both themes stay
+  alike and follow changes to the UI.
 - **The help replaces the app's side menu** with its own tree of pages; the
   title bar stays.
 - **The help, its index and MiniSearch load lazily** when `/help` opens.
@@ -55,7 +62,10 @@ Options for search:
 
 ## Consequences
 
-- A new dependency, MiniSearch.
+- New dependencies: MiniSearch, and Playwright for the screenshots (dev
+  only; its browser is installed by hand).
+- Every screenshot is stored twice, and new screenshots need a step in the
+  script. Retaking them needs the local stack with the seeded data.
 - Writing help means editing Markdown in the repository, through review and
   CI.
 - Every page grows the help chunk; screenshots are separate files, loaded

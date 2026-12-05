@@ -74,6 +74,7 @@ deploy/helm/test.sh               # Helm chart: lint, template, kubeconform, acc
 deploy/helm/install-test.sh       # install the chart into Docker Desktop Kubernetes and check it (KUBE_CONTEXT)
 deploy/helm/publish.sh 0.1.0 oci://ghcr.io/sraesch/charts   # package the chart (dry run without REGISTRY_PASSWORD)
 npm run seed                      # test data for UI development (in frontend/; needs an empty database, forward.sh)
+npm run help:screenshots          # retake the help's screenshots, light and dark (in frontend/; seeded stack, npm run dev)
 npm run generate:api              # regenerate src/api/schema.d.ts from backend/openapi/ui.json (in frontend/)
 ```
 
@@ -279,6 +280,9 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   `contentLinks.test.ts`. Views link in with `<HelpLink topic=...>`;
   topics are in `helpTopics.ts` (no page content, so cheap to import) and
   a test checks each page and section. Search is MiniSearch (`search.ts`).
+  Every image has a dark twin (`a.png` and `a.dark.png`, shown by the
+  theme); `scripts/help-screenshots.ts` takes both from the seeded app, so
+  add a new screenshot there, and retake them after a UI change they show.
 - The image (`frontend/Dockerfile`) is nginx serving the build and proxying
   `/ui/api` to `TR_UI_API_UPSTREAM`. `deploy/local/` runs the whole stack on
   Docker Desktop Kubernetes for trying the UI; it is not the Helm chart.

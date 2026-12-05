@@ -74,7 +74,8 @@
   chart editor and a glossary, in a tree of topics. Search finds the
   section a word is in. Every page and section has its own link to share,
   and the **?** next to the source and its run filter in the chart editor
-  opens the help about them.
+  opens the help about them. The screenshots in the help follow the color
+  mode, light or dark.
 
 ### Fixes
 
