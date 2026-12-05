@@ -103,10 +103,6 @@ of its latest run:
 A select latest on the source alone, without the group, would keep only
 the 19 frames of 2026-11-20, without these cases.
 
-> **Note:** The preview reads only the latest run of each source, so it
-> cannot show what select latest drops. The result appears when the chart
-> runs.
-
 ### After a match
 
 On the groups of a [match](match.md), select latest on **Frames** chooses

@@ -258,8 +258,16 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   (`.tr-page:has(> .tr-workspace)`): `NodeList.tsx` (nodes and the
   palette, whose types can be dragged onto the canvas) on the left, the
   canvas and `preview/PreviewDock.tsx` in the middle, inspector tabs on
-  the right. Previews run `POST /charts/run` with `until`
-  and `preview`; a save sends the revision the edit started from.
+  the right. Previews run `POST /charts/run` with `until` on all runs;
+  a save sends the revision the edit started from. The preview of a node
+  that is not a visualization is a tree loaded in parts
+  ([ADR 0027](docs/adr/0027-preview-of-a-node-on-demand.md)): `view`
+  asks for a page of a level or a frame's points (`service::charts::view`,
+  which also computes shared attributes and the fingerprint),
+  `preview/usePreviewTree.ts` loads what the rows in view need, and
+  `preview/TreePreview.tsx` draws only those rows with
+  `@tanstack/react-virtual`. Tests answer previews with `previewRun(tree)`
+  from `src/test/preview.ts`.
 - DSL expressions are edited with CodeMirror 6
   ([ADR 0016](docs/adr/0016-expression-editor.md)) through
   `<ExpressionField>` (`src/dsl/`, lazily loaded `editor` chunk).
@@ -380,7 +388,8 @@ rendering (react-markdown) for attachment previews in ADR 0013; charting
 library (Apache ECharts) in ADR 0015; expression editor (CodeMirror 6) in
 ADR 0016; dashboard grid (react-grid-layout) in ADR 0023; node graph of
 the chart editor (React Flow) in ADR 0024; in-app help (MiniSearch) in
-ADR 0025; help diagrams (Mermaid) in ADR 0026.
+ADR 0025; help diagrams (Mermaid) in ADR 0026; the preview tree loaded on
+demand (`@tanstack/react-virtual`) in ADR 0027.
 
 Releases ([ADR 0020](docs/adr/0020-release-process.md)): `develop` is merged
 `--no-ff` into `main` and tagged `vX.Y.Z`; the version is set in the backend

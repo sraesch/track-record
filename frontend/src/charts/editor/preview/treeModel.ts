@@ -1,175 +1,272 @@
-// The preview of a node as a tree (FR-23, docs/rest/chart-spec.md, "Frames,
-// points and groups"): groups, frames, their attributes and points. Pure, so
-// that what is shown, hoisted and open at first is tested without React.
-import type { ChartFrame, ChartGroup, ChartTree } from '../../render/data'
+// The preview of a node as a tree (FR-23, ADR 0027): the parts of the
+// node's output that are loaded, and the flat list of rows the tree shows
+// from them. Rows whose part is not loaded yet stand in for it, so the
+// list has its full length and the virtual scroller knows what to load.
+// Pure, so that it is tested without React.
+import type { components } from '../../../api/schema'
+import type { ChartPart } from '../../run/stream'
 
-type Attribute = ChartFrame['attributes'][string]
-export type NamedAttribute = { name: string; attribute: Attribute }
+type Schemas = components['schemas']
+export type ChartLevel = Schemas['ChartLevel']
+export type ChartPoints = Schemas['ChartPoints']
+export type LevelGroup = Schemas['LevelGroup']
+export type LevelFrame = Schemas['LevelFrame']
+export type ChartPoint = Schemas['ChartPoint']
+export type ChartColumn = Schemas['ChartColumn']
+export type AttrJson = Schemas['AttrJson']
+export type NamedAttribute = { name: string; attribute: AttrJson }
 
-/** Points shown per frame; the rest are counted. */
-export const pointsShown = 20
-/** Groups or frames shown per level; the rest are counted. */
-export const framesShown = 20
+/** Children or points asked for at a time. */
+export const pageSize = 100
 
-export type TreeNode =
-  /** A group with its key; its children are its groups or frames. */
-  | { kind: 'group'; id: string; group: ChartGroup; groups: number; frames: number; children: TreeNode[] }
-  /** Attributes that every frame below the parent has with one value. */
-  | { kind: 'shared'; id: string; frames: number; attributes: NamedAttribute[] }
-  /**
-   * A frame, named by the attributes it shows itself when it has
-   * siblings (the others are shown further up).
-   */
-  | { kind: 'frame'; id: string; frame: ChartFrame; n: number; named: NamedAttribute[]; children: TreeNode[] }
-  /** The attributes of a frame that are not shown further up. */
-  | { kind: 'attributes'; id: string; attributes: NamedAttribute[] }
-  /** The points of a frame, drawn as a table. */
-  | { kind: 'points'; id: string; frame: ChartFrame; n: number }
-  /** Groups or frames that are not shown, counted. */
-  | { kind: 'more'; id: string; count: number }
+/** A part to load: a page of the level at `path`, or of a frame's points. */
+export type PartRequest = { path: number[]; frame?: number; page: number }
 
-/** The frames of a tree, all levels down. */
-export function allFrames(tree: ChartTree): ChartFrame[] {
-  return [...(tree.frames ?? []), ...(tree.groups ?? []).flatMap((g) => allFrames(g.tree))]
+export function partKey(part: PartRequest): string {
+  const where = part.path.join('/')
+  return part.frame === undefined ? `L:${where}:${part.page}` : `P:${where}:${part.frame}:${part.page}`
 }
 
-function same(a: Attribute | undefined, b: Attribute | undefined): boolean {
-  return JSON.stringify(a) === JSON.stringify(b)
+type Pages<T> = { total: number; pages: Map<number, T> }
+type LevelPages = Pages<ChartLevel> & { frameCount: number; shared: NamedAttribute[] }
+
+/** What is loaded of a node's output, by level and by frame. */
+export type Store = {
+  levels: Map<string, LevelPages>
+  points: Map<string, Pages<ChartPoints>>
 }
+
+export const emptyStore = (): Store => ({ levels: new Map(), points: new Map() })
+
+const levelKey = (path: readonly number[]) => path.join('/')
+const frameKey = (path: readonly number[], frame: number) => `${levelKey(path)}:${frame}`
+
+function named(attributes: Record<string, AttrJson>): NamedAttribute[] {
+  return Object.keys(attributes)
+    .sort()
+    .map((name) => ({ name, attribute: attributes[name]! }))
+}
+
+/** `store` with the part that answered `request`, nested levels included. */
+export function addPart(store: Store, request: PartRequest, part: ChartPart): Store {
+  const next: Store = { levels: new Map(store.levels), points: new Map(store.points) }
+  if (part.kind === 'points') {
+    const key = frameKey(request.path, request.frame ?? 0)
+    const pages = new Map(next.points.get(key)?.pages)
+    pages.set(request.page, part.points)
+    next.points.set(key, { total: part.points.total, pages })
+    return next
+  }
+  const add = (path: number[], level: ChartLevel) => {
+    const key = levelKey(path)
+    const pages = new Map(next.levels.get(key)?.pages)
+    pages.set(Math.floor(level.offset / pageSize), level)
+    next.levels.set(key, {
+      total: level.total,
+      frameCount: level.frame_count,
+      shared: named(level.shared),
+      pages,
+    })
+    level.groups?.forEach((group, i) => {
+      if (group.level) add([...path, level.offset + i], group.level)
+    })
+  }
+  add(request.path, part.level)
+  return next
+}
+
+type Base = {
+  id: string
+  depth: number
+  parent: string | undefined
+  expandable: boolean
+  /** Its place among its siblings, from 1, and their number (aria-posinset, aria-setsize). */
+  pos: number
+  size: number
+}
+
+export type Row = Base &
+  (
+    | { kind: 'group'; group: LevelGroup }
+    | { kind: 'shared'; frames: number; attributes: NamedAttribute[] }
+    | { kind: 'attribute'; attribute: NamedAttribute }
+    | { kind: 'frame'; frame: LevelFrame; named: NamedAttribute[] }
+    | { kind: 'attributes'; attributes: NamedAttribute[] }
+    | { kind: 'points'; count: number }
+    | { kind: 'pointsHeader'; columns: ChartColumn[] }
+    | { kind: 'point'; point: ChartPoint; index: number }
+    /** Stands in for a child or point whose page is not loaded yet. */
+    | { kind: 'pending'; part: PartRequest }
+  )
+
+export const groupId = (path: readonly number[]) => `g:${levelKey(path)}`
+export const frameId = (path: readonly number[], index: number) => `f:${frameKey(path, index)}`
+const sharedId = (path: readonly number[]) => `s:${levelKey(path)}`
 
 /**
- * The attributes all `frames` have with the same value and unit, by name.
- * None for fewer than two frames: a single frame shows its own.
+ * The rows of the tree, top to bottom: every node whose parents are open,
+ * and a pending row for each child or point whose page is not loaded.
  */
-export function sharedAttributes(frames: readonly ChartFrame[]): NamedAttribute[] {
-  if (frames.length < 2) return []
-  const first = frames[0]!.attributes
-  return Object.keys(first)
-    .filter((name) => frames.every((f) => same(f.attributes[name], first[name])))
-    .sort()
-    .map((name) => ({ name, attribute: first[name]! }))
-}
-
-/** The tree of `tree`: what the preview shows, hoisting shared attributes. */
-export function buildTree(tree: ChartTree): TreeNode[] {
-  return level(tree, '', new Set())
-}
-
-function level(tree: ChartTree, path: string, above: ReadonlySet<string>): TreeNode[] {
-  const nodes: TreeNode[] = []
-  const hoisted = new Set(above)
-  const shared = sharedAttributes(allFrames(tree)).filter((a) => !above.has(a.name))
-  if (shared.length > 0) {
-    nodes.push({ kind: 'shared', id: `${path}shared`, frames: allFrames(tree).length, attributes: shared })
-    shared.forEach((a) => hoisted.add(a.name))
-  }
-  const groups = tree.groups ?? []
-  if (groups.length > 0) {
-    groups.slice(0, framesShown).forEach((group, i) => {
-      const id = `${path}g${i}`
-      // The key names the group already.
-      const below = new Set([...hoisted, ...group.key.map((k) => k.name)])
-      nodes.push({
-        kind: 'group',
-        id,
-        group,
-        groups: group.tree.groups?.length ?? 0,
-        frames: group.tree.frames?.length ?? 0,
-        children: level(group.tree, `${id}/`, below),
+export function buildRows(store: Store, open: ReadonlySet<string>): Row[] {
+  const rows: Row[] = []
+  const attributeRows = (parent: string, depth: number, list: NamedAttribute[]) => {
+    list.forEach((attribute, i) => {
+      rows.push({
+        kind: 'attribute',
+        id: `${parent}@${attribute.name}`,
+        depth,
+        parent,
+        expandable: false,
+        pos: i + 1,
+        size: list.length,
+        attribute,
       })
     })
-    if (groups.length > framesShown) {
-      nodes.push({ kind: 'more', id: `${path}more`, count: groups.length - framesShown })
-    }
-    return nodes
   }
-  const frames = tree.frames ?? []
-  frames.slice(0, framesShown).forEach((frame, i) => {
-    const id = `${path}f${i}`
-    const own = Object.keys(frame.attributes)
-      .filter((name) => !hoisted.has(name))
-      .sort()
-      .map((name) => ({ name, attribute: frame.attributes[name]! }))
-    const children: TreeNode[] = []
-    if (own.length > 0) children.push({ kind: 'attributes', id: `${id}/attributes`, attributes: own })
-    if (frame.points.length > 0) children.push({ kind: 'points', id: `${id}/points`, frame, n: i + 1 })
-    nodes.push({ kind: 'frame', id, frame, n: i + 1, named: frames.length > 1 ? own : [], children })
-  })
-  if (frames.length > framesShown) {
-    nodes.push({ kind: 'more', id: `${path}more`, count: frames.length - framesShown })
-  }
-  return nodes
-}
 
-/** Whether a node can be opened. */
-export function hasChildren(node: TreeNode): boolean {
-  switch (node.kind) {
-    case 'group':
-    case 'frame':
-      return node.children.length > 0
-    case 'shared':
-    case 'attributes':
-    case 'points':
-      return true
-    case 'more':
-      return false
-  }
-}
-
-/** The nodes below `node` in the tree (attributes are leaves of their own). */
-export function childrenOf(node: TreeNode): TreeNode[] {
-  return node.kind === 'group' || node.kind === 'frame' ? node.children : []
-}
-
-/**
- * What is open at first: the first group of each level, the first frame
- * and its attributes and points. Shared attributes start closed.
- */
-export function initiallyOpen(nodes: readonly TreeNode[]): Set<string> {
-  const open = new Set<string>()
-  let list = nodes
-  for (;;) {
-    const first = list.find((n) => n.kind === 'group' || n.kind === 'frame')
-    if (!first) return open
-    open.add(first.id)
-    if (first.kind === 'frame') {
-      first.children.forEach((c) => open.add(c.id))
-      return open
-    }
-    list = first.children
-  }
-}
-
-/** A row the tree shows, for moving with the keyboard. */
-export type Row = { id: string; parent: string | undefined; expandable: boolean }
-
-/** The id of the row of attribute `name` in a shared or attributes node. */
-export function attributeId(node: TreeNode, name: string): string {
-  return `${node.id}/@${name}`
-}
-
-/**
- * The rows that can be focused, top to bottom: every node whose parents
- * are open, and the attributes of open attribute nodes. Rows of `more` and
- * the table of points are not focused.
- */
-export function visibleRows(nodes: readonly TreeNode[], open: ReadonlySet<string>): Row[] {
-  const rows: Row[] = []
-  const walk = (list: readonly TreeNode[], parent: string | undefined) => {
-    for (const node of list) {
-      if (node.kind === 'more') continue
-      rows.push({ id: node.id, parent, expandable: hasChildren(node) })
-      if (!open.has(node.id)) continue
-      if (node.kind === 'shared' || node.kind === 'attributes') {
-        for (const a of node.attributes) {
-          rows.push({ id: attributeId(node, a.name), parent: node.id, expandable: false })
-        }
+  const walkPoints = (path: number[], frame: LevelFrame, parent: string, depth: number) => {
+    const loaded = store.points.get(frameKey(path, frame.index))
+    const size = frame.points + 1
+    rows.push({ kind: 'pointsHeader', id: `${parent}^`, depth, parent, expandable: false, pos: 1, size, columns: frame.columns })
+    for (let i = 0; i < frame.points; i++) {
+      const at = { pos: i + 2, size }
+      const page = Math.floor(i / pageSize)
+      const data = loaded?.pages.get(page)
+      const point = data?.points[i - data.offset]
+      const id = `${parent}#${i}`
+      if (!point) {
+        rows.push({ kind: 'pending', id, depth, parent, expandable: false, ...at, part: { path, frame: frame.index, page } })
+      } else {
+        rows.push({ kind: 'point', id, depth, parent, expandable: false, ...at, point, index: i })
       }
-      walk(childrenOf(node), node.id)
     }
   }
-  walk(nodes, undefined)
+
+  const walkLevel = (path: number[], depth: number, parent: string | undefined) => {
+    const level = store.levels.get(levelKey(path))
+    if (!level) {
+      const part = { path, page: 0 }
+      rows.push({ kind: 'pending', id: `?${levelKey(path)}`, depth, parent, expandable: false, pos: 1, size: 1, part })
+      return
+    }
+    const hasShared = level.shared.length > 0
+    const size = level.total + (hasShared ? 1 : 0)
+    if (hasShared) {
+      const id = sharedId(path)
+      rows.push({
+        kind: 'shared',
+        id,
+        depth,
+        parent,
+        expandable: true,
+        pos: 1,
+        size,
+        frames: level.frameCount,
+        attributes: level.shared,
+      })
+      if (open.has(id)) attributeRows(id, depth + 1, level.shared)
+    }
+    for (let i = 0; i < level.total; i++) {
+      const page = Math.floor(i / pageSize)
+      const data = level.pages.get(page)
+      const at = { pos: i + 1 + (hasShared ? 1 : 0), size }
+      if (!data) {
+        const part = { path, page }
+        rows.push({ kind: 'pending', id: `?${levelKey(path)}#${i}`, depth, parent, expandable: false, ...at, part })
+        continue
+      }
+      const group = data.groups?.[i - data.offset]
+      if (group) {
+        const childPath = [...path, i]
+        const id = groupId(childPath)
+        rows.push({ kind: 'group', id, depth, parent, expandable: group.frame_count > 0, ...at, group })
+        if (open.has(id)) walkLevel(childPath, depth + 1, id)
+        continue
+      }
+      const frame = data.frames?.[i - data.offset]
+      if (!frame) continue
+      const id = frameId(path, i)
+      const own = named(frame.attributes)
+      rows.push({
+        kind: 'frame',
+        id,
+        depth,
+        parent,
+        expandable: own.length > 0 || frame.points > 0,
+        ...at,
+        frame,
+        named: level.total > 1 ? own : [],
+      })
+      if (!open.has(id)) continue
+      const children = (own.length > 0 ? 1 : 0) + (frame.points > 0 ? 1 : 0)
+      if (own.length > 0) {
+        const attributesId = `a:${frameKey(path, i)}`
+        rows.push({
+          kind: 'attributes',
+          id: attributesId,
+          depth: depth + 1,
+          parent: id,
+          expandable: true,
+          pos: 1,
+          size: children,
+          attributes: own,
+        })
+        if (open.has(attributesId)) attributeRows(attributesId, depth + 2, own)
+      }
+      if (frame.points > 0) {
+        const pointsId = `p:${frameKey(path, i)}`
+        rows.push({
+          kind: 'points',
+          id: pointsId,
+          depth: depth + 1,
+          parent: id,
+          expandable: true,
+          pos: children,
+          size: children,
+          count: frame.points,
+        })
+        if (open.has(pointsId)) walkPoints(path, frame, pointsId, depth + 2)
+      }
+    }
+  }
+
+  walkLevel([], 0, undefined)
   return rows
+}
+
+/**
+ * What is open at first: the first group of each level that is loaded,
+ * and the first frame with its attributes and points. Shared attributes
+ * start closed.
+ */
+export function initiallyOpen(store: Store): Set<string> {
+  const open = new Set<string>()
+  const path: number[] = []
+  for (;;) {
+    const first = store.levels.get(levelKey(path))?.pages.get(0)
+    if (!first) return open
+    if (first.groups?.length) {
+      path.push(0)
+      open.add(groupId(path))
+      continue
+    }
+    if (first.frames?.length) {
+      const key = frameKey(path, 0)
+      open.add(frameId(path, 0))
+      open.add(`a:${key}`)
+      open.add(`p:${key}`)
+    }
+    return open
+  }
+}
+
+/** The parts the given rows wait for, each once. */
+export function pendingParts(rows: readonly Row[]): PartRequest[] {
+  const parts = new Map<string, PartRequest>()
+  for (const row of rows) {
+    if (row.kind === 'pending') parts.set(partKey(row.part), row.part)
+  }
+  return [...parts.values()]
 }
 
 /** What a key does: the row to focus and the row to open or close. */
@@ -194,7 +291,6 @@ export function keyTarget(
     case 'ArrowRight':
       if (!row.expandable) return {}
       if (!open.has(row.id)) return { toggle: row.id }
-      // The first row below it, if it has one that is focused.
       return rows[at + 1]?.parent === row.id ? { focus: rows[at + 1]!.id } : {}
     case 'ArrowLeft':
       if (row.expandable && open.has(row.id)) return { toggle: row.id }
@@ -205,4 +301,12 @@ export function keyTarget(
     default:
       return undefined
   }
+}
+
+/** Whether `store` holds the part `request` asks for. */
+export function hasPart(store: Store, request: PartRequest): boolean {
+  if (request.frame === undefined) {
+    return store.levels.get(levelKey(request.path))?.pages.has(request.page) ?? false
+  }
+  return store.points.get(frameKey(request.path, request.frame))?.pages.has(request.page) ?? false
 }

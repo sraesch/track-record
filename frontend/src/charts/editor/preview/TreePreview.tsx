@@ -1,226 +1,220 @@
-import { ChevronRight } from 'lucide-react'
-import {
-  createContext,
-  type CSSProperties,
-  type KeyboardEvent,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { observeElementRect, useVirtualizer } from '@tanstack/react-virtual'
 import type { TFunction } from 'i18next'
+import { ChevronRight } from 'lucide-react'
+import { type CSSProperties, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Table } from '../../../ui'
-import type { ChartFrame, ChartTree } from '../../render/data'
+import { Spinner } from '../../../ui'
 import { formatValue, keyLabel } from '../../render/labels'
+import { ExcludedNote, RunFailed, Running } from '../../run/ChartRunView'
 import {
-  attributeId,
-  buildTree,
-  childrenOf,
-  hasChildren,
-  initiallyOpen,
+  type AttrJson,
+  type ChartColumn,
   keyTarget,
   type NamedAttribute,
-  pointsShown,
-  type TreeNode,
-  visibleRows,
+  partKey,
+  pendingParts,
+  type Row,
 } from './treeModel'
+import type { PreviewTree } from './usePreviewTree'
 
-type TreeState = {
-  open: ReadonlySet<string>
-  focused: string | undefined
-  /** A key pressed on the focused row. */
-  key: (event: KeyboardEvent<HTMLLIElement>) => void
-  toggle: (id: string) => void
-  focus: (id: string) => void
-  register: (id: string, element: HTMLLIElement | null) => void
-}
+/** Height of a row in pixels; every row of the tree is one line. */
+export const rowHeight = 26
+/** Rows drawn above and below the ones in view. */
+const overscan = 12
+/** The height assumed for a scroller without layout (jsdom, a hidden pane). */
+const fallbackHeight = 600
 
-const TreeContext = createContext<TreeState | null>(null)
-
-function useTree(): TreeState {
-  const state = useContext(TreeContext)
-  if (!state) throw new Error('TreeContext missing')
-  return state
-}
+/**
+ * Measures the scroller as the virtualizer does, but gives a scroller that
+ * has no height yet a screen's worth, so that rows are drawn without layout.
+ */
+const observeRect: typeof observeElementRect = (instance, onRect) =>
+  observeElementRect(instance, (rect) =>
+    onRect(rect.height > 0 ? rect : { width: rect.width, height: fallbackHeight }),
+  )
 
 /**
  * What a node that is not a visualization produces (docs/rest/chart-spec.md,
  * "Frames, points and groups"), as a tree (WAI-ARIA tree view): groups by
  * their keys, frames named by what sets them apart, their attributes and
- * points. Attributes that every frame below a level shares are shown once
- * there. The first path is open at first.
+ * points, on all runs. Only the rows in view are drawn, and only the parts
+ * of the output that they show are loaded (ADR 0027).
  */
-export function TreePreview({ tree }: { tree: ChartTree }) {
+export function TreePreview({ tree }: { tree: PreviewTree }) {
   const { t } = useTranslation()
-  const nodes = useMemo(() => buildTree(tree), [tree])
-  const [open, setOpen] = useState(() => initiallyOpen(nodes))
-  const [focused, setFocused] = useState<string>()
-  const elements = useRef(new Map<string, HTMLLIElement>())
-  // Set when the keyboard moves the focus, so the row gets the DOM focus.
-  const moved = useRef(false)
-  const rows = useMemo(() => visibleRows(nodes, open), [nodes, open])
-  // The row that takes the tab: the focused one while it is shown.
-  const current = rows.some((r) => r.id === focused) ? focused : rows[0]?.id
-
-  useEffect(() => {
-    if (!moved.current || current === undefined) return
-    moved.current = false
-    elements.current.get(current)?.focus()
-  }, [current])
-
-  const state: TreeState = {
-    open,
-    focused: current,
-    key: (event) => {
-      const target = keyTarget(event.key, rows, current, open)
-      if (!target) return
-      event.preventDefault()
-      if (target.toggle !== undefined) state.toggle(target.toggle)
-      if (target.focus !== undefined) {
-        moved.current = true
-        setFocused(target.focus)
-      }
-    },
-    toggle: (id) =>
-      setOpen((o) => {
-        const next = new Set(o)
-        if (!next.delete(id)) next.add(id)
-        return next
-      }),
-    focus: setFocused,
-    register: (id, element) => {
-      if (element) elements.current.set(id, element)
-      else elements.current.delete(id)
-    },
-  }
-
-  const frames = tree.frames ?? []
-  const groups = tree.groups ?? []
-  if (groups.length === 0 && frames.length === 0) {
+  if (tree.pending) return <Running progress={tree.progress} />
+  if (tree.error) return <RunFailed error={tree.error as Error} onRetry={() => tree.retry()} />
+  if (tree.rows.length === 0) {
     return <p className="ui-text ui-secondary">{t('chartEditor.preview.empty')}</p>
   }
-
   return (
     <div className="tr-preview-tree">
-      <p className="ui-text ui-secondary">
-        {groups.length > 0
-          ? t('chartEditor.preview.groups', { count: groups.length })
-          : t('chartEditor.preview.frames', { count: frames.length })}
-      </p>
-      <TreeContext.Provider value={state}>
-        <ul role="tree" aria-label={t('chartEditor.preview.tree')} className="tr-tree">
-          {nodes.map((node) => (
-            <NodeItem key={node.id} node={node} level={1} />
-          ))}
-        </ul>
-      </TreeContext.Provider>
+      <Rows tree={tree} />
+      {tree.excluded && <ExcludedNote excluded={tree.excluded} />}
     </div>
   )
 }
 
-function NodeItem({ node, level }: { node: TreeNode; level: number }) {
+function Rows({ tree }: { tree: PreviewTree }) {
   const { t } = useTranslation()
-  if (node.kind === 'more') {
-    return (
-      <li role="none" className="tr-tree-more ui-text ui-secondary" style={indent(level)}>
-        {t('chartEditor.preview.more', { count: node.count })}
-      </li>
-    )
+  const { rows, open } = tree
+  const list = useRef<HTMLDivElement>(null)
+  const [scroller, setScroller] = useState<HTMLElement | null>(null)
+  const [margin, setMargin] = useState(0)
+  const [focused, setFocused] = useState<string>()
+  // Set when the keyboard moves the focus, so the row gets the DOM focus.
+  const moved = useRef(false)
+
+  // The tree scrolls with the dock it sits in; alone (in tests), with the
+  // box around it.
+  useLayoutEffect(() => {
+    const element = list.current
+    setScroller(element?.closest<HTMLElement>('.tr-dock-body') ?? element?.parentElement ?? null)
+  }, [])
+  // Where the rows start within the scroller (the values form is above).
+  useLayoutEffect(() => {
+    if (!scroller || !list.current) return
+    const top =
+      list.current.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+    if (Math.abs(top - margin) > 0.5) setMargin(top)
+  }, [scroller, rows.length, margin])
+
+  // The virtualizer changes in place; the compiler leaves this component
+  // unmemoized, which it is meant to be.
+  // oxlint-disable-next-line react/incompatible-library
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scroller,
+    estimateSize: () => rowHeight,
+    getItemKey: (index) => rows[index]!.id,
+    overscan,
+    scrollMargin: margin,
+    observeElementRect: observeRect,
+  })
+  const items = virtualizer.getVirtualItems()
+  const first = items[0]?.index ?? 0
+  const last = items.at(-1)?.index ?? -1
+
+  // Load what the rows in view wait for, once scrolling stops.
+  const { load } = tree
+  const scrolling = virtualizer.isScrolling
+  useEffect(() => {
+    if (scrolling) return
+    load(pendingParts(rows.slice(first, last + 1)))
+  }, [rows, first, last, scrolling, load])
+
+  // The row that takes the tab: the focused one while it is drawn,
+  // otherwise the first one drawn.
+  const index = rows.findIndex((r) => r.id === focused)
+  const drawn = index >= first && index <= last
+  const tabRow = drawn ? focused : rows[first]?.id
+
+  useEffect(() => {
+    if (!moved.current || focused === undefined || !drawn) return
+    moved.current = false
+    list.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(focused)}"]`)?.focus()
+  }, [focused, drawn])
+
+  const onKey = (event: KeyboardEvent, row: Row) => {
+    const target = keyTarget(event.key, rows, row.id, open)
+    if (!target) return
+    event.preventDefault()
+    if (target.toggle !== undefined) tree.toggle(target.toggle)
+    if (target.focus !== undefined) {
+      moved.current = true
+      setFocused(target.focus)
+      const at = rows.findIndex((r) => r.id === target.focus)
+      if (at >= 0) virtualizer.scrollToIndex(at, { align: 'auto' })
+    }
   }
+
   return (
-    <Item id={node.id} level={level} expandable={hasChildren(node)} label={<NodeLabel node={node} />}>
-      {(node.kind === 'shared' || node.kind === 'attributes') &&
-        node.attributes.map((a) => <AttributeItem key={a.name} id={attributeId(node, a.name)} attribute={a} level={level + 1} />)}
-      {node.kind === 'points' && (
-        <li role="none" className="tr-tree-points" style={indent(level + 1)}>
-          <Points frame={node.frame} n={node.n} />
-        </li>
-      )}
-      {childrenOf(node).map((child) => (
-        <NodeItem key={child.id} node={child} level={level + 1} />
-      ))}
-    </Item>
+    <div
+      ref={list}
+      role="tree"
+      aria-label={t('chartEditor.preview.tree')}
+      className="tr-tree"
+      style={{ height: virtualizer.getTotalSize() }}
+    >
+      {items.map((item) => {
+        const row = rows[item.index]!
+        return (
+          <RowItem
+            key={item.key}
+            row={row}
+            open={open.has(row.id)}
+            tabbable={row.id === tabRow}
+            top={item.start - margin}
+            tree={tree}
+            onFocus={() => setFocused(row.id)}
+            onKey={(event) => onKey(event, row)}
+          />
+        )
+      })}
+    </div>
   )
 }
 
-/** The padding that indents a row of `level`. */
-function indent(level: number) {
-  return { '--tr-tree-level': level - 1 } as CSSProperties
-}
-
-function Item({
-  id,
-  level,
-  expandable,
-  label,
-  children,
+function RowItem({
+  row,
+  open,
+  tabbable,
+  top,
+  tree,
+  onFocus,
+  onKey,
 }: {
-  id: string
-  level: number
-  expandable: boolean
-  label: ReactNode
-  children?: ReactNode
+  row: Row
+  open: boolean
+  tabbable: boolean
+  top: number
+  tree: PreviewTree
+  onFocus: () => void
+  onKey: (event: KeyboardEvent) => void
 }) {
-  const tree = useTree()
-  const labelId = useId()
-  const isOpen = expandable && tree.open.has(id)
+  const isOpen = row.expandable && open
+  const style = { transform: `translateY(${top}px)`, '--tr-tree-level': row.depth } as CSSProperties
   return (
-    <li
-      ref={(element) => tree.register(id, element)}
+    <div
       role="treeitem"
-      aria-level={level}
-      aria-expanded={expandable ? isOpen : undefined}
-      aria-labelledby={labelId}
-      tabIndex={tree.focused === id ? 0 : -1}
-      className="tr-tree-item"
-      onFocus={(event) => {
-        if (event.target === event.currentTarget) tree.focus(id)
-      }}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget) tree.key(event)
-      }}
-      onClick={(event) => {
-        // Only a click on the own row, not on a row or table below it.
-        const row = (event.target as Element).closest('.tr-tree-row')
-        if (row?.parentElement !== event.currentTarget) return
-        tree.focus(id)
-        if (expandable) tree.toggle(id)
+      data-row={row.id}
+      aria-level={row.depth + 1}
+      aria-posinset={row.pos}
+      aria-setsize={row.size}
+      aria-expanded={row.expandable ? isOpen : undefined}
+      tabIndex={tabbable ? 0 : -1}
+      className="tr-tree-row"
+      data-kind={row.kind}
+      style={style}
+      onFocus={onFocus}
+      onKeyDown={onKey}
+      onClick={() => {
+        onFocus()
+        if (row.expandable) tree.toggle(row.id)
       }}
     >
-      <div id={labelId} className="tr-tree-row" style={indent(level)}>
-        <span className="tr-tree-chevron" aria-hidden data-open={isOpen || undefined}>
-          {expandable && <ChevronRight size={14} />}
-        </span>
-        {label}
-      </div>
-      {isOpen && (
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a group of a WAI-ARIA tree
-        <ul role="group" className="tr-tree-group" style={indent(level)}>
-          {children}
-        </ul>
-      )}
-    </li>
+      <span className="tr-tree-chevron" aria-hidden data-open={isOpen || undefined}>
+        {row.expandable && <ChevronRight size={14} />}
+      </span>
+      <RowLabel row={row} tree={tree} />
+    </div>
   )
 }
 
-function NodeLabel({ node }: { node: Exclude<TreeNode, { kind: 'more' }> }) {
+function RowLabel({ row, tree }: { row: Row; tree: PreviewTree }) {
   const { t } = useTranslation()
-  switch (node.kind) {
+  switch (row.kind) {
     case 'group': {
-      const key = keyLabel(node.group.key, t) || t('chartEditor.preview.noKey')
+      const key = keyLabel(row.group.key, t) || t('chartEditor.preview.noKey')
       return (
         <>
           <span className="tr-tree-name tr-tree-key" title={key}>
             {key}
           </span>{' '}
           <span className="tr-tree-meta">
-            {node.groups > 0
-              ? t('chartEditor.preview.groups', { count: node.groups })
-              : t('chartEditor.preview.frames', { count: node.frames })}
+            {row.group.groups > 0
+              ? t('chartEditor.preview.groups', { count: row.group.groups })
+              : t('chartEditor.preview.frames', { count: row.group.frame_count })}
           </span>
         </>
       )
@@ -228,44 +222,109 @@ function NodeLabel({ node }: { node: Exclude<TreeNode, { kind: 'more' }> }) {
     case 'shared':
       return (
         <>
-          <span className="tr-tree-name">{t('chartEditor.preview.shared', { count: node.frames })}</span>{' '}
-          <span className="tr-tree-meta">{t('chartEditor.preview.attributeCount', { count: node.attributes.length })}</span>
-        </>
-      )
-    case 'frame':
-      return (
-        <>
-          <span className="tr-tree-name">{t('chartEditor.preview.frameName', { n: node.n })}</span>
-          {' '}
-          {node.named.length > 0 && (
-            <span className="tr-tree-detail ui-code" title={attributeText(node.named, t)}>
-              {attributeText(node.named, t)}
-            </span>
-          )}
+          <span className="tr-tree-name">{t('chartEditor.preview.shared', { count: row.frames })}</span>{' '}
           <span className="tr-tree-meta">
-            {t('chartEditor.preview.pointCount', { count: node.frame.points.length })}
-            {node.frame.input ? ` · ${t('chartEditor.preview.input', { input: node.frame.input })}` : ''}
+            {t('chartEditor.preview.attributeCount', { count: row.attributes.length })}
           </span>
         </>
       )
+    case 'frame': {
+      const text = attributeText(row.named, t)
+      return (
+        <>
+          <span className="tr-tree-name">{t('chartEditor.preview.frameName', { n: row.frame.index + 1 })}</span>{' '}
+          {text && (
+            <span className="tr-tree-detail ui-code" title={text}>
+              {text}
+            </span>
+          )}{' '}
+          <span className="tr-tree-meta">
+            {t('chartEditor.preview.pointCount', { count: row.frame.points })}
+            {row.frame.input ? ` · ${t('chartEditor.preview.input', { input: row.frame.input })}` : ''}
+          </span>
+        </>
+      )
+    }
     case 'attributes':
       return (
         <>
           <span className="tr-tree-name">{t('chartEditor.preview.attributes')}</span>{' '}
-          <span className="tr-tree-meta">{t('chartEditor.preview.attributeCount', { count: node.attributes.length })}</span>
+          <span className="tr-tree-meta">
+            {t('chartEditor.preview.attributeCount', { count: row.attributes.length })}
+          </span>
         </>
       )
     case 'points':
       return (
         <>
           <span className="tr-tree-name">{t('chartEditor.preview.pointsTitle')}</span>{' '}
-          <span className="tr-tree-meta">{t('chartEditor.preview.pointCount', { count: node.frame.points.length })}</span>
+          <span className="tr-tree-meta">{t('chartEditor.preview.pointCount', { count: row.count })}</span>
         </>
       )
+    case 'attribute':
+      return (
+        <span className="tr-tree-attribute">
+          <span className="ui-code">{row.attribute.name}</span> <span>{value(row.attribute.attribute, t)}</span>
+        </span>
+      )
+    case 'pointsHeader':
+      return (
+        <span className="tr-tree-cells tr-tree-head">
+          {row.columns.map((c) => (
+            <span key={c.name}>{columnName(c, t)}</span>
+          ))}
+        </span>
+      )
+    case 'point':
+      return (
+        <span className="tr-tree-cells">
+          {row.point.values.map((v, i) => (
+            <span key={i}>{formatValue(v ?? null, '', t, { exact: true })}</span>
+          ))}
+          {row.point.attributes && Object.keys(row.point.attributes).length > 0 && (
+            <span className="tr-tree-detail ui-code">{attributeText(named(row.point.attributes), t)}</span>
+          )}
+        </span>
+      )
+    case 'pending': {
+      if (tree.errors.has(partKey(row.part))) {
+        return (
+          <span className="tr-tree-failed">
+            {t('chartEditor.preview.partFailed')}{' '}
+            <button
+              type="button"
+              className="ui-btn-link"
+              tabIndex={-1}
+              onClick={(event) => {
+                event.stopPropagation()
+                tree.retry(row.part)
+              }}
+            >
+              {t('chartEditor.preview.retry')}
+            </button>
+          </span>
+        )
+      }
+      return (
+        <span className="tr-tree-pending ui-secondary">
+          <Spinner size={12} /> {t('chartEditor.preview.loading')}
+        </span>
+      )
+    }
   }
 }
 
-function value(a: NamedAttribute['attribute'], t: TFunction): string {
+function named(attributes: Record<string, AttrJson>): NamedAttribute[] {
+  return Object.keys(attributes)
+    .sort()
+    .map((name) => ({ name, attribute: attributes[name]! }))
+}
+
+function columnName(c: ChartColumn, t: TFunction): string {
+  return c.unit ? t('common.valueWithUnit', { value: c.name, unit: c.unit }) : c.name
+}
+
+function value(a: AttrJson, t: TFunction): string {
   return formatValue(a.value, a.unit ?? '', t, { exact: true })
 }
 
@@ -273,69 +332,4 @@ function attributeText(attributes: readonly NamedAttribute[], t: TFunction): str
   return attributes
     .map((a) => t('charts.keyPart', { name: a.name, value: value(a.attribute, t) }))
     .join(t('charts.keySeparator'))
-}
-
-function AttributeItem({ id, attribute, level }: { id: string; attribute: NamedAttribute; level: number }) {
-  const { t } = useTranslation()
-  return (
-    <Item
-      id={id}
-      level={level}
-      expandable={false}
-      label={
-        <span className="tr-tree-attribute">
-          <span className="ui-code">{attribute.name}</span>{' '}
-          <span>{value(attribute.attribute, t)}</span>
-        </span>
-      }
-    />
-  )
-}
-
-function More({ shown, total }: { shown: number; total: number }) {
-  const { t } = useTranslation()
-  if (total <= shown) return null
-  return <p className="ui-text ui-secondary">{t('chartEditor.preview.more', { count: total - shown })}</p>
-}
-
-function Points({ frame, n }: { frame: ChartFrame; n: number }) {
-  const { t } = useTranslation()
-  // Attributes of points are shown where some point has its own.
-  const pointAttributes = [
-    ...new Set(frame.points.flatMap((p) => Object.keys(p.attributes ?? {}))),
-  ].sort()
-  return (
-    <div className="tr-tree-table">
-      <Table aria-label={t('chartEditor.preview.points', { n })}>
-        <thead>
-          <tr>
-            {frame.columns.map((c) => (
-              <th key={c.name} className="g-r">
-                {c.unit ? t('common.valueWithUnit', { value: c.name, unit: c.unit }) : c.name}
-              </th>
-            ))}
-            {pointAttributes.map((name) => (
-              <th key={name}>{name}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {frame.points.slice(0, pointsShown).map((point, index) => (
-            <tr key={index}>
-              {frame.columns.map((c, i) => (
-                <td key={c.name} className="g-r">
-                  {formatValue(point.values[i] ?? null, '', t, { exact: true })}
-                </td>
-              ))}
-              {pointAttributes.map((name) => {
-                const a = point.attributes?.[name] ?? frame.attributes[name]
-                return <td key={name}>{a ? value(a, t) : ''}</td>
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-      <More shown={pointsShown} total={frame.points.length} />
-    </div>
-  )
 }

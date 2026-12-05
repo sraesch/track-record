@@ -196,8 +196,7 @@ too; the attribute `sample.warmup` tells them apart.
 ## What a source produces
 
 Select the source to see its result in the **Preview** below the graph. The
-preview is **partial**: each source reads only the latest run of its
-filter, so that it stays fast.
+preview reads all runs of the source's filter.
 
 ![The preview of the source: Partial, 19 frames, and frame 1 with one point and its attributes](images/source-preview.png)
 
@@ -205,7 +204,9 @@ The preview is a tree: groups by their key, then the frames, each named
 by the attributes that set it apart from the others (`run.id: …`). The
 first path is open; click a row or use the arrow keys to open and close
 the others. Attributes that all frames share are shown once, under
-**Shared by all … frames**, and not again in each frame.
+**Shared by all … frames**, and not again in each frame. The preview loads
+only what is open and in view: a long list fills in as you scroll, and the
+points of a frame load when you open them.
 
 For each [frame](../../glossary.md#frame), the preview shows its **attributes** and its **points**:
 

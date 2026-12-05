@@ -525,8 +525,10 @@ The settings that the sections above leave open, as
   names a node other than the visualization. A run with `until` does not
   need a visualization yet, and problems of nodes that `until` does not
   need do not stop it (problems of the spec itself do); a whole run needs
-  the visualization and every node to be valid. The editor uses this for the selected
-  node.
+  the visualization and every node to be valid. The editor previews the
+  selected node on all runs and loads its output in parts (`view`, see
+  [Parts of a node's output](charts.md#parts-of-a-nodes-output)): a level
+  at a time, and the points of a frame when they are shown.
 - **Export** (FR-20): with `format` `csv`, `json` or `parquet`, a run
   streams the data that reaches the visualization as a file, one row per
   point with its attributes and columns. A column or attribute with a

@@ -4,7 +4,8 @@
 //! Before anything streams, a run reads the spec, binds the values of its
 //! variables, validates it and selects the samples of every source it
 //! needs; errors there are problem details. Then it streams NDJSON events
-//! (`start`, `progress`, one `result`, then `done` or `error`), or, with
+//! (`start`, `progress`, one `result` (or with `view` one `level` or
+//! `points`, [`super::view`]), then `done` or `error`), or, with
 //! `format`, a file of the data that reaches the visualization.
 //!
 //! All reads happen in one read-only `REPEATABLE READ` transaction
@@ -25,8 +26,9 @@ use track_record_core::units::UnitCatalogue;
 use super::annotations;
 use super::env::ChartEnv;
 use super::export;
-use super::model::{ChartEvent, RunChart, SourceSamples};
+use super::model::{ChartEvent, RunChart, SourceSamples, ViewRequest};
 use super::source::{Budget, Limits, Selected, select};
+use super::view::{self, Part};
 use crate::error::{ApiError, ApiResult};
 use crate::service::dataset::Excluded;
 use crate::service::table::ExportFormat;
@@ -153,11 +155,21 @@ impl Prepared {
 /// Starts a run. Errors in the request, the spec or the selection of the
 /// sources are returned before streaming; later errors end the stream.
 pub async fn run(pool: &PgPool, limits: Limits, req: RunChart) -> ApiResult<RunOutput> {
-    if req.format.is_some() && (req.until.is_some() || req.preview || req.max_points.is_some()) {
+    if req.format.is_some()
+        && (req.until.is_some() || req.preview || req.max_points.is_some() || req.view.is_some())
+    {
         return Err(ApiError::bad_request(
             "format exports the data that reaches the visualization; \
-             it does not go with until, preview or max_points",
+             it does not go with until, preview, max_points or view",
         ));
+    }
+    if let Some(v) = &req.view {
+        if req.until.is_none() {
+            return Err(ApiError::bad_request(
+                "view loads a part of the output of a node; it needs until",
+            ));
+        }
+        view::check(v)?;
     }
     if req.max_points.is_some_and(|m| m < 2) {
         return Err(ApiError::bad_request("max_points must be at least 2"));
@@ -185,7 +197,7 @@ pub async fn run(pool: &PgPool, limits: Limits, req: RunChart) -> ApiResult<RunO
         None => {
             let (tx, rx) = mpsc::channel(64);
             let max_points = req.max_points.unwrap_or(DEFAULT_MAX_POINTS);
-            tokio::spawn(stream(pool.clone(), prepared, max_points, tx));
+            tokio::spawn(stream(pool.clone(), prepared, max_points, req.view, tx));
             Ok(RunOutput::Events(rx))
         }
     }
@@ -321,7 +333,13 @@ async fn evaluate(
 }
 
 /// The NDJSON events of a run.
-async fn stream(pool: PgPool, prepared: Prepared, max_points: usize, tx: mpsc::Sender<ChartEvent>) {
+async fn stream(
+    pool: PgPool,
+    prepared: Prepared,
+    max_points: usize,
+    view: Option<ViewRequest>,
+    tx: mpsc::Sender<ChartEvent>,
+) {
     let node = prepared.node();
     let partial = prepared.partial;
     let total = prepared.total_samples();
@@ -355,8 +373,35 @@ async fn stream(pool: PgPool, prepared: Prepared, max_points: usize, tx: mpsc::S
         )
     })
     .await;
-    let event = match result {
-        Ok((mut tree, excluded)) => {
+    let event = match (result, view) {
+        (Ok((tree, excluded)), Some(view)) => {
+            // Hashing and slicing walk the whole tree: off the async runtime.
+            let sliced = tokio::task::spawn_blocking(move || view::part(&tree, &view)).await;
+            match sliced {
+                Ok(Ok((fingerprint, Part::Level(level)))) => ChartEvent::Level {
+                    node,
+                    fingerprint,
+                    level,
+                    excluded,
+                },
+                Ok(Ok((fingerprint, Part::Points(points)))) => ChartEvent::Points {
+                    node,
+                    fingerprint,
+                    points,
+                },
+                Ok(Err(e)) => {
+                    let _ = tx.send(Failure::Api(e).event()).await;
+                    return;
+                }
+                Err(e) => {
+                    let _ = tx
+                        .send(Failure::Api(ApiError::Internal(e.into())).event())
+                        .await;
+                    return;
+                }
+            }
+        }
+        (Ok((mut tree, excluded)), None) => {
             let annotations = if annotations {
                 match annotations::covering(&pool, &tree).await {
                     Ok(a) => Some(a),
@@ -394,8 +439,8 @@ async fn stream(pool: PgPool, prepared: Prepared, max_points: usize, tx: mpsc::S
                 annotations,
             }
         }
-        Err(Failure::Cancelled) => return,
-        Err(f) => {
+        (Err(Failure::Cancelled), _) => return,
+        (Err(f), _) => {
             let _ = tx.send(f.event()).await;
             return;
         }

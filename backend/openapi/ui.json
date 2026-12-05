@@ -3491,6 +3491,71 @@
           },
           {
             "type": "object",
+            "description": "With `view`: a page of a level, in place of `result`.",
+            "required": [
+              "node",
+              "fingerprint",
+              "level",
+              "excluded",
+              "type"
+            ],
+            "properties": {
+              "excluded": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Excluded"
+                },
+                "propertyNames": {
+                  "type": "string"
+                }
+              },
+              "fingerprint": {
+                "type": "string",
+                "description": "A hash of the node's output; name it in the next `view` of\nthis preview."
+              },
+              "level": {
+                "$ref": "#/components/schemas/ChartLevel"
+              },
+              "node": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "level"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "With `view` and `frame`: a page of the points of a frame, in place\nof `result`.",
+            "required": [
+              "node",
+              "fingerprint",
+              "points",
+              "type"
+            ],
+            "properties": {
+              "fingerprint": {
+                "type": "string"
+              },
+              "node": {
+                "type": "string"
+              },
+              "points": {
+                "$ref": "#/components/schemas/ChartPoints"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "points"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
             "required": [
               "type"
             ],
@@ -3606,6 +3671,63 @@
           }
         }
       },
+      "ChartLevel": {
+        "type": "object",
+        "description": "A page of the children of one level of a node's output.",
+        "required": [
+          "total",
+          "offset",
+          "frame_count",
+          "shared"
+        ],
+        "properties": {
+          "frame_count": {
+            "type": "integer",
+            "description": "Frames in the whole level, all groups down.",
+            "minimum": 0
+          },
+          "frames": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LevelFrame"
+            },
+            "description": "The frames from `offset`; absent for a level of groups."
+          },
+          "groups": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LevelGroup"
+            },
+            "description": "The groups from `offset`; absent for a level of frames."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The index of the first child returned.",
+            "minimum": 0
+          },
+          "shared": {
+            "type": "object",
+            "description": "Attributes that every frame of the level has with one value, apart\nfrom those of the levels above and the keys of the groups on the\npath. None for fewer than two frames.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttrJson"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Children of the level: groups or frames.",
+            "minimum": 0
+          }
+        }
+      },
       "ChartLine": {
         "anyOf": [
           {
@@ -3643,6 +3765,40 @@
               ],
               "format": "double"
             }
+          }
+        }
+      },
+      "ChartPoints": {
+        "type": "object",
+        "description": "A page of the points of one frame.",
+        "required": [
+          "total",
+          "offset",
+          "columns",
+          "points"
+        ],
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartColumn"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The index of the first point returned.",
+            "minimum": 0
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartPoint"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Points of the frame.",
+            "minimum": 0
           }
         }
       },
@@ -4582,6 +4738,89 @@
         },
         "additionalProperties": false
       },
+      "LevelFrame": {
+        "type": "object",
+        "description": "A frame of a level, without its points.",
+        "required": [
+          "index",
+          "attributes",
+          "columns",
+          "points"
+        ],
+        "properties": {
+          "attributes": {
+            "type": "object",
+            "description": "Its attributes that the levels above do not share.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttrJson"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartColumn"
+            }
+          },
+          "index": {
+            "type": "integer",
+            "description": "Its index in the level.",
+            "minimum": 0
+          },
+          "input": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The input of a match the frame came from."
+          },
+          "points": {
+            "type": "integer",
+            "description": "Number of points.",
+            "minimum": 0
+          }
+        }
+      },
+      "LevelGroup": {
+        "type": "object",
+        "description": "A group of a level, without its members.",
+        "required": [
+          "key",
+          "groups",
+          "frame_count"
+        ],
+        "properties": {
+          "frame_count": {
+            "type": "integer",
+            "description": "Frames in it, all groups down.",
+            "minimum": 0
+          },
+          "groups": {
+            "type": "integer",
+            "description": "Groups directly below it; 0 if its members are frames.",
+            "minimum": 0
+          },
+          "key": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyValue"
+            }
+          },
+          "level": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChartLevel",
+                "description": "The first page of its own level: given for the first group of the\nfirst page, down the tree, where a preview opens at first."
+              }
+            ]
+          }
+        }
+      },
       "LevelShape": {
         "oneOf": [
           {
@@ -5068,6 +5307,17 @@
             "propertyNames": {
               "type": "string"
             }
+          },
+          "view": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ViewRequest",
+                "description": "With `until`: returns a part of the node's output (a `level` or\n`points` event) instead of all of it (the preview of a node in the\neditor, ADR 0027)."
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -5938,6 +6188,49 @@
             }
           }
         }
+      },
+      "ViewRequest": {
+        "type": "object",
+        "description": "A part of the output of a node (ADR 0027): a page of the children of\none level, or a page of the points of one frame of it.",
+        "properties": {
+          "fingerprint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The fingerprint of the answer this part extends. If the output of\nthe node has changed since, the run fails with 409\n`preview_changed`."
+          },
+          "frame": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The points of this frame of the level (its index) instead of the\nlevel.",
+            "minimum": 0
+          },
+          "limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Children or points to return, 1 to 1000 (default 100).",
+            "minimum": 0
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The first child of the level, or the first point of the frame.",
+            "minimum": 0
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Indices of the groups from the root to the level; empty for the\nroot."
+          }
+        },
+        "additionalProperties": false
       }
     }
   },

@@ -19,10 +19,10 @@ type Options = {
 }
 
 /**
- * Runs the spec being edited up to `node` on a part of the data: each
- * source reads only the latest run of its filter (docs/rest/chart-spec.md,
- * "Evaluation"). The result is marked partial. A changed spec, node or value
- * starts a new run and aborts the old one.
+ * Runs the spec being edited up to `node`, a visualization, on all runs
+ * (docs/rest/chart-spec.md, "Evaluation"); other nodes load their output in
+ * parts (`usePreviewTree`). A changed spec, node or value starts a new run
+ * and aborts the old one.
  */
 export function usePreviewRun({ spec, node, values, enabled }: Options) {
   const [progress, setProgress] = useState<{ key: string; value: ChartProgress }>()
@@ -32,7 +32,7 @@ export function usePreviewRun({ spec, node, values, enabled }: Options) {
     queryFn: ({ signal }) =>
       runChart(
         chartSpecRunPath,
-        { spec, until: node, preview: true, variables: values },
+        { spec, until: node, variables: values },
         { signal, onProgress: (value) => setProgress({ key, value }) },
       ),
     enabled: enabled && node !== undefined,

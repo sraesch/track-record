@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Chip, Spinner, Stack } from '../../../ui'
+import { Alert, Spinner, Stack } from '../../../ui'
 import { ChartView } from '../../render/ChartView'
 import {
   computedColumns,
@@ -25,6 +25,7 @@ import { findNode } from '../model/graph'
 import { blocksPreview, type ProblemIndex } from '../model/problems'
 import type { EditorSpec } from '../model/types'
 import { TreePreview } from './TreePreview'
+import { usePreviewTree } from './usePreviewTree'
 import { usePreviewRun } from './usePreviewRun'
 
 /** Where the editor stands with the spec it shows. */
@@ -51,10 +52,10 @@ type Props = {
 const previewHeight = 320
 
 /**
- * What the selected node produces on a part of the data (FR-23,
- * docs/rest/chart-spec.md, "Evaluation"): each source reads only its latest
- * run. A visualization is drawn as the chart page draws it; any other node as
- * its groups and frames. The result is marked partial.
+ * What the selected node produces on all runs (FR-23,
+ * docs/rest/chart-spec.md, "Evaluation"). A visualization is drawn as the
+ * chart page draws it; any other node as a tree of its groups and frames
+ * that loads its parts on demand (ADR 0027).
  */
 export function Preview({ spec, node, checked, height = previewHeight }: Props) {
   const { t } = useTranslation()
@@ -70,7 +71,11 @@ export function Preview({ spec, node, checked, height = previewHeight }: Props) 
     checked.previewable &&
     !blocksPreview(spec, checked.index, target.id) &&
     missing.length === 0
-  const { run, progress } = usePreviewRun({ spec, node: target?.id, values, enabled: ready })
+  const drawn = target !== undefined && isVisualization(target.type)
+  // A visualization comes whole, as the chart page draws it; any other
+  // node as a tree that loads its parts on demand (ADR 0027).
+  const { run, progress } = usePreviewRun({ spec, node: target?.id, values, enabled: ready && drawn })
+  const tree = usePreviewTree({ spec, node: target?.id, values, enabled: ready && !drawn })
 
   const needed = variables.filter((v) => v.default === undefined && !v.optional)
 
@@ -95,28 +100,18 @@ export function Preview({ spec, node, checked, height = previewHeight }: Props) 
     body = <Alert tone="info">{t('chartEditor.preview.blocked', { node: target.id })}</Alert>
   } else if (missing.length > 0) {
     body = <p className="ui-text ui-secondary">{t('chartEditor.preview.needsValues')}</p>
+  } else if (!drawn) {
+    body = <TreePreview key={target.id} tree={tree} />
   } else if (run.isPending) {
     body = <Running progress={progress} />
   } else if (run.isError) {
     body = <RunFailed error={run.error} onRetry={() => run.refetch()} />
   } else {
     const result = run.data
-    const viz = isVisualization(target.type)
-      ? safeVisualization(target as unknown as VisualizationNode, values, variables, spec)
-      : undefined
+    const viz = safeVisualization(target as unknown as VisualizationNode, values, variables, spec)
     body = (
       <Stack gap={2}>
-        {result.partial && (
-          <p className="ui-text ui-inline-row">
-            <Chip tone="info">{t('chartEditor.preview.partial')}</Chip>
-            <span className="ui-secondary">{t('chartEditor.preview.partialHelp')}</span>
-          </p>
-        )}
-        {viz ? (
-          <ChartView viz={viz} tree={result.tree} height={height} annotations={result.annotations} />
-        ) : (
-          <TreePreview key={target.id} tree={result.tree} />
-        )}
+        {viz && <ChartView viz={viz} tree={result.tree} height={height} annotations={result.annotations} />}
         <ExcludedNote excluded={result.excluded} />
         {run.isFetching && (
           <p className="ui-text ui-secondary ui-inline-row">

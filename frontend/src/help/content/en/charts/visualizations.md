@@ -224,9 +224,8 @@ chart.
 ## In the editor and on the chart page
 
 In the editor, select the visualization to see the chart in the
-**Preview**. The preview is **partial**: each source reads only the latest
-run of its filter, so a trend over runs shows one point per line there.
-The chart page, a dashboard and an export read all runs.
+**Preview**. The preview reads all runs, as the chart page, a dashboard
+and an export do.
 
 ## In the chart's JSON
 

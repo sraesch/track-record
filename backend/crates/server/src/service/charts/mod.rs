@@ -5,6 +5,8 @@
 //! - [`env`] gives validation the units of the metrics a spec reads.
 //! - [`validate`] checks a spec, [`run`] runs one (NDJSON events or a file,
 //!   [`export`]).
+//! - [`view`] cuts the output of a node into the parts a preview loads
+//!   (ADR 0027).
 //! - [`model`] holds the requests and responses of the endpoints.
 //! - [`saved`] stores charts with their history, and follows the metrics
 //!   they use.
@@ -22,6 +24,7 @@ pub mod run;
 pub mod saved;
 pub mod source;
 pub mod validate;
+pub mod view;
 
 use sqlx::{PgPool, Postgres, Transaction};
 

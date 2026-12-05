@@ -159,6 +159,16 @@ change that they can see.
 
 ### Changed
 
+- The chart editor previews a node on all runs, no longer on the latest run
+  of each source, and loads its output on demand (FR-23, NFR-7,
+  [ADR 0027](docs/adr/0027-preview-of-a-node-on-demand.md)): a chart run
+  with `until` takes a `view` and answers with a `level` (a page of groups
+  or frames, without points, with the attributes the frames share) or the
+  `points` of one frame instead of `result`. Every answer has a
+  `fingerprint`; a follow-up that names one of an output that changed
+  since ends with `409 preview_changed`. The tree draws only the rows in
+  view (new dependency `@tanstack/react-virtual`) and loads only the parts
+  they show.
 - The preview of a node in the chart editor is a tree (WAI-ARIA tree view)
   of groups, frames, attributes and points (FR-23): frames are named by
   the attributes that set them apart, attributes that every frame below a

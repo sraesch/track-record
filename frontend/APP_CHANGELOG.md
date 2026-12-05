@@ -95,6 +95,9 @@
 - **Chart editor:** nodes show their preview before the chart has a
   visualization, so you can check each step while you build it. Saving
   still needs the visualization.
+- **Chart editor:** the preview shows all frames of a node, on all runs
+  instead of the latest run of each source. Long lists fill in as you
+  scroll, and the points of a frame load when you open it.
 - **Chart editor:** the preview of a node is a tree of groups, frames,
   attributes and points that opens and closes by click or with the arrow
   keys. Frames are named by what sets them apart, and attributes that all
