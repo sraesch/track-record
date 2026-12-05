@@ -89,7 +89,7 @@ export function viz<T extends Visualization['type']>(
   } as unknown as VisualizationNode) as Extract<Visualization, { type: T }>
 }
 
-/** The trend of ADR 0022 after a reduce: a point per run. */
+/** The trend of docs/rest/chart-spec.md after a reduce: a point per run. */
 export function trendFrame(
   device: string,
   means: (number | null)[],

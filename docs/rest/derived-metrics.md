@@ -270,6 +270,21 @@ Plain identifiers start with a letter or `_` and continue with letters,
 digits and `_`. The `derived.` prefix is required, so a metric uploaded
 later under the same name cannot change what an expression means.
 
+### Grammar
+
+```text
+expr     = additive
+additive = product (("+" | "-") product)*
+product  = unary (("*" | "/") unary)*
+unary    = "-" unary | power
+power    = primary ("^" unary)?            right-associative; -2^2 = -(2^2)
+primary  = NUMBER ("[" UNIT "]")? | name | "series." name | "derived." name
+         | IDENT "(" args? ")" | "(" expr ")"
+args     = arg ("," arg)*                  positional arguments before named ones
+arg      = IDENT "=" expr | expr
+name     = IDENT | "`" any text without "`" "`"
+```
+
 ### Numbers and operators
 
 - Numbers: `42`, `0.5`, `1e6`. A number can carry a unit: `500[ms]`,
@@ -327,9 +342,11 @@ expression from the [unit catalogue](definitions.md#units):
   to it, and values are converted to it. A chart source can convert results
   to any convertible unit with its `unit` field (FR-13).
 
-Units are checked when an expression is validated and again per sample
-when it is evaluated, because the x unit of a series can differ between
-uploads. A sample whose inputs no longer fit is an `error` for that sample.
+Units are checked when an expression is validated, against the metrics
+and the most recent series of each referenced metric (a series reference
+needs at least one uploaded series to know its x unit), and again per
+sample when it is evaluated, because the x unit of a series can differ
+between uploads. A sample whose inputs no longer fit is an `error` for that sample.
 
 ### Values
 
@@ -353,7 +370,8 @@ in advance with `validate` and `name`).
 
 ### Limits
 
-An expression has at most 4096 bytes and 64 levels of nesting.
+An expression has at most 4096 bytes, 64 levels of nesting and 256
+levels of operations.
 
 ### Examples
 

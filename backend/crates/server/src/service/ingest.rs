@@ -257,9 +257,9 @@ fn micros(t: DateTime<Utc>) -> DateTime<Utc> {
 
 /// Chart expressions read parameters by name, quoting names with other
 /// characters in backticks (``param.`frame size` ``); a name with a backtick
-/// could not be written there (ADR 0022). Checked only for new case
-/// executions: earlier releases stored such names, and an identical retry
-/// of one stays a 200 (FR-3).
+/// could not be written there (docs/rest/chart-spec.md, "Format 1"). Checked
+/// only for new case executions: earlier releases stored such names, and an
+/// identical retry of one stays a 200 (FR-3).
 fn check_parameter_names(tc: &TestCaseInput) -> ApiResult<()> {
     match tc.parameters.keys().find(|name| name.contains('`')) {
         Some(name) => Err(ApiError::invalid(format!(

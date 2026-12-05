@@ -1,6 +1,6 @@
 //! Export of the data that reaches the visualization of a chart (FR-20,
-//! ADR 0022, "Evaluation"): one row per point with its attributes and
-//! columns, as CSV, NDJSON or Parquet.
+//! docs/rest/chart-spec.md, "Evaluation"): one row per point with its
+//! attributes and columns, as CSV, NDJSON or Parquet.
 //!
 //! The columns of the file are, in this order: the attributes of the frames
 //! and points (by name), `input` if a frame came from a match, then the

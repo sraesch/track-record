@@ -1,6 +1,6 @@
-// Reading the result of a chart run (ADR 0022, "Frames, points and
-// groups", "Attributes"): the values a role names, per point, and what
-// kind of axis they make.
+// Reading the result of a chart run (docs/rest/chart-spec.md, "Frames, points
+// and groups", "Attributes"): the values a role names, per point, and what kind
+// of axis they make.
 import type { components } from '../../api/schema'
 
 export type ChartTree = components['schemas']['ChartTree']

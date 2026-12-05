@@ -102,13 +102,14 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   (parse, unit check, evaluation) lives in `track-record-core::dsl` without
   I/O; `service::derived` loads definitions and sample inputs. The metric of
   every chart source is a DSL expression.
-- Charts ([ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md), section
-  "Format 1"): the frame model, the spec and its checks live in
-  `track-record-core::chart` without I/O. Well-formed is `Spec::from_json` +
-  `Graph::new`, valid is `chart::validate` (units of metrics through the
-  DSL's `Env`), and `Spec::bind` puts in the values of variables. A source's
-  run filter is the field table `chart::filter::FIELDS`; a new `RunFilter`
-  field goes there too.
+- Charts ([ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md); the
+  format is the [chart spec](docs/rest/chart-spec.md), which a change to
+  nodes, settings or evaluation updates): the frame model, the spec and its
+  checks live in `track-record-core::chart` without I/O. Well-formed is
+  `Spec::from_json` + `Graph::new`, valid is `chart::validate` (units of
+  metrics through the DSL's `Env`), and `Spec::bind` puts in the values of
+  variables. A source's run filter is the field table
+  `chart::filter::FIELDS`; a new `RunFilter` field goes there too.
 - What nodes compute is pure code in `track-record-core::chart::eval`
   (`eval::run` evaluates a bound spec on the trees of its sources). Sources
   are the only I/O: `service::charts::source` loads one frame per sample:
@@ -227,7 +228,8 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   `<ChartRunView>` draws it or says why it cannot run. Tests answer runs
   with `ndjson(chartRunEvents(tree))` from `src/test/api.ts`.
 - Values of chart and dashboard variables live in the URL as `?v.<name>=`
-  (`src/charts/variables/variables.ts`, encoding in ADR 0022 "Web UI");
+  (`src/charts/variables/variables.ts`, encoding in
+  `docs/rest/chart-spec.md`, "Values in the URL");
   `<VariableForm>` writes them on Apply. Keep `runFilterFields.ts` in step
   with `track-record-core::chart::filter::FIELDS`.
 - Dashboards (`src/dashboards/`) resolve the values of each placement in
@@ -371,12 +373,14 @@ The tag's CI run also publishes the Helm chart to
 `oci://ghcr.io/<owner>/charts/track-record` (job `publish-chart`, ADR 0021).
 
 The chart and dashboard designer is decided in
-[ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md): frames and their
-attributes, the nodes of a graph, the JSON spec, variables, the built-in
-charts, storage with a history, and the endpoints that replaced the analysis
-endpoints. The library of its node editor is
-[ADR 0024](docs/adr/0024-node-graph-editor.md); the grid of dashboards is
-[ADR 0023](docs/adr/0023-dashboard-grid.md).
+[ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md): a node graph per
+chart, the frame model, data rules only in the built-in charts, variables,
+storage with a history, and the endpoints that replaced the analysis
+endpoints. The reference of the spec (frames, attributes, every node and
+setting, evaluation, the built-in charts) is
+[docs/rest/chart-spec.md](docs/rest/chart-spec.md). The library of its node
+editor is [ADR 0024](docs/adr/0024-node-graph-editor.md); the grid of
+dashboards is [ADR 0023](docs/adr/0023-dashboard-grid.md).
 
 Still open: cache strategy.
 Record design decisions as ADRs in `docs/adr/` (numbered `NNNN-title.md`), not

@@ -1,7 +1,7 @@
-//! The checks that make a spec well-formed (ADR 0022, "Spec"): unique ids,
-//! inputs that exist and fit the node type, no cycle, exactly one
-//! visualization at the end, and the limits of a graph. Only a well-formed
-//! spec can be saved.
+//! The checks that make a spec well-formed (docs/rest/chart-spec.md, "Spec"):
+//! unique ids, inputs that exist and fit the node type, no cycle, exactly one
+//! visualization at the end, and the limits of a graph. Only a well-formed spec
+//! can be saved.
 
 use std::collections::HashMap;
 

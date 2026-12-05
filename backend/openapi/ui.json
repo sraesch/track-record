@@ -580,7 +580,7 @@
         "tags": [
           "charts"
         ],
-        "summary": "Check a chart spec: whether it is well-formed and valid, its problems\nper node and setting, and the columns, attributes and group levels of\neach node (ADR 0022, \"Spec\"). Problems are part of the answer.",
+        "summary": "Check a chart spec: whether it is well-formed and valid, its problems\nper node and setting, and the columns, attributes and group levels of\neach node (docs/rest/chart-spec.md, \"Spec\"). Problems are part of the\nanswer.",
         "operationId": "validate_chart",
         "requestBody": {
           "content": {
@@ -3343,7 +3343,7 @@
               },
               "spec": {
                 "type": "object",
-                "description": "The spec (format 1, ADR 0022).",
+                "description": "The spec (format 1, docs/rest/chart-spec.md).",
                 "additionalProperties": {},
                 "propertyNames": {
                   "type": "string"
@@ -3946,7 +3946,7 @@
           },
           "spec": {
             "type": "object",
-            "description": "The spec (format 1, ADR 0022). It must be well-formed; other\nproblems are reported and do not block the save.",
+            "description": "The spec (format 1, docs/rest/chart-spec.md). It must be well-formed;\nother problems are reported and do not block the save.",
             "additionalProperties": {},
             "propertyNames": {
               "type": "string"
@@ -5043,7 +5043,7 @@
           },
           "spec": {
             "type": "object",
-            "description": "The spec (format 1, ADR 0022).",
+            "description": "The spec (format 1, docs/rest/chart-spec.md).",
             "additionalProperties": {},
             "propertyNames": {
               "type": "string"
@@ -5736,7 +5736,7 @@
           },
           "spec": {
             "type": "object",
-            "description": "The spec (format 1, ADR 0022). It must be well-formed; other\nproblems are reported and do not block the save.",
+            "description": "The spec (format 1, docs/rest/chart-spec.md). It must be well-formed;\nother problems are reported and do not block the save.",
             "additionalProperties": {},
             "propertyNames": {
               "type": "string"
@@ -5791,7 +5791,7 @@
         "properties": {
           "spec": {
             "type": "object",
-            "description": "The spec (format 1, ADR 0022). Settings that are variables are\nchecked with their defaults.",
+            "description": "The spec (format 1, docs/rest/chart-spec.md). Settings that are\nvariables are checked with their defaults.",
             "additionalProperties": {},
             "propertyNames": {
               "type": "string"
@@ -5900,7 +5900,7 @@
       },
       "VariableType": {
         "type": "string",
-        "description": "The type of a variable (ADR 0022, \"Variables\").",
+        "description": "The type of a variable (docs/rest/chart-spec.md, \"Variables\").",
         "enum": [
           "text",
           "number",

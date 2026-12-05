@@ -1,5 +1,5 @@
-//! Checking a chart spec (ADR 0022, "Spec"): well-formed, valid, and the
-//! output of each node, for the editor.
+//! Checking a chart spec (docs/rest/chart-spec.md, "Spec"): well-formed, valid,
+//! and the output of each node, for the editor.
 
 use sqlx::{PgConnection, PgPool};
 use track_record_core::chart::{self, Spec};

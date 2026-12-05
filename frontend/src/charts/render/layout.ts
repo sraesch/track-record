@@ -1,4 +1,4 @@
-// Group levels of a result as panels and colors (ADR 0022,
+// Group levels of a result as panels and colors (docs/rest/chart-spec.md,
 // "Visualizations"): the levels of the tree are assigned to the roles in
 // `levels`, outermost first. A panel is one small chart per group; a color
 // group draws its frames in one color under one name in the legend.

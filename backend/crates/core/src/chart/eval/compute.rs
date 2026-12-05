@@ -1,5 +1,5 @@
-//! The nodes that compute values (ADR 0022, "Nodes"): resample, match,
-//! reduce and combine.
+//! The nodes that compute values (docs/rest/chart-spec.md, "Nodes"): resample,
+//! match, reduce and combine.
 //!
 //! Statistics come from [`crate::stats`], grids and interpolation from
 //! [`crate::series`], and the expressions of a combine use the DSL's

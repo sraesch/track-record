@@ -1,5 +1,5 @@
-// The fields of single settings (ADR 0022, "Format 1"). Each takes the
-// value as the spec holds it and gives back the new one; `undefined`
+// The fields of single settings (docs/rest/chart-spec.md, "Format 1"). Each
+// takes the value as the spec holds it and gives back the new one; `undefined`
 // leaves an optional setting out.
 import { Checkbox, TextField } from '@graphite/react'
 import { useState, type KeyboardEvent } from 'react'

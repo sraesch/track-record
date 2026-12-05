@@ -1,5 +1,5 @@
-//! Preparing the result of a chart for display (ADR 0022, "Evaluation"):
-//! lines are downsampled on the server, as the series views do.
+//! Preparing the result of a chart for display (docs/rest/chart-spec.md,
+//! "Evaluation"): lines are downsampled on the server, as the series views do.
 
 use super::frame::Frame;
 

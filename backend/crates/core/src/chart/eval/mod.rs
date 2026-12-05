@@ -1,4 +1,5 @@
-//! Evaluation of the nodes of a chart (ADR 0022, "Nodes", "Evaluation").
+//! Evaluation of the nodes of a chart (docs/rest/chart-spec.md, "Nodes",
+//! "Evaluation").
 //!
 //! Every node is a pure function from the tree of its input to a new tree.
 //! Only sources read data; the server loads them and hands them to [`run`]
@@ -33,11 +34,11 @@ pub type Result<T> = std::result::Result<T, Problem>;
 /// source that the evaluated nodes read, by node id. Returns the tree that
 /// reaches the visualization, or the output of `until`.
 ///
-/// `max_points` is the budget of points the run may hold at once (ADR
-/// 0022, "Limits"): the sources and every result that a node still needs,
-/// each frame with what its attributes cost ([`Frame::cost`]). Nodes that
-/// make points or frames (resample, and a match that repeats a partner)
-/// check it before they allocate; a run over it fails at that node.
+/// `max_points` is the budget of points the run may hold at once
+/// (docs/rest/chart-spec.md, "Spec"): the sources and every result that a node
+/// still needs, each frame with what its attributes cost ([`Frame::cost`]).
+/// Nodes that make points or frames (resample, and a match that repeats a
+/// partner) check it before they allocate; a run over it fails at that node.
 pub fn run(
     spec: &Spec,
     graph: &Graph,

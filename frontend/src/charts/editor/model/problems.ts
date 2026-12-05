@@ -1,6 +1,6 @@
-// The problems of a validation (POST /charts/validate, ADR 0022 "Spec"),
-// sorted to where the editor shows them: the spec, a node, or a setting
-// of a node.
+// The problems of a validation (POST /charts/validate, docs/rest/chart-spec.md
+// "Spec"), sorted to where the editor shows them: the spec, a node, or a
+// setting of a node.
 import { upstream } from './graph'
 import type { ChartProblem, EditorSpec } from './types'
 
@@ -62,7 +62,8 @@ export function otherProblems(
 /**
  * Whether the problems stop a preview of node `id`: a preview runs only the
  * nodes `id` needs, so problems of the spec itself and of those nodes stop
- * it, and problems of other nodes do not (ADR 0022, "Evaluation").
+ * it, and problems of other nodes do not (docs/rest/chart-spec.md,
+ * "Evaluation").
  */
 export function blocksPreview(
   spec: EditorSpec,

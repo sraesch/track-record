@@ -4,30 +4,22 @@
 
 ## Context
 
-The requirements fix Kubernetes + Helm, a relational database, an OpenAPI REST
-API, an MCP server and a web UI, but not languages or tooling. The hard parts
-are query-time computation over many series (NFR-5, NFR-6) and a derived metric
-DSL that is safe and identical in UI, API and MCP (FR-17a).
+The requirements fix Kubernetes + Helm, a relational database, an OpenAPI
+REST API, an MCP server and a web UI, but not languages or tooling. The
+hard parts are query-time computation over many series (NFR-5, NFR-6) and a
+derived metric DSL that is safe and identical in UI, API and MCP (FR-17a).
 
 ## Decision
 
-| Area | Choice |
-|---|---|
-| Database | PostgreSQL, tested with pgTAP |
-| Backend | Rust for all services (REST API, MCP server, jobs), tested with `cargo test` |
-| Frontend | TypeScript (strict), React, Vite, tested with Vitest |
-| i18n | react-i18next |
-
-## Why
-
-- **PostgreSQL:** fits the relational, versioned model; `jsonb` keeps parameter
-  types; constraints and triggers can enforce immutability (FR-6). pgTAP tests
-  those guarantees directly.
-- **Rust:** fast, predictable series processing and a natural fit for a safe
-  DSL. One language lets API and MCP share the same query layer.
-- **TypeScript + React + Vite + Vitest:** mainstream stack for a data-heavy
-  UI; Vitest reuses the Vite config.
-- **react-i18next from day one:** retrofitting translations is expensive.
+- **PostgreSQL, tested with pgTAP.** It fits the relational, versioned
+  model; `jsonb` keeps parameter types; constraints and triggers can
+  enforce immutability (FR-6), and pgTAP tests those guarantees directly.
+- **Rust for all backend services** (REST API, MCP server, jobs), tested
+  with `cargo test`. Fast, predictable series processing and a natural fit
+  for a safe DSL; one language lets API and MCP share the same query layer.
+- **TypeScript (strict), React and Vite, tested with Vitest.** A mainstream
+  stack for a data-heavy UI; Vitest reuses the Vite config.
+- **react-i18next from day one.** Retrofitting translations is expensive.
 
 ## Consequences
 
@@ -37,8 +29,11 @@ DSL that is safe and identical in UI, API and MCP (FR-17a).
 
 ## Left for later ADRs
 
-Rust crates (HTTP, DB access/migrations, MCP SDK) · DSL grammar and how the UI
-validates it (API call or Rust compiled to WebAssembly) · cache strategy ·
-charting library · repo layout, package manager, CI · UI languages.
-Storage is decided in [ADR 0002](0002-series-storage.md) and
-[ADR 0003](0003-attachment-storage.md).
+- Still open: cache strategy, UI languages beyond English.
+- Decided since: series and attachment storage
+  ([ADR 0002](0002-series-storage.md), [ADR 0003](0003-attachment-storage.md)),
+  CI ([ADR 0005](0005-ci.md)), backend crates
+  ([ADR 0008](0008-backend-service.md)), DSL
+  ([ADR 0009](0009-derived-metric-dsl-and-analysis.md)), frontend layout and
+  tooling ([ADR 0010](0010-frontend-scaffold.md)), charting library
+  ([ADR 0015](0015-charting-library.md)).

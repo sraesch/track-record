@@ -1,6 +1,6 @@
-// Placements of charts on a dashboard (ADR 0022, "Variables", "Storage and
-// history"): which values each placed chart gets, and where it sits on the
-// grid of the page (ADR 0023).
+// Placements of charts on a dashboard (docs/rest/chart-spec.md, "Variables",
+// "Storage and history"): which values each placed chart gets, and where it
+// sits on the grid of the page (ADR 0023).
 import type { components } from '../api/schema'
 import {
   isVar,
@@ -96,8 +96,8 @@ export type PlacementValues = {
 }
 
 /**
- * The values a placed chart runs with (ADR 0022, "Variables"). A value
- * from the dashboard is the one in the URL, else the default of the
+ * The values a placed chart runs with (docs/rest/chart-spec.md, "Variables"). A
+ * value from the dashboard is the one in the URL, else the default of the
  * dashboard variable; without either the chart's default applies.
  */
 export function placementValues(

@@ -1,7 +1,7 @@
-// The visualization of a chart spec (ADR 0022, "Visualizations" and
-// "Format 1"), as `track-record-core::chart::spec` reads it. The result of
-// a run carries no settings, so the renderer reads them from the spec it
-// ran, with the values of its variables put in.
+// The visualization of a chart spec (docs/rest/chart-spec.md, "Visualizations"
+// and "Format 1"), as `track-record-core::chart::spec` reads it. The result of
+// a run carries no settings, so the renderer reads them from the spec it ran,
+// with the values of its variables put in.
 
 import { isVar, type Var, type Variable } from '../variables/variables'
 

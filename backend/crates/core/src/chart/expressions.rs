@@ -1,5 +1,5 @@
-//! The metrics a spec names (ADR 0022, "Storage and history"): which
-//! metrics and derived metrics a chart or dashboard uses, and rewriting
+//! The metrics a spec names (docs/rest/chart-spec.md, "Storage and history"):
+//! which metrics and derived metrics a chart or dashboard uses, and rewriting
 //! them when one is renamed.
 //!
 //! Metric expressions sit in two places: the literal `metric` of each

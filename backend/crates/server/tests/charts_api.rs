@@ -13,7 +13,8 @@ use uuid::Uuid;
 
 use common::*;
 
-/// The trend of ADR 0022: the mean of `load_time` per run, case and device.
+/// The trend of docs/rest/chart-spec.md: the mean of `load_time` per run, case
+/// and device.
 fn trend() -> Value {
     json!({
         "format": 1,

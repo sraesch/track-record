@@ -1,5 +1,5 @@
-//! The units of the axes of a visualization (ADR 0022, "Visualizations",
-//! FR-13).
+//! The units of the axes of a visualization (docs/rest/chart-spec.md,
+//! "Visualizations", FR-13).
 //!
 //! A visualization draws what reaches it, with one step before: the values
 //! of each axis are put into one unit, so that the picture, an export and

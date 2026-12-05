@@ -1,7 +1,7 @@
-// The heatmap (ADR 0022, "Visualizations"; FR-24): one cell per point, at
-// the categories of x and y, colored by `value`. A cell without a value is
-// outlined and says so (FR-12a); so is one that a log scale cannot color,
-// with its value in the tooltip.
+// The heatmap (docs/rest/chart-spec.md, "Visualizations"; FR-24): one cell per
+// point, at the categories of x and y, colored by `value`. A cell without a
+// value is outlined and says so (FR-12a); so is one that a log scale cannot
+// color, with its value in the tooltip.
 import type { ChartOption, HeatmapSeriesOption } from '../echarts'
 import {
   type AxisInfo,

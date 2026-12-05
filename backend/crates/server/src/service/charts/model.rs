@@ -1,5 +1,5 @@
-//! The requests and responses of the chart endpoints (ADR 0022,
-//! "Evaluation", "Interfaces"). The types of `track_record_core::chart`
+//! The requests and responses of the chart endpoints (docs/rest/chart-spec.md,
+//! "Evaluation"; ADR 0022). The types of `track_record_core::chart`
 //! stay free of the API; these mirror them for JSON and OpenAPI.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,7 +19,7 @@ use crate::service::table::ExportFormat;
 #[derive(Debug, Clone, Deserialize, ToSchema, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RunChart {
-    /// The spec (format 1, ADR 0022).
+    /// The spec (format 1, docs/rest/chart-spec.md).
     #[schema(value_type = HashMap<String, serde_json::Value>)]
     pub spec: Value,
     /// Values of the chart's variables, by name. A variable without a value
@@ -49,8 +49,8 @@ pub struct RunChart {
 #[derive(Debug, Clone, Deserialize, ToSchema, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ValidateChart {
-    /// The spec (format 1, ADR 0022). Settings that are variables are
-    /// checked with their defaults.
+    /// The spec (format 1, docs/rest/chart-spec.md). Settings that are
+    /// variables are checked with their defaults.
     #[schema(value_type = HashMap<String, serde_json::Value>)]
     pub spec: Value,
 }

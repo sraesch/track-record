@@ -1,10 +1,10 @@
 // The axes of a chart: what kind each role makes, its name and unit, the
 // order of categories and, when there are several panels, a range they
-// share so that small multiples compare (ADR 0022, "Visualizations").
-// Units are converted by the server (FR-13); an axis shows the units the
-// values come in. Where they still differ (units that do not convert, on
-// an axis without a unit of its own), it names them all, and tooltips
-// show each value in its own.
+// share so that small multiples compare (docs/rest/chart-spec.md,
+// "Visualizations"). Units are converted by the server (FR-13); an axis shows
+// the units the values come in. Where they still differ (units that do not
+// convert, on an axis without a unit of its own), it names them all, and
+// tooltips show each value in its own.
 import type { TFunction } from 'i18next'
 import type { ChartColors } from '../colors'
 import type { AxisOption } from '../echarts'

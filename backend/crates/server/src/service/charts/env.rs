@@ -1,5 +1,5 @@
-//! The units that validation checks a spec against (ADR 0022, "Format 1",
-//! "Validation"): the metrics and derived metrics that the metric
+//! The units that validation checks a spec against (docs/rest/chart-spec.md,
+//! "Format 1", "Validation"): the metrics and derived metrics that the metric
 //! expressions of its sources read, with the latest units, as
 //! `service::derived` validates an expression.
 

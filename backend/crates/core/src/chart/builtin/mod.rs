@@ -1,6 +1,7 @@
-//! The built-in charts (FR-27, ADR 0022, "Data rules and built-in charts"):
-//! the trend (FR-18), the comparison (FR-16) and the series view (FR-19),
-//! as specs that ship with the server and are addressed by their names.
+//! The built-in charts (FR-27, docs/rest/chart-spec.md, "Data rules and
+//! built-in charts"): the trend (FR-18), the comparison (FR-16) and the series
+//! view (FR-19), as specs that ship with the server and are addressed by their
+//! names.
 //!
 //! They keep the rules of the analysis views by how they are built:
 //!

@@ -1,6 +1,6 @@
-// Values of the variables of a chart or dashboard (ADR 0022, "Variables",
-// FR-21, FR-25): how they are typed into a form and how they live in the
-// URL, so that a link shows the same view again.
+// Values of the variables of a chart or dashboard (docs/rest/chart-spec.md,
+// "Variables", FR-21, FR-25): how they are typed into a form and how they live
+// in the URL, so that a link shows the same view again.
 //
 // In the URL a value is `v.<name>=…` (names have no dots):
 // - text, number, boolean, time, metric and attribute: the value as text;
@@ -46,7 +46,10 @@ export const variableTypes: readonly VariableType[] = [
  */
 export const isVariableName = (name: string) => /^[A-Za-z0-9_-]+$/.test(name)
 
-/** A setting given by a variable (ADR 0022, "Variables"): `{"var": name}`. */
+/**
+ * A setting given by a variable (docs/rest/chart-spec.md, "Variables"):
+ * `{"var": name}`.
+ */
 export type Var = { var: string }
 
 /** Whether `value` stands for a variable: an object with just `var`. */

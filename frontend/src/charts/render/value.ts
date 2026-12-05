@@ -1,8 +1,8 @@
-// The single value (ADR 0022, "Visualizations"; FR-24): one number per
-// point, optionally compared with `compare` as an absolute and a relative
-// difference. A difference against no value is not computable (FR-12a).
-// It is text, not a canvas: readable by screen readers and themed by the
-// design system.
+// The single value (docs/rest/chart-spec.md, "Visualizations"; FR-24): one
+// number per point, optionally compared with `compare` as an absolute and a
+// relative difference. A difference against no value is not computable
+// (FR-12a). It is text, not a canvas: readable by screen readers and themed by
+// the design system.
 import type { TFunction } from 'i18next'
 import { formatNumber } from '../../format'
 import { type ChartTree, columnValue } from './data'

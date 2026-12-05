@@ -1,4 +1,4 @@
-//! The run filter of a source (FR-11, ADR 0022, "Sources").
+//! The run filter of a source (FR-11, docs/rest/chart-spec.md, "Sources").
 //!
 //! The server's `RunFilter` (`service::runs`) cannot live in this crate, so
 //! a source keeps its filter as JSON fields, and this table says which

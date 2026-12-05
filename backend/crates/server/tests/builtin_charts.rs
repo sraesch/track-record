@@ -1,7 +1,7 @@
-//! The built-in charts (FR-27, ADR 0022, "Data rules and built-in charts")
-//! return the numbers of the analysis views they replaced, on the same data:
-//! the trend (FR-18), the comparison (FR-16) and the series views (FR-19).
-//! And they never pool the samples of two runs.
+//! The built-in charts (FR-27, docs/rest/chart-spec.md, "Data rules and
+//! built-in charts") return the numbers of the analysis views they replaced, on
+//! the same data: the trend (FR-18), the comparison (FR-16) and the series
+//! views (FR-19). And they never pool the samples of two runs.
 //!
 //! The analysis endpoints are gone (#37). What they answered on the data of
 //! these tests is kept in `tests/fixtures/builtin_charts/`: per view the

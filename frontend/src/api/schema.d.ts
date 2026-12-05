@@ -189,7 +189,8 @@ export interface paths {
         /**
          * Check a chart spec: whether it is well-formed and valid, its problems
          *     per node and setting, and the columns, attributes and group levels of
-         *     each node (ADR 0022, "Spec"). Problems are part of the answer.
+         *     each node (docs/rest/chart-spec.md, "Spec"). Problems are part of the
+         *     answer.
          */
         post: operations["validate_chart"];
         delete?: never;
@@ -1050,7 +1051,7 @@ export interface components {
             dashboards: components["schemas"]["DashboardRef"][];
             /** @description What keeps it from running, per node and setting. */
             problems: components["schemas"]["ChartProblem"][];
-            /** @description The spec (format 1, ADR 0022). */
+            /** @description The spec (format 1, docs/rest/chart-spec.md). */
             spec: {
                 [key: string]: unknown;
             };
@@ -1274,8 +1275,8 @@ export interface components {
         CreateChart: {
             description?: string;
             /**
-             * @description The spec (format 1, ADR 0022). It must be well-formed; other
-             *     problems are reported and do not block the save.
+             * @description The spec (format 1, docs/rest/chart-spec.md). It must be well-formed;
+             *     other problems are reported and do not block the save.
              */
             spec: {
                 [key: string]: unknown;
@@ -1671,7 +1672,7 @@ export interface components {
              *     result is marked `partial`.
              */
             preview?: boolean;
-            /** @description The spec (format 1, ADR 0022). */
+            /** @description The spec (format 1, docs/rest/chart-spec.md). */
             spec: {
                 [key: string]: unknown;
             };
@@ -1911,8 +1912,8 @@ export interface components {
             based_on: number;
             description?: string;
             /**
-             * @description The spec (format 1, ADR 0022). It must be well-formed; other
-             *     problems are reported and do not block the save.
+             * @description The spec (format 1, docs/rest/chart-spec.md). It must be well-formed;
+             *     other problems are reported and do not block the save.
              */
             spec: {
                 [key: string]: unknown;
@@ -1935,8 +1936,8 @@ export interface components {
         /** @description Checks a chart spec without running it. */
         ValidateChart: {
             /**
-             * @description The spec (format 1, ADR 0022). Settings that are variables are
-             *     checked with their defaults.
+             * @description The spec (format 1, docs/rest/chart-spec.md). Settings that are
+             *     variables are checked with their defaults.
              */
             spec: {
                 [key: string]: unknown;
@@ -1973,7 +1974,7 @@ export interface components {
         /** @enum {string} */
         Validity: "valid" | "invalid" | "all";
         /**
-         * @description The type of a variable (ADR 0022, "Variables").
+         * @description The type of a variable (docs/rest/chart-spec.md, "Variables").
          * @enum {string}
          */
         VariableType: "text" | "number" | "boolean" | "time" | "metric" | "run_filter" | "attribute";

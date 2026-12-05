@@ -20,9 +20,9 @@ type Options = {
 
 /**
  * Runs the spec being edited up to `node` on a part of the data: each
- * source reads only the latest run of its filter (ADR 0022, "Preview").
- * The result is marked partial. A changed spec, node or value starts a new
- * run and aborts the old one.
+ * source reads only the latest run of its filter (docs/rest/chart-spec.md,
+ * "Evaluation"). The result is marked partial. A changed spec, node or value
+ * starts a new run and aborts the old one.
  */
 export function usePreviewRun({ spec, node, values, enabled }: Options) {
   const [progress, setProgress] = useState<{ key: string; value: ChartProgress }>()

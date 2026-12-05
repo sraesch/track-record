@@ -1,6 +1,6 @@
-// The line chart (ADR 0022, "Visualizations"; FR-18, FR-19, FR-24): one
-// line per frame, an optional band between `low` and `high`, and marks
-// where chosen attributes change from one point to the next.
+// The line chart (docs/rest/chart-spec.md, "Visualizations"; FR-18, FR-19,
+// FR-24): one line per frame, an optional band between `low` and `high`, and
+// marks where chosen attributes change from one point to the next.
 import type { ChartOption, LineSeriesOption } from '../echarts'
 import {
   type AxisInfo,

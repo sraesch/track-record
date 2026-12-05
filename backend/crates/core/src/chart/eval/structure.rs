@@ -1,5 +1,6 @@
-//! The nodes that arrange frames without computing new values (ADR 0022,
-//! "Nodes"): filter, group, flatten, sort, select_latest and concatenate.
+//! The nodes that arrange frames without computing new values
+//! (docs/rest/chart-spec.md, "Nodes"): filter, group, flatten, sort,
+//! select_latest and concatenate.
 
 use std::cmp::Ordering;
 use std::collections::hash_map::Entry;

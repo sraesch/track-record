@@ -1,6 +1,6 @@
 // Text of a chart: values with their units, group keys, names of lines and
 // axes, tooltips. Labels come from the metric, the unit and the attributes
-// (ADR 0022, "Visualizations").
+// (docs/rest/chart-spec.md, "Visualizations").
 import type { TFunction } from 'i18next'
 import { formatDateTime, formatNumber, formatRounded } from '../../format'
 import type { ChartColors } from '../colors'

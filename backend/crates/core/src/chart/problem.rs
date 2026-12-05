@@ -1,5 +1,5 @@
-//! Problems of a chart spec, reported per node and setting (ADR 0022,
-//! "Spec").
+//! Problems of a chart spec, reported per node and setting
+//! (docs/rest/chart-spec.md, "Spec").
 
 use std::fmt;
 

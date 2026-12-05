@@ -54,7 +54,7 @@ function decode(value: string): Mapping {
 /**
  * The settings of one chart on a dashboard: its place on the grid (the
  * keyboard's way to move it) and where each of its variables takes its
- * value from (ADR 0022, "Variables").
+ * value from (docs/rest/chart-spec.md, "Variables").
  */
 export function PlacementPanel({
   placement,

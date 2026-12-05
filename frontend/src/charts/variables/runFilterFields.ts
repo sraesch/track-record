@@ -1,6 +1,6 @@
 // The fields of a run filter that a variable of type `run_filter` can hold
-// (ADR 0022, "Variables"). In step with FIELDS, STATUSES, TRIGGERS and
-// VALIDITIES in track-record-core::chart::filter.
+// (docs/rest/chart-spec.md, "Variables"). In step with FIELDS, STATUSES,
+// TRIGGERS and VALIDITIES in track-record-core::chart::filter.
 
 export type RunFilterFieldName =
   | 'run_id'

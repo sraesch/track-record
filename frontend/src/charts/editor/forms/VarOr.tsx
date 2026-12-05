@@ -23,9 +23,9 @@ type Props = {
 }
 
 /**
- * A setting that a variable can stand for (ADR 0022, "Variables"): its
- * field for a value, or a choice of the chart's variables of a fitting
- * type, and a switch between them.
+ * A setting that a variable can stand for (docs/rest/chart-spec.md,
+ * "Variables"): its field for a value, or a choice of the chart's variables of
+ * a fitting type, and a switch between them.
  */
 export function VarOr({ label, expect, value, onChange, empty, children, error, inline }: Props) {
   const { t } = useTranslation()
