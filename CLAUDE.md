@@ -380,7 +380,8 @@ endpoints. The library of its node editor is
 
 Still open: cache strategy.
 Record design decisions as ADRs in `docs/adr/` (numbered `NNNN-title.md`), not
-only in code.
+only in code. When to write one, the format and how to update or replace one are
+in the `adr` skill (`.claude/skills/adr/SKILL.md`).
 
 ## Invariants (do not break these)
 
