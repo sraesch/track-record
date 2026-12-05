@@ -230,7 +230,7 @@ export const shots: Shot[] = [
     take: async (page) => {
       await openEditor(page, barChart({ axes: { value: { unit: 'ms' } } }), { select: 'bars' })
       const top = inspector(page).locator('legend', { hasText: 'Axes' })
-      const bottom = inspector(page).getByText('Log scale for Value', { exact: true })
+      const bottom = inspector(page).getByText('Log scale for value', { exact: true })
       return inspectorRows(page, top, bottom)
     },
   },
@@ -248,7 +248,7 @@ export const shots: Shot[] = [
       await openEditor(page, barChart({ axes: { value: { unit: 'MB' } } }), { select: 'bars' })
       const problem = inspector(page).getByText(/cannot be converted to "MB"/)
       await problem.waitFor()
-      const field = settingField(page, 'Unit of Value')
+      const field = settingField(page, 'Unit of value')
       return around([await box(field), await box(problem)], tight, page)
     },
   },
