@@ -1,3 +1,7 @@
+---
+order: 1
+---
+
 # Source
 
 A source is where every chart starts. It reads the stored results and turns
@@ -15,7 +19,7 @@ The result is **one [frame](../../glossary.md#frame) per [sample](../../glossary
 (such as `load_time`) gives frames with one point each. A series (such as
 `series.fps`) gives frames with one point per value of the series.
 
-![The chart editor with a source "loads" selected: the node list on the left, the graph in the middle with the preview below it, and the settings of the source on the right](images/source-editor.png)
+![The chart editor with a source "loads" selected: the node list on the left, the graph in the middle with the source and its settings, the preview below it, and the settings of the source on the right](images/source-editor.png)
 
 ## Add a source
 
@@ -36,9 +40,15 @@ read on its own; nodes such as [Match](match.md) relate their frames.
 | **Id** | yes | The name of the node in the graph. Nodes that read it follow when you rename it. It also becomes the attribute `source` of every frame. |
 | **Metric** | yes | The value to read from each sample: an expression of [metrics](../../glossary.md#metric). |
 | **Run filter** | no | Which runs, case executions and samples to read. Without any condition, every valid run. |
+| **Include warmup samples** | no | Also reads the warmup samples, which are left out by default. |
 | **Unit** | no | Converts the values to this unit. Empty keeps the unit of the metric. |
 | **Unit of x** | no | For a series: converts its x values to this unit. Empty keeps the unit of the series. |
-| **Include warmup samples** | no | Also reads the warmup samples, which are left out by default. |
+
+The settings are on the **Node** tab on the right, and on the node itself
+on the canvas: the metric always, the run filter and **Include warmup
+samples** in the section **Runs**, and the units in the section **Units**,
+which opens with a click. On the canvas, the pencil next to a setting
+opens it in a dialog.
 
 Every setting except the id has a **Variable** switch. With it, the chart
 gets the value when it runs instead of storing it (see
@@ -166,7 +176,7 @@ Both only convert between units of the catalogue that measure the same
 thing; a unit that does not fit is a problem of the node. Leave them empty
 to keep the units of the metric.
 
-![The settings Unit with ms, Unit of x empty, and Include warmup samples off](images/source-units.png)
+![The settings Include warmup samples off, Unit with ms and Unit of x empty](images/source-units.png)
 
 The preview shows the unit next to each column: here `y ms` instead of
 `y s`.
@@ -204,7 +214,7 @@ For each [frame](../../glossary.md#frame), the preview shows its **attributes** 
   point with the column `y`. A series has one point per value with the
   columns `x` and `y`.
 
-![The preview of a source with the metric series.fps: 24 frames, frame 1 with 161 points and the columns "x ms" and "y fps"](images/source-preview-series.png)
+![The preview of a source with the metric series.fps: 24 frames, frame 1 with 161 points and the columns "x s" and "y fps"](images/source-preview-series.png)
 
 The frames come in the order of the runs' measured start, then by run, case
 execution and repetition.
@@ -279,6 +289,10 @@ screenshots, with the device as a variable, looks like this:
 
 - [Filter](filter.md) keeps only some frames or points, for example one
   bandwidth.
+- [Derive](derive.md) computes a new attribute from parameters, for
+  example the area of a viewport from its width and height.
+- [Select latest](select-latest.md) keeps the frames of the latest runs in
+  each group.
 - [Group](group.md) splits the frames, for example by case and device, to
   get one line per group.
 - [Reduce](reduce.md) turns the samples of each group into statistics such

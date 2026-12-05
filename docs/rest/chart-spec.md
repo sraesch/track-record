@@ -103,12 +103,15 @@ frame, so that level disappears. On a flat list the result is one frame.
   uses the DSL's grammar, operators and scalar functions, with its unit
   rules. Its names are numeric attributes (`param.width * param.height`),
   not metrics. The result is `attr.<name>`. A frame that lacks an attribute
-  of the expression does not get the new one.
+  of the expression does not get the new one; if no frame gets it, the
+  node fails (see "Format 1").
 - **group:** `by` is a key. The subgroups are ordered by their key values;
   the frames keep their order. Frames without a value for the key form a
   subgroup of their own.
 - **select_latest:** the latest runs by measured start, then by run id, as
-  the run list orders them.
+  the run list orders them. It needs `run.id` on what it selects, which a
+  merge of frames of different runs takes from the frames (see
+  "Format 1").
 - **resample:** a grid (`points`, `from`, `to`) and `interp` (`linear` or
   `step`), as in the DSL (FR-19).
   Without `from` and `to`, the grid spans the frames of each innermost
@@ -336,6 +339,15 @@ The settings that the sections above leave open, as
   `in` that it contains one of the values, and `!=` and `not in` the
   opposite. Comparisons take numbers and times (RFC 3339).
 - **select_latest:** frames, or points, without `run.id` are dropped.
+  Validation tracks where `run.id` survives: a reduce, concatenate or
+  combine with functions keeps it in the frames only where each merged
+  group holds one run (a group level above it has `run.id`, `sample.id`
+  or `case_execution.id` in its key, or the merge is inside a match, or
+  the key is a variable without default); otherwise only the points have
+  it, and a reduce or resample of such frames makes points without it.
+  select_latest on frames without `run.id`, or on points without it, is a
+  problem on `target`, also for any input of a match level above it,
+  since it would drop everything.
   On the groups of a match it chooses the latest runs of each input on its
   own, as a group there keeps the inputs apart: otherwise a reference run
   older than the frame of `a` would lose its frame, and a combine after it
@@ -351,7 +363,11 @@ The settings that the sections above leave open, as
   parameters and derived attributes come from the data, so a run checks the
   expression for each frame: a frame whose units do not fit, or for which
   the expression has no value, does not get the attribute, as one without
-  an input. Validation checks units only where all attributes are fixed
+  an input. If no frame and no point gets it, though there are frames, the
+  run fails the node with the most common reason and how many it hit (an
+  attribute missing or not a number, units that do not fit, no value); a
+  declared unit the result does not convert to is reported on `unit`, the
+  rest on `expression`. Validation checks units only where all attributes are fixed
   ones, which have none. After a concatenate, points with attributes of
   their own get a value of their own. A unit the expression builds may
   have at most 256 characters (chained derives such as `attr.a * attr.a`

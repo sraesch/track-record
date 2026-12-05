@@ -70,6 +70,8 @@ export default defineConfig({
               name: 'editor',
               test: /node_modules[\\/](@codemirror|@lezer|style-mod|crelt|w3c-keyname)[\\/]/,
             },
+            // The search of the help is loaded with the help (ADR 0025).
+            { name: 'help', test: /node_modules[\\/]minisearch[\\/]/ },
             { name: 'vendor', test: /node_modules[\\/]/ },
           ],
         },

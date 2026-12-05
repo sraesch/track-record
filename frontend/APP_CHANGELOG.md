@@ -68,8 +68,22 @@
 - On dashboards, the keyboard moves through the charts in the order they
   are shown.
 
+### Help
+
+- **Help** in the title bar (the **?**) opens the help: a page about every
+  node of the chart editor, pages about groups and levels, visualizations
+  and variables, and a glossary, in a tree of topics. Search finds the
+  section a word is in. Every page and section has its own link to share,
+  and the **?** next to every node and the run filter in the chart editor
+  opens the help about them. The screenshots in the help follow the color
+  mode, light or dark. Diagrams in the help are drawn in the color mode too.
+
 ### Fixes
 
+- In the chart editor, **Select latest** and **Derive** no longer give an
+  empty result without a word: a select latest after a merge across runs
+  has a problem on **Target**, and a derive that no frame gets says why,
+  for example that a parameter is missing in all frames.
 - Derived metrics can combine metrics in your own units with spaces or
   digits in their names, such as `render passes` or `1000 ops`: the unit
   of the result now stays that unit, instead of one that fits nothing

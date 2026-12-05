@@ -7,7 +7,9 @@
 //! the expression is checked for each combination of units it meets. A
 //! frame, or a point, that lacks an attribute of the expression, has one
 //! that is not a number, has units that do not fit the expression, or for
-//! which the expression has no value, does not get the new attribute.
+//! which the expression has no value, does not get the new attribute. If
+//! no frame and no point gets it, the node fails with the most common
+//! reason: a chart that comes out empty without a word is hard to debug.
 
 use std::collections::HashMap;
 
@@ -50,10 +52,12 @@ pub fn derive(id: &str, n: &DeriveNode, tree: Tree, catalogue: &UnitCatalogue) -
         catalogue,
         checked: HashMap::new(),
         grown: None,
+        tally: Tally::default(),
     };
     let name = format!("attr.{}", n.name);
     let out = map_frames(tree, &mut |mut frames| {
         for f in &mut frames {
+            d.tally.frames += 1;
             if let Some(attr) = d.value(|a| f.attrs.get(a)) {
                 f.attrs.insert(name.clone(), attr);
             }
@@ -68,6 +72,7 @@ pub fn derive(id: &str, n: &DeriveNode, tree: Tree, catalogue: &UnitCatalogue) -
                     if !d.names.iter().any(|a| p.contains_key(a)) {
                         return None;
                     }
+                    d.tally.points += 1;
                     d.value(|a| p.get(a).or_else(|| f.attrs.get(a)))
                 })
                 .collect();
@@ -91,7 +96,103 @@ pub fn derive(id: &str, n: &DeriveNode, tree: Tree, catalogue: &UnitCatalogue) -
             ),
         ));
     }
+    if let Some(problem) = d.tally.problem(id, &name) {
+        return Err(problem);
+    }
     Ok(out)
+}
+
+/// Why a frame or point did not get the new attribute.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Miss {
+    /// It has no attribute of this name.
+    Missing(String),
+    /// The attribute of this name is not a number, but of the type given.
+    NotNumber(String, &'static str),
+    /// The units of its attributes do not fit the expression: the units,
+    /// the first message of the check, and whether the expression fits
+    /// them without the declared unit.
+    Units {
+        units: String,
+        message: String,
+        declared: bool,
+    },
+    /// The unit the expression builds is too long; the node fails anyway.
+    Grown,
+    /// The expression has no value.
+    NoValue,
+}
+
+/// What the derive gave and why it did not.
+#[derive(Debug, Default)]
+struct Tally {
+    /// Frames, and points with attributes of their own, it computed for.
+    frames: usize,
+    points: usize,
+    /// How many got the attribute.
+    given: usize,
+    /// The reasons of the others with their counts, in the order met.
+    misses: Vec<(Miss, usize)>,
+}
+
+impl Tally {
+    fn add(&mut self, miss: Miss) {
+        match self.misses.iter_mut().find(|(m, _)| *m == miss) {
+            Some((_, n)) => *n += 1,
+            None => self.misses.push((miss, 1)),
+        }
+    }
+
+    /// The problem if no frame or point got `name`, with the most common
+    /// reason (the first of equals). Without frames there is nothing to
+    /// say: the input is empty.
+    fn problem(&self, id: &str, name: &str) -> Option<Problem> {
+        let total = self.frames + self.points;
+        if self.given > 0 || total == 0 {
+            return None;
+        }
+        let (miss, count) =
+            self.misses
+                .iter()
+                .fold(None::<&(Miss, usize)>, |best, m| match best {
+                    Some(b) if b.1 >= m.1 => Some(b),
+                    _ => Some(m),
+                })?;
+        let (one, all) = if self.points > 0 {
+            ("frame or point", "frames and points")
+        } else {
+            ("frame", "frames")
+        };
+        let of = if total == 1 {
+            "the only frame".to_owned()
+        } else if *count == total {
+            format!("all {total} {all}")
+        } else {
+            format!("{count} of {total} {all}")
+        };
+        let (setting, why) = match miss {
+            Miss::Missing(a) => ("expression", format!("{a} is missing in {of}")),
+            Miss::NotNumber(a, ty) => (
+                "expression",
+                format!("{a} is {ty} in {of}; derive computes with numbers"),
+            ),
+            Miss::Units {
+                units,
+                message,
+                declared,
+            } => (
+                if *declared { "unit" } else { "expression" },
+                format!("{message}, with {units} in {of}"),
+            ),
+            Miss::Grown => return None,
+            Miss::NoValue => ("expression", format!("the expression has no value in {of}")),
+        };
+        Some(Problem::setting(
+            id,
+            setting,
+            format!("no {one} gets {name}: {why}"),
+        ))
+    }
 }
 
 struct Deriver<'a> {
@@ -101,20 +202,42 @@ struct Deriver<'a> {
     declared: Option<&'a str>,
     catalogue: &'a UnitCatalogue,
     /// The checked expression for each combination of the units of its
-    /// attributes; `None` if they do not fit it.
-    checked: HashMap<Vec<String>, Option<Checked>>,
+    /// attributes, or why they do not fit it.
+    checked: HashMap<Vec<String>, std::result::Result<Checked, Miss>>,
     /// The length of a unit the expression grew past [`MAX_UNIT_LEN`].
     grown: Option<usize>,
+    tally: Tally,
 }
 
 impl Deriver<'_> {
-    /// The new attribute for the attributes `get` gives, if it has a value.
+    /// The new attribute for the attributes `get` gives, if it has a
+    /// value; counted in the tally.
     fn value<'v>(&mut self, get: impl Fn(&str) -> Option<&'v Attr>) -> Option<Attr> {
+        match self.compute(get) {
+            Ok(attr) => {
+                self.tally.given += 1;
+                Some(attr)
+            }
+            Err(miss) => {
+                self.tally.add(miss);
+                None
+            }
+        }
+    }
+
+    fn compute<'v>(
+        &mut self,
+        get: impl Fn(&str) -> Option<&'v Attr>,
+    ) -> std::result::Result<Attr, Miss> {
         let mut values = Vec::with_capacity(self.names.len());
         let mut units = Vec::with_capacity(self.names.len());
         for name in &self.names {
-            let attr = get(name)?;
-            values.push(attr.value.as_f64()?);
+            let attr = get(name).ok_or_else(|| Miss::Missing(name.clone()))?;
+            let value = attr
+                .value
+                .as_f64()
+                .ok_or_else(|| Miss::NotNumber(name.clone(), type_name(&attr.value)))?;
+            values.push(value);
             units.push(attr.unit.clone());
         }
         let checked = self
@@ -125,28 +248,64 @@ impl Deriver<'_> {
                     names: &self.names,
                     units,
                 };
-                let checked = check(self.expr, &mut env, self.catalogue, self.declared).ok()?;
+                let checked =
+                    check(self.expr, &mut env, self.catalogue, self.declared).map_err(|d| {
+                        let declared = self.declared.is_some()
+                            && check(self.expr, &mut env, self.catalogue, None).is_ok();
+                        Miss::Units {
+                            units: show_units(&self.names, units),
+                            message: d.first().map(|d| d.message.clone()).unwrap_or_default(),
+                            declared,
+                        }
+                    })?;
                 let unit = &checked.signature.unit;
                 if grown(unit, units, self.declared) {
                     self.grown.get_or_insert(unit.chars().count());
-                    return None;
+                    return Err(Miss::Grown);
                 }
-                Some(checked)
+                Ok(checked)
             })
-            .as_ref()?;
+            .as_ref()
+            .map_err(Clone::clone)?;
         let mut inputs = AttrInputs {
             names: &self.names,
             values: &values,
         };
-        let value = eval(&checked.node, &mut inputs).ok()?;
+        let value = eval(&checked.node, &mut inputs).map_err(|_| Miss::NoValue)?;
         let Value::Scalar(Some(v)) = value.scale(checked.output_factor) else {
-            return None;
+            return Err(Miss::NoValue);
         };
-        Some(Attr::with_unit(
-            AttrValue::number(v)?,
-            checked.signature.unit.clone(),
-        ))
+        let value = AttrValue::number(v).ok_or(Miss::NoValue)?;
+        Ok(Attr::with_unit(value, checked.signature.unit.clone()))
     }
+}
+
+/// The type of a value that is not a number, for a message.
+fn type_name(value: &AttrValue) -> &'static str {
+    match value {
+        AttrValue::Bool(_) => "a boolean",
+        AttrValue::Number(_) => "a number beyond the range of f64",
+        AttrValue::Text(_) => "a text",
+        AttrValue::Time(_) => "a time",
+        AttrValue::List(_) => "a list",
+    }
+}
+
+/// The units of the attributes, e.g. `param.bandwidth in Mbit/s and
+/// param.width without unit`.
+fn show_units(names: &[String], units: &[String]) -> String {
+    let shown: Vec<String> = names
+        .iter()
+        .zip(units)
+        .map(|(n, u)| {
+            if u.is_empty() {
+                format!("{n} without unit")
+            } else {
+                format!("{n} in {u}")
+            }
+        })
+        .collect();
+    shown.join(" and ")
 }
 
 /// The units of the attributes of one frame.

@@ -2,6 +2,8 @@ import { TextField } from '@graphite/react'
 import { Plus, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { HelpLink } from '../../../help/HelpLink'
+import type { HelpTopic } from '../../../help/helpTopics'
 import type { DslNames } from '../../../dsl/syntax'
 import { Button, IconButton, Select } from '../../../ui'
 import { ProblemList } from '../../run/ChartRunView'
@@ -20,7 +22,7 @@ import {
   settingsOf,
 } from '../model/graph'
 import { otherProblems, problemsAt } from '../model/problems'
-import type { ChartProblem, EditorSpec, NodeShape, SpecNode } from '../model/types'
+import type { ChartProblem, EditorSpec, NodeShape, NodeType, SpecNode } from '../model/types'
 import { FormContext, type FormContextValue, problemText } from './FormContext'
 import { ListProblems } from './listFields'
 import { inputShape } from './options'
@@ -37,6 +39,29 @@ type Props = {
   /** A changed spec; `selected` is the node to select (after a rename). */
   onChange: (spec: EditorSpec, selected?: string) => void
   onRemove: () => void
+}
+
+/** The help page of each node type (ADR 0025). */
+const nodeHelp: Record<NodeType, HelpTopic> = {
+  source: 'sourceNode',
+  filter: 'filterNode',
+  derive: 'deriveNode',
+  group: 'groupNode',
+  flatten: 'flattenNode',
+  sort: 'sortNode',
+  select_latest: 'selectLatestNode',
+  resample: 'resampleNode',
+  match: 'matchNode',
+  reduce: 'reduceNode',
+  concatenate: 'concatenateNode',
+  combine: 'combineNode',
+  line: 'lineNode',
+  scatter: 'scatterNode',
+  bar: 'barNode',
+  box: 'boxNode',
+  heatmap: 'heatmapNode',
+  value: 'valueNode',
+  table: 'tableNode',
 }
 
 /**
@@ -66,9 +91,12 @@ export function NodeForm({ spec, node, shapes, problems, names, onChange, onRemo
     <FormContext.Provider value={context}>
       <section className="tr-editor-form" aria-labelledby={`tr-editor-form-${node.id}`}>
         <div className="tr-editor-form-head">
-          <h2 id={`tr-editor-form-${node.id}`} className="title-3 ui-heading">
-            {t('chartEditor.nodeTitle', { type: t(`chartEditor.types.${node.type}`), id: node.id })}
-          </h2>
+          <div className="tr-editor-form-title">
+            <h2 id={`tr-editor-form-${node.id}`} className="title-3 ui-heading">
+              {t('chartEditor.nodeTitle', { type: t(`chartEditor.types.${node.type}`), id: node.id })}
+            </h2>
+            <HelpLink topic={nodeHelp[node.type]} subject={t(`chartEditor.types.${node.type}`)} newTab />
+          </div>
           <p className="ui-text ui-secondary">{t(`chartEditor.typeHelp.${node.type}`)}</p>
         </div>
         <IdField

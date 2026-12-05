@@ -1,0 +1,75 @@
+---
+order: 10
+---
+
+# Charts
+
+A chart reads stored results and draws them. You build it in the **chart
+editor** as a graph of **nodes**: [sources](nodes/source.md) read the
+results, other nodes filter, group, merge and compare them, and the chart
+at the end draws what reaches it.
+
+Data flows through the graph as [frames](../glossary.md#frame): a source
+gives one frame per [sample](../glossary.md#sample), and every later node
+takes frames and gives frames.
+
+## Nodes
+
+The editor lists the node types in four families, in the order a chart
+usually needs them.
+
+### Source
+
+| Node | What it does |
+|---|---|
+| [Source](nodes/source.md) | Reads a metric from the samples that a run filter picks: one frame per sample. Every chart starts with one. |
+
+### Arrange
+
+Arranging nodes keep the frames apart: they drop, sort, extend or group
+them.
+
+| Node | What it does |
+|---|---|
+| [Filter](nodes/filter.md) | Keeps the frames, or the points, that meet all conditions. |
+| [Derive](nodes/derive.md) | Adds an attribute computed from other attributes. |
+| [Group](nodes/group.md) | Splits the frames into groups by a key, for example one group per device. |
+| [Flatten](nodes/flatten.md) | Removes levels of groups again. |
+| [Sort](nodes/sort.md) | Orders frames, groups or points. |
+| [Select latest](nodes/select-latest.md) | Keeps the frames, or points, of the latest runs. |
+| [Resample](nodes/resample.md) | Puts frames with an x column onto a common grid. |
+
+### Merge
+
+Merging nodes turn several frames into one, or pair frames of several
+inputs.
+
+| Node | What it does |
+|---|---|
+| [Match](nodes/match.md) | Pairs the frames of two or more inputs that have the same key, for example to compare against a reference run. |
+| [Reduce](nodes/reduce.md) | Turns every frame into one point of statistics such as the mean; the frames of a group become one frame. |
+| [Concatenate](nodes/concatenate.md) | Joins the frames of a group into one frame with all their points. |
+| [Combine](nodes/combine.md) | Computes new columns from matched frames, point by point. |
+
+How groups and their levels work across these nodes is explained in
+[Groups and levels](groups-and-levels.md).
+
+### Visualization
+
+The node at the end of a chart draws what reaches it. See
+[Visualizations](visualizations.md) for what they share.
+
+| Node | What it does |
+|---|---|
+| [Line chart](nodes/line.md) | One line per frame. |
+| [Scatter plot](nodes/scatter.md) | One dot per point. |
+| [Bar chart](nodes/bar.md) | One bar per point. |
+| [Box plot](nodes/box.md) | One box per frame, from its points. |
+| [Heatmap](nodes/heatmap.md) | One cell per point. |
+| [Single value](nodes/value.md) | One number per point, on a tile. |
+| [Table](nodes/table.md) | One row per point. |
+
+## Variables
+
+A chart can leave settings open and get their values when it runs, for
+example the device to show. See [Variables](variables.md).

@@ -142,6 +142,16 @@ change that they can see.
   test case of the sample (FR-22).
 - `server.config.chartMaxPoints` in the Helm chart sets
   `TR_CHART_MAX_POINTS`, the points one chart run may hold (NFR-7).
+- In-app help under `/help` ([ADR 0025](docs/adr/0025-in-app-help.md)):
+  Markdown pages in `frontend/src/help/content/en/`, whose folders are the
+  page tree, search with MiniSearch that leads to the section of a hit,
+  deep links to every page and section (`/help/<path>#<section>`, FR-21),
+  a page per chart node and on groups and levels, visualizations and
+  variables, and help links from every node form and the run filter
+  (FR-11, FR-22). A test checks every link and image of the pages.
+  Screenshots come in a light and a dark version, shown by the color mode;
+  `npm run help:screenshots` (Playwright) takes them from the seeded app,
+  with a module per page (`scripts/help-screenshots/pages/`).
 
 ### Changed
 
@@ -205,6 +215,13 @@ change that they can see.
 
 ### Fixed
 
+- Chart nodes that would silently drop everything now report a problem
+  (FR-22): `select_latest` on frames or points without `run.id` (after a
+  merge across runs) is a validation problem on `target`, also for the
+  inputs of a match level above it; a `derive` that no frame gets fails
+  the run with the most common reason and how often it hit, on `unit` for
+  a declared unit the result does not convert to, otherwise on
+  `expression`. See `docs/rest/chart-spec.md`, "Format 1".
 - A NUL character in a text or JSON value is rejected with
   `422 invalid_value` on every endpoint instead of failing with `500`.
 - The OpenAPI documents (`backend/openapi/machine.json`, `ui.json`) declare

@@ -1,6 +1,25 @@
+---
+order: 90
+---
+
 # Glossary
 
 The terms that track-record uses, in alphabetical order.
+
+## Attribute
+
+A named value that says where a [frame](#frame) or a point comes from,
+such as `run.id`, `device.name`, `param.bandwidth` or `sample.repetition`.
+A [source](charts/nodes/source.md#what-a-source-produces) sets them, and a
+[Derive](charts/nodes/derive.md) adds new ones as `attr.<name>`. Nodes
+filter, group, sort and match frames by their attributes.
+
+## Column
+
+A named value with a unit that every point of a [frame](#frame) has,
+such as `x`, `y` or `mean`. A source gives `y` (and `x` for a series);
+[Reduce](charts/nodes/reduce.md) and [Combine](charts/nodes/combine.md)
+compute new columns.
 
 ## Frame
 
@@ -27,6 +46,22 @@ groups, and [Reduce](charts/nodes/reduce.md),
 [Concatenate](charts/nodes/concatenate.md) and
 [Combine](charts/nodes/combine.md) merge the frames of a group into one. A
 merged frame keeps the attributes that all its frames share.
+
+## Group
+
+A list of [frames](#frame) that belong together, with a **key**: the
+[attributes](#attribute) it was formed by and their values, such as
+`param.pipeline: draco`. [Group](charts/nodes/group.md) makes groups. See
+[Groups and levels](charts/groups-and-levels.md#groups-and-keys).
+
+## Level
+
+One layer of nested [groups](#group). Each Group and each Match node adds one;
+[Flatten](charts/nodes/flatten.md) and the merging nodes take the innermost
+one away. The **innermost groups** hold frames rather than groups, and the
+nodes that work per group act on them. A visualization shows levels as
+[panels](#panel) and colors. See
+[Groups and levels](charts/groups-and-levels.md#levels).
 
 ## Metric
 
@@ -63,6 +98,27 @@ A [source](charts/nodes/source.md) reads a metric, a series or a derived
 metric through its **metric expression**, such as `load_time`,
 `max(series.fps)` or `derived.steady_fps`.
 
+## No value
+
+A value that does not exist, as opposed to one that is missing: for
+example a [derived metric](#metric) whose threshold was never reached, or a
+difference to a partner that a [match](#partner) did not find. It is shown
+and counted (`n_no_value`), but never computed with. See
+[Counts and no value](charts/nodes/reduce.md#counts-and-no-value).
+
+## Panel
+
+One small chart per [group](#group) of a [level](#level). All panels of a
+chart share their axis ranges, so they can be compared at a glance. See
+[Groups become panels and colors](charts/visualizations.md#groups-become-panels-and-colors).
+
+## Partner
+
+A frame of another input of a [Match](charts/nodes/match.md) that has the
+same **key** as a frame of input `a`: the [attributes](#attribute) chosen
+under [Key](charts/nodes/match.md#key) are equal. Frames without a partner
+are dropped unless the match keeps them.
+
 ## Sample
 
 One **repetition** of a case execution. A harness often runs the same test
@@ -81,3 +137,18 @@ that repetition, such as one load time and one frame rate series.
 The levels above a sample are: a **run** contains **case executions** (one
 test case on one client device), and a case execution contains its
 **samples**.
+
+## Variable
+
+A named value that stands in for a node setting; the chart gets its value
+when it runs, for example from the address of its page or from a
+dashboard. A variable without a default is **optional**: when it has no
+value, the settings it stands for are left out. See
+[Variables](charts/variables.md).
+
+## Visualization
+
+The last node of a chart, which draws its result: a line chart, scatter
+plot, bar chart, box plot, heatmap, single value or table. Its **roles**
+name the column or attribute to draw on each axis. See
+[Visualizations](charts/visualizations.md).

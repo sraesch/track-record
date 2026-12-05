@@ -58,6 +58,24 @@ async function shownSpec(user: UserEvent) {
 }
 
 describe('node forms', () => {
+  it('link to the help of every node and of the run filter in a new tab', async () => {
+    const user = open()
+    await select(user, 'runs')
+    const help = await screen.findByRole('link', { name: 'Help: Source' })
+    expect(help).toHaveAttribute('href', '/help/charts/nodes/source')
+    expect(help).toHaveAttribute('target', '_blank')
+    expect(screen.getByRole('link', { name: 'Help: Run filter' })).toHaveAttribute(
+      'href',
+      '/help/charts/nodes/source#run-filter',
+    )
+    await select(user, 'stats')
+    expect(await screen.findByRole('link', { name: 'Help: Reduce' })).toHaveAttribute(
+      'href',
+      '/help/charts/nodes/reduce',
+    )
+    expect(screen.queryByRole('link', { name: 'Help: Run filter' })).not.toBeInTheDocument()
+  })
+
   it('lets a variable of a fitting type stand for a setting', async () => {
     const user = open()
     await select(user, 'runs')

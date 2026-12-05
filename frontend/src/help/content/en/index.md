@@ -1,0 +1,24 @@
+# Help
+
+Track Record keeps the results of your benchmarks and helps you analyze
+them: compare runs, follow trends and build your own charts and dashboards.
+This help explains how.
+
+## Find your way
+
+- Pick a topic in the list of pages on the side. Folders group pages that
+  belong together, such as the nodes of the chart editor.
+- **Search** the help with the field above. Every hit leads to the section
+  it was found in.
+- Every page and every section has its own address. Copy it from the
+  address bar, or click the link symbol next to a heading, to send someone
+  straight to it.
+- Look for the **?** next to a setting in the app: it opens the help about
+  that setting.
+
+## Topics
+
+- [Charts](charts/index.md): build your own charts in the chart editor
+  from sources and other nodes.
+- [Glossary](glossary.md): the terms that Track Record uses, such as
+  frame, metric and sample.

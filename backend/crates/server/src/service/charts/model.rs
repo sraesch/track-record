@@ -156,7 +156,7 @@ impl From<&chart::Shape> for NodeShape {
                 .levels
                 .iter()
                 .map(|l| match l {
-                    chart::Level::Group { by, except } => LevelShape::Group {
+                    chart::Level::Group { by, except, .. } => LevelShape::Group {
                         by: by.clone(),
                         except: except.clone(),
                     },
