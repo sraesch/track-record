@@ -99,7 +99,12 @@ export function ChartEditor({ base, initial, back }: Props) {
     validation.isError && current
       ? { state: 'failed' }
       : current && result
-        ? { state: 'done', wellFormed: result.well_formed, index }
+        ? {
+            state: 'done',
+            wellFormed: result.well_formed,
+            previewable: result.previewable,
+            index,
+          }
         : { state: 'checking' }
 
   const metrics = useMetrics()

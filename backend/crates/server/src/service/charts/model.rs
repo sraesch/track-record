@@ -61,6 +61,10 @@ pub struct ChartValidation {
     /// The spec can be saved: known node types and settings, unique ids,
     /// inputs that exist, no cycle, one visualization, within the limits.
     pub well_formed: bool,
+    /// Nodes can be previewed (a run with `until`): well-formed, or only
+    /// without a visualization yet. Then `problems` and `nodes` cover the
+    /// nodes there are.
+    pub previewable: bool,
     /// The spec can be run: well-formed and without problems.
     pub valid: bool,
     pub problems: Vec<ChartProblem>,
@@ -182,6 +186,7 @@ impl From<chart::Report> for ChartValidation {
     fn from(r: chart::Report) -> Self {
         Self {
             well_formed: r.well_formed,
+            previewable: r.previewable,
             valid: r.valid,
             problems: r.problems.iter().map(Into::into).collect(),
             nodes: r.nodes.iter().map(|(k, v)| (k.clone(), v.into())).collect(),

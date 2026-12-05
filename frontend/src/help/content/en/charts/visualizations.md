@@ -26,7 +26,8 @@ explains what it draws.
 
 Every chart ends in **exactly one** visualization. It is the last node of
 the graph: it reads one input and nothing reads it. A graph without one, or
-with two, is not complete, and the editor says so instead of a preview. To
+with two, is not complete and cannot be saved. Until you add it, the other
+nodes still show their preview; with two, the editor says so instead. To
 show the same data in two ways, make two charts and place both on a
 dashboard.
 

@@ -3824,6 +3824,7 @@
         "description": "The problems of a spec and the output of each node.",
         "required": [
           "well_formed",
+          "previewable",
           "valid",
           "problems",
           "nodes"
@@ -3838,6 +3839,10 @@
             "propertyNames": {
               "type": "string"
             }
+          },
+          "previewable": {
+            "type": "boolean",
+            "description": "Nodes can be previewed (a run with `until`): well-formed, or only\nwithout a visualization yet. Then `problems` and `nodes` cover the\nnodes there are."
           },
           "problems": {
             "type": "array",

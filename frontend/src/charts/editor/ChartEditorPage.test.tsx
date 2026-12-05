@@ -14,12 +14,24 @@ const load = chart(1, 'Load time', { revision: 2, description: 'Nightly trend' }
 
 type Spec = { nodes: { id: string; type: string }[] }
 
-/** Well-formed with one visualization, as the server says. */
+/**
+ * Well-formed with one visualization and previewable without one, as the
+ * server says.
+ */
 const validation = (spec: Spec, problems: unknown[] = []) => {
-  const wellFormed = spec.nodes.filter((n) =>
+  const visualizations = spec.nodes.filter((n) =>
     ['line', 'table', 'scatter', 'bar', 'box', 'heatmap', 'value'].includes(n.type),
-  ).length === 1
-  return { well_formed: wellFormed, valid: wellFormed && problems.length === 0, problems, nodes: {} }
+  ).length
+  const wellFormed = visualizations === 1
+  return {
+    well_formed: wellFormed,
+    previewable: visualizations <= 1,
+    valid: wellFormed && problems.length === 0,
+    problems: wellFormed
+      ? problems
+      : [{ setting: 'nodes', message: 'a chart needs a visualization' }, ...problems],
+    nodes: {},
+  }
 }
 
 const validates = (problems: unknown[] = []) => async (_: URL, request: Request) =>
@@ -220,8 +232,15 @@ describe('chart editor', () => {
     expect(puts).toBe(0)
   })
 
-  it('does not save a graph that is not complete, and says why', async () => {
-    mockApi({ [validate]: validates() })
+  it('does not save a graph without a visualization, and says why, but previews it', async () => {
+    const previews: Record<string, unknown>[] = []
+    mockApi({
+      [validate]: validates(),
+      [preview]: async (_, request) => {
+        previews.push((await request.json()) as Record<string, unknown>)
+        return ndjson(chartRunEvents(trendTree))
+      },
+    })
     const user = userEvent.setup()
     renderApp('/charts/new')
     await enterText(user, await screen.findByLabelText(/^Title/), 'Broken')
@@ -230,7 +249,10 @@ describe('chart editor', () => {
       await screen.findByText('The graph cannot be saved until it is complete: see the problems.'),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
-    expect(screen.getByText('A preview needs a complete graph with one visualization.')).toBeInTheDocument()
+    // The source is previewed all the same.
+    await waitFor(() => expect(previews).toHaveLength(1))
+    expect(previews[0]).toMatchObject({ until: 'source', preview: true })
+    expect(screen.queryByText(/A preview needs/)).not.toBeInTheDocument()
   })
 
   it('asks before leaving with changes', async () => {

@@ -193,9 +193,17 @@ pub async fn run(pool: &PgPool, limits: Limits, req: RunChart) -> ApiResult<RunO
 
 async fn prepare(pool: &PgPool, limits: Limits, req: &RunChart) -> ApiResult<Prepared> {
     let spec = Spec::from_json(&req.spec).map_err(|p| invalid_chart(&p))?;
-    let graph = Graph::new(&spec).map_err(|p| invalid_chart(&p))?;
+    // A run that stops at a node does not need the visualization yet: the
+    // chart editor previews nodes while the chart is being built.
+    let graph = match &req.until {
+        None => Graph::new(&spec),
+        Some(_) => Graph::partial(&spec),
+    }
+    .map_err(|p| invalid_chart(&p))?;
     let target = match &req.until {
-        None => graph.visualization(),
+        None => graph
+            .visualization()
+            .expect("Graph::new has a visualization"),
         Some(id) => graph.index(id).ok_or_else(|| {
             invalid_chart(&[Problem::spec_setting(
                 "until",
@@ -239,7 +247,7 @@ async fn prepare(pool: &PgPool, limits: Limits, req: &RunChart) -> ApiResult<Pre
         }
     }
     Ok(Prepared {
-        partial: req.preview || target != graph.visualization(),
+        partial: req.preview || Some(target) != graph.visualization(),
         spec,
         graph,
         target,

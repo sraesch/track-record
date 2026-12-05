@@ -92,6 +92,9 @@
 
 ### Fixes
 
+- **Chart editor:** nodes show their preview before the chart has a
+  visualization, so you can check each step while you build it. Saving
+  still needs the visualization.
 - In the chart editor, **Select latest** and **Derive** no longer give an
   empty result without a word: a select latest after a merge across runs
   has a problem on **Target**, and a derive that no frame gets says why,

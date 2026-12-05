@@ -1369,7 +1369,7 @@
       "title": "Preview",
       "select": "Select a node to see what it produces.",
       "checkFailed": "The graph could not be checked, so it cannot be previewed.",
-      "notWellFormed": "A preview needs a complete graph with one visualization.",
+      "notWellFormed": "Fix the problems of the graph to preview its nodes.",
       "blocked": "Fix the problems of {{node}} and of the nodes it reads to preview it.",
       "needsValues": "Enter values for the variables without a default to preview.",
       "values": "Values for the preview",

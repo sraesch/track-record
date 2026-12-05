@@ -33,7 +33,11 @@ export type Checked =
   | { state: 'checking' }
   /** Validation could not be done. */
   | { state: 'failed' }
-  | { state: 'done'; wellFormed: boolean; index: ProblemIndex }
+  /**
+   * Validation is done. `previewable`: nodes can be previewed, the spec is
+   * well-formed or only lacks its visualization.
+   */
+  | { state: 'done'; wellFormed: boolean; previewable: boolean; index: ProblemIndex }
 
 type Props = {
   /** The spec that was validated last; the preview runs it. */
@@ -63,7 +67,7 @@ export function Preview({ spec, node, checked, height = previewHeight }: Props) 
   const ready =
     target !== undefined &&
     checked.state === 'done' &&
-    checked.wellFormed &&
+    checked.previewable &&
     !blocksPreview(spec, checked.index, target.id) &&
     missing.length === 0
   const { run, progress } = usePreviewRun({ spec, node: target?.id, values, enabled: ready })
@@ -81,7 +85,7 @@ export function Preview({ spec, node, checked, height = previewHeight }: Props) 
     )
   } else if (checked.state === 'failed') {
     body = <Alert tone="warning">{t('chartEditor.preview.checkFailed')}</Alert>
-  } else if (!checked.wellFormed) {
+  } else if (!checked.previewable) {
     body = (
       <Alert tone="info" title={t('chartEditor.preview.notWellFormed')}>
         <ProblemList problems={[...checked.index.spec, ...[...checked.index.byNode.values()].flat()]} />

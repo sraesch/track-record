@@ -27,7 +27,7 @@ const shapes = {
 function open(saved: Record<string, unknown> = spec) {
   mockApi({
     '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec: saved }),
-    '/ui/api/v1/charts/validate': () => ({ well_formed: true, valid: true, problems: [], nodes: shapes }),
+    '/ui/api/v1/charts/validate': () => ({ well_formed: true, previewable: true, valid: true, problems: [], nodes: shapes }),
   })
   const user = userEvent.setup()
   renderApp('/charts/1/edit')
@@ -108,7 +108,7 @@ describe('node forms', () => {
     mockApi({
       '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec: { ...spec, variables: [] } }),
       '/ui/api/v1/charts/validate': () => ({
-        well_formed: true,
+        well_formed: true, previewable: true,
         valid: false,
         problems: [{ node: 'runs', setting: 'metric', message: 'there is no variable ""' }],
         nodes: shapes,
@@ -305,7 +305,7 @@ describe('node forms', () => {
     mockApi({
       '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec }),
       '/ui/api/v1/charts/validate': () => ({
-        well_formed: true,
+        well_formed: true, previewable: true,
         valid: false,
         problems: [{ node: 'sort', setting: 'by', message: 'sort needs at least one key' }],
         nodes: shapes,
@@ -345,7 +345,7 @@ describe('node forms', () => {
     }
     mockApi({
       '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec: two }),
-      '/ui/api/v1/charts/validate': () => ({ well_formed: true, valid: true, problems: [], nodes: shapes }),
+      '/ui/api/v1/charts/validate': () => ({ well_formed: true, previewable: true, valid: true, problems: [], nodes: shapes }),
     })
     const user = userEvent.setup()
     renderApp('/charts/1/edit')

@@ -96,7 +96,7 @@ fn the_adr_example_is_well_formed_and_valid() {
     let spec = Spec::from_json(&value).unwrap();
     assert_eq!(spec.to_json(), value, "a spec round-trips through JSON");
     let graph = Graph::new(&spec).unwrap();
-    assert_eq!(spec.nodes[graph.visualization()].id, "chart");
+    assert_eq!(spec.nodes[graph.visualization().unwrap()].id, "chart");
     let v = validate(&spec, &graph, &mut test_env(), &catalogue());
     assert!(v.problems.is_empty(), "{:#?}", v.problems);
 
@@ -358,6 +358,45 @@ fn a_chart_has_exactly_one_visualization_at_the_end() {
 }
 
 #[test]
+fn a_graph_without_a_visualization_can_be_previewed() {
+    let value = json!({"format": 1, "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "big", "type": "filter", "input": "runs", "conditions": []}
+    ]});
+    let spec = Spec::from_json(&value).unwrap();
+    let graph = Graph::partial(&spec).unwrap_or_else(|p| panic!("{p:?}"));
+    assert_eq!(graph.visualization(), None);
+    assert_eq!(graph.upstream(graph.index("big").unwrap()), [0, 1]);
+
+    // The check says so and still checks the nodes.
+    let report = check(&value, &mut test_env(), &catalogue());
+    assert!(!report.well_formed && report.previewable && !report.valid);
+    assert_problem(
+        &report.problems,
+        None,
+        Some("nodes"),
+        "needs a visualization",
+    );
+    assert_eq!(report.problems.len(), 1, "{:#?}", report.problems);
+    assert_eq!(cols(&report.nodes["big"]), [("y", Some("ms"))]);
+
+    // Every other check of Graph::new still holds.
+    let spec = Spec::from_json(&json!({"format": 1, "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "big", "type": "filter", "input": "nowhere", "conditions": []}
+    ]}))
+    .unwrap();
+    let p = Graph::partial(&spec).unwrap_err();
+    assert_problem(&p, Some("big"), Some("input"), "there is no node");
+}
+
+#[test]
+fn a_well_formed_spec_is_previewable() {
+    let report = check(&spec_with(json!([])), &mut test_env(), &catalogue());
+    assert!(report.well_formed && report.previewable && report.valid);
+}
+
+#[test]
 fn a_graph_has_at_most_100_nodes_and_8_sources() {
     let mut nodes: Vec<Value> = (0..99)
         .map(|i| {
@@ -397,7 +436,7 @@ fn nodes_off_the_path_are_allowed_and_checked() {
         is.into_iter().map(|i| spec.nodes[i].id.clone()).collect()
     };
     assert_eq!(
-        ids(graph.upstream(graph.visualization())),
+        ids(graph.upstream(graph.visualization().unwrap())),
         ["runs", "chart"]
     );
     assert_problem(
@@ -1281,7 +1320,7 @@ fn a_malformed_spec_reports_no_shapes() {
         &mut test_env(),
         &catalogue(),
     );
-    assert!(!report.well_formed && !report.valid);
+    assert!(!report.well_formed && !report.previewable && !report.valid);
     assert!(report.nodes.is_empty());
     assert_eq!(report.problems.len(), 1);
 }

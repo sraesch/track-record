@@ -305,6 +305,26 @@ async fn a_preview_reads_the_latest_run_and_stops_at_a_node() {
 }
 
 #[tokio::test]
+async fn a_node_can_be_previewed_before_the_chart_has_a_visualization() {
+    let app = app!();
+    seed(&app).await;
+    let ui = app.ui_client();
+    let url = app.u("/charts/run");
+    let mut spec = trend();
+    spec["nodes"].as_array_mut().unwrap().pop();
+
+    let body = json!({"spec": spec.clone(), "until": "stats", "preview": true});
+    let (status, events) = ndjson(&ui, &url, &body).await;
+    assert_eq!(status, StatusCode::OK, "{events:?}");
+    let line = &result(&events)["tree"]["frames"][0];
+    assert_eq!(column(line, "mean"), [json!(1.375)]);
+
+    // A whole run still needs one.
+    let (status, events) = ndjson(&ui, &url, &json!({"spec": spec})).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{events:?}");
+}
+
+#[tokio::test]
 async fn lines_are_downsampled_for_display() {
     let app = app!();
     seed(&app).await;
@@ -588,7 +608,8 @@ async fn validation_reports_problems_and_the_output_of_each_node() {
         (&json!(12), &json!(16))
     );
 
-    // Not well-formed: no visualization.
+    // Not well-formed but previewable: no visualization yet. The nodes
+    // there are are still checked.
     let spec = json!({"format": 1, "nodes": [
         {"id": "runs", "type": "source", "metric": "load_time"}
     ]});
@@ -596,8 +617,27 @@ async fn validation_reports_problems_and_the_output_of_each_node() {
         .post(&app.u("/charts/validate"), &json!({"spec": spec}))
         .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body["well_formed"], false);
-    assert!(!body["problems"].as_array().unwrap().is_empty());
+    assert_eq!(
+        (&body["well_formed"], &body["previewable"], &body["valid"]),
+        (&json!(false), &json!(true), &json!(false))
+    );
+    assert_eq!(body["problems"].as_array().unwrap().len(), 1, "{body}");
+    assert_eq!(body["problems"][0]["setting"], "nodes");
+    assert!(body["nodes"]["runs"].is_object(), "{body}");
+
+    // Neither: an input that does not exist.
+    let spec = json!({"format": 1, "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "chart", "type": "table", "input": "nowhere", "columns": ["y"]}
+    ]});
+    let (status, body) = ui
+        .post(&app.u("/charts/validate"), &json!({"spec": spec}))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        (&body["well_formed"], &body["previewable"]),
+        (&json!(false), &json!(false))
+    );
     assert_eq!(body["nodes"], json!({}));
 
     // A derived metric counts with the units of what it reads.

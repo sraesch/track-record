@@ -82,7 +82,7 @@ Request body `RunChart`:
 |---|---|---|---|
 | `spec` | object | required | The spec |
 | `variables` | map name → value | `{}` | Values of the chart's variables. A missing value takes the variable's default; without a default the run is rejected, unless the variable is `optional`: the settings it stands for are then left out |
-| `until` | string | | Stops at this node and returns its output (a preview of a node). Problems of nodes it does not evaluate do not stop the run; without `until`, every node must be valid, also one the visualization does not read |
+| `until` | string | | Stops at this node and returns its output (a preview of a node). The spec need not have a visualization yet, and problems of nodes it does not evaluate do not stop the run; without `until`, every node must be valid, also one the visualization does not read |
 | `preview` | boolean | `false` | Each source reads only the latest run that matches its filter |
 | `max_points` | integer | `2000` | Most points per line for display, at least 2. Only applies to a `line` whose `y` is a column. Each frame keeps the minimum and maximum of each bucket of its points. A gap in a bucket stays a gap, unless `max_points` is 2: then minimum and maximum take priority |
 | `format` | `csv` \| `json` \| `parquet` | | Returns the data as a file instead of events, see [Export](#export). Not with `until`, `preview` or `max_points` |
@@ -237,6 +237,8 @@ Checks a spec without running it:
 - **well-formed:** known node types and settings, unique ids, inputs that
   exist, no cycle, exactly one visualization, within the limits. Only a
   well-formed spec can be saved.
+- **previewable:** well-formed, or all of that but the visualization, which
+  is still missing. Its nodes can be run with `until`.
 - **valid:** the expressions, attributes, variables, columns, units and
   group levels fit. Only a valid spec can run.
 
@@ -250,9 +252,10 @@ Response `ChartValidation`:
 | Field | Type | Meaning |
 |---|---|---|
 | `well_formed` | boolean | The spec can be saved |
+| `previewable` | boolean | Nodes can be run with `until`: well-formed, or only without a visualization yet. Then the first problem says the visualization is missing, and `problems` and `nodes` cover the nodes there are |
 | `valid` | boolean | The spec can run |
 | `problems` | `ChartProblem`[] | `node`, `setting` (e.g. `metric`, `filter.sut_branch`, `functions[1]`, `variables[0].default`), `message`, and `start`/`end`: byte offsets inside the setting's expression, as the [expression validation](derived-metrics.md#validate-an-expression) gives them |
-| `nodes` | map node id → `NodeShape` | The output of each node whose inputs could be checked; empty when the spec is not well-formed |
+| `nodes` | map node id → `NodeShape` | The output of each node whose inputs could be checked; empty when the spec is not previewable |
 
 `NodeShape`:
 - `levels`: group levels, outermost first. Each is

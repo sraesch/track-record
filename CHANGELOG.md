@@ -159,6 +159,10 @@ change that they can see.
 
 ### Changed
 
+- The nodes of a chart can be previewed before it has a visualization
+  (FR-23): a chart run with `until` no longer needs one, and
+  `POST /charts/validate` says so in the new field `previewable`, with the
+  problems and the output of each node of such a spec.
 - `ChartSummary` and `Chart` have `id`, `revision`, `created_at` and
   `updated_at` only for saved charts; built-in charts have `builtin`
   instead. The path parameter `chart_id` takes an id or the name of a

@@ -1233,6 +1233,12 @@ export interface components {
             nodes: {
                 [key: string]: components["schemas"]["NodeShape"];
             };
+            /**
+             * @description Nodes can be previewed (a run with `until`): well-formed, or only
+             *     without a visualization yet. Then `problems` and `nodes` cover the
+             *     nodes there are.
+             */
+            previewable: boolean;
             problems: components["schemas"]["ChartProblem"][];
             /** @description The spec can be run: well-formed and without problems. */
             valid: boolean;
