@@ -74,7 +74,10 @@ export const shots: Shot[] = [
       await typeExpression(page, 'sample.')
       const suggestions = page.locator('.cm-tooltip-autocomplete')
       await suggestions.getByText('sample.repetition').waitFor()
-      return nameToExpression(page, [await box(suggestions)])
+      // The syntax error below the field is part of the picture: leave it whole.
+      const problem = inspector(page).getByText(/expected an attribute name/)
+      await problem.waitFor()
+      return nameToExpression(page, [await box(suggestions), await box(problem)])
     },
   },
   {
