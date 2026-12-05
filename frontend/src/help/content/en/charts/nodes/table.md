@@ -4,7 +4,7 @@ order: 19
 
 # Table
 
-A table shows **one row per point**, with the columns and attributes you
+A table shows **one row per point**, with the [columns](../../glossary.md#column) and [attributes](../../glossary.md#attribute) you
 list. Use it when the numbers themselves matter: statistics per case, a
 comparison with a reference, values to copy. It can **pivot** an attribute
 into columns, and **mark** where a result differs from its matched

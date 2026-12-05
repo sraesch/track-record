@@ -25,7 +25,7 @@ Click **Scatter plot** under **Add node**, or drag it onto the canvas, and
 connect the node whose result it should draw. Nothing reads it: it ends
 the chart.
 
-Every point of every frame becomes a dot, so the input can be anything
+Every point of every [frame](../../glossary.md#frame) becomes a dot, so the input can be anything
 from the frames of a [Source](source.md) to the statistics of a
 [Reduce](reduce.md). Frames are told apart by color.
 

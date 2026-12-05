@@ -103,7 +103,7 @@ Every reduce adds two columns, whatever the functions:
 - `n`: the number of points with a value.
 - `n_no_value`: the number of points without one.
 
-A point can have **no value**, for example a derived metric such as
+A point can have [**no value**](../../glossary.md#no-value), for example a derived metric such as
 `derived.time_to_full` for a load that never finished. Such points are left
 out of the functions and counted in `n_no_value`; they are never computed
 with. So a mean always says how many values it is based on.
@@ -162,7 +162,7 @@ input's frames are reduced on their own.
 
 ## Use variables
 
-**Column** can be a variable of the type **Attribute or column**, and
+**Column** can be a variable of the type **attribute**, and
 **Confidence** one of the type number. Turn on the **Variable** switch next
 to the setting and choose the variable. The functions take no variable.
 See [Variables](../variables.md).
@@ -189,5 +189,8 @@ A reduce without `functions` in the JSON adds only `n` and `n_no_value`.
   error bars or bands from `ci_low` and `ci_high`.
 - [Combine](combine.md) relates the statistics of two inputs, for example
   the change of the mean against a reference run.
+- A [Table](table.md) lists the statistics, one row per point.
+- [Select latest](select-latest.md#target) on **Points** keeps the latest
+  runs after a reduce across runs.
 - [Groups and levels](../groups-and-levels.md#merging-works-per-innermost-group)
   explains which frames are merged together.

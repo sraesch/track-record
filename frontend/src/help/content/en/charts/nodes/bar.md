@@ -21,7 +21,7 @@ A bar needs one point per category, so a bar chart usually follows a
 [Reduce](reduce.md). The chart above reads `load_time`,
 [groups](group.md) it by pipeline and by device,
 [concatenates](concatenate.md) the samples of each device and reduces them
-to their mean and confidence interval: one frame per pipeline, with a
+to their mean and confidence interval: one [frame](../../glossary.md#frame) per pipeline, with a
 point per device.
 
 ## Settings

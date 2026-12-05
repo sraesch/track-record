@@ -41,8 +41,9 @@ A line needs frames whose points lie along x. Two shapes are typical:
 | **Group levels** | no | What the group levels become: panels, colors. See [Visualizations](../visualizations.md). |
 | **Axes** | no | Unit and log scale of x and y. See [Visualizations](../visualizations.md). |
 
-On the canvas, the node shows **x** and **y**; the band, the marks and the
-layout are in sections that open with a click.
+On the canvas, the node shows **x** and **y**; the other settings are in
+the sections **Error band**, **Marks** and **Layout**, which open with a
+click.
 
 ### x and y
 

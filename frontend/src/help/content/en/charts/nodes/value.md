@@ -19,7 +19,7 @@ connect the node whose result it should draw. Nothing reads it: it ends
 the chart.
 
 Every point becomes a tile, so the input should have only the points you
-want to show: usually one per frame, after a [Reduce](reduce.md) or a
+want to show: usually one per [frame](../../glossary.md#frame), after a [Reduce](reduce.md) or a
 [Combine](combine.md). The tiles above read the load times of the latest
 nightly run on `pixel-8-lab-1` (**Latest runs** 1), [group](group.md) them
 by pipeline and combine each group into its mean: one frame per pipeline

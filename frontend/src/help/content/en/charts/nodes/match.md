@@ -10,7 +10,7 @@ same case in a baseline run. It is how a chart compares against a
 reference: a run, a device or a version of the system under test.
 
 A match takes the frames of its first input, **a**, and looks for a
-**partner** in each of its other inputs: the frame whose attributes are
+[**partner**](../../glossary.md#partner) in each of its other inputs: the frame whose attributes are
 the same, apart from the ones you leave out of the **key**. Each frame of
 `a` becomes a group that holds it and its partners. A
 [Combine](combine.md) after the match then computes with them, for example
@@ -119,7 +119,7 @@ what must be the same:
 | Against a reference run, case by case | All attributes except `run`, `sample` |
 | Against a reference device, in the same run | All attributes except `device`, `sample` |
 | Against another value of a parameter | All attributes except `param.pipeline`, `sample` |
-| Only by scenario version and device | Only the attributes `case`, `device.name` |
+| Only by case and device | Only the attributes `case`, `device.name` |
 
 `sample` is in almost every key: the samples of two runs are different
 samples, with different ids, so with `sample` in the key nothing would
@@ -149,9 +149,9 @@ Use **Keep** when the frames of `a` matter on their own, for example when
 the chart should show every result and its difference where a reference
 exists. A [Combine](combine.md) after the match gives **no value** for
 every expression that needs the missing partner: a difference to nothing
-is not computable. In this example, the baseline reads only the
-bandwidth of 100 Mbit/s, so the group of a case at 20 Mbit/s holds only
-the frame from input `a`:
+is not computable. For this picture, the baseline also has the condition
+**Parameters** `bandwidth=100`, so the group of a case at 20 Mbit/s holds
+only the frame from input `a`:
 
 ![The preview of the match with Keep: 22 groups, the first of a case at 20 Mbit/s with 1 frame, from input a](images/match-keep.png)
 
@@ -243,3 +243,9 @@ attributes then join the fixed ones. The inputs and
 - [Group](group.md), [Reduce](reduce.md) and [Combine](combine.md) with
   functions reduce an input to one frame per key before the match.
 - [Select latest](select-latest.md) picks the latest run of a reference.
+- [Flatten](flatten.md#after-a-match) puts each frame next to its
+  partners in one list, where the inputs have the same columns. A
+  [Group](group.md) followed by a [Reduce](reduce.md#after-a-match)
+  reduces each input on its own.
+- A [Single value](value.md#compare-with) shows a value against its
+  reference.

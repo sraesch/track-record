@@ -95,5 +95,7 @@ A concatenate has no settings of its own:
   mean of all samples with its confidence interval.
 - [Box plot](box.md) draws one box per frame.
 - [Sort](sort.md) orders the points of each frame.
+- [Select latest](select-latest.md#target) on **Points** keeps the latest
+  runs after joining frames of several runs.
 - [Groups and levels](../groups-and-levels.md#merging-works-per-innermost-group)
   explains which frames are merged together.

@@ -289,6 +289,10 @@ screenshots, with the device as a variable, looks like this:
 
 - [Filter](filter.md) keeps only some frames or points, for example one
   bandwidth.
+- [Derive](derive.md) computes a new attribute from parameters, for
+  example the area of a viewport from its width and height.
+- [Select latest](select-latest.md) keeps the frames of the latest runs in
+  each group.
 - [Group](group.md) splits the frames, for example by case and device, to
   get one line per group.
 - [Reduce](reduce.md) turns the samples of each group into statistics such

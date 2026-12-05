@@ -17,8 +17,8 @@ Typical uses:
 - **One chart for many cases.** A trend of `load_time` whose client device
   is a variable shows every device, one at a time.
 - **A chart for any metric.** The built-in charts **Trends**, **Compare**
-  and **Series** are charts like this: their metric, run filter, units and
-  statistics are all variables.
+  and **Series** are charts like this: their metric, run filter, units, the
+  confidence and which statistic is drawn are all variables.
 - **Dashboards.** A dashboard has variables of its own and passes their
   values to the charts it places, so that one choice changes all of them.
 
@@ -140,7 +140,7 @@ setting in a dialog with its switch.
 | [Combine](nodes/combine.md) | **Column** (with functions) | attribute |
 | [Line chart](nodes/line.md) | **x**, **y**, **Low**, **High** | attribute |
 | | **Mark changes of** | list of attributes |
-| [Scatter plot](nodes/scatter.md), [Bar chart](nodes/bar.md), [Box plot](nodes/box.md), [Heatmap](nodes/heatmap.md), [Value](nodes/value.md) | Each role (**x**, **y**, **Category**, **Value**, **Compare with**) | attribute |
+| [Scatter plot](nodes/scatter.md), [Bar chart](nodes/bar.md), [Box plot](nodes/box.md), [Heatmap](nodes/heatmap.md), [Single value](nodes/value.md) | Each role (**x**, **y**, **Category**, **Value**, **Compare with**) | attribute |
 | [Table](nodes/table.md) | **Columns**, **Mark differences to the partner in** | list of attributes |
 | | **Across** | attribute |
 | Every chart | **Unit of …** of an axis | text |

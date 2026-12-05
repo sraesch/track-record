@@ -70,10 +70,11 @@
 
 ### Help
 
-- **Help** in the title bar (the **?**) opens the help: pages about the
-  chart editor and a glossary, in a tree of topics. Search finds the
+- **Help** in the title bar (the **?**) opens the help: a page about every
+  node of the chart editor, pages about groups and levels, visualizations
+  and variables, and a glossary, in a tree of topics. Search finds the
   section a word is in. Every page and section has its own link to share,
-  and the **?** next to the source and its run filter in the chart editor
+  and the **?** next to every node and the run filter in the chart editor
   opens the help about them. The screenshots in the help follow the color
   mode, light or dark.
 

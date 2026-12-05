@@ -111,14 +111,15 @@ innermost group into one frame.
 At the visualization, each level becomes **panels** or **colors** (see
 [Groups and levels](../groups-and-levels.md#how-a-chart-shows-levels)).
 Here the group by pipeline reaches a line chart whose **Group levels** is
-**Color only**: one color per pipeline, three samples each.
+**Color only**: one color per pipeline, with six lines each (3 samples at each
+of 2 bandwidths).
 
 ![A line chart of series.fps over time with blue lines for param.pipeline: draco and orange lines for param.pipeline: meshopt](images/group-chart.png)
 
 ## Use variables
 
-**By** and **Except** can each be a variable of the type **Attribute or
-column** with **A list** switched on:
+**By** and **Except** can each be a variable of the type **attribute**
+with **A list** switched on:
 
 - The **Variable** switch next to the setting replaces the whole list,
   for example to let the viewer choose what the chart is grouped by.

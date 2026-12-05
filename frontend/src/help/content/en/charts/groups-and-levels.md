@@ -163,4 +163,6 @@ as many levels as arrive.
 - [Flatten](nodes/flatten.md): remove levels again.
 - [Reduce](nodes/reduce.md): statistics per group, such as the mean.
 - [Concatenate](nodes/concatenate.md): join the frames of a group.
+- [Sort](nodes/sort.md): order the groups, and with them the panels and
+  colors.
 - [Visualizations](visualizations.md): what all charts share.

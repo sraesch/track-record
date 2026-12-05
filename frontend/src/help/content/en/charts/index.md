@@ -66,7 +66,7 @@ The node at the end of a chart draws what reaches it. See
 | [Bar chart](nodes/bar.md) | One bar per point. |
 | [Box plot](nodes/box.md) | One box per frame, from its points. |
 | [Heatmap](nodes/heatmap.md) | One cell per point. |
-| [Single value](nodes/value.md) | One number. |
+| [Single value](nodes/value.md) | One number per point, on a tile. |
 | [Table](nodes/table.md) | One row per point. |
 
 ## Variables

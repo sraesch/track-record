@@ -44,7 +44,8 @@ opens them in a dialog. **Applies to** is in the section **Scope**.
 
 Each condition has three parts:
 
-- **Attribute or column**: the name to test, such as `param.bandwidth`,
+- **Attribute or column**: the name of an [attribute](../../glossary.md#attribute) or
+  [column](../../glossary.md#column) to test, such as `param.bandwidth`,
   `run.tags` or `attr.usable`. The field suggests the columns and
   attributes that the input can have. A column, such as `y` or `x`, only
   works with **Applies to** set to **Points**.
@@ -76,7 +77,7 @@ Things to know about values:
   the harness uploaded them with.
 - **Units are not compared.** `param.bandwidth = 20` meets a bandwidth
   of 20 Mbit/s; write the number in the unit that the attribute has.
-- **A missing attribute and no value meet no condition**, not even
+- **A missing attribute and [no value](../../glossary.md#no-value) meet no condition**, not even
   **≠ differs from** or **not in**. There is no condition for "does not
   exist"; a [group](group.md) puts the frames without the attribute into
   a group of their own.
@@ -137,7 +138,7 @@ the filter sees all runs of the source.
 ## Use variables
 
 The **Value** of each condition has a **Variable** switch. It takes a
-variable of type text, number, boolean or time; for **in one of** and
+variable of type text, number, yes or no, or time; for **in one of** and
 **not in**, one that is a list. With a variable for the bandwidth, the
 person who looks at the chart chooses which bandwidth to show. The
 attribute, the operator and the list of conditions take no variables.

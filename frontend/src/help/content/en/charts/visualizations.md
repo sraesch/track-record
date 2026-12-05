@@ -99,11 +99,12 @@ runs, so that the picture, an export and the MCP tool `run_chart` show the
 same numbers:
 
 - With a **unit of the axis** (**Unit of y**, **Unit of Value**, ... in the
-  section **Axes**), every value is converted to it.
+  setting **Axes**, in the section **Layout** on the canvas), every value is
+  converted to it.
 - Without one, the values are converted to the unit of the first frame that
   has one.
 
-![The section Axes of a bar chart: Unit of Category empty, Log scale for Category off, Unit of Value ms, Log scale for Value off](images/visualizations-axes.png)
+![The setting Axes of a bar chart: Unit of Category empty, Log scale for Category off, Unit of Value ms, Log scale for Value off](images/visualizations-axes.png)
 
 With **Unit of Value** set to `ms`, the bar chart of the mean load time
 draws its bars in milliseconds, and the axis says so:
@@ -148,7 +149,8 @@ Points without a value are counted apart from these: no value is not 0.
 ## Groups become panels and colors
 
 The [groups](groups-and-levels.md) that reach a visualization are not lost:
-each **level** of groups becomes a **panel** or a **color**.
+each [**level**](../glossary.md#level) of groups becomes a
+[**panel**](../glossary.md#panel) or a **color**.
 
 - **Panel:** one small chart per group, with the group's key as its title,
   for example `param.bandwidth: 20 Mbit/s`. The panels share the ranges of
@@ -176,10 +178,10 @@ from the outermost level on:
 | **Color only** | Colors | — |
 | **None** | — | — |
 
-With one level, only the first role is used: by default it becomes panels.
+With one level, only the first entry of **Group levels** is used: by default it becomes panels.
 Choose **Color only** to get one chart with a color per group instead.
 
-A visualization takes at most as many levels as it has roles. With more,
+A visualization takes at most two levels, and only as many as its **Group levels** name. With more,
 the node has a problem, and the chart cannot run until you
 [flatten](nodes/flatten.md) levels or merge them with
 [Reduce](nodes/reduce.md), [Concatenate](nodes/concatenate.md) or

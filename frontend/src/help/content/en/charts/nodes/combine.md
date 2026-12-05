@@ -248,3 +248,7 @@ of each case and run into a median with a band:
   its band.
 - [Filter](filter.md) keeps the points whose difference is large, for
   example those with `relative` above 5, in the unit `%` of the column.
+- A [Single value](value.md#compare-with) shows a value against its
+  reference.
+- [Groups and levels](../groups-and-levels.md#merging-works-per-innermost-group)
+  explains which frames are merged together.
