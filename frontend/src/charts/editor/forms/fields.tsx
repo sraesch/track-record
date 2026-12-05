@@ -4,12 +4,13 @@
 import { Checkbox, TextField } from '@graphite/react'
 import { useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatNumber } from '../../../format'
 import { Chip, IconButton, Select, SuggestField } from '../../../ui'
 import { Plus } from 'lucide-react'
 import type { ChoiceOption } from '../model/catalogue'
 import { isVar, type Var } from '../model/types'
 import { useFormContext } from './FormContext'
-import { type LevelChoice, levelChoices, variablesFor } from './options'
+import { levelOptions, numberProblem, variablesFor } from './options'
 
 type FieldProps<T> = {
   label: string
@@ -33,7 +34,14 @@ export function NumberSetting({
   integer,
   min,
   max,
-}: FieldProps<unknown> & { integer?: boolean; min?: number; max?: number }) {
+  fallback,
+}: FieldProps<unknown> & {
+  integer?: boolean
+  min?: number
+  max?: number
+  /** The value the server takes when the setting is left out. */
+  fallback?: number
+}) {
   const { t } = useTranslation()
   const shown = typeof value === 'number' ? String(value) : ''
   const [text, setText] = useState(shown)
@@ -64,14 +72,11 @@ export function NumberSetting({
       }}
       numeric
       inputMode="decimal"
+      {...(fallback !== undefined
+        ? { placeholder: t('chartEditor.defaultChoice', { value: formatNumber(fallback) }) }
+        : {})}
       help={help}
-      error={
-        bad
-          ? integer
-            ? t('chartEditor.wholeNumber', { min: min ?? 0 })
-            : t('chartEditor.number')
-          : error
-      }
+      error={bad ? numberProblem(t, { integer, min, max }) : error}
       autoComplete="off"
     />
   )
@@ -141,7 +146,7 @@ export function ChoiceSetting({
           ? [{ value: current, label: current }]
           : []),
       ]}
-      help={error}
+      error={error}
     />
   )
 }
@@ -269,25 +274,33 @@ export function AttrListSetting({
 
 
 /** Which group levels become panels and colors, outermost first. */
-export function LevelsSetting({ label, value, onChange, error }: FieldProps<unknown>) {
+export function LevelsSetting({
+  label,
+  value,
+  onChange,
+  error,
+  panelsOnly,
+}: FieldProps<unknown> & { panelsOnly?: boolean | undefined }) {
   const { t } = useTranslation()
-  const list = Array.isArray(value) ? (value as string[]) : undefined
-  const current: LevelChoice | '' =
-    list === undefined ? '' : list.length === 0 ? 'none' : (list.join(',') as LevelChoice)
+  const { current, choices } = levelOptions(value, panelsOnly)
   return (
     <Select<string>
       label={label}
-      value={(levelChoices as readonly string[]).includes(current) ? current : ''}
+      value={current}
       onChange={(next) =>
         onChange(
           next === '' ? undefined : next === 'none' ? [] : next.split(','),
         )
       }
       options={[
-        { value: '', label: t('chartEditor.levels.default') },
-        ...levelChoices.map((c) => ({ value: c, label: t(`chartEditor.levels.${c}`) })),
+        {
+          value: '',
+          label: t(panelsOnly ? 'chartEditor.levels.defaultPanel' : 'chartEditor.levels.default'),
+        },
+        ...choices.map((c) => ({ value: c, label: t(`chartEditor.levels.${c}`) })),
       ]}
-      help={error ?? t('chartEditor.levels.help')}
+      help={t('chartEditor.levels.help')}
+      error={error}
     />
   )
 }

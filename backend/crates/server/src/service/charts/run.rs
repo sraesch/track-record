@@ -133,6 +133,9 @@ struct Prepared {
     partial: bool,
     sources: Vec<(String, Selected)>,
     catalogue: UnitCatalogue,
+    /// What validation inferred for each node: the run takes the columns
+    /// of a match input without frames from it.
+    shapes: BTreeMap<String, chart::Shape>,
     snapshot: Transaction<'static, Postgres>,
     limits: Limits,
 }
@@ -219,7 +222,9 @@ async fn prepare(pool: &PgPool, limits: Limits, req: &RunChart) -> ApiResult<Pre
     let mut snapshot = super::snapshot(pool).await?;
     let mut env = ChartEnv::load(&mut snapshot, Some(&spec)).await?;
     let catalogue = env.catalogue.clone();
-    let mut problems = chart::validate(&spec, &graph, &mut env, &catalogue).problems;
+    let validation = chart::validate(&spec, &graph, &mut env, &catalogue);
+    let shapes = validation.shapes;
+    let mut problems = validation.problems;
     problems.retain(|p| blocks(p));
     if !problems.is_empty() {
         return Err(invalid_chart(&problems));
@@ -240,6 +245,7 @@ async fn prepare(pool: &PgPool, limits: Limits, req: &RunChart) -> ApiResult<Pre
         target,
         sources,
         catalogue,
+        shapes,
         snapshot,
         limits,
     })
@@ -259,6 +265,7 @@ async fn evaluate(
         target,
         sources,
         catalogue,
+        shapes,
         mut snapshot,
         limits,
         ..
@@ -289,13 +296,14 @@ async fn evaluate(
 
     let until = spec.nodes[target].id.clone();
     let tree = tokio::task::spawn_blocking(move || {
-        eval::run(
+        eval::run_with(
             &spec,
             &graph,
             trees,
             Some(&until),
             &catalogue,
             limits.max_points,
+            &shapes,
         )
     })
     .await

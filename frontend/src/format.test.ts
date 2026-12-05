@@ -14,6 +14,10 @@ describe('format', () => {
   it('formats numbers without floating point noise', () => {
     expect(formatNumber(0.1 + 0.2)).toBe('0.3')
     expect(formatNumber(1234567.25)).toBe('1,234,567.25')
+    // Series points are 32-bit floats: shown as stored, not with their noise.
+    expect(formatNumber(Math.fround(43.7))).toBe('43.7')
+    expect(formatNumber(Math.fround(0.1))).toBe('0.1')
+    expect(formatNumber(43.70000076293946)).toBe('43.7000007629395')
   })
 
   it('formats JSON values by their type', () => {

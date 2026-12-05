@@ -22,6 +22,9 @@ export type LevelRole = 'panel' | 'color'
 /** Group levels by default, outermost first. */
 export const defaultLevels: readonly LevelRole[] = ['panel', 'color']
 
+/** Group levels of a heatmap by default: it colors by its value. */
+export const heatmapLevels: readonly LevelRole[] = ['panel']
+
 export type AxisSetting = { unit?: Setting<string>; log?: boolean }
 
 type Common = {
@@ -189,7 +192,7 @@ export function resolveVisualization(
       if (bound !== undefined) out[key] = bound
     }
   }
-  out.levels ??= [...defaultLevels]
+  out.levels ??= [...(node.type === 'heatmap' ? heatmapLevels : defaultLevels)]
   out.axes ??= {}
   if (node.type === 'line') out.marks ??= []
   if (node.type === 'table') out.differs ??= []

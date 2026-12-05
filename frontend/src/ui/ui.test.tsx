@@ -34,6 +34,17 @@ describe('Select', () => {
     expect(select).toHaveFocus()
   })
 
+  it('marks an error, which replaces the help', () => {
+    render(
+      <Select label="Levels" value="" onChange={() => {}} options={[{ value: '', label: 'Default' }]}
+        help="What the levels become." error="Flatten them first." />,
+    )
+    const select = screen.getByRole('combobox', { name: 'Levels' })
+    expect(select).toHaveAttribute('aria-invalid', 'true')
+    expect(select).toHaveAccessibleDescription('Flatten them first.')
+    expect(screen.queryByText('What the levels become.')).not.toBeInTheDocument()
+  })
+
   it('works with the keyboard', async () => {
     const user = userEvent.setup()
     render(<Pick />)

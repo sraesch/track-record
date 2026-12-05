@@ -22,11 +22,12 @@ export type FieldKind =
   | { kind: 'runFilter' }
   | { kind: 'text' }
   | { kind: 'boolean' }
-  | { kind: 'number'; integer?: boolean; min?: number; max?: number }
+  | { kind: 'number'; integer?: boolean; min?: number; max?: number; default?: number }
   | { kind: 'choice'; options: readonly ChoiceOption[] }
   | { kind: 'attrList'; columns?: boolean }
   | { kind: 'role'; accepts: RoleAccepts }
-  | { kind: 'levels' }
+  /** `panelsOnly`: a heatmap colors by its value, so levels only become panels. */
+  | { kind: 'levels'; panelsOnly?: boolean }
   | { kind: 'flattenLevels' }
   | { kind: 'conditions' }
   | { kind: 'sortKeys' }
@@ -35,7 +36,12 @@ export type FieldKind =
   | { kind: 'identifier' }
   | { kind: 'combine' }
   | { kind: 'matchKey' }
-  | { kind: 'axes'; roles: readonly SettingName[] }
+  | {
+      kind: 'axes'
+      roles: readonly SettingName[]
+      /** Roles on a category axis, which has no log scale. */
+      categories: readonly SettingName[]
+    }
 
 /** The settings the forms edit (the keys of the settings structs). */
 export type SettingName =
@@ -193,10 +199,10 @@ const levels: FieldSpec = {
   field: { kind: 'levels' },
   section: 'layout',
 }
-const axes = (...roles: SettingName[]): FieldSpec => ({
+const axes = (roles: SettingName[], categories: SettingName[] = []): FieldSpec => ({
   name: 'axes',
   required: false,
-  field: { kind: 'axes', roles },
+  field: { kind: 'axes', roles, categories },
   section: 'layout',
 })
 
@@ -306,7 +312,7 @@ const types: readonly NodeTypeInfo[] = [
       {
         name: 'runs',
         required: false,
-        field: { kind: 'number', integer: true, min: 1 },
+        field: { kind: 'number', integer: true, min: 1, default: 1 },
         variable: number,
         section: 'scope',
       },
@@ -335,7 +341,7 @@ const types: readonly NodeTypeInfo[] = [
       {
         name: 'points',
         required: false,
-        field: { kind: 'number', integer: true, min: 2, max: 10000 },
+        field: { kind: 'number', integer: true, min: 2, max: 10000, default: 200 },
         variable: number,
         section: 'grid',
       },
@@ -379,7 +385,7 @@ const types: readonly NodeTypeInfo[] = [
       {
         name: 'confidence',
         required: false,
-        field: { kind: 'number', min: 0, max: 1 },
+        field: { kind: 'number', min: 0, max: 1, default: 0.95 },
         variable: number,
         section: 'statistics',
       },
@@ -418,7 +424,7 @@ const types: readonly NodeTypeInfo[] = [
       },
       { name: 'annotations', required: false, field: { kind: 'boolean' }, section: 'marks' },
       levels,
-      axes('x', 'y'),
+      axes(['x', 'y']),
     ],
   },
   {
@@ -426,7 +432,7 @@ const types: readonly NodeTypeInfo[] = [
     family: 'visualization',
     inputs: 'one',
     initial: () => ({ x: '', y: '' }),
-    fields: [role('x', true, 'any'), role('y', true, 'any'), levels, axes('x', 'y')],
+    fields: [role('x', true, 'any'), role('y', true, 'any'), levels, axes(['x', 'y'])],
   },
   {
     type: 'bar',
@@ -439,7 +445,7 @@ const types: readonly NodeTypeInfo[] = [
       role('low', false, 'column', 'band'),
       role('high', false, 'column', 'band'),
       levels,
-      axes('category', 'value'),
+      axes(['category', 'value'], ['category']),
     ],
   },
   {
@@ -451,7 +457,7 @@ const types: readonly NodeTypeInfo[] = [
       role('category', true, 'any'),
       role('value', true, 'column'),
       levels,
-      axes('category', 'value'),
+      axes(['category', 'value'], ['category']),
     ],
   },
   {
@@ -463,8 +469,8 @@ const types: readonly NodeTypeInfo[] = [
       role('x', true, 'any'),
       role('y', true, 'any'),
       role('value', true, 'column'),
-      levels,
-      axes('x', 'y', 'value'),
+      { ...levels, field: { kind: 'levels', panelsOnly: true } },
+      axes(['x', 'y', 'value'], ['x', 'y']),
     ],
   },
   {
@@ -476,7 +482,7 @@ const types: readonly NodeTypeInfo[] = [
       role('value', true, 'column'),
       role('compare', false, 'column', 'comparison'),
       levels,
-      axes('value'),
+      axes(['value']),
     ],
   },
   {

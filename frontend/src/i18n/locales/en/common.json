@@ -1127,6 +1127,8 @@
     "removeEntry": "Remove {{entry}} from {{setting}}",
     "number": "Enter a number.",
     "wholeNumber": "Enter a whole number of at least {{min}}.",
+    "wholeNumberBetween": "Enter a whole number from {{min}} to {{max}}.",
+    "numberBetween": "Enter a number from {{min}} to {{max}}.",
     "defaultChoice": "Default ({{value}})",
     "allLevels": "All levels",
     "flattenHelp": "Levels to remove, innermost first; 1 by default.",
@@ -1292,10 +1294,17 @@
     "axis": {
       "unit": "Unit of {{role}}",
       "unitHelp": "Converts the values to this unit; empty keeps them.",
-      "log": "Log scale for {{role}}"
+      "log": "Log scale for {{role}}",
+      "roles": {
+        "x": "x",
+        "y": "y",
+        "category": "category",
+        "value": "value"
+      }
     },
     "levels": {
       "default": "Default (panel, color)",
+      "defaultPanel": "Default (panel)",
       "panel,color": "Panel, then color",
       "color,panel": "Color, then panel",
       "panel": "Panel only",

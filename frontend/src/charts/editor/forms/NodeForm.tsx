@@ -212,7 +212,8 @@ function InputField({
           label: t('chartEditor.nodeOption', { id: n.id, type: t(`chartEditor.types.${n.type}`) }),
         })),
       ]}
-      help={problemText(problemsAt(problems, 'input')) ?? t('chartEditor.inputHelp')}
+      help={t('chartEditor.inputHelp')}
+      error={problemText(problemsAt(problems, 'input'))}
     />
   )
 }
@@ -267,7 +268,7 @@ function MatchInputs({
                 label: t('chartEditor.nodeOption', { id: n.id, type: t(`chartEditor.types.${n.type}`) }),
               })),
             ]}
-            help={problemText(problemsAt(problems, `inputs.${name}`))}
+            error={problemText(problemsAt(problems, `inputs.${name}`))}
           />
           {name !== 'a' && (
             <IconButton

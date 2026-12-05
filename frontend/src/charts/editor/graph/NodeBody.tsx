@@ -8,11 +8,12 @@
 import { ChevronRight, SquarePen, Unplug, Variable } from 'lucide-react'
 import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatNumber } from '../../../format'
 import { problemText } from '../forms/FormContext'
 import {
   inputShape,
-  type LevelChoice,
-  levelChoices,
+  levelOptions,
+  numberProblem,
   roleOptions,
   variablesFor,
 } from '../forms/options'
@@ -370,6 +371,7 @@ function InlineControl({ field, value, onChange, label, invalid, describedBy, in
           integer={kind.integer}
           min={kind.min}
           max={kind.max}
+          fallback={kind.default}
         />,
       )
     case 'choice': {
@@ -406,20 +408,20 @@ function InlineControl({ field, value, onChange, label, invalid, describedBy, in
         />,
       )
     case 'levels': {
-      const list = Array.isArray(value) ? (value as string[]) : undefined
-      const current =
-        list === undefined ? '' : list.length === 0 ? 'none' : (list.join(',') as LevelChoice)
+      const { current, choices } = levelOptions(value, kind.panelsOnly)
       return labelled(
         <select
           {...common}
-          value={(levelChoices as readonly string[]).includes(current) ? current : ''}
+          value={current}
           onChange={(event) => {
             const next = event.target.value
             onChange(next === '' ? undefined : next === 'none' ? [] : next.split(','))
           }}
         >
-          <option value="">{t('chartEditor.levels.default')}</option>
-          {levelChoices.map((c) => (
+          <option value="">
+            {t(kind.panelsOnly ? 'chartEditor.levels.defaultPanel' : 'chartEditor.levels.default')}
+          </option>
+          {choices.map((c) => (
             <option key={c} value={c}>
               {t(`chartEditor.levels.${c}`)}
             </option>
@@ -476,8 +478,10 @@ function InlineNumber({
   integer,
   min,
   max,
+  fallback,
   ...rest
-}: InputProps & { integer?: boolean; min?: number; max?: number }) {
+}: InputProps & { integer?: boolean; min?: number; max?: number; fallback?: number }) {
+  const { t } = useTranslation()
   const shown = typeof value === 'number' ? String(value) : ''
   const [text, setText] = useState(shown)
   const [seen, setSeen] = useState(value)
@@ -496,6 +500,10 @@ function InlineNumber({
     <input
       {...rest}
       aria-invalid={rest['aria-invalid'] ?? (bad || undefined)}
+      {...(bad ? { title: numberProblem(t, { integer, min, max }) } : {})}
+      {...(fallback !== undefined
+        ? { placeholder: t('chartEditor.defaultChoice', { value: formatNumber(fallback) }) }
+        : {})}
       type="text"
       inputMode="decimal"
       value={text}

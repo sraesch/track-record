@@ -84,6 +84,25 @@
   empty result without a word: a select latest after a merge across runs
   has a problem on **Target**, and a derive that no frame gets says why,
   for example that a parameter is missing in all frames.
+- **Chart editor:** problems of choice fields (such as **Group levels** or
+  an input) are shown as errors, not as help. A **Variable** switch without
+  a fitting variable says how to add one. A variable in the run filter shows
+  its problem once. Number fields say their range and show their default,
+  such as 200 for the points of a resample.
+- **Axes:** labels read "Unit of value", and category axes (a bar's
+  category, x and y of a heatmap) no longer offer a log scale, which they
+  ignored. A heatmap's group levels can only become panels.
+- **Derive:** the expression suggests only numeric attributes, and the
+  numeric parameters after `param.`.
+- **Units:** `a / b.mean` of two values in seconds has no unit, not `s/s`,
+  and `sqrt(param.w * param.w)` is in the unit of `param.w`.
+- **Run filter:** an optional variable can stand for the filter or one of
+  its fields; without a value it is left out, e.g. to read every branch.
+- **Charts:** an axis after a combine of matched sources is named after
+  its column, not "b of load_time". Names of single values and lines leave
+  out a partner's attribute that equals the own one. Series values are
+  shown as stored (43.7, not 43.7000007629395).
+
 - Derived metrics can combine metrics in your own units with spaces or
   digits in their names, such as `render passes` or `1000 ops`: the unit
   of the result now stays that unit, instead of one that fits nothing

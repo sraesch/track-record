@@ -130,7 +130,10 @@ export function RunFilterSetting({ label, value, onChange, help }: Props) {
               label={t('variables.removeField', { field: fieldName })}
               onClick={() => remove(name)}
             />
-            {error && <p className="ui-text tr-editor-error">{error}</p>}
+            {/* A variable shows its problem in its own field. */}
+            {error && !isVar(filter[name]) && (
+              <p className="ui-text tr-editor-error">{error}</p>
+            )}
           </div>
         )
       })}

@@ -86,6 +86,26 @@ describe('node forms', () => {
     expect((await shownSpec(user)).nodes[0]).toMatchObject({ metric: '' })
   })
 
+  it('says how to get a variable where none fits, not the server\'s problem', async () => {
+    mockApi({
+      '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec: { ...spec, variables: [] } }),
+      '/ui/api/v1/charts/validate': () => ({
+        well_formed: true,
+        valid: false,
+        problems: [{ node: 'runs', setting: 'metric', message: 'there is no variable ""' }],
+        nodes: shapes,
+      }),
+    })
+    const user = userEvent.setup()
+    renderApp('/charts/1/edit')
+    await select(user, 'runs')
+    await user.click(await screen.findByRole('switch', { name: 'Use a variable for Metric' }))
+    expect(
+      await screen.findByText('No variable of this type yet; add one under Variables.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('there is no variable ""')).not.toBeInTheDocument()
+  })
+
   it('adds a node after the selected one and builds its key from suggestions and variables', async () => {
     const user = open()
     await select(user, 'runs')

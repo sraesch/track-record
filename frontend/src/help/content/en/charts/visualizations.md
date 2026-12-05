@@ -98,7 +98,7 @@ Every axis has a unit. The **server** converts the values when the chart
 runs, so that the picture, an export and the MCP tool `run_chart` show the
 same numbers:
 
-- With a **unit of the axis** (**Unit of y**, **Unit of Value**, ... in the
+- With a **unit of the axis** (**Unit of y**, **Unit of value**, ... in the
   setting **Axes**, in the section **Layout** on the canvas), every value is
   converted to it.
 - Without one, the values are converted to the unit of the first frame that
@@ -106,7 +106,7 @@ same numbers:
 
 ![The setting Axes of a bar chart: Unit of Category empty, Log scale for Category off, Unit of Value ms, Log scale for Value off](images/visualizations-axes.png)
 
-With **Unit of Value** set to `ms`, the bar chart of the mean load time
+With **Unit of value** set to `ms`, the bar chart of the mean load time
 draws its bars in milliseconds, and the axis says so:
 
 ![The bar chart of the mean load time per device, blue for draco and orange for meshopt, with the value axis "mean of load_time (ms)" from 0 to 12,000](images/visualizations-unit.png)
@@ -114,7 +114,7 @@ draws its bars in milliseconds, and the axis says so:
 The unit must measure the same thing as the values. One that does not fit
 is a problem of the setting, and the chart cannot run:
 
-![The field Unit of Value with MB, outlined in red, and the problem mean is in "s", which cannot be converted to "MB"](images/visualizations-unit-problem.png)
+![The field Unit of value with MB, outlined in red, and the problem mean is in "s", which cannot be converted to "MB"](images/visualizations-unit-problem.png)
 
 Some details:
 
@@ -132,11 +132,11 @@ Some details:
 
 ### Log scale
 
-**Log scale for y**, **Log scale for Value**, ... draw a number axis on a
+**Log scale for y**, **Log scale for value**, ... draw a number axis on a
 log scale, which helps when values span several orders of magnitude. The
 server does not change the values; the browser only draws them
-differently. A category axis is never drawn on a log scale, so the
-checkbox has no effect there.
+differently. Category axes (the category of a bar or box plot, x and y of
+a heatmap) have no log scale, so they have no checkbox for it.
 
 A log scale cannot show 0 or a negative number. Such points are not drawn,
 and a note under the chart counts them. Here the first point of each line

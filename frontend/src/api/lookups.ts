@@ -32,6 +32,27 @@ const buildConfigs = sutPart('build_config')
 const commits = (versions: SutVersion[]) =>
   uniqueSorted(versions.map((v) => v.commit))
 
+/** Names of the parameters with a number in some test case, after aliases (FR-14). */
+const numericParameters = (cases: { resolved_parameters: Record<string, unknown> }[]) =>
+  uniqueSorted(
+    cases.flatMap((c) =>
+      Object.entries(c.resolved_parameters)
+        .filter(([, value]) => typeof value === 'number')
+        .map(([name]) => name),
+    ),
+  )
+
+/** Parameter names that derive and combine expressions can compute with. */
+export function useNumericParameterNames() {
+  return useQuery({
+    queryKey: ['test-cases'],
+    queryFn: async ({ signal }) =>
+      unwrap(await api.GET('/ui/api/v1/test-cases', { signal })),
+    select: numericParameters,
+    staleTime: lookupStaleTime,
+  })
+}
+
 export function useSuiteNames() {
   return useQuery({
     queryKey: ['suites'],
