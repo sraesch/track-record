@@ -81,9 +81,10 @@ adapts to its context. In `param.bandwidth * 0.85` the result is in
 Mbit/s, and in `param.bandwidth + 1` the `1` is read as 1 Mbit/s. Give a
 number a unit in square brackets where it matters: `param.bandwidth - 5[Mbit/s]`.
 
-While you type, the field suggests the functions and the attributes of the
-input. Parameters and assets are offered as `param.` and `asset.`: type the
-name of the parameter after the dot.
+While you type, the field suggests the functions and the numeric
+attributes of the input: ids, times, texts and yes/no values are left out,
+as a derive cannot compute with them. After `param.` it suggests the
+parameters that are numbers in some test case, such as `param.bandwidth`.
 
 ![The Expression field with "sample." typed and the suggestions sample.id, sample.repetition and sample.warmup](images/derive-completion.png)
 

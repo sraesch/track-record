@@ -87,6 +87,16 @@ export function frameNames(
       const first = frames[0]!.attributes[name]
       return frames.some((f) => !same(f.attributes[name], first))
     })
+    // A partner's attribute (`b.param.size`) that equals the frame's own
+    // (`param.size`) in every frame says nothing more.
+    .filter((name) => {
+      const own = name.slice(name.indexOf('.') + 1)
+      return !(
+        name.includes('.') &&
+        names.has(own) &&
+        frames.every((f) => same(f.attributes[name], f.attributes[own]))
+      )
+    })
     .sort()
   return frames.map((frame, i) => {
     if (differing.length === 0) {
@@ -106,10 +116,48 @@ export function frameNames(
   })
 }
 
+// The columns a reduce or a combine with functions makes from the values of
+// a metric (in step with `reduceFunctions` and `combineFunctions` of the
+// chart editor's catalogue, and `function_columns` in
+// track-record-core::chart::eval).
+const functionColumns = new Set([
+  'mean',
+  'median',
+  'min',
+  'max',
+  'sum',
+  'stddev',
+  'ci_low',
+  'ci_high',
+  'geomean',
+  'first',
+  'last',
+  'count',
+  'n',
+  'n_no_value',
+])
+
+/** True if column `name` is made by a function from a metric's values. */
+function isFunctionColumn(name: string): boolean {
+  return functionColumns.has(name) || /^p\d+(\.\d+)?$/.test(name)
+}
+
+/**
+ * True if the frames come from a combine of matched frames: they carry
+ * attributes of a partner (`b.metric`), and their columns are computed by
+ * expressions, not of the metric of `a`.
+ */
+function combinedFromPartners(frames: readonly ChartFrame[]): boolean {
+  return frames.some((f) =>
+    Object.keys(f.attributes).some((name) => name !== 'metric' && name.endsWith('.metric')),
+  )
+}
+
 /**
  * The name of an axis: the metric for its column `y`, `mean of load_time`
- * for another column of a metric, the x-dimension of a series for `x`, or
- * the name of the column or attribute; with the unit.
+ * for a column that a function made of a metric, the x-dimension of a
+ * series for `x`, or the name of the column or attribute; with the unit.
+ * Columns a combine computes from matched frames go by their own name.
  */
 export function axisName(
   frames: readonly ChartFrame[],
@@ -123,7 +171,11 @@ export function axisName(
   let name = role
   if (column?.dimension) {
     name = column.dimension
-  } else if (column && role !== 'x') {
+  } else if (
+    column &&
+    (role === 'y' || isFunctionColumn(role)) &&
+    !combinedFromPartners(frames)
+  ) {
     const metric = sharedAttribute(frames, 'metric')
     if (typeof metric === 'string') {
       name =

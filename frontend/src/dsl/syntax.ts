@@ -270,6 +270,11 @@ export type DslNames = {
    * `param.*` and `asset.*` stand for every parameter and asset.
    */
   attributes?: readonly string[]
+  /**
+   * Names of numeric parameters (the editor puts them after `param.` into
+   * `attributes` for derive and combine).
+   */
+  parameters?: readonly string[]
   /** Matched inputs with their columns (column mode). */
   inputs?: readonly { name: string; columns: readonly string[] }[]
 }

@@ -215,6 +215,18 @@ change that they can see.
 
 ### Fixed
 
+- Chart editor findings from writing the help (FR-22 to FR-25):
+  - Units of expressions cancel equal symbols and halve even powers under
+    `sqrt`: `s/s` is no unit, `px*px` is `px^2`, `sqrt(px^2)` is `px`. This
+    holds for derived metrics, derive and combine.
+  - An optional variable can stand for a source's whole run filter or one
+    of its fields, which is then left out.
+  - A combine with `unmatched: keep` takes the units of an input without
+    any frames from validation, instead of giving its columns no unit.
+  - Validation rejects a log scale on a category axis and a color level on
+    a heatmap, whose levels are `["panel"]` by default.
+  - The filter problem for a condition on a column and the DSL's syntax
+    error name what the setting and the expression mode take.
 - A NUL character in a text or JSON value is rejected with
   `422 invalid_value` on every endpoint instead of failing with `500`.
 - The OpenAPI documents (`backend/openapi/machine.json`, `ui.json`) declare

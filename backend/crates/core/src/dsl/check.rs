@@ -995,7 +995,9 @@ pub(crate) mod tests {
         assert_eq!(rhs.factor, 1e-3);
         assert_eq!(ok("1000 / time", None).inferred_unit, "1/s");
         assert_eq!(conv_to(&ok("1 / time", None), "Hz"), Some(1.0));
-        assert_eq!(ok("time^2", None).inferred_unit, "(s)^2");
+        assert_eq!(ok("time^2", None).inferred_unit, "s^2");
+        assert_eq!(ok("time / time", None).inferred_unit, "");
+        assert_eq!(ok("sqrt(time * time)", None).inferred_unit, "s");
         assert_eq!(ok("sqrt(time^2)", None).signature.kind, Kind::Scalar);
         assert_eq!(ok("score^0.5", None).inferred_unit, "");
         assert_eq!(ok("log10(bytes)", None).inferred_unit, "");

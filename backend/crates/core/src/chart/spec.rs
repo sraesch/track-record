@@ -17,7 +17,7 @@ use super::FORMAT;
 use super::filter;
 use super::problem::Problem;
 use super::variables::{
-    AttrList, Entry, EntrySlot, Expect, OptSlot, Setting, VarType, Variable, Visit,
+    AttrList, Entry, EntrySlot, Expect, FieldSlot, OptSlot, Setting, VarType, Variable, Visit,
 };
 use crate::series::Interp;
 
@@ -564,6 +564,9 @@ pub enum LevelRole {
 /// Roles of group levels by default, outermost first.
 pub const DEFAULT_LEVELS: [LevelRole; 2] = [LevelRole::Panel, LevelRole::Color];
 
+/// Roles of group levels of a heatmap by default: its color is its value.
+pub const HEATMAP_LEVELS: [LevelRole; 1] = [LevelRole::Panel];
+
 settings! {
     /// An axis: unit conversion within the catalogue and log scale (FR-13).
     pub struct Axis {
@@ -897,14 +900,22 @@ impl NodeKind {
         match self {
             NodeKind::Source(s) => {
                 f("metric", Expect::one(VarType::Metric), &mut s.metric);
-                if let Some(filter) = &mut s.filter {
-                    f("filter", Expect::one(VarType::RunFilter), filter);
-                    if let Setting::Value(fields) = filter {
-                        for (name, value) in fields.iter_mut() {
-                            if let Some(expect) = filter::field(name) {
-                                f(&format!("filter.{name}"), expect, value);
+                // The filter and each of its fields can be left out: an
+                // optional variable without a value removes them.
+                opt(f, "filter", Expect::one(VarType::RunFilter), &mut s.filter);
+                if let Some(Setting::Value(fields)) = &mut s.filter {
+                    let mut cleared = Vec::new();
+                    for (name, value) in fields.iter_mut() {
+                        if let Some(expect) = filter::field(name) {
+                            let mut slot = FieldSlot::new(value);
+                            f(&format!("filter.{name}"), expect, &mut slot);
+                            if slot.cleared() {
+                                cleared.push(name.clone());
                             }
                         }
+                    }
+                    for name in cleared {
+                        fields.remove(&name);
                     }
                 }
                 opt(f, "unit", TEXT, &mut s.unit);

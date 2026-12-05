@@ -16,6 +16,15 @@ describe('visualizationOf', () => {
 })
 
 describe('resolveVisualization', () => {
+  it('puts the group levels of a heatmap only on panels by default', () => {
+    const viz = resolveVisualization(
+      { id: 'chart', type: 'heatmap', x: 'run.id', y: 'case', value: 'y' },
+      {},
+      [],
+    )
+    expect(viz.levels).toEqual(['panel'])
+  })
+
   it('puts in values, then defaults, and fills what a spec leaves out', () => {
     const viz = resolveVisualization(
       {

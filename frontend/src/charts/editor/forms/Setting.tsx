@@ -26,7 +26,7 @@ import {
   MatchKeySetting,
   SortKeysSetting,
 } from './listFields'
-import { keyOptions, roleOptions } from './options'
+import { keyOptions, numericAttributes, roleOptions } from './options'
 import { RunFilterSetting } from './RunFilterSetting'
 import { VarOr } from './VarOr'
 
@@ -101,6 +101,7 @@ export function Setting({
           integer={kind.integer}
           min={kind.min}
           max={kind.max}
+          fallback={kind.default}
         />
       )
       break
@@ -134,7 +135,15 @@ export function Setting({
       )
       break
     case 'levels':
-      literal = <LevelsSetting label={label} value={value} onChange={onChange} error={error} />
+      literal = (
+        <LevelsSetting
+          label={label}
+          value={value}
+          onChange={onChange}
+          error={error}
+          panelsOnly={kind.panelsOnly}
+        />
+      )
       break
     case 'flattenLevels':
       literal = <FlattenLevelsSetting label={label} value={value} onChange={onChange} error={error} />
@@ -160,7 +169,9 @@ export function Setting({
         />
       )
     case 'axes':
-      return <AxesSetting value={value} onChange={onChange} roles={kind.roles} />
+      return (
+        <AxesSetting value={value} onChange={onChange} roles={kind.roles} categories={kind.categories} />
+      )
   }
 
   if (!field.variable) return literal
@@ -248,7 +259,11 @@ function ContextExpression({
             value={text}
             onChange={onChange}
             problems={spanProblems(text, own)}
-            names={mode === 'attributes' ? { ...names, attributes: input?.attributes ?? [] } : names}
+            names={
+              mode === 'attributes'
+                ? { ...names, attributes: numericAttributes(input?.attributes ?? [], names.parameters) }
+                : names
+            }
             mode={mode}
             helperText={problemText(own) ?? help}
             invalid={own.length > 0}

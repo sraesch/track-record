@@ -89,7 +89,7 @@ The editor reports these problems at the condition:
 | Problem | What to do |
 |---|---|
 | there is no attribute "…" | The name is misspelled, or the input has no such attribute. Pick one from the suggestions. |
-| "y" is a column; conditions on columns filter points: set on to points | A column can only be tested point by point: set **Applies to** to **Points**. |
+| "y" is a column; conditions on columns filter points: apply the condition to points (`on: points`) | A column can only be tested point by point: set **Applies to** to **Points**. |
 | in and not in take a list of values | Write the values as a list, such as `[20, 100]`. |
 | a comparison takes a number or a time | **<**, **≤**, **>** and **≥** do not compare texts. |
 | the condition needs a value | Enter a value, or choose **exists**. |

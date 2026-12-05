@@ -20,7 +20,7 @@ import {
 } from './options'
 import { VarOr } from './VarOr'
 import { AttrListSetting } from './fields'
-import { keyOptions, roleOptions } from './options'
+import { keyOptions, numericAttributes, roleOptions } from './options'
 
 type ListProps = {
   label: string
@@ -202,7 +202,8 @@ export function FunctionsSetting({
                 ...allowed.map((f) => ({ value: f, label: f })),
                 ...(allowed.includes(name) ? [] : [{ value: name, label: name }]),
               ]}
-              help={rowError(problems, `${path}[${index}]`) ?? t('chartEditor.function.column', { column: functionColumn(row) })}
+              help={t('chartEditor.function.column', { column: functionColumn(row) })}
+              error={rowError(problems, `${path}[${index}]`)}
             />
             {name === 'percentile' && (
               <NumberSetting
@@ -253,7 +254,7 @@ export function CombineSetting({
   const exprNames = {
     ...names,
     inputs: inputs.map((i) => ({ name: i.name, columns: i.columns })),
-    attributes: input?.attributes ?? [],
+    attributes: numericAttributes(input?.attributes ?? [], names.parameters),
   }
   return (
     <>
@@ -424,16 +425,20 @@ export function MatchKeySetting({
 }
 
 type Axis = { unit?: unknown; log?: boolean }
+type AxisRole = 'x' | 'y' | 'category' | 'value'
 
 /** Per axis of a visualization: the unit to convert to and a log scale. */
 export function AxesSetting({
   value,
   onChange,
   roles,
+  categories,
 }: {
   value: unknown
   onChange: (value: unknown) => void
   roles: readonly SettingName[]
+  /** Roles on a category axis: no log scale. */
+  categories: readonly SettingName[]
 }) {
   const { t } = useTranslation()
   const { problems } = useFormContext()
@@ -465,7 +470,7 @@ export function AxesSetting({
       />
       {roles.map((role) => {
         const axis = axes[role] ?? {}
-        const roleLabel = t(`chartEditor.settings.${role}`)
+        const roleLabel = t(`chartEditor.axis.roles.${role as AxisRole}`)
         const unitLabel = t('chartEditor.axis.unit', { role: roleLabel })
         const error = problemText(problemsAt(problems, `axes.${role}`))
         return (
@@ -486,11 +491,14 @@ export function AxesSetting({
                 error={error}
               />
             </VarOr>
-            <Checkbox
-              label={t('chartEditor.axis.log', { role: roleLabel })}
-              checked={axis.log === true}
-              onCheckedChange={(log) => setAxis(role, { ...axis, log })}
-            />
+            {/* A log scale set on a category axis (from JSON) stays visible, so it can be removed. */}
+            {(!categories.includes(role) || axis.log === true) && (
+              <Checkbox
+                label={t('chartEditor.axis.log', { role: roleLabel })}
+                checked={axis.log === true}
+                onCheckedChange={(log) => setAxis(role, { ...axis, log })}
+              />
+            )}
           </div>
         )
       })}

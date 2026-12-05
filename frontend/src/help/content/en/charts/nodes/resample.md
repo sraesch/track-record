@@ -64,7 +64,7 @@ every second: 0, 1, 2, … 10.
 
 | Problem | What to do |
 |---|---|
-| Enter a whole number of at least 2. | The field shows this for a fraction, for less than 2 and also for more than 10,000. Choose a whole number from 2 to 10,000. |
+| Enter a whole number from 2 to 10,000. | The value is a fraction, less than 2 or more than 10,000. |
 
 In the chart's JSON, a number out of range is reported as **a grid has 2
 to 10000 points, not …**.

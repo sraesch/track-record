@@ -333,7 +333,9 @@ expression from the [unit catalogue](definitions.md#units):
 - `+`, `-`, the point-by-point `min`/`max` and `clamp` need convertible
   units; the other operands are converted to the first one with a unit.
 - `*` and `/` combine units: `bytes_received / load_time` is in `B/ms`,
-  which converts to `MB/s`.
+  which converts to `MB/s`. Equal symbols cancel or become a power:
+  `load_time / load_time` has no unit, `load_time * load_time` is in
+  `ms^2`, and `sqrt` halves even powers (`sqrt(ms^2)` is `ms`).
 - `^` needs a constant integer exponent unless the base is dimensionless.
 - A number without a unit adapts to its context: in `load_time + 100` the
   `100` is in the unit of `load_time`; in `bytes_received / 1000` it is a

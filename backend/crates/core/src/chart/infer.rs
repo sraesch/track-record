@@ -20,8 +20,9 @@ use super::eval::axes::{is_axis, is_category, main_role};
 use super::graph::Graph;
 use super::problem::Problem;
 use super::spec::{
-    CombineNode, DEFAULT_LEVELS, DeriveNode, Expression, FlattenLevels, Function, MatchNode,
-    NodeKind, On, ReduceNode, RoleKind, SortTarget, SourceNode, Spec, is_identifier,
+    CombineNode, DEFAULT_LEVELS, DeriveNode, Expression, FlattenLevels, Function, HEATMAP_LEVELS,
+    LevelRole, MatchNode, NodeKind, On, ReduceNode, RoleKind, SortTarget, SourceNode, Spec,
+    is_identifier,
 };
 use super::variables::{AttrList, Setting, check_variables};
 use crate::dsl::check::{Env, Kind};
@@ -328,8 +329,8 @@ fn infer(
                     On::Frames if input.column(&c.attribute).is_some() => cx.problem(
                         &at,
                         format!(
-                            "{:?} is a column; conditions on columns filter points: set on to \
-                             points",
+                            "{:?} is a column; conditions on columns filter points: apply \
+                             the condition to points (`on: points`)",
                             c.attribute
                         ),
                     ),
@@ -1020,14 +1021,32 @@ impl Env for NameUnits {
 
 fn visualization(cx: &mut Cx, kind: &NodeKind, input: &Shape) {
     let viz = kind.visualization().expect("a visualization");
-    let roles = viz.levels.map_or(DEFAULT_LEVELS.len(), <[_]>::len);
+    let node = kind;
+    let heatmap = matches!(kind, NodeKind::Heatmap(_));
+    let levels: &[LevelRole] = match viz.levels {
+        Some(levels) => levels,
+        None if heatmap => &HEATMAP_LEVELS,
+        None => &DEFAULT_LEVELS,
+    };
     let depth = input.levels.len();
-    if depth > roles {
+    if heatmap && levels.contains(&LevelRole::Color) {
+        cx.problem(
+            "levels",
+            "a heatmap colors its cells by their value, so a group level cannot become \
+             colors: make it a panel, or flatten or merge it first",
+        );
+    } else if depth > levels.len() {
+        let roles = levels.len();
+        let what = if heatmap {
+            "panels"
+        } else {
+            "panels or colors"
+        };
         cx.problem(
             "levels",
             format!(
-                "the input has {depth} group levels, but only {roles} can become panels or \
-                 colors: flatten or merge them first"
+                "the input has {depth} group levels, but only {roles} can become {what}: \
+                 flatten or merge them first"
             ),
         );
     }
@@ -1105,6 +1124,12 @@ fn visualization(cx: &mut Cx, kind: &NodeKind, input: &Shape) {
             cx.problem(&format!("axes.{role}"), message);
             continue;
         };
+        if axis.log && is_category(node, role) {
+            cx.problem(
+                &format!("axes.{role}.log"),
+                format!("{role} is a category axis, which has no log scale"),
+            );
+        }
         let (Some(Setting::Value(unit)), Setting::Value(column)) = (&axis.unit, setting) else {
             continue;
         };

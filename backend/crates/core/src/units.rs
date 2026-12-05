@@ -152,6 +152,11 @@ pub struct ResolvedUnit {
     pub symbol: String,
     pub dimension: Dimension,
     pub to_base: f64,
+    /// The symbol as a product of symbols with integer powers, in the
+    /// order they first appear, so that unit algebra can cancel them
+    /// (`s/s` is no unit, `sqrt(B^2)` is `B`). `None` where the symbol is
+    /// not such a product (a square root of an odd power).
+    factors: Option<Vec<(String, i32)>>,
 }
 
 impl ResolvedUnit {
@@ -160,7 +165,24 @@ impl ResolvedUnit {
             symbol: String::new(),
             dimension: Dimension::dimensionless(),
             to_base: 1.0,
+            factors: Some(Vec::new()),
         }
+    }
+
+    /// A unit of one symbol.
+    fn atom(symbol: &str, dimension: Dimension, to_base: f64) -> Self {
+        Self {
+            symbol: symbol.to_owned(),
+            dimension,
+            to_base,
+            factors: Some(vec![(symbol.to_owned(), 1)]),
+        }
+    }
+
+    /// The unit with its symbol written as `symbol`; its factors stay.
+    fn written_as(mut self, symbol: &str) -> Self {
+        self.symbol = symbol.to_owned();
+        self
     }
 
     /// Factor that converts a value in `self` to `other` (value * factor), or
@@ -174,46 +196,149 @@ impl ResolvedUnit {
     }
 
     pub fn mul(&self, other: &ResolvedUnit) -> ResolvedUnit {
+        let (symbol, factors) = self.combined(other, 1, '*');
         ResolvedUnit {
-            symbol: combine(&self.symbol, '*', &other.symbol),
+            symbol,
             dimension: self.dimension.mul(&other.dimension),
             to_base: self.to_base * other.to_base,
+            factors,
         }
     }
 
     pub fn div(&self, other: &ResolvedUnit) -> ResolvedUnit {
+        let (symbol, factors) = self.combined(other, -1, '/');
         ResolvedUnit {
-            symbol: combine(&self.symbol, '/', &other.symbol),
+            symbol,
             dimension: self.dimension.mul(&other.dimension.inverse()),
             to_base: self.to_base / other.to_base,
+            factors,
         }
+    }
+
+    /// The symbol and factors of `self` times `other` to the power `sign`
+    /// (1 or -1): the factors cancelled and written out where both have
+    /// them, else the symbols joined by `op`.
+    fn combined(
+        &self,
+        other: &ResolvedUnit,
+        sign: i32,
+        op: char,
+    ) -> (String, Option<Vec<(String, i32)>>) {
+        if let (Some(a), Some(b)) = (&self.factors, &other.factors) {
+            let mut factors = a.clone();
+            let mut ok = true;
+            for (symbol, exp) in b {
+                ok &= add_factor(&mut factors, symbol, exp * sign);
+            }
+            if ok {
+                return (write_factors(&factors), Some(factors));
+            }
+        }
+        (combine(&self.symbol, op, &other.symbol), None)
     }
 
     /// Square root of the unit, if its dimension has one (e.g. `s^2` -> `s`).
     pub fn sqrt(&self) -> Option<ResolvedUnit> {
+        let dimension = self.dimension.sqrt()?;
+        let halved = self.factors.as_ref().and_then(|factors| {
+            factors
+                .iter()
+                .map(|(s, e)| (e % 2 == 0).then(|| (s.clone(), e / 2)))
+                .collect::<Option<Vec<_>>>()
+        });
+        let (symbol, factors) = match halved {
+            Some(f) => (write_factors(&f), Some(f)),
+            None if self.symbol.is_empty() => (String::new(), Some(Vec::new())),
+            None => (format!("sqrt({})", self.symbol), None),
+        };
         Some(ResolvedUnit {
-            symbol: if self.symbol.is_empty() {
-                String::new()
-            } else {
-                format!("sqrt({})", self.symbol)
-            },
-            dimension: self.dimension.sqrt()?,
+            symbol,
+            dimension,
             to_base: self.to_base.sqrt(),
+            factors,
         })
     }
 
     pub fn powi(&self, exp: i32) -> ResolvedUnit {
-        let symbol = match (exp, self.symbol.is_empty()) {
-            (_, true) | (0, _) => String::new(),
-            (1, _) => self.symbol.clone(),
-            _ => format!("({})^{exp}", self.symbol),
+        let factors = self.factors.as_ref().and_then(|factors| {
+            let mut out = Vec::new();
+            for (s, e) in factors {
+                if !add_factor(&mut out, s, e.checked_mul(exp)?) {
+                    return None;
+                }
+            }
+            Some(out)
+        });
+        let symbol = match (&factors, exp, self.symbol.is_empty()) {
+            (Some(f), ..) => write_factors(f),
+            (None, _, true) | (None, 0, _) => String::new(),
+            (None, 1, _) => self.symbol.clone(),
+            (None, ..) => format!("({})^{exp}", self.symbol),
         };
         ResolvedUnit {
             symbol,
             dimension: self.dimension.pow(exp),
             to_base: self.to_base.powi(exp),
+            factors,
         }
     }
+}
+
+/// Multiplies `factors` by `symbol^exp`; false if the power overflows.
+fn add_factor(factors: &mut Vec<(String, i32)>, symbol: &str, exp: i32) -> bool {
+    if exp == 0 {
+        return true;
+    }
+    match factors.iter().position(|(s, _)| s == symbol) {
+        Some(i) => {
+            let Some(e) = factors[i].1.checked_add(exp) else {
+                return false;
+            };
+            if e == 0 {
+                factors.remove(i);
+            } else {
+                factors[i].1 = e;
+            }
+        }
+        None => factors.push((symbol.to_owned(), exp)),
+    }
+    true
+}
+
+/// A product of symbols as the unit parser reads it back: `MB*s`,
+/// `B/s`, `1/s`, `s^2`, `(render passes)^2`, `B/(MB/s)`.
+fn write_factors(factors: &[(String, i32)]) -> String {
+    let mut out = String::new();
+    for (i, (symbol, exp)) in factors.iter().enumerate() {
+        let simple = !symbol.contains(['*', '·', '/', '^', '(', ')', ' ']);
+        let power = exp.unsigned_abs();
+        let part = match (power, simple) {
+            (1, true) => symbol.clone(),
+            (1, false) => format!("({symbol})"),
+            (_, true) => format!("{symbol}^{power}"),
+            (_, false) => format!("({symbol})^{power}"),
+        };
+        match (i, *exp > 0) {
+            (0, true) => out.push_str(&part),
+            (0, false) => {
+                out.push_str("1/");
+                out.push_str(&part);
+            }
+            (_, true) => {
+                out.push('*');
+                out.push_str(&part);
+            }
+            (_, false) => {
+                out.push('/');
+                out.push_str(&part);
+            }
+        }
+    }
+    // A single symbol with spaces needs no parentheses.
+    if let [(symbol, 1)] = factors {
+        return symbol.clone();
+    }
+    out
 }
 
 fn combine(a: &str, op: char, b: &str) -> String {
@@ -269,17 +394,9 @@ impl UnitCatalogue {
     /// units: a base dimension of their own with factor 1.
     pub fn resolve_symbol(&self, symbol: &str) -> ResolvedUnit {
         match self.units.get(symbol) {
-            Some(u) => ResolvedUnit {
-                symbol: symbol.to_owned(),
-                dimension: quantity_dimension(&u.quantity),
-                to_base: u.to_base,
-            },
-            None if symbol.is_empty() => ResolvedUnit::dimensionless(),
-            None => ResolvedUnit {
-                symbol: symbol.to_owned(),
-                dimension: Dimension::base(&format!("custom:{symbol}")),
-                to_base: 1.0,
-            },
+            None | Some(_) if symbol.is_empty() => ResolvedUnit::dimensionless(),
+            Some(u) => ResolvedUnit::atom(symbol, quantity_dimension(&u.quantity), u.to_base),
+            None => ResolvedUnit::atom(symbol, Dimension::base(&format!("custom:{symbol}")), 1.0),
         }
     }
 
@@ -294,10 +411,7 @@ impl UnitCatalogue {
             return self.resolve_symbol(expr);
         }
         match UnitParser::new(self, expr).parse() {
-            Ok(mut unit) => {
-                unit.symbol = expr.to_owned();
-                unit
-            }
+            Ok(unit) => unit.written_as(expr),
             Err(_) => self.resolve_symbol(expr),
         }
     }
@@ -551,10 +665,10 @@ pub(crate) mod tests {
         assert_eq!(c.resolve(" render passes ").dimension, rp.dimension);
         // The symbols unit algebra writes read back as the same unit.
         let squared = rp.mul(&rp);
-        assert_eq!(squared.symbol, "render passes*render passes");
+        assert_eq!(squared.symbol, "(render passes)^2");
         assert_eq!(c.resolve(&squared.symbol).dimension, squared.dimension);
         let root = squared.sqrt().unwrap();
-        assert_eq!(root.symbol, "sqrt(render passes*render passes)");
+        assert_eq!(root.symbol, "render passes");
         assert_eq!(c.resolve(&root.symbol).dimension, rp.dimension);
         let ticks = c.resolve("frame ticks");
         for u in [ticks.powi(2), ticks.div(&c.resolve("s")), rp.div(&ticks)] {
@@ -583,10 +697,10 @@ pub(crate) mod tests {
         );
         assert_eq!(c.resolve("1/s").dimension, c.resolve("Hz").dimension);
         assert_eq!(c.resolve(" 1 / s").dimension, c.resolve("Hz").dimension);
-        // A denominator with `·` is put in parentheses, so it reads back.
+        // `·` multiplies like `*`, so equal symbols become a power.
         let m = c.resolve("m");
         let acc = m.div(&c.resolve("s·s"));
-        assert_eq!(acc.symbol, "m/(s·s)");
+        assert_eq!(acc.symbol, "m/s^2");
         assert!(approx(
             c.resolve(&acc.symbol)
                 .conversion_factor(&c.resolve("m/s^2")),
@@ -631,14 +745,33 @@ pub(crate) mod tests {
         assert!(approx(rate.conversion_factor(&c.resolve("MB/s")), 1e-6));
         assert_eq!(rate.mul(&s).dimension, b.dimension);
         assert_eq!(ResolvedUnit::dimensionless().div(&s).symbol, "1/s");
-        assert_eq!(b.div(&rate).symbol, "B/(B/s)");
+        assert_eq!(b.div(&rate).symbol, "s");
+        // A catalogue symbol with `/` is one symbol, written in brackets.
+        let mbs = c.resolve("MB/s");
+        assert_eq!(b.div(&mbs).symbol, "B/(MB/s)");
+        assert!(approx(c.resolve("B/(MB/s)").conversion_factor(&s), 1e-6));
+        assert_eq!(mbs.mul(&mbs).symbol, "(MB/s)^2");
+        assert_eq!(mbs.mul(&mbs).sqrt().unwrap().symbol, "MB/s");
+        // Equal symbols cancel; others stay.
+        assert_eq!(s.div(&s).symbol, "");
+        assert_eq!(c.resolve("ms").div(&s).symbol, "ms/s");
+        assert_eq!(
+            c.resolve("MB / s").div(&c.resolve("MB/s")).symbol,
+            "MB/s/(MB/s)"
+        );
         assert!(rate.powi(0).dimension.is_dimensionless());
         let s2 = s.powi(2).sqrt().unwrap();
         assert_eq!(s2.dimension, s.dimension);
         assert!(s.sqrt().is_none());
         // The symbol of a square root reads back as that unit.
         let back = c.resolve(&s2.symbol);
-        assert_eq!(s2.symbol, "sqrt((s)^2)");
+        assert_eq!(s2.symbol, "s");
+        let odd = c.resolve("ms").mul(&s).sqrt().unwrap();
+        assert_eq!(odd.symbol, "sqrt(ms*s)");
+        assert!(approx(
+            c.resolve(&odd.symbol).conversion_factor(&s),
+            1e-3f64.sqrt()
+        ));
         assert_eq!(back.dimension, s.dimension);
         assert!(approx(c.resolve("sqrt(ms^2)").conversion_factor(&s), 1e-3));
         assert_ne!(c.resolve("sqrt(s)").dimension, s.dimension);

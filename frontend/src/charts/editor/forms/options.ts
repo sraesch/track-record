@@ -1,6 +1,9 @@
 // What the forms of the editor offer, from the shapes that validation
 // infers for each node (POST /charts/validate, docs/rest/chart-spec.md "Format
 // 1 → Validation"). Pure, so it is unit-tested.
+import type { TFunction } from 'i18next'
+import { formatNumber } from '../../../format'
+import { attributeType } from '../../render/data'
 import { accepts, type VarExpect } from '../model/catalogue'
 import type { NodeShape, SpecNode, Variable } from '../model/types'
 
@@ -104,6 +107,25 @@ export function functionColumn(f: FunctionSetting): string {
 export const levelChoices = ['panel,color', 'color,panel', 'panel', 'color', 'none'] as const
 export type LevelChoice = (typeof levelChoices)[number]
 
+/**
+ * The choices for the levels of a visualization, and the one `value` makes:
+ * a heatmap (`panelsOnly`) colors by its value, so its levels only become
+ * panels. A choice the spec has but the field does not offer stays, so that
+ * it can be changed.
+ */
+export function levelOptions(
+  value: unknown,
+  panelsOnly = false,
+): { current: LevelChoice | ''; choices: LevelChoice[] } {
+  const list = Array.isArray(value) ? (value as string[]) : undefined
+  const made = list === undefined ? '' : list.length === 0 ? 'none' : list.join(',')
+  const current = (levelChoices as readonly string[]).includes(made) ? (made as LevelChoice) : ''
+  const offered: LevelChoice[] = panelsOnly ? ['panel', 'none'] : [...levelChoices]
+  const choices =
+    current !== '' && !offered.includes(current) ? [...offered, current] : offered
+  return { current, choices }
+}
+
 /** What the fields of a node offer comes from its input; a match keys by input a. */
 export function inputShape(
   node: SpecNode,
@@ -114,4 +136,42 @@ export function inputShape(
     : typeof node.inputs?.a === 'string'
       ? shapes[node.inputs.a]
       : undefined
+}
+
+/**
+ * The attributes a derive or combine expression can compute with: the
+ * numeric ones of `attributes` (ids, times, texts and booleans are left
+ * out, as the server rejects them), with `param.*` (also a partner's,
+ * `b.param.*`) followed by the names of numeric parameters, so that they
+ * can be completed (docs/rest/chart-spec.md, "derive").
+ */
+export function numericAttributes(
+  attributes: readonly string[],
+  parameters: readonly string[] = [],
+): string[] {
+  return attributes.flatMap((name) => {
+    if (name.endsWith('param.*')) {
+      const prefix = name.slice(0, -1)
+      return [name, ...parameters.map((p) => prefix + p)]
+    }
+    const type = attributeType(name.endsWith('.*') ? name.slice(0, -1) : name)
+    return type === 'number' || type === 'any' ? [name] : []
+  })
+}
+
+/** What a number field takes, for a value it does not. */
+export function numberProblem(
+  t: TFunction,
+  { integer, min, max }: { integer?: boolean; min?: number; max?: number },
+): string {
+  const range =
+    min !== undefined && max !== undefined
+      ? { min: formatNumber(min), max: formatNumber(max) }
+      : undefined
+  if (integer) {
+    return range
+      ? t('chartEditor.wholeNumberBetween', range)
+      : t('chartEditor.wholeNumber', { min: formatNumber(min ?? 0) })
+  }
+  return range ? t('chartEditor.numberBetween', range) : t('chartEditor.number')
 }

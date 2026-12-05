@@ -5,7 +5,9 @@ import {
   formatLiteral,
   functionColumn,
   keyOptions,
+  levelOptions,
   matchInputs,
+  numericAttributes,
   parseLiteral,
   roleOptions,
   variablesFor,
@@ -94,5 +96,50 @@ describe('literals', () => {
   it('names the column of a function', () => {
     expect(functionColumn('mean')).toBe('mean')
     expect(functionColumn({ function: 'percentile', p: 95 })).toBe('p95')
+  })
+})
+
+describe('numericAttributes', () => {
+  it('keeps the attributes an expression can compute with', () => {
+    expect(
+      numericAttributes([
+        'run.id',
+        'run.started_at',
+        'sample.id',
+        'sample.warmup',
+        'sample.repetition',
+        'sut.id',
+        'asset.*',
+        'attr.area',
+        'b.run.id',
+        'b.sample.repetition',
+      ]),
+    ).toEqual(['sample.repetition', 'sut.id', 'attr.area', 'b.sample.repetition'])
+  })
+
+  it('adds the names of numeric parameters after param.', () => {
+    expect(numericAttributes(['param.*', 'b.param.*'], ['bandwidth', 'frame size'])).toEqual([
+      'param.*',
+      'param.bandwidth',
+      'param.frame size',
+      'b.param.*',
+      'b.param.bandwidth',
+      'b.param.frame size',
+    ])
+  })
+})
+
+describe('levelOptions', () => {
+  it('offers panels and colors, and only panels for a heatmap', () => {
+    expect(levelOptions(undefined)).toEqual({
+      current: '',
+      choices: ['panel,color', 'color,panel', 'panel', 'color', 'none'],
+    })
+    expect(levelOptions([], true)).toEqual({ current: 'none', choices: ['panel', 'none'] })
+    // A choice the field does not offer stays, so that it can be changed.
+    expect(levelOptions(['panel', 'color'], true)).toEqual({
+      current: 'panel,color',
+      choices: ['panel', 'none', 'panel,color'],
+    })
   })
 })

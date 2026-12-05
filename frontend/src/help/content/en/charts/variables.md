@@ -74,9 +74,11 @@ value required: the chart then asks for it before it runs.
 setting is left out of the chart as if it were not there, for example
 the **Unit** of a source, which then keeps the unit of the metric. The
 built-in charts use this for their units and for the range of
-[Resample](nodes/resample.md). Only settings that can be left out take an
-optional variable; a required setting such as **Metric**, the **x** of a
-chart, the value of a condition or a field of a run filter reports
+[Resample](nodes/resample.md). A source's **Run filter**, and each of its
+fields, can be left out too: an optional variable `branch` on **Branch**
+reads every branch until the viewer picks one. Only settings that can be
+left out take an optional variable; a required setting such as **Metric**,
+the **x** of a chart or the value of a condition reports
 `variable "metric" is optional, but the setting needs a value`.
 
 Changing the type, **A list** or **Optional** clears the default, since the

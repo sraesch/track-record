@@ -186,9 +186,11 @@ and attributes to **roles**:
 - **Group levels** are assigned to `panel` (one small chart per group) and
   `color`, from the outermost level on. A graph that reaches the
   visualization with more levels than it has roles is invalid: flatten or
-  merge first.
+  merge first. A heatmap colors its cells by their value, so its levels
+  can only be panels (`["panel"]` by default).
 - An axis can convert its unit within the catalogue and use a log scale
-  (FR-13). Labels come from the metric, the unit and the attributes.
+  (FR-13). Category axes (`category` of a bar or box, `x` and `y` of a
+  heatmap) have no log scale. Labels come from the metric, the unit and the attributes.
 - `line` can **mark changes** of chosen attributes from one point to the
   next (`sut.id`, `environment.id`, `device.details`) and show the
   **annotations** of the runs, test cases and time range it covers (FR-18).
@@ -280,7 +282,7 @@ The settings that the sections above leave open, as
   attribute they come from: a later key with `except: ["run"]` also leaves
   out `b.run.id`, and `b.source` is never part of a match key.
 - **Visualizations** assign group levels with `levels` (outermost first;
-  `["panel", "color"]` by default), convert units and use log scales with
+  `["panel", "color"]` by default, `["panel"]` for a heatmap), convert units and use log scales with
   `axes` (`{"y": {"unit": "s", "log": true}}`). `line` marks changes with
   `marks` and shows annotations with `annotations`; `table` marks
   differences to matched partners with `differs`.
@@ -345,9 +347,12 @@ The settings that the sections above leave open, as
   calls only the scalar functions `abs`, `log10`, `sqrt`, `min` and `max`
   of two or more values, and `clamp`, with their argument counts checked
   when it is read; metric expressions keep rejecting attribute names. The
-  unit of a square root (`sqrt(px^2)`) reads back as that unit in a later
-  derive, as do units built from custom units with spaces
-  (`render passes*render passes`). The units of
+  units of expressions are written as products of symbols with powers, so
+  equal symbols cancel (`s/s` is no unit, `px*px` is `px^2`, `sqrt(px^2)`
+  is `px`); a square root that does not come out even is written as one
+  (`sqrt(ms*s)`). Every unit written so reads back as that unit in a
+  later derive, also with custom units with spaces
+  (`(render passes)^2`). The units of
   parameters and derived attributes come from the data, so a run checks the
   expression for each frame: a frame whose units do not fit, or for which
   the expression has no value, does not get the attribute, as one without

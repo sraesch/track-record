@@ -9,6 +9,7 @@ use super::*;
 use crate::chart::frame::{
     ATTRIBUTE_POINTS, Attr, AttrValue, Attributes, Column, Frame, Group, Tree,
 };
+use crate::chart::infer::{ColumnShape, Shape};
 use crate::chart::spec::{
     CombineNode, DeriveNode, FilterNode, FlattenNode, GroupNode, MatchNode, ReduceNode,
     ResampleNode, SelectLatestNode, SortNode,
@@ -780,9 +781,9 @@ fn a_derived_unit_reads_back_in_the_next_derive() {
     .unwrap();
     let f = &frames(&out)[0];
     assert_eq!(f.attrs["attr.width"].value.as_f64(), Some(4.0));
-    // `+` gives the unit of its first operand, which converts to px.
+    // The square root of `px^2` is `px`.
     let unit = &f.attrs["attr.width"].unit;
-    assert_eq!(unit, "sqrt(px^2)");
+    assert_eq!(unit, "px");
     assert_eq!(catalogue().conversion_factor(unit, "px"), Some(1.0));
 }
 
@@ -803,18 +804,22 @@ fn a_custom_unit_with_spaces_reads_back_in_the_next_derive() {
     )
     .unwrap();
     let f = &frames(&out)[0];
-    assert_eq!(f.attrs["attr.sq"].unit, "render passes*render passes");
-    assert_eq!(
-        f.attrs["attr.root"].unit,
-        "sqrt(render passes*render passes)"
-    );
+    assert_eq!(f.attrs["attr.sq"].unit, "(render passes)^2");
+    assert_eq!(f.attrs["attr.root"].unit, "render passes");
     assert_eq!(f.attrs["attr.sum"].value.as_f64(), Some(6.0));
 }
 
 #[test]
 fn chained_derives_cannot_grow_units_without_bound() {
+    // Units that cancel or have powers stay short (`px^512`); a square
+    // root of different symbols (`sqrt(ms*s)`) is written out and grows.
     let mut tree = Tree::Frames(vec![frame(&[("param.w", num(1))], &[Some(1.0)])]);
-    tree = derived(json!({"name": "a0", "expression": "param.w"}), tree).unwrap();
+    tree = derived(
+        json!({"name": "a0", "expression": "sqrt(param.w / param.w * 1[ms] * 1[s])"}),
+        tree,
+    )
+    .unwrap();
+    assert_eq!(frames(&tree)[0].attrs["attr.a0"].unit, "sqrt(ms*s)");
     let mut failed = None;
     for i in 1..20 {
         let spec = json!({"name": format!("a{i}"), "expression": format!("attr.a{} * attr.a{}", i - 1, i - 1)});
@@ -831,7 +836,7 @@ fn chained_derives_cannot_grow_units_without_bound() {
     assert_eq!(err.setting.as_deref(), Some("unit"));
     assert!(err.message.contains("declare a unit"), "{err}");
     // A declared unit keeps it short.
-    let unit = format!("px^{}", 1u64 << i);
+    let unit = format!("s^{}", 1u64 << i);
     let spec = json!({"name": "x", "expression": format!("attr.a{} * attr.a{}", i - 1, i - 1), "unit": unit});
     let out = derived(spec, tree).unwrap();
     assert_eq!(frames(&out)[0].attrs["attr.x"].unit, unit);
@@ -863,18 +868,21 @@ fn a_long_unit_that_a_derive_passes_on_is_kept() {
 #[test]
 fn the_unit_limit_counts_characters() {
     let micro = "µ".repeat(70);
+    let nu = "ν".repeat(70);
     let mut f = frame(&[], &[Some(1.0)]);
     f.attrs
         .insert("param.w".into(), Attr::with_unit(num(2), micro.clone()));
+    f.attrs
+        .insert("param.h".into(), Attr::with_unit(num(2), nu.clone()));
     // 141 characters, 281 bytes.
     let out = derived(
-        json!({"name": "a", "expression": "param.w * param.w"}),
+        json!({"name": "a", "expression": "param.w * param.h"}),
         Tree::Frames(vec![f]),
     )
     .unwrap();
     assert_eq!(
         frames(&out)[0].attrs["attr.a"].unit,
-        format!("{micro}*{micro}")
+        format!("{micro}*{nu}")
     );
 }
 
@@ -1629,7 +1637,7 @@ fn combine_expressions_compute_per_point_with_units() {
             ("a", "ms"),
             ("b", "ms"),
             ("diff", "ms"),
-            ("ratio", "ms/ms"),
+            ("ratio", ""),
             ("pct", "%"),
             ("in_s", "s")
         ]
@@ -1690,9 +1698,9 @@ fn combine_expressions_read_columns_and_attributes_of_the_inputs() {
             ("a.n", ""),
             ("a.n_no_value", ""),
             ("b", "ms"),
-            ("ratio", "ms/ms"),
+            ("ratio", ""),
             ("per_rep", "ms"),
-            ("area", "px*px")
+            ("area", "px^2")
         ]
     );
     assert_eq!(col(c, "ratio"), [Some(2.0)]);
@@ -2041,6 +2049,58 @@ fn a_merge_inside_a_match_group_keeps_the_input() {
     ]);
     let out = run(&spec, &graph, sources, None, &catalogue(), usize::MAX).unwrap();
     assert_eq!(col(&frames(&out)[0], "d"), [Some(2.0)]);
+}
+
+#[test]
+fn a_kept_frame_gets_units_from_validation_where_an_input_has_no_frames() {
+    let (spec, graph) = bound_spec(json!([
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"], "unmatched": "keep"},
+        {"id": "diff", "type": "combine", "input": "pairs",
+         "expressions": [{"name": "d", "expression": "a - b"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]));
+    let sources = || {
+        BTreeMap::from([
+            (
+                "runs".to_owned(),
+                Tree::Frames(vec![case_frame("runs", "r1", num(10), &[Some(5.0)])]),
+            ),
+            ("ref".to_owned(), Tree::Frames(vec![])),
+        ])
+    };
+    let unit = |out: &Tree| {
+        let f = &frames(out)[0];
+        f.columns[f.column("d").unwrap()].unit.clone()
+    };
+    // Without what validation inferred, `b` has no columns to take a unit
+    // from.
+    let out = run(&spec, &graph, sources(), None, &catalogue(), usize::MAX).unwrap();
+    assert_eq!(col(&frames(&out)[0], "d"), [None]);
+    assert_eq!(unit(&out), "");
+    let shape = Shape {
+        levels: Vec::new(),
+        columns: vec![ColumnShape {
+            name: "y".into(),
+            unit: Some("ms".into()),
+        }],
+        attributes: Default::default(),
+    };
+    let shapes = BTreeMap::from([("ref".to_owned(), shape)]);
+    let out = run_with(
+        &spec,
+        &graph,
+        sources(),
+        None,
+        &catalogue(),
+        usize::MAX,
+        &shapes,
+    )
+    .unwrap();
+    assert_eq!(col(&frames(&out)[0], "d"), [None]);
+    assert_eq!(unit(&out), "ms");
 }
 
 // Issue 52: a group inside a match keeps the inputs apart ---------------------------------

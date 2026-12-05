@@ -96,7 +96,7 @@ units that do not fit are underlined, with the problem below the field:
 
 **Unit** declares the unit of the result. Without it, the combine works
 the unit out from the expression: `a - b.mean` of two values in `s` is in
-`s`, and `a / b.mean` is `s/s`. A declared unit of the same kind converts
+`s`, and `a / b.mean` has no unit, since `s/s` cancels. A declared unit of the same kind converts
 the values: `(a - b.mean) / b.mean` with the unit `%` gives `7.5 %`
 instead of `0.075`. Declare a unit where the expression uses parameters or
 derived attributes, whose units the editor only knows when the chart runs.

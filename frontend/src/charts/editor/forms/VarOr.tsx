@@ -50,10 +50,11 @@ export function VarOr({ label, expect, value, onChange, empty, children, error, 
               ...(current === '' ? [{ value: '', label: t('chartEditor.chooseVariable') }] : []),
               ...names.map((name) => ({ value: name, label: name })),
             ]}
-            help={
-              error ??
-              (fitting.length === 0 ? t('chartEditor.noFittingVariable') : undefined)
-            }
+            // Without a variable to choose, the hint says what to do; the
+            // server's `there is no variable ""` would only repeat it.
+            {...(current === '' && fitting.length === 0
+              ? { help: t('chartEditor.noFittingVariable') }
+              : { error })}
           />
         ) : (
           children
