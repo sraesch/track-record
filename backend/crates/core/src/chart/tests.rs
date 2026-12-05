@@ -121,7 +121,8 @@ fn the_adr_example_is_well_formed_and_valid() {
         v.shapes["lines"].levels[0],
         Level::Group {
             by: vec!["case".into(), "device.name".into()],
-            except: vec![]
+            except: vec![],
+            runs_apart: false
         }
     );
     assert!(v.shapes["stats"].has_attribute("run.started_at"));
@@ -1748,4 +1749,165 @@ fn a_reduce_below_a_deeper_match_updates_its_inputs() {
         {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
     ]}));
     assert!(p.is_empty(), "{p:#?}");
+}
+
+// select_latest needs run.id -------------------------------------------------------------
+
+#[test]
+fn select_latest_on_frames_after_a_merge_of_runs_is_a_problem() {
+    // The reduce merges the frames of all runs of a case: the new frames
+    // have no run.id, and select_latest would drop them all.
+    let p = problems(spec_with(json!([
+        {"id": "cases", "type": "group", "input": "runs", "by": ["case"]},
+        {"id": "stats", "type": "reduce", "input": "cases", "functions": ["mean"]},
+        {"id": "latest", "type": "select_latest", "input": "stats"},
+        {"id": "chart", "type": "table", "input": "latest", "columns": ["mean"]}
+    ])));
+    assert_problem(
+        &p,
+        Some("latest"),
+        Some("target"),
+        "after stats, which merges frames of different runs, the frames have no run.id, so \
+         select_latest would drop all frames: select the latest runs before stats",
+    );
+
+    // Its points keep the run.id of their frames.
+    let p = problems(spec_with(json!([
+        {"id": "cases", "type": "group", "input": "runs", "by": ["case"]},
+        {"id": "stats", "type": "reduce", "input": "cases", "functions": ["mean"]},
+        {"id": "latest", "type": "select_latest", "input": "stats", "target": "points"},
+        {"id": "chart", "type": "table", "input": "latest", "columns": ["mean"]}
+    ])));
+    assert!(p.is_empty(), "{p:#?}");
+
+    // A second reduce makes new points from frames without run.id.
+    let p = problems(spec_with(json!([
+        {"id": "cases", "type": "group", "input": "runs", "by": ["case"]},
+        {"id": "stats", "type": "reduce", "input": "cases", "functions": ["mean"]},
+        {"id": "all", "type": "reduce", "input": "stats", "functions": ["mean"]},
+        {"id": "latest", "type": "select_latest", "input": "all", "target": "points"},
+        {"id": "chart", "type": "table", "input": "latest", "columns": ["mean"]}
+    ])));
+    assert_problem(
+        &p,
+        Some("latest"),
+        Some("target"),
+        "after all, neither frames nor points have run.id",
+    );
+
+    // After a concatenate and a resample too.
+    for (merge, target) in [("concatenate", "frames"), ("resample", "points")] {
+        let mut nodes = vec![
+            json!({"id": "fps", "type": "source", "metric": "series.fps"}),
+            json!({"id": "all", "type": "concatenate", "input": "fps"}),
+        ];
+        if merge == "resample" {
+            nodes.push(json!({"id": "grid", "type": "resample", "input": "all"}));
+        }
+        let last = nodes.last().unwrap()["id"].clone();
+        nodes.push(
+            json!({"id": "latest", "type": "select_latest", "input": last,
+            "target": target}),
+        );
+        nodes.push(json!({"id": "chart", "type": "table", "input": "latest", "columns": ["y"]}));
+        let p = problems(json!({"format": 1, "nodes": nodes}));
+        assert_eq!(p.len(), 1, "{merge}: {p:#?}");
+        assert_eq!(p[0].setting.as_deref(), Some("target"));
+    }
+}
+
+#[test]
+fn a_merge_that_keeps_runs_apart_keeps_run_id() {
+    for key in [
+        json!(["run.id"]),
+        json!(["case", "run"]),
+        json!(["sample"]),
+        json!(["case_execution.id"]),
+        json!({"var": "key"}),
+    ] {
+        let p = problems(json!({"format": 1,
+        "variables": [{"name": "key", "type": "attribute", "list": true}],
+        "nodes": [
+            {"id": "runs", "type": "source", "metric": "load_time"},
+            {"id": "per_run", "type": "group", "input": "runs", "by": key},
+            {"id": "stats", "type": "reduce", "input": "per_run", "functions": ["mean"]},
+            {"id": "latest", "type": "select_latest", "input": "stats"},
+            {"id": "chart", "type": "table", "input": "latest", "columns": ["mean"]}
+        ]}));
+        assert!(p.is_empty(), "{key}: {p:#?}");
+    }
+    // Taking run.id out of the key mixes runs again.
+    let p = problems(spec_with(json!([
+        {"id": "per_run", "type": "group", "input": "runs", "by": ["run"], "except": ["run.id"]},
+        {"id": "stats", "type": "reduce", "input": "per_run", "functions": ["mean"]},
+        {"id": "latest", "type": "select_latest", "input": "stats"},
+        {"id": "chart", "type": "table", "input": "latest", "columns": ["mean"]}
+    ])));
+    assert_problem(&p, Some("latest"), Some("target"), "after stats");
+    // So does a later merge of the frames of all runs.
+    let p = problems(spec_with(json!([
+        {"id": "per_run", "type": "group", "input": "runs", "by": ["run.id"]},
+        {"id": "samples", "type": "concatenate", "input": "per_run"},
+        {"id": "all", "type": "reduce", "input": "samples", "functions": ["mean"]},
+        {"id": "latest", "type": "select_latest", "input": "all"},
+        {"id": "chart", "type": "table", "input": "latest", "columns": ["mean"]}
+    ])));
+    assert_problem(&p, Some("latest"), Some("target"), "after all");
+}
+
+#[test]
+fn select_latest_in_a_match_checks_every_input() {
+    // A reduce inside a match merges one frame per input: run.id stays.
+    let p = problems(json!({"format": 1, "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref"},
+         "except": ["run"]},
+        {"id": "by_device", "type": "group", "input": "pairs", "by": ["device.name"]},
+        {"id": "stats", "type": "reduce", "input": "by_device", "functions": ["mean"]},
+        {"id": "latest", "type": "select_latest", "input": "stats"},
+        {"id": "diff", "type": "combine", "input": "latest",
+         "expressions": [{"name": "d", "expression": "a.mean - b.mean"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]}));
+    assert!(p.is_empty(), "{p:#?}");
+
+    // A reference merged over its runs has no run.id.
+    let p = problems(json!({"format": 1, "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "ref_cases", "type": "group", "input": "ref", "by": ["case"]},
+        {"id": "ref_stats", "type": "reduce", "input": "ref_cases", "functions": ["mean"]},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref_stats"},
+         "only": ["case"]},
+        {"id": "latest", "type": "select_latest", "input": "pairs"},
+        {"id": "diff", "type": "combine", "input": "latest",
+         "expressions": [{"name": "d", "expression": "a - b.mean"}]},
+        {"id": "chart", "type": "table", "input": "diff", "columns": ["d"]}
+    ]}));
+    assert_problem(
+        &p,
+        Some("latest"),
+        Some("target"),
+        "input b of the match: after ref_stats, which merges frames of different runs",
+    );
+    // After the combine, the frames have a's run.id.
+    let v = validation(json!({"format": 1, "nodes": [
+        {"id": "runs", "type": "source", "metric": "load_time"},
+        {"id": "ref", "type": "source", "metric": "load_time"},
+        {"id": "ref_cases", "type": "group", "input": "ref", "by": ["case"]},
+        {"id": "ref_stats", "type": "reduce", "input": "ref_cases", "functions": ["mean"]},
+        {"id": "pairs", "type": "match", "inputs": {"a": "runs", "b": "ref_stats"},
+         "only": ["case"]},
+        {"id": "diff", "type": "combine", "input": "pairs",
+         "expressions": [{"name": "d", "expression": "a - b.mean"}]},
+        {"id": "latest", "type": "select_latest", "input": "diff"},
+        {"id": "chart", "type": "table", "input": "latest", "columns": ["d"]}
+    ]}));
+    assert!(v.problems.is_empty(), "{:#?}", v.problems);
+    assert_eq!(v.shapes["diff"].run_ids, RunIds::Frames);
+    assert_eq!(
+        v.shapes["ref_stats"].run_ids,
+        RunIds::Points("ref_stats".into())
+    );
 }

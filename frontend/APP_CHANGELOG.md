@@ -80,6 +80,10 @@
 
 ### Fixes
 
+- In the chart editor, **Select latest** and **Derive** no longer give an
+  empty result without a word: a select latest after a merge across runs
+  has a problem on **Target**, and a derive that no frame gets says why,
+  for example that a parameter is missing in all frames.
 - Derived metrics can combine metrics in your own units with spaces or
   digits in their names, such as `render passes` or `1000 ops`: the unit
   of the result now stays that unit, instead of one that fits nothing

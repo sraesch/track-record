@@ -106,7 +106,7 @@ what is wrong:
 The units and types of parameters and derived attributes come from the
 data, so the editor cannot check them in advance. When the chart runs, the
 expression is evaluated for each frame. A frame **does not get the
-attribute**, without a problem being reported, when:
+attribute** when:
 
 - it lacks an attribute of the expression, for example a parameter that
   its case does not have, or a name with a typo after `param.`;
@@ -116,9 +116,19 @@ attribute**, without a problem being reported, when:
   **Unit** that the result does not convert to;
 - the result has no value, for example a division by zero.
 
-Look at the attributes in the preview to check that the frames got it.
-Later nodes treat a missing attribute as missing: a filter condition on it
-is never met, and a group puts these frames into a group of their own.
+If **no frame** gets the attribute, the run fails with a problem on the
+derive that names the most common reason and how many frames it hit, for
+example "no frame gets attr.usable: param.bandwith is missing in all 12
+frames". A declared **Unit** that the result does not convert to is
+reported on **Unit**, everything else on **Expression**. The preview of
+the node shows the same problem.
+
+If only **some** frames get it, the others are left without it, and no
+problem is reported: cases with and without a parameter can be mixed on
+purpose. Look at the attributes in the preview to check that the frames
+got it. Later nodes treat a missing attribute as missing: a filter
+condition on it is never met, and a group puts these frames into a group
+of their own.
 
 ### Unit
 

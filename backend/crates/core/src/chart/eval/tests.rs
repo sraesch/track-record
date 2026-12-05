@@ -743,15 +743,23 @@ fn derive_computes_an_attribute_with_units() {
     // Without a declared unit the attribute has the unit of the expression,
     // here per frame; no value (a division by zero) gives no attribute.
     let out = derived(
-        json!({"name": "ratio", "expression": "param.w / (param.h - 4)"}),
+        json!({"name": "ratio", "expression": "param.w / (param.h - 3)"}),
         Tree::Frames(fs),
     )
     .unwrap();
-    assert!(
-        frames(&out)
-            .iter()
-            .all(|f| !f.attrs.contains_key("attr.ratio"))
+    let got: Vec<Option<f64>> = frames(&out)
+        .iter()
+        .map(|f| f.attrs.get("attr.ratio").and_then(|a| a.value.as_f64()))
+        .collect();
+    assert_eq!(got, [Some(3.0), None, None, Some(3.0)]);
+    let out = derived(
+        json!({"name": "ratio", "expression": "param.w / (param.h - 4)"}),
+        Tree::Frames(vec![frame(
+            &[("param.w", num(3)), ("param.h", num(4))],
+            &[Some(1.0)],
+        )]),
     );
+    assert!(out.is_err(), "no frame gets the attribute");
 
     let out = derived(
         json!({"name": "half", "expression": "sample.repetition / 2 + abs(-1)"}),
@@ -892,6 +900,127 @@ fn derive_gives_points_their_own_value() {
             .map(|a| a.value.as_f64().unwrap())
     };
     assert_eq!((w2(0), w2(1)), (Some(4.0), Some(10.0)));
+}
+
+#[test]
+fn a_derive_that_gives_no_frame_the_attribute_fails_with_the_most_common_reason() {
+    let fail = |expression: &str, unit: Option<&str>, fs: Vec<Frame>| {
+        let mut spec = json!({"name": "x", "expression": expression});
+        if let Some(unit) = unit {
+            spec["unit"] = json!(unit);
+        }
+        derived(spec, Tree::Frames(fs)).unwrap_err()
+    };
+    let with_unit = |name: &str, value: AttrValue, unit: &str| {
+        let mut f = frame(&[(name, value)], &[Some(1.0)]);
+        f.attrs.get_mut(name).unwrap().unit = unit.into();
+        f
+    };
+
+    // A misspelled parameter: no frame has it.
+    let err = fail(
+        "param.widht * 2",
+        None,
+        vec![frame(&[("param.width", num(3))], &[Some(1.0)]); 3],
+    );
+    assert_eq!(err.node.as_deref(), Some("d"));
+    assert_eq!(err.setting.as_deref(), Some("expression"));
+    assert_eq!(
+        err.message,
+        "no frame gets attr.x: param.widht is missing in all 3 frames"
+    );
+
+    // A parameter that is text.
+    let err = fail(
+        "param.pipeline + 1",
+        None,
+        vec![frame(&[("param.pipeline", text("fast"))], &[Some(1.0)])],
+    );
+    assert_eq!(err.setting.as_deref(), Some("expression"));
+    assert!(
+        err.message
+            .contains("param.pipeline is a text in the only frame"),
+        "{}",
+        err.message
+    );
+
+    // A declared unit that does not fit: the problem is on unit.
+    let err = fail(
+        "param.w * 2",
+        Some("ms"),
+        vec![frame(&[("param.w", num(3))], &[Some(1.0)])],
+    );
+    assert_eq!(err.setting.as_deref(), Some("unit"), "{}", err.message);
+    assert!(
+        err.message
+            .ends_with("declared unit \"ms\", with param.w in px in the only frame"),
+        "{}",
+        err.message
+    );
+
+    // A unit without a square root.
+    let err = fail(
+        "sqrt(param.bandwidth)",
+        None,
+        vec![with_unit("param.bandwidth", num(4), "Mbit/s")],
+    );
+    assert_eq!(err.setting.as_deref(), Some("expression"));
+    assert_eq!(
+        err.message,
+        "no frame gets attr.x: \"Mbit/s\" has no square root, with param.bandwidth in Mbit/s \
+         in the only frame"
+    );
+
+    // The most common reason wins: two frames lack the attribute, one has
+    // text.
+    let err = fail(
+        "param.w + 1",
+        None,
+        vec![
+            frame(&[("param.w", text("3"))], &[Some(1.0)]),
+            frame(&[], &[Some(1.0)]),
+            frame(&[], &[Some(1.0)]),
+        ],
+    );
+    assert_eq!(
+        err.message,
+        "no frame gets attr.x: param.w is missing in 2 of 3 frames"
+    );
+
+    // Points with attributes of their own count too.
+    let a = frame(
+        &[("param.w", text("2")), ("device.name", text("d"))],
+        &[Some(1.0)],
+    );
+    let b = frame(&[("param.w", text("5"))], &[Some(2.0)]);
+    let out = structure::concatenate("c", Tree::Frames(vec![a, b])).unwrap();
+    let err = derived(json!({"name": "x", "expression": "param.w * 2"}), out).unwrap_err();
+    assert!(
+        err.message.starts_with(
+            "no frame or point gets attr.x: param.w is a text in 2 of 3 frames and points"
+        ),
+        "{}",
+        err.message
+    );
+
+    // Frames that differ keep the silent rule; no frames are no problem.
+    let out = derived(
+        json!({"name": "x", "expression": "param.w * 2"}),
+        Tree::Frames(vec![
+            frame(&[("param.w", num(3))], &[Some(1.0)]),
+            frame(&[("param.w", text("3"))], &[Some(1.0)]),
+        ]),
+    )
+    .unwrap();
+    assert_eq!(frames(&out)[0].attrs["attr.x"].value.as_f64(), Some(6.0));
+    assert!(!frames(&out)[1].attrs.contains_key("attr.x"));
+    assert!(
+        derived(
+            json!({"name": "x", "expression": "param.w * 2"}),
+            Tree::default()
+        )
+        .is_ok()
+    );
 }
 
 #[test]

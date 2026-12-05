@@ -38,7 +38,7 @@ mod tests;
 
 pub use frame::{Attr, AttrValue, Attributes, Column, Frame, Group, Tree};
 pub use graph::Graph;
-pub use infer::{ColumnShape, Level, Shape, Validation, validate};
+pub use infer::{ColumnShape, Level, RunIds, Shape, Validation, validate};
 pub use problem::Problem;
 pub use spec::{Node, NodeKind, Spec};
 pub use variables::{Setting, VarType, Variable};

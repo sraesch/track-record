@@ -215,6 +215,13 @@ change that they can see.
 
 ### Fixed
 
+- Chart nodes that would silently drop everything now report a problem
+  (FR-22): `select_latest` on frames or points without `run.id` (after a
+  merge across runs) is a validation problem on `target`, also for the
+  inputs of a match level above it; a `derive` that no frame gets fails
+  the run with the most common reason and how often it hit, on `unit` for
+  a declared unit the result does not convert to, otherwise on
+  `expression`. See `docs/rest/chart-spec.md`, "Format 1".
 - A NUL character in a text or JSON value is rejected with
   `422 invalid_value` on every endpoint instead of failing with `500`.
 - The OpenAPI documents (`backend/openapi/machine.json`, `ui.json`) declare

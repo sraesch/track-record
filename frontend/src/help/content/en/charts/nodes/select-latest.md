@@ -67,9 +67,18 @@ there.
 Frames, or points, **without a run** are dropped. This happens after a
 merge across runs: a [reduce](reduce.md) of a group that holds several
 runs gives a frame without `run.id`, because the runs differ. Select
-latest on **Frames** then drops it, and the result is empty, without a
-problem. Select the runs before the merge, or use **Points**, whose points
+latest on **Frames** would drop every frame, so the editor reports a
+problem on **Target**, for example "after stats, which merges frames of
+different runs, the frames have no run.id, so select_latest would drop all
+frames". Select the runs before the merge, group by `run.id` before it so
+that each merged group holds one run, or use **Points**, whose points
 still know their runs.
+
+Points lose their runs too where new points are made from frames without
+a run: a second reduce, or a [resample](resample.md) after such a merge.
+Then **Points** gets the problem as well, and only selecting the runs
+before the first merge helps. On the groups of a [match](#after-a-match),
+the editor checks the frames of every input.
 
 ## What a select latest produces
 

@@ -21,7 +21,8 @@ use super::graph::Graph;
 use super::problem::Problem;
 use super::spec::{
     CombineNode, DEFAULT_LEVELS, DeriveNode, Expression, FlattenLevels, Function, MatchNode,
-    NodeKind, On, ReduceNode, RoleKind, SortTarget, SourceNode, Spec, is_identifier,
+    NodeKind, On, ReduceNode, RoleKind, SelectLatestNode, SortTarget, SourceNode, Spec,
+    is_identifier,
 };
 use super::variables::{AttrList, Setting, check_variables};
 use crate::dsl::check::{Env, Kind};
@@ -51,12 +52,68 @@ impl ColumnShape {
     }
 }
 
+/// Where frames and points can have `run.id`, which select_latest reads.
+/// A node that merges frames of different runs (reduce, concatenate,
+/// combine with functions) keeps only what they share, so the new frame
+/// has no `run.id`; its points keep it after a concatenate. `Points` and
+/// `Neither` name that node.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "on", content = "lost_at", rename_all = "snake_case")]
+pub enum RunIds {
+    /// Every frame has it, and so its points.
+    Frames,
+    /// Frames lost it in the node named; points can have it.
+    Points(String),
+    /// Neither frames nor points have it after the node named.
+    Neither(String),
+}
+
+impl RunIds {
+    fn rank(&self) -> u8 {
+        match self {
+            RunIds::Neither(_) => 0,
+            RunIds::Points(_) => 1,
+            RunIds::Frames => 2,
+        }
+    }
+
+    /// After a merge by the node `id`: `apart` if every merged group
+    /// holds frames of one run.
+    fn merged(&self, id: &str, apart: bool) -> RunIds {
+        match self {
+            RunIds::Frames if apart => RunIds::Frames,
+            RunIds::Frames => RunIds::Points(id.to_owned()),
+            other => other.clone(),
+        }
+    }
+
+    /// After the node `id` makes new points, which have only the
+    /// attributes of their frame (reduce, resample).
+    fn new_points(&self, id: &str) -> RunIds {
+        match self {
+            RunIds::Points(_) => RunIds::Neither(id.to_owned()),
+            other => other.clone(),
+        }
+    }
+
+    /// The one with fewer `run.id`s: the first of equals.
+    fn min(self, other: &RunIds) -> RunIds {
+        if other.rank() < self.rank() {
+            other.clone()
+        } else {
+            self
+        }
+    }
+}
+
 /// One input of a match level.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct MatchInput {
     pub name: String,
     pub columns: Vec<ColumnShape>,
     pub attributes: BTreeSet<String>,
+    /// Where the frames of this input have `run.id`.
+    pub run_ids: RunIds,
 }
 
 /// A group level, outermost first.
@@ -67,6 +124,11 @@ pub enum Level {
     Group {
         by: Vec<String>,
         except: Vec<String>,
+        /// True if each group holds frames of one run (the key has
+        /// `run.id`, `sample.id` or `case_execution.id`), or if the key is
+        /// not known before the chart runs.
+        #[serde(skip)]
+        runs_apart: bool,
     },
     /// Made by a match: each group holds a frame of `a` and its partners.
     Match { inputs: Vec<MatchInput> },
@@ -81,6 +143,8 @@ pub struct Shape {
     /// The attributes frames and points can have. `param.*` and `asset.*`
     /// stand for every parameter and asset; their names come from the data.
     pub attributes: BTreeSet<String>,
+    /// Where the frames (of `a` below a match level) have `run.id`.
+    pub run_ids: RunIds,
 }
 
 impl Shape {
@@ -304,6 +368,52 @@ impl Cx<'_> {
     }
 }
 
+/// True if a group with the key `by` except `except` puts frames of
+/// different runs into different groups, or if the key is not known yet.
+fn runs_apart(by: &Setting<AttrList>, except: Option<&Setting<AttrList>>) -> bool {
+    // The attributes that tell a run apart: samples and case executions
+    // belong to one run.
+    fn expand(names: Vec<String>) -> BTreeSet<String> {
+        names
+            .into_iter()
+            .flat_map(|name| match Family::from_key(&name) {
+                Some(Family::Run) => vec!["run.id".to_owned()],
+                Some(Family::Sample) => {
+                    vec!["sample.id".to_owned(), "case_execution.id".to_owned()]
+                }
+                _ => vec![name],
+            })
+            .collect()
+    }
+    let known = |s: &Setting<AttrList>| match s {
+        Setting::Value(list) => list.names().ok().map(expand),
+        Setting::Var(_) => None,
+    };
+    let Some(by) = known(by) else {
+        return true;
+    };
+    let except = match except {
+        None => BTreeSet::new(),
+        Some(s) => match known(s) {
+            Some(except) => except,
+            None => return true,
+        },
+    };
+    ["run.id", "sample.id", "case_execution.id"]
+        .iter()
+        .any(|a| by.contains(*a) && !except.contains(*a))
+}
+
+/// True if a node that merges the innermost groups of `levels` merges
+/// frames of one run each: a group level keeps runs apart, or the merge
+/// is inside a match, whose groups hold one frame per input.
+fn merges_one_run(levels: &[Level]) -> bool {
+    levels.iter().any(|l| match l {
+        Level::Group { runs_apart, .. } => *runs_apart,
+        Level::Match { .. } => true,
+    })
+}
+
 /// Columns that count: they are never the default column of a reduce.
 fn is_count(name: &str) -> bool {
     matches!(name, "n" | "n_no_value" | "count")
@@ -370,6 +480,7 @@ fn infer(
             shape.levels.push(Level::Group {
                 by: list(Some(&n.by)),
                 except: list(n.except.as_ref()),
+                runs_apart: runs_apart(&n.by, n.except.as_ref()),
             });
             Some(shape)
         }
@@ -419,6 +530,7 @@ fn infer(
                 }
                 for o in others {
                     shape.attributes.extend(o.attributes.iter().cloned());
+                    shape.run_ids = shape.run_ids.clone().min(&o.run_ids);
                 }
             }
             Some(shape)
@@ -437,12 +549,19 @@ fn infer(
             }
             Some(input.clone())
         }
-        NodeKind::SelectLatest(_) => Some(input.clone()),
+        NodeKind::SelectLatest(n) => {
+            select_latest(cx, n, input);
+            Some(input.clone())
+        }
         NodeKind::Resample(_) => {
             if input.column("x").is_none() {
                 cx.node_problem("resample needs frames with an x column: the points of a series");
             }
-            Some(input.clone())
+            // The points are new: they have the attributes of their frame.
+            let mut shape = input.clone();
+            shape.run_ids = shape.run_ids.new_points(cx.id);
+            for_match_inputs(&mut shape, |mi| mi.run_ids = mi.run_ids.new_points(cx.id));
+            Some(shape)
         }
         NodeKind::Match(n) => match_node(cx, n, inputs),
         NodeKind::Reduce(n) => reduce(cx, n, input),
@@ -456,6 +575,8 @@ fn infer(
             }
             let mut shape = input.clone();
             shape.levels.pop();
+            // Points keep the attributes of their frames.
+            shape.run_ids = input.run_ids.merged(cx.id, merges_one_run(&input.levels));
             Some(shape)
         }
         NodeKind::Combine(n) => combine(cx, n, input),
@@ -537,6 +658,7 @@ fn source(cx: &mut Cx, env: &mut dyn Env, s: &SourceNode) -> Option<Shape> {
         levels: Vec::new(),
         columns,
         attributes: attributes::source_attributes().collect(),
+        run_ids: RunIds::Frames,
     })
 }
 
@@ -636,6 +758,7 @@ fn match_node(cx: &mut Cx, n: &MatchNode, inputs: &[(Option<&str>, &Shape)]) -> 
                 name: name.unwrap_or("a").to_owned(),
                 columns: s.columns.clone(),
                 attributes: s.attributes.clone(),
+                run_ids: s.run_ids.clone(),
             })
             .collect(),
     });
@@ -687,9 +810,83 @@ fn reduce(cx: &mut Cx, n: &ReduceNode, input: &Shape) -> Option<Shape> {
     let mut shape = input.clone();
     shape.levels.pop();
     shape.columns = columns;
+    // A point per frame, with the attributes the frame does not share.
+    shape.run_ids = input
+        .run_ids
+        .new_points(cx.id)
+        .merged(cx.id, merges_one_run(&input.levels));
+    // Inside a match, each frame is merged on its own and loses the
+    // attributes of its points.
+    for_match_inputs(&mut shape, |mi| mi.run_ids = mi.run_ids.new_points(cx.id));
     let named = n.column.as_ref().map(|_| column.name.as_str());
     merged_inside_match(&mut shape, &n.functions, named, false);
     Some(shape)
+}
+
+/// Calls `f` with every input of every match level of `shape`.
+fn for_match_inputs(shape: &mut Shape, mut f: impl FnMut(&mut MatchInput)) {
+    for level in &mut shape.levels {
+        if let Level::Match { inputs } = level {
+            inputs.iter_mut().for_each(&mut f);
+        }
+    }
+}
+
+/// select_latest reads `run.id` of frames, or of points, and drops those
+/// without it: after a merge of frames of different runs it would drop
+/// them all, which is hard to find in an empty chart.
+fn select_latest(cx: &mut Cx, n: &SelectLatestNode, input: &Shape) {
+    let lacking = |r: &RunIds| match (n.target, r) {
+        (_, RunIds::Neither(at)) => {
+            Some(format!("after {at}, neither frames nor points have run.id"))
+        }
+        (On::Frames, RunIds::Points(at)) => Some(format!(
+            "after {at}, which merges frames of different runs, the frames have no run.id"
+        )),
+        _ => None,
+    };
+    let at = |r: &RunIds| match r {
+        RunIds::Points(at) | RunIds::Neither(at) => at.clone(),
+        RunIds::Frames => String::new(),
+    };
+    let advice = |r: &RunIds| match (n.target, r) {
+        (On::Frames, RunIds::Points(at)) => format!(
+            "select the latest runs before {at}, group by run.id before it, or set target to \
+             points"
+        ),
+        _ => format!("select the latest runs before {}", at(r)),
+    };
+    let what = match n.target {
+        On::Frames => "frames",
+        On::Points => "points",
+    };
+    if let Some(why) = lacking(&input.run_ids) {
+        cx.problem(
+            "target",
+            format!(
+                "{why}, so select_latest would drop all {what}: {}",
+                advice(&input.run_ids)
+            ),
+        );
+        return;
+    }
+    let inputs = input.levels.iter().flat_map(|l| match l {
+        Level::Match { inputs } => inputs.as_slice(),
+        Level::Group { .. } => &[],
+    });
+    for mi in inputs {
+        if let Some(why) = lacking(&mi.run_ids) {
+            cx.problem(
+                "target",
+                format!(
+                    "input {} of the match: {why}, so select_latest would drop all its {what}: \
+                     {}",
+                    mi.name,
+                    advice(&mi.run_ids)
+                ),
+            );
+        }
+    }
 }
 
 /// After a reduce or a combine with functions below a match level (groups
@@ -768,6 +965,8 @@ fn combine(cx: &mut Cx, n: &CombineNode, input: &Shape) -> Option<Shape> {
             }
         }
         shape.columns = columns;
+        // Points keep what the frames with a value at them share.
+        shape.run_ids = input.run_ids.merged(cx.id, merges_one_run(&input.levels));
         let named = n.column.as_ref().map(|_| column.name.as_str());
         merged_inside_match(&mut shape, functions, named, true);
         return Some(shape);
