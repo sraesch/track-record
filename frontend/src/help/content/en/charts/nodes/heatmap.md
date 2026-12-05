@@ -31,8 +31,8 @@ left and becomes the panels.
 | **x** | yes | The column of the cell: a column or an attribute, shown as categories. |
 | **y** | yes | The row of the cell: a column or an attribute, shown as categories. |
 | **Value** | yes | The color of the cell: a column. |
-| **Group levels** | no | What the group levels become. Panels split the heatmap; see below for colors. |
-| **Axes** | no | Units of x, y and the value, and a log scale for the value. See [Visualizations](../visualizations.md). |
+| **Group levels** | no | What the group levels become: only panels, which split the heatmap; one by default. |
+| **Axes** | no | Units of x, y and the value, and a log scale for the value (x and y are categories, which have none). See [Visualizations](../visualizations.md). |
 
 ### x and y
 
@@ -63,9 +63,9 @@ below cannot be shown on it: its cell says **not on the log scale**.
   Above, meshopt never fully loaded `city-block.glb` on `pixel-8-lab-1` at
   20 Mbit/s, so the derived metric has no value in any of its samples.
 - A **tooltip** for each cell with its x, y and value.
-- No legend of frames: the frames are not told apart by color, as the
-  color shows the value. A color level therefore does not change the
-  picture; use panels, or flatten the level.
+- No legend of frames: the color shows the value, so a group level can
+  only become panels. A second level, or one set to color, is a problem
+  of **Group levels**: flatten the level or merge it first.
 
 ## Use variables
 

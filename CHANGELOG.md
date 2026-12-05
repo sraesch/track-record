@@ -147,8 +147,12 @@ change that they can see.
   page tree, search with MiniSearch that leads to the section of a hit,
   deep links to every page and section (`/help/<path>#<section>`, FR-21),
   a page per chart node and on groups and levels, visualizations and
-  variables, and help links from every node form and the run filter
-  (FR-11, FR-22). A test checks every link and image of the pages.
+  variables, and help links from every node form and every setting in it
+  (FR-11, FR-22). Settings link to their section through a map from node
+  type and setting (`frontend/src/charts/editor/forms/help.ts`), which a
+  test holds to the help's sections and to the editor's catalogue; the
+  Variables tab and a setting bound to a variable link to the page on
+  variables. A test checks every link and image of the pages.
   Screenshots come in a light and a dark version, shown by the color mode;
   `npm run help:screenshots` (Playwright) takes them from the seeded app,
   with a module per page (`scripts/help-screenshots/pages/`).
@@ -222,6 +226,18 @@ change that they can see.
   the run with the most common reason and how often it hit, on `unit` for
   a declared unit the result does not convert to, otherwise on
   `expression`. See `docs/rest/chart-spec.md`, "Format 1".
+- Chart editor findings from writing the help (FR-22 to FR-25):
+  - Units of expressions cancel equal symbols and halve even powers under
+    `sqrt`: `s/s` is no unit, `px*px` is `px^2`, `sqrt(px^2)` is `px`. This
+    holds for derived metrics, derive and combine.
+  - An optional variable can stand for a source's whole run filter or one
+    of its fields, which is then left out.
+  - A combine with `unmatched: keep` takes the units of an input without
+    any frames from validation, instead of giving its columns no unit.
+  - Validation rejects a log scale on a category axis and a color level on
+    a heatmap, whose levels are `["panel"]` by default.
+  - The filter problem for a condition on a column and the DSL's syntax
+    error name what the setting and the expression mode take.
 - A NUL character in a text or JSON value is rejected with
   `422 invalid_value` on every endpoint instead of failing with `500`.
 - The OpenAPI documents (`backend/openapi/machine.json`, `ui.json`) declare

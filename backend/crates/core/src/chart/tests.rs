@@ -482,7 +482,7 @@ fn attributes_and_columns_must_exist() {
         &p,
         Some("f"),
         Some("conditions[2].attribute"),
-        "set on to points",
+        "apply the condition to points (`on: points`)",
     );
     assert_problem(
         &p,
@@ -536,6 +536,75 @@ fn group_levels_must_fit_the_visualization() {
          "value": "y", "levels": ["color", "color"]}
     ])));
     assert_problem(&p, Some("chart"), Some("levels[1]"), "one group level");
+}
+
+#[test]
+fn a_heatmap_puts_group_levels_only_on_panels() {
+    let heatmap = |levels: Value| {
+        let mut chart = json!({"id": "chart", "type": "heatmap", "input": "g2",
+                               "x": "run.id", "y": "case", "value": "y"});
+        if !levels.is_null() {
+            chart["levels"] = levels;
+        }
+        problems(spec_with(json!([
+            {"id": "g1", "type": "group", "input": "runs", "by": ["case"]},
+            {"id": "g2", "type": "group", "input": "g1", "by": ["device.name"]},
+            chart
+        ])))
+    };
+    // By default, one level becomes panels.
+    assert_problem(
+        &heatmap(Value::Null),
+        Some("chart"),
+        Some("levels"),
+        "2 group levels, but only 1 can become panels:",
+    );
+    assert_problem(
+        &heatmap(json!(["panel", "color"])),
+        Some("chart"),
+        Some("levels"),
+        "a heatmap colors its cells by their value",
+    );
+    let p = problems(spec_with(json!([
+        {"id": "g1", "type": "group", "input": "runs", "by": ["case"]},
+        {"id": "chart", "type": "heatmap", "input": "g1",
+         "x": "run.id", "y": "device.name", "value": "y"}
+    ])));
+    assert!(p.is_empty(), "{p:#?}");
+}
+
+#[test]
+fn a_category_axis_has_no_log_scale() {
+    for (chart, role) in [
+        (
+            json!({"id": "chart", "type": "bar", "input": "runs", "category": "device.name",
+                "value": "y", "axes": {"category": {"log": true}}}),
+            "category",
+        ),
+        (
+            json!({"id": "chart", "type": "box", "input": "runs", "category": "device.name",
+                "value": "y", "axes": {"category": {"log": true}}}),
+            "category",
+        ),
+        (
+            json!({"id": "chart", "type": "heatmap", "input": "runs", "x": "run.id",
+                "y": "case", "value": "y", "axes": {"y": {"log": true}}}),
+            "y",
+        ),
+    ] {
+        let p = problems(spec_with(json!([chart])));
+        assert_problem(
+            &p,
+            Some("chart"),
+            Some(&format!("axes.{role}.log")),
+            "category axis, which has no log scale",
+        );
+    }
+    let p = problems(spec_with(json!([
+        {"id": "chart", "type": "bar", "input": "runs", "category": "device.name",
+         "value": "y", "axes": {"value": {"log": true}}}
+    ])));
+    assert!(p.is_empty(), "{p:#?}");
 }
 
 #[test]
@@ -1047,6 +1116,43 @@ fn an_optional_variable_without_a_value_leaves_its_settings_out() {
 }
 
 #[test]
+fn an_optional_variable_leaves_a_run_filter_or_one_of_its_fields_out() {
+    let value = json!({
+      "format": 1,
+      "variables": [{"name": "branch", "type": "text", "optional": true},
+                    {"name": "runs", "type": "run_filter", "optional": true}],
+      "nodes": [
+        {"id": "a", "type": "source", "metric": "load_time",
+         "filter": {"sut_branch": {"var": "branch"}, "tag": ["ci"]}},
+        {"id": "b", "type": "source", "metric": "load_time", "filter": {"var": "runs"}},
+        {"id": "both", "type": "match", "inputs": {"a": "a", "b": "b"}},
+        {"id": "chart", "type": "combine", "input": "both",
+         "expressions": [{"name": "d", "expression": "a.y - b.y"}]},
+        {"id": "table", "type": "table", "input": "chart", "columns": ["d"]}
+      ]
+    });
+    let spec = Spec::from_json(&value).unwrap();
+    let v = validation(value.clone());
+    assert!(v.problems.is_empty(), "{:#?}", v.problems);
+
+    let bound = spec.bind(&values(json!({}))).unwrap().to_json();
+    assert_eq!(bound["nodes"][0]["filter"], json!({"tag": ["ci"]}));
+    assert!(bound["nodes"][1].get("filter").is_none(), "{bound}");
+
+    let bound = spec
+        .bind(&values(
+            json!({"branch": "main", "runs": {"sut_branch": "dev"}}),
+        ))
+        .unwrap()
+        .to_json();
+    assert_eq!(
+        bound["nodes"][0]["filter"],
+        json!({"sut_branch": "main", "tag": ["ci"]})
+    );
+    assert_eq!(bound["nodes"][1]["filter"], json!({"sut_branch": "dev"}));
+}
+
+#[test]
 fn an_optional_variable_stands_only_for_optional_settings() {
     let p = problems(json!({
       "format": 1,
@@ -1487,7 +1593,7 @@ fn the_unit_of_a_combine_expression_is_inferred() {
             ("a", Some("ms")),
             ("b", Some("ms")),
             ("diff", Some("ms")),
-            ("ratio", Some("ms/ms")),
+            ("ratio", Some("")),
             ("pct", Some("%")),
             ("reps", Some("ms")),
             ("per_px", None)
@@ -1628,7 +1734,9 @@ fn a_partner_name_used_again_replaces_the_earlier_partner() {
 
 #[test]
 fn a_combine_expression_cannot_grow_its_unit_without_bound() {
-    let long = vec!["a"; 100].join(" * ");
+    // `a * a` is `ms^2`; a square root of different symbols is written
+    // out, and its products grow.
+    let long = vec!["sqrt(a * 1[s])"; 100].join(" * ");
     let spec = |unit: Value| {
         json!({"format": 1, "nodes": [
             {"id": "runs", "type": "source", "metric": "load_time"},

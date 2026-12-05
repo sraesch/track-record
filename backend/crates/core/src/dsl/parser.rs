@@ -324,13 +324,20 @@ impl Parser {
                 span,
                 "a unit in brackets must follow a number, e.g. 1.5[s]",
             )),
-            other => Err(Diagnostic::new(
-                span,
-                format!(
-                    "expected a number, a metric or '(', found {}",
-                    other.describe()
-                ),
-            )),
+            other => {
+                let name = match self.mode {
+                    Mode::Metrics => "a metric",
+                    Mode::Attributes => "an attribute",
+                    Mode::Columns => "a column, an attribute",
+                };
+                Err(Diagnostic::new(
+                    span,
+                    format!(
+                        "expected a number, {name} or '(', found {}",
+                        other.describe()
+                    ),
+                ))
+            }
         }
     }
 
@@ -574,6 +581,19 @@ mod tests {
         assert!(err(&long).message.contains("longer than"));
         let chain = "a+".repeat(300) + "a";
         assert!(err(&chain).message.contains("levels of operations"));
+        // What a value can be depends on the mode.
+        assert!(err("a * )").message.contains("a number, a metric or '('"));
+        let attr = parse_attributes("param.w * )").unwrap_err();
+        assert!(
+            attr.message.contains("a number, an attribute or '('"),
+            "{attr:?}"
+        );
+        let col = parse_columns("a * )").unwrap_err();
+        assert!(
+            col.message
+                .contains("a number, a column, an attribute or '('"),
+            "{col:?}"
+        );
     }
 
     #[test]

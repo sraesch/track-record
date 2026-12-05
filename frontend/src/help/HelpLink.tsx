@@ -1,10 +1,11 @@
 import { CircleHelp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { IconLinkButton } from '../ui'
-import { type HelpTopic, topicUrl } from './helpTopics'
+import { type HelpPlace, type HelpTopic, topicUrl } from './helpTopics'
 
 type Props = {
-  topic: HelpTopic
+  /** A named topic, or a page and section (e.g. of a chart node's setting). */
+  topic: HelpTopic | HelpPlace
   /** What the help explains, e.g. "Source"; the link reads "Help: Source". */
   subject: string
   /**

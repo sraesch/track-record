@@ -72,7 +72,30 @@ function numberFormat(key: string, options: Intl.NumberFormatOptions) {
  * double can hold, without floating point noise (0.1 + 0.2 shows 0.3).
  */
 export function formatNumber(value: number): string {
-  return numberFormat('number', { maximumSignificantDigits: 15 }).format(value)
+  return numberFormat('number', { maximumSignificantDigits: 15 }).format(shortestFloat32(value))
+}
+
+/**
+ * A value that is exactly a 32-bit float, and needs more than the 9 digits
+ * of one, as the shortest decimal that is that float: series points are
+ * stored as `real` (ADR 0002), so a stored 43.7 arrives as
+ * 43.7000007629395. Other values, also floats that 9 digits write exactly
+ * (1234567.25), stay as they are.
+ */
+export function shortestFloat32(value: number): number {
+  if (
+    !Number.isFinite(value) ||
+    Number.isInteger(value) ||
+    Math.fround(value) !== value ||
+    Number(value.toPrecision(9)) === value
+  ) {
+    return value
+  }
+  for (let digits = 1; digits <= 9; digits++) {
+    const short = Number(value.toPrecision(digits))
+    if (Math.fround(short) === value) return short
+  }
+  return value
 }
 
 /**

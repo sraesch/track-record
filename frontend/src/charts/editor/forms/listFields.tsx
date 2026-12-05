@@ -2,6 +2,7 @@
 // expressions of a combine, and the axes of a visualization.
 import { Checkbox, SegmentedControl, TextField } from '@graphite/react'
 import { Plus, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ExpressionField } from '../../../dsl/ExpressionField'
 import { Button, IconButton, Select } from '../../../ui'
@@ -18,9 +19,11 @@ import {
   matchInputs,
   parseLiteral,
 } from './options'
+import { WithHelp } from './SettingHelp'
+import { useSettingHelp } from './useSettingHelp'
 import { VarOr } from './VarOr'
 import { AttrListSetting } from './fields'
-import { keyOptions, roleOptions } from './options'
+import { keyOptions, numericAttributes, roleOptions } from './options'
 
 type ListProps = {
   label: string
@@ -28,6 +31,8 @@ type ListProps = {
   onChange: (value: unknown) => void
   /** Path of the setting, for its problems (`conditions`). */
   path: string
+  /** A link to the help next to the label (`useSettingHelp`). */
+  helpLink?: ReactNode
 }
 
 const rowsOf = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : [])
@@ -43,14 +48,17 @@ function rowError(problems: readonly ChartProblem[], path: string) {
 type Condition = { attribute?: string; op?: string; value?: unknown }
 
 /** The conditions of a filter: attribute, operator and value each. */
-export function ConditionsSetting({ label, value, onChange, path }: ListProps) {
+export function ConditionsSetting({ label, value, onChange, path, helpLink }: ListProps) {
   const { t } = useTranslation()
   const { problems, input } = useFormContext()
   const rows = rowsOf<Condition>(value)
   const attributes = roleOptions(input, 'any')
   return (
     <fieldset className="tr-editor-list">
-      <legend className="g-label">{label}</legend>
+      <legend className="g-label tr-editor-legend">
+        {label}
+        {helpLink}
+      </legend>
       <ListProblems problems={problems} path={path} />
       {rows.length === 0 && <p className="ui-text ui-secondary">{t('chartEditor.noConditions')}</p>}
       {rows.map((row, index) => {
@@ -123,14 +131,17 @@ export function ConditionsSetting({ label, value, onChange, path }: ListProps) {
 type SortKey = { key?: string; desc?: boolean }
 
 /** The keys of a sort, each ascending or descending. */
-export function SortKeysSetting({ label, value, onChange, path }: ListProps) {
+export function SortKeysSetting({ label, value, onChange, path, helpLink }: ListProps) {
   const { t } = useTranslation()
   const { problems, input } = useFormContext()
   const rows = rowsOf<SortKey>(value)
   const options = roleOptions(input, 'any')
   return (
     <fieldset className="tr-editor-list">
-      <legend className="g-label">{label}</legend>
+      <legend className="g-label tr-editor-legend">
+        {label}
+        {helpLink}
+      </legend>
       <ListProblems problems={problems} path={path} />
       {rows.length === 0 && <p className="ui-text ui-secondary">{t('chartEditor.noSortKeys')}</p>}
       {rows.map((row, index) => {
@@ -176,6 +187,7 @@ export function FunctionsSetting({
   onChange,
   path,
   allowed,
+  helpLink,
 }: ListProps & { allowed: readonly string[] }) {
   const { t } = useTranslation()
   const { problems } = useFormContext()
@@ -183,7 +195,10 @@ export function FunctionsSetting({
   const nameOf = (f: FunctionSetting) => (typeof f === 'string' ? f : f.function)
   return (
     <fieldset className="tr-editor-list">
-      <legend className="g-label">{label}</legend>
+      <legend className="g-label tr-editor-legend">
+        {label}
+        {helpLink}
+      </legend>
       <ListProblems problems={problems} path={path} />
       <p className="ui-text ui-secondary">{t('chartEditor.functionsHelp')}</p>
       {rows.map((row, index) => {
@@ -202,7 +217,8 @@ export function FunctionsSetting({
                 ...allowed.map((f) => ({ value: f, label: f })),
                 ...(allowed.includes(name) ? [] : [{ value: name, label: name }]),
               ]}
-              help={rowError(problems, `${path}[${index}]`) ?? t('chartEditor.function.column', { column: functionColumn(row) })}
+              help={t('chartEditor.function.column', { column: functionColumn(row) })}
+              error={rowError(problems, `${path}[${index}]`)}
             />
             {name === 'percentile' && (
               <NumberSetting
@@ -253,8 +269,11 @@ export function CombineSetting({
   const exprNames = {
     ...names,
     inputs: inputs.map((i) => ({ name: i.name, columns: i.columns })),
-    attributes: input?.attributes ?? [],
+    attributes: numericAttributes(input?.attributes ?? [], names.parameters),
   }
+  const columnHelp = useSettingHelp('column', t('chartEditor.settings.column'))
+  const functionsHelp = useSettingHelp('functions', t('chartEditor.settings.functions'))
+  const expressionsHelp = useSettingHelp('expressions', t('chartEditor.combine.expressions'))
   return (
     <>
       <div className="g-field">
@@ -291,6 +310,7 @@ export function CombineSetting({
             onChange={(column) => onChange({ ...settings, column })}
             empty={undefined}
             error={problemText(problemsAt(problems, 'column'))}
+            helpLink={columnHelp}
           >
             <NameSetting
               label={t('chartEditor.settings.column')}
@@ -299,6 +319,7 @@ export function CombineSetting({
               options={columnOptions(input)}
               help={t('chartEditor.columnHelp')}
               error={problemText(problemsAt(problems, 'column'))}
+              helpLink={columnHelp}
             />
           </VarOr>
           <FunctionsSetting
@@ -307,11 +328,15 @@ export function CombineSetting({
             onChange={(functions) => onChange({ ...settings, functions })}
             path="functions"
             allowed={allowed}
+            helpLink={functionsHelp}
           />
         </>
       ) : (
         <fieldset className="tr-editor-list">
-          <legend className="g-label">{t('chartEditor.combine.expressions')}</legend>
+          <legend className="g-label tr-editor-legend">
+            {t('chartEditor.combine.expressions')}
+            {expressionsHelp}
+          </legend>
           <ListProblems problems={problems} path="expressions" />
           {inputs.length === 0 && (
             <p className="ui-text ui-secondary">{t('chartEditor.combine.noMatch')}</p>
@@ -380,9 +405,12 @@ export function CombineSetting({
 export function MatchKeySetting({
   settings,
   onChange,
+  helpLink,
 }: {
   settings: Record<string, unknown>
   onChange: (settings: Record<string, unknown>) => void
+  /** A link to the help next to the label (`useSettingHelp`). */
+  helpLink?: ReactNode
 }) {
   const { t } = useTranslation()
   const { problems, input } = useFormContext()
@@ -391,18 +419,20 @@ export function MatchKeySetting({
   const key = mode === 'only' ? 'only' : 'except'
   return (
     <>
-      <Select<'except' | 'only'>
-        label={t('chartEditor.match.mode')}
-        value={mode}
-        onChange={(next) =>
-          onChange(next === 'only' ? { ...rest, only: except ?? [] } : { ...rest, except: only ?? [] })
-        }
-        options={[
-          { value: 'except', label: t('chartEditor.match.except') },
-          { value: 'only', label: t('chartEditor.match.only') },
-        ]}
-        help={t('chartEditor.match.help')}
-      />
+      <WithHelp link={helpLink}>
+        <Select<'except' | 'only'>
+          label={t('chartEditor.match.mode')}
+          value={mode}
+          onChange={(next) =>
+            onChange(next === 'only' ? { ...rest, only: except ?? [] } : { ...rest, except: only ?? [] })
+          }
+          options={[
+            { value: 'except', label: t('chartEditor.match.except') },
+            { value: 'only', label: t('chartEditor.match.only') },
+          ]}
+          help={t('chartEditor.match.help')}
+        />
+      </WithHelp>
       <VarOr
         label={t(`chartEditor.settings.${key}`)}
         expect={{ type: 'attribute', list: true }}
@@ -424,16 +454,23 @@ export function MatchKeySetting({
 }
 
 type Axis = { unit?: unknown; log?: boolean }
+type AxisRole = 'x' | 'y' | 'category' | 'value'
 
 /** Per axis of a visualization: the unit to convert to and a log scale. */
 export function AxesSetting({
   value,
   onChange,
   roles,
+  categories,
+  helpLink,
 }: {
   value: unknown
   onChange: (value: unknown) => void
   roles: readonly SettingName[]
+  /** Roles on a category axis: no log scale. */
+  categories: readonly SettingName[]
+  /** A link to the help next to the label (`useSettingHelp`). */
+  helpLink?: ReactNode
 }) {
   const { t } = useTranslation()
   const { problems } = useFormContext()
@@ -453,7 +490,10 @@ export function AxesSetting({
   }
   return (
     <fieldset className="tr-editor-list">
-      <legend className="g-label">{t('chartEditor.settings.axes')}</legend>
+      <legend className="g-label tr-editor-legend">
+        {t('chartEditor.settings.axes')}
+        {helpLink}
+      </legend>
       <ListProblems
         problems={problems}
         path="axes"
@@ -465,7 +505,7 @@ export function AxesSetting({
       />
       {roles.map((role) => {
         const axis = axes[role] ?? {}
-        const roleLabel = t(`chartEditor.settings.${role}`)
+        const roleLabel = t(`chartEditor.axis.roles.${role as AxisRole}`)
         const unitLabel = t('chartEditor.axis.unit', { role: roleLabel })
         const error = problemText(problemsAt(problems, `axes.${role}`))
         return (
@@ -486,11 +526,14 @@ export function AxesSetting({
                 error={error}
               />
             </VarOr>
-            <Checkbox
-              label={t('chartEditor.axis.log', { role: roleLabel })}
-              checked={axis.log === true}
-              onCheckedChange={(log) => setAxis(role, { ...axis, log })}
-            />
+            {/* A log scale set on a category axis (from JSON) stays visible, so it can be removed. */}
+            {(!categories.includes(role) || axis.log === true) && (
+              <Checkbox
+                label={t('chartEditor.axis.log', { role: roleLabel })}
+                checked={axis.log === true}
+                onCheckedChange={(log) => setAxis(role, { ...axis, log })}
+              />
+            )}
           </div>
         )
       })}

@@ -3,7 +3,7 @@
 // keys (aria-activedescendant), so the options only take clicks.
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/click-events-have-key-events */
 import { cx } from '@graphite/react'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, CircleAlert } from 'lucide-react'
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -29,7 +29,10 @@ type Common = {
   label: string
   hideLabel?: boolean
   disabled?: boolean
+  /** Helper text below the field. Replaced by `error` when present. */
   help?: string
+  /** Error message; marks the field invalid. Say how to fix it. */
+  error?: string
   className?: string
   style?: CSSProperties
 }
@@ -104,6 +107,7 @@ function ListSelect<T extends string>({
   hideLabel,
   disabled,
   help,
+  error,
   className,
   style,
   options,
@@ -207,7 +211,8 @@ function ListSelect<T extends string>({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-labelledby={`${id}-label`}
-        {...(help ? { 'aria-describedby': `${id}-help` } : {})}
+        {...(error !== undefined || help ? { 'aria-describedby': `${id}-help` } : {})}
+        {...(error !== undefined ? { 'aria-invalid': true, 'data-invalid': '' } : {})}
         {...(open && active >= 0 ? { 'aria-activedescendant': `${id}-opt-${active}` } : {})}
         {...(disabled ? { 'data-disabled': '' } : {})}
         onClick={() => (open ? setOpen(false) : openList())}
@@ -216,10 +221,17 @@ function ListSelect<T extends string>({
         <span className="ui-select-value">{display}</span>
         <ChevronDown size={14} aria-hidden />
       </button>
-      {help && (
-        <span id={`${id}-help`} className="g-help">
-          {help}
+      {error !== undefined ? (
+        <span id={`${id}-help`} className="g-help g-help-error">
+          <CircleAlert size={14} aria-hidden />
+          {error}
         </span>
+      ) : (
+        help && (
+          <span id={`${id}-help`} className="g-help">
+            {help}
+          </span>
+        )
       )}
       {open && (
         <Portal>

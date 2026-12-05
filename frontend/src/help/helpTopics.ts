@@ -11,7 +11,8 @@ export function helpUrl(path: string, section?: string): string {
   return section ? `${base}#${section}` : base
 }
 
-type Topic = { page: string; section?: string }
+/** A place in the help: a page and a section of it. */
+export type HelpPlace = { page: string; section?: string }
 
 /** The places in the help that views link to, by name. */
 export const helpTopics = {
@@ -19,8 +20,6 @@ export const helpTopics = {
   glossary: { page: 'glossary' },
   charts: { page: 'charts' },
   sourceNode: { page: 'charts/nodes/source' },
-  sourceRunFilter: { page: 'charts/nodes/source', section: 'run-filter' },
-  sourceMetric: { page: 'charts/nodes/source', section: 'metric' },
   filterNode: { page: 'charts/nodes/filter' },
   deriveNode: { page: 'charts/nodes/derive' },
   groupNode: { page: 'charts/nodes/group' },
@@ -42,12 +41,13 @@ export const helpTopics = {
   groupsAndLevels: { page: 'charts/groups-and-levels' },
   visualizations: { page: 'charts/visualizations' },
   chartVariables: { page: 'charts/variables' },
-} as const satisfies Record<string, Topic>
+  variableInSetting: { page: 'charts/variables', section: 'use-a-variable-in-a-setting' },
+} as const satisfies Record<string, HelpPlace>
 
 export type HelpTopic = keyof typeof helpTopics
 
-/** The URL of a topic. */
-export function topicUrl(topic: HelpTopic): string {
-  const { page, section } = helpTopics[topic] as Topic
+/** The URL of a topic, or of a place given by its page and section. */
+export function topicUrl(topic: HelpTopic | HelpPlace): string {
+  const { page, section } = typeof topic === 'string' ? (helpTopics[topic] as HelpPlace) : topic
   return helpUrl(page, section)
 }

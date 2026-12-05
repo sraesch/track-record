@@ -414,6 +414,50 @@ impl Slot for EntrySlot<'_> {
     }
 }
 
+/// A field of a run filter: it can be left out, which the caller does
+/// once [`cleared`](Self::cleared) says so (a map cannot lose an entry
+/// while it is visited).
+pub struct FieldSlot<'a> {
+    setting: &'a mut Setting<Value>,
+    cleared: bool,
+}
+
+impl<'a> FieldSlot<'a> {
+    pub fn new(setting: &'a mut Setting<Value>) -> Self {
+        Self {
+            setting,
+            cleared: false,
+        }
+    }
+
+    /// True if the field is to be left out of the filter.
+    pub fn cleared(&self) -> bool {
+        self.cleared
+    }
+}
+
+impl Slot for FieldSlot<'_> {
+    fn var(&self) -> Option<&str> {
+        Slot::var(&*self.setting)
+    }
+
+    fn literal(&self) -> Option<Value> {
+        Slot::literal(&*self.setting)
+    }
+
+    fn bind(&mut self, value: &Value) -> Result<(), String> {
+        self.setting.bind(value)
+    }
+
+    fn can_clear(&self) -> bool {
+        true
+    }
+
+    fn clear(&mut self) {
+        self.cleared = true;
+    }
+}
+
 /// An optional setting (`Option<Setting<T>>`): it can be left out.
 pub struct OptSlot<'a, T>(pub &'a mut Option<Setting<T>>);
 

@@ -22,6 +22,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use super::frame::{Column, Frame, Group, Tree};
 use super::graph::Graph;
+use super::infer::Shape;
 use super::problem::Problem;
 use super::spec::{FlattenLevels, NodeKind, Spec};
 use super::variables::{AttrList, Setting};
@@ -42,10 +43,34 @@ pub type Result<T> = std::result::Result<T, Problem>;
 pub fn run(
     spec: &Spec,
     graph: &Graph,
+    sources: BTreeMap<String, Tree>,
+    until: Option<&str>,
+    catalogue: &UnitCatalogue,
+    max_points: usize,
+) -> Result<Tree> {
+    run_with(
+        spec,
+        graph,
+        sources,
+        until,
+        catalogue,
+        max_points,
+        &BTreeMap::new(),
+    )
+}
+
+/// [`run`] with the shapes that validation inferred for the nodes
+/// ([`Validation::shapes`](crate::chart::infer::Validation)): a match input
+/// without any frames gives its columns from there, so that a combine
+/// with `unmatched: keep` still knows the units of that input's columns.
+pub fn run_with(
+    spec: &Spec,
+    graph: &Graph,
     mut sources: BTreeMap<String, Tree>,
     until: Option<&str>,
     catalogue: &UnitCatalogue,
     max_points: usize,
+    shapes: &BTreeMap<String, Shape>,
 ) -> Result<Tree> {
     let target = match until {
         Some(id) => graph
@@ -97,12 +122,13 @@ pub fn run(
                 i,
                 inputs
                     .iter()
-                    .filter_map(|(name, t)| {
-                        let first = t.frames().into_iter().next()?;
-                        Some((
-                            name.clone().unwrap_or_else(|| "a".into()),
-                            first.columns.clone(),
-                        ))
+                    .zip(graph.inputs(i))
+                    .filter_map(|((name, t), (_, j))| {
+                        let columns = match t.frames().into_iter().next() {
+                            Some(first) => first.columns.clone(),
+                            None => inferred_columns(shapes.get(&spec.nodes[*j].id)?)?,
+                        };
+                        Some((name.clone().unwrap_or_else(|| "a".into()), columns))
                     })
                     .collect(),
             );
@@ -163,6 +189,15 @@ pub fn run(
         results[i] = Some(out);
     }
     Ok(results[target].take().expect("the target was evaluated"))
+}
+
+/// The columns of a shape, if validation knows the unit of each.
+fn inferred_columns(shape: &Shape) -> Option<Vec<Column>> {
+    shape
+        .columns
+        .iter()
+        .map(|c| Some(Column::new(c.name.clone(), c.unit.clone()?)))
+        .collect()
 }
 
 fn over_budget(id: &str, max_points: usize) -> Problem {

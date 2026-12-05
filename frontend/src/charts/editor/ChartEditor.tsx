@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBlocker, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
+import { useNumericParameterNames } from '../../api/lookups'
 import { useMetrics } from '../../metrics/queries'
 import { useDerivedMetrics } from '../../derived/queries'
 import { ConfirmDialog } from '../../pages/ConfirmDialog'
@@ -103,12 +104,14 @@ export function ChartEditor({ base, initial, back }: Props) {
 
   const metrics = useMetrics()
   const derived = useDerivedMetrics()
+  const parameters = useNumericParameterNames()
   const names = useMemo(
     () => ({
       metrics: metrics.data?.map((m) => m.name) ?? [],
       derived: derived.data?.map((m) => m.name) ?? [],
+      parameters: parameters.data ?? [],
     }),
-    [metrics.data, derived.data],
+    [metrics.data, derived.data, parameters.data],
   )
 
   // Leaving with changes asks first; saving leaves on purpose.

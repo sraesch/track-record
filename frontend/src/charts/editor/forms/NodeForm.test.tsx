@@ -58,32 +58,70 @@ async function shownSpec(user: UserEvent) {
 }
 
 describe('node forms', () => {
-  it('link to the help of every node and of the run filter in a new tab', async () => {
+  it('link to the help of every node and of its settings in a new tab', async () => {
     const user = open()
     await select(user, 'runs')
     const help = await screen.findByRole('link', { name: 'Help: Source' })
     expect(help).toHaveAttribute('href', '/help/charts/nodes/source')
     expect(help).toHaveAttribute('target', '_blank')
-    expect(screen.getByRole('link', { name: 'Help: Run filter' })).toHaveAttribute(
+    const setting = (name: string) => screen.getByRole('link', { name: `Help: ${name}` })
+    expect(setting('Run filter')).toHaveAttribute('href', '/help/charts/nodes/source#run-filter')
+    expect(setting('Run filter')).toHaveAttribute('target', '_blank')
+    expect(setting('Metric')).toHaveAttribute('href', '/help/charts/nodes/source#metric')
+    expect(setting('Include warmup samples')).toHaveAttribute(
       'href',
-      '/help/charts/nodes/source#run-filter',
+      '/help/charts/nodes/source#include-warmup-samples',
     )
+    expect(setting('Unit of x')).toHaveAttribute('href', '/help/charts/nodes/source#unit-and-unit-of-x')
     await select(user, 'stats')
     expect(await screen.findByRole('link', { name: 'Help: Reduce' })).toHaveAttribute(
       'href',
       '/help/charts/nodes/reduce',
     )
     expect(screen.queryByRole('link', { name: 'Help: Run filter' })).not.toBeInTheDocument()
+    expect(setting('Column')).toHaveAttribute('href', '/help/charts/nodes/reduce#column')
+    expect(setting('Functions')).toHaveAttribute('href', '/help/charts/nodes/reduce#functions')
+    await select(user, 'chart')
+    expect(await screen.findByRole('link', { name: 'Help: Table' })).toBeInTheDocument()
+    expect(setting('Columns')).toHaveAttribute('href', '/help/charts/nodes/table#columns')
+    expect(setting('Group levels')).toHaveAttribute('href', '/help/charts/nodes/table#group-levels')
   })
 
   it('lets a variable of a fitting type stand for a setting', async () => {
     const user = open()
     await select(user, 'runs')
+    expect(screen.queryByRole('link', { name: 'Help: Variable' })).not.toBeInTheDocument()
     await user.click(await screen.findByRole('switch', { name: 'Use a variable for Metric' }))
     expect(screen.getByRole('combobox', { name: 'Metric' })).toHaveTextContent('m')
+    // The setting keeps its help, and the switch links to how variables work.
+    expect(screen.getByRole('link', { name: 'Help: Metric' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Help: Variable' })).toHaveAttribute(
+      'href',
+      '/help/charts/variables#use-a-variable-in-a-setting',
+    )
     expect((await shownSpec(user)).nodes[0]).toMatchObject({ metric: { var: 'm' } })
     await user.click(screen.getByRole('switch', { name: 'Use a variable for Metric' }))
     expect((await shownSpec(user)).nodes[0]).toMatchObject({ metric: '' })
+  })
+
+  it('says how to get a variable where none fits, not the server\'s problem', async () => {
+    mockApi({
+      '/ui/api/v1/charts/1': () => chart(1, 'Load time', { spec: { ...spec, variables: [] } }),
+      '/ui/api/v1/charts/validate': () => ({
+        well_formed: true,
+        valid: false,
+        problems: [{ node: 'runs', setting: 'metric', message: 'there is no variable ""' }],
+        nodes: shapes,
+      }),
+    })
+    const user = userEvent.setup()
+    renderApp('/charts/1/edit')
+    await select(user, 'runs')
+    await user.click(await screen.findByRole('switch', { name: 'Use a variable for Metric' }))
+    expect(
+      await screen.findByText('No variable of this type yet; add one under Variables.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('there is no variable ""')).not.toBeInTheDocument()
   })
 
   it('adds a node after the selected one and builds its key from suggestions and variables', async () => {
@@ -225,8 +263,16 @@ describe('node forms', () => {
     const user = open()
     await select(user, 'stats')
     await add(user, 'Combine')
+    expect(screen.getByRole('link', { name: 'Help: Functions' })).toHaveAttribute(
+      'href',
+      '/help/charts/nodes/combine#functions',
+    )
     await user.click(await screen.findByRole('button', { name: 'Expressions' }))
     expect(screen.getByLabelText('Expression 1')).toHaveValue('a - b')
+    expect(screen.getByRole('link', { name: 'Help: Expressions' })).toHaveAttribute(
+      'href',
+      '/help/charts/nodes/combine#expressions',
+    )
     const node = (await shownSpec(user)).nodes.at(-1)
     expect(node).toMatchObject({ expressions: [{ name: 'difference', expression: 'a - b' }] })
     expect(node).not.toHaveProperty('functions')
@@ -325,6 +371,10 @@ describe('node forms', () => {
   it('declares variables with a type and a default', async () => {
     const user = open()
     await user.click(await screen.findByRole('tab', { name: /^Variables/ }))
+    expect(await screen.findByRole('link', { name: 'Help: Variables' })).toHaveAttribute(
+      'href',
+      '/help/charts/variables',
+    )
     await user.click(await screen.findByRole('button', { name: 'Add variable' }))
     const name = screen.getByLabelText('Name of variable 3')
     await user.clear(name)
