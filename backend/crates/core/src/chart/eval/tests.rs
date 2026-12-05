@@ -9,7 +9,7 @@ use super::*;
 use crate::chart::frame::{
     ATTRIBUTE_POINTS, Attr, AttrValue, Attributes, Column, Frame, Group, Tree,
 };
-use crate::chart::infer::{ColumnShape, Shape};
+use crate::chart::infer::{ColumnShape, RunIds, Shape};
 use crate::chart::spec::{
     CombineNode, DeriveNode, FilterNode, FlattenNode, GroupNode, MatchNode, ReduceNode,
     ResampleNode, SelectLatestNode, SortNode,
@@ -2216,6 +2216,7 @@ fn a_kept_frame_gets_units_from_validation_where_an_input_has_no_frames() {
             unit: Some("ms".into()),
         }],
         attributes: Default::default(),
+        run_ids: RunIds::Frames,
     };
     let shapes = BTreeMap::from([("ref".to_owned(), shape)]);
     let out = run_with(
