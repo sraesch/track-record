@@ -76,7 +76,7 @@
   section a word is in. Every page and section has its own link to share,
   and the **?** next to every node and the run filter in the chart editor
   opens the help about them. The screenshots in the help follow the color
-  mode, light or dark.
+  mode, light or dark. Diagrams in the help are drawn in the color mode too.
 
 ### Fixes
 

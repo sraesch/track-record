@@ -280,6 +280,9 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   `contentLinks.test.ts`. Views link in with `<HelpLink topic=...>`;
   topics are in `helpTopics.ts` (no page content, so cheap to import) and
   a test checks each page and section. Search is MiniSearch (`search.ts`).
+  Diagrams are ```` ```mermaid ```` blocks ([ADR 0026](docs/adr/0026-help-diagrams.md)),
+  drawn by `MermaidView.tsx` (the only Mermaid import, lazy chunk; tests
+  replace it with `src/test/fakeMermaid.tsx`) with `accTitle`/`accDescr`.
   Every image has a dark twin (`a.png` and `a.dark.png`, shown by the
   theme); `scripts/help-screenshots/` takes both from the seeded app (a
   module per page in `pages/`), so add a new screenshot there, and retake
@@ -377,7 +380,7 @@ rendering (react-markdown) for attachment previews in ADR 0013; charting
 library (Apache ECharts) in ADR 0015; expression editor (CodeMirror 6) in
 ADR 0016; dashboard grid (react-grid-layout) in ADR 0023; node graph of
 the chart editor (React Flow) in ADR 0024; in-app help (MiniSearch) in
-ADR 0025.
+ADR 0025; help diagrams (Mermaid) in ADR 0026.
 
 Releases ([ADR 0020](docs/adr/0020-release-process.md)): `develop` is merged
 `--no-ff` into `main` and tagged `vX.Y.Z`; the version is set in the backend

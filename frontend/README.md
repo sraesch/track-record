@@ -175,6 +175,12 @@ several nodes share has its own page in `charts/` (groups and levels,
 visualizations, variables). Images go to `images/` next to the page and
 are named after it: `filter-conditions.png`.
 
+**Diagrams** are ```` ```mermaid ```` blocks ([ADR 0026](../docs/adr/0026-help-diagrams.md)):
+GitHub draws them too, the app draws them in the color mode. Give each
+`accTitle` and `accDescr`; a test parses every block and checks both. Mermaid
+decides the layout, so check the result in the app (`npm run dev`) in both
+modes.
+
 **Outline of a node page.** Leave out what a node has nothing to say about.
 
 1. `# <Name>` and a short introduction: what the node is for, what it

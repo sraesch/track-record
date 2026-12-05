@@ -39,6 +39,11 @@ span.tr-help-nav-toggle:hover { background: transparent; }
 .tr-help-markdown li + li { margin-top: var(--space-1); }
 .tr-help-markdown code { font-family: var(--font-mono); font-size: 0.92em; padding: 0 var(--space-1); border-radius: var(--radius-xs); background: var(--bg-300); }
 .tr-help-markdown pre { padding: var(--space-4); border-radius: var(--radius-md); background: var(--bg-300); overflow-x: auto; }
+.tr-help-diagram { margin: 0 0 var(--space-4); overflow-x: auto; }
+.tr-help-diagram .cluster.level2 rect { fill: var(--bg-300); stroke: var(--border-100); }
+.tr-help-diagram .cluster rect { rx: 8; ry: 8; }
+.tr-help-diagram .cluster .cluster-label, .tr-help-diagram .cluster-label span { color: var(--text-secondary); }
+.tr-help-diagram svg { display: block; max-width: 100%; height: auto; margin-inline: auto; }
 .tr-help-markdown pre code { padding: 0; background: transparent; }
 .tr-help-markdown blockquote { margin-left: 0; margin-right: 0; padding: var(--space-2) var(--space-4); border-left: 4px solid var(--border-200); color: var(--text-secondary); }
 .tr-help-markdown blockquote > :last-child { margin-bottom: 0; }

@@ -52,6 +52,13 @@ describe('help', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Glossary' })).toBeInTheDocument()
   })
 
+  it('draws a mermaid block of a page as a diagram', async () => {
+    renderApp('/help/charts/groups-and-levels')
+    const diagram = await screen.findByTestId('mermaid')
+    expect(diagram).toHaveTextContent('flowchart LR')
+    expect(diagram).toHaveTextContent('param.pipeline: draco')
+  })
+
   it('shows the images of a page', async () => {
     localStorage.setItem('track-record.color-mode', 'light')
     renderApp('/help/charts/nodes/source')

@@ -7,6 +7,7 @@ import Markdown, { type Components } from 'react-markdown'
 import { Link } from 'react-router'
 import remarkGfm from 'remark-gfm'
 import { ExternalLink } from '../ui'
+import { MermaidDiagram } from './MermaidDiagram'
 import { type HelpContent, type HelpPage, helpUrl, resolveLink, Slugger } from './content'
 
 const headings = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
@@ -111,6 +112,17 @@ export function HelpMarkdown({ content, page }: Props) {
         ) : (
           <span className="tr-help-missing">{alt}</span>
         )
+      },
+      // A ```mermaid block is drawn as a diagram (ADR 0026).
+      pre: ({ node, children }) => {
+        const code = node?.children[0]
+        if (code?.type === 'element' && code.tagName === 'code') {
+          const classes = code.properties.className
+          if (Array.isArray(classes) && classes.includes('language-mermaid')) {
+            return <MermaidDiagram source={textOf(code).trim()} loading={t('common.loading')} />
+          }
+        }
+        return <pre>{children}</pre>
       },
       h1: heading('h2'),
       h2: heading('h2'),

@@ -33,6 +33,40 @@ one **level**:
   group** again and gives **two levels**: per pipeline, one group per
   bandwidth, each with its frames.
 
+Here are twelve frames after a Group by `param.pipeline` and a second Group
+by `param.bandwidth`. Groups hold groups, and only the innermost ones hold
+frames:
+
+```mermaid
+flowchart LR
+  accTitle: Two levels of groups
+  accDescr: Twelve frames in two groups by pipeline, draco and meshopt. Each pipeline holds two groups by bandwidth, 20 and 100 Mbit/s, with three frames each.
+  subgraph draco["Level 1<br/>param.pipeline: draco"]
+    subgraph d20["Level 2<br/>param.bandwidth: 20 Mbit/s"]
+      d20f["3 frames"]
+    end
+    subgraph d100["Level 2<br/>param.bandwidth: 100 Mbit/s"]
+      d100f["3 frames"]
+    end
+  end
+  subgraph meshopt["Level 1<br/>param.pipeline: meshopt"]
+    subgraph m20["Level 2<br/>param.bandwidth: 20 Mbit/s"]
+      m20f["3 frames"]
+    end
+    subgraph m100["Level 2<br/>param.bandwidth: 100 Mbit/s"]
+      m100f["3 frames"]
+    end
+  end
+  draco ~~~ meshopt
+  d20 ~~~ d100
+  m20 ~~~ m100
+  class d20,d100,m20,m100 level2
+```
+
+The source alone, with no Group, gives all twelve frames in one flat list
+and no level. The first Group adds the outer level, the second one the
+inner level.
+
 The **innermost groups** are the groups that hold frames rather than other
 groups. Nodes that work per group, such as [Resample](nodes/resample.md)
 or [Select latest](nodes/select-latest.md), work on these. All frames are

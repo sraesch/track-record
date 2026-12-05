@@ -27,6 +27,10 @@ vi.mock('../charts/editor/graph/GraphCanvas', () => import('./fakeGraph'))
 // text area instead.
 vi.mock('../dsl/DslEditor', () => import('./fakeDslEditor'))
 
+// jsdom does not lay out text, which Mermaid measures to draw diagrams;
+// tests see the source of a diagram.
+vi.mock('../help/MermaidView', () => import('./fakeMermaid'))
+
 // jsdom has no matchMedia; useMediaQuery() (src/ui) needs it. Tests run on a wide
 // screen unless they call setViewportWidth().
 beforeEach(() => {
