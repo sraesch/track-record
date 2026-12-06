@@ -6,6 +6,7 @@ import {
   closeBrackets,
   closeBracketsKeymap,
   completionKeymap,
+  startCompletion,
 } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import {
@@ -19,27 +20,48 @@ import {
   Decoration,
   type DecorationSet,
   EditorView,
+  hoverTooltip,
   keymap,
+  placeholder,
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
+import { type DslInfo, infoNode } from './info'
 import {
   complete,
   type DslCompletionKind,
-  type DslFunctionName,
+  type DslCompletionOption,
   type DslMode,
   type DslNames,
   type DslProblem,
   type DslTokenType,
-  dslFunctions,
+  describeAt,
   tokenize,
 } from './syntax'
 
 // The expression editor of the derived metric DSL (ADR 0016): CodeMirror 6
-// with the DSL's highlighting, completion of functions and metric names,
-// and the backend's diagnostics underlined. Loaded lazily, as its own
-// chunk, through ExpressionField.
+// with the DSL's highlighting, completion of functions and metric names
+// (grouped, with units and a description of the selected one), a tooltip
+// on functions and names, and the backend's diagnostics underlined. Loaded
+// lazily, as its own chunk, through ExpressionField.
+
+export type { DslInfo } from './info'
+
+/** Texts of the editor, translated by the caller. */
+export type DslEditorTexts = {
+  /** Shown after a name in the completion list, e.g. its unit. */
+  detail: (option: DslCompletionOption) => string
+  /** Heading of the options of `kind`. */
+  section: (kind: DslCompletionKind) => string
+  /** What to say about an option or the name under the pointer. */
+  info: (option: DslCompletionOption) => DslInfo | null
+  /** Shown in the empty editor. */
+  placeholder: string
+}
+
+/** Puts text at the cursor (in place of the selection), the cursor `back` characters before its end. */
+export type DslInsert = (text: string, back?: number) => void
 
 export type DslEditorProps = {
   value: string
@@ -55,9 +77,9 @@ export type DslEditorProps = {
   /** Ids of the help text and the list of problems. */
   describedBy?: string
   invalid?: boolean
-  /** Texts of the completion list, translated by the caller. */
-  kindLabel: (kind: DslCompletionKind) => string
-  functionInfo: (name: DslFunctionName) => string
+  texts: DslEditorTexts
+  /** Set to a function that inserts text at the cursor, e.g. from a reference. */
+  insertRef?: RefObject<DslInsert | null>
 }
 
 // Graphite's tokens as CSS variables (graphite/styles/tokens.css), so the
@@ -124,6 +146,73 @@ const theme = EditorView.theme({
     lineHeight: '16px',
     maxWidth: '320px',
     padding: 'var(--space-1) var(--space-2)',
+  },
+  '.cm-placeholder': { color: 'var(--text-muted)' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > completion-section': {
+    fontFamily: 'var(--font-sans)',
+    fontSize: '11px',
+    lineHeight: '16px',
+    fontWeight: 600,
+    letterSpacing: '0.06em',
+    textTransform: 'uppercase',
+    color: 'var(--text-muted)',
+    padding: 'var(--space-2) var(--space-2) 2px',
+    borderBottom: 'none',
+    opacity: 1,
+  },
+  '.cm-tooltip.cm-tooltip-hover, .cm-tooltip.cm-completionInfo': {
+    padding: 'var(--space-2) var(--space-3)',
+    maxWidth: '360px',
+  },
+  '.dsl-info': {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'var(--space-1)',
+    fontSize: '12px',
+    lineHeight: '18px',
+  },
+  '.dsl-info-head': {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-2)',
+    flexWrap: 'wrap',
+  },
+  '.dsl-info-title': { fontFamily: 'var(--font-mono)', fontWeight: 600 },
+  '.dsl-info-signature': {
+    fontFamily: 'var(--font-mono)',
+    color: 'var(--text-secondary)',
+  },
+  '.dsl-info-text': { color: 'var(--text-secondary)', margin: 0 },
+  '.dsl-info-rows': {
+    display: 'grid',
+    gridTemplateColumns: 'auto 1fr',
+    gap: '0 var(--space-3)',
+    margin: 0,
+  },
+  '.dsl-info-rows dt': { color: 'var(--text-muted)' },
+  '.dsl-info-rows dd': { margin: 0, fontFamily: 'var(--font-mono)' },
+  '.dsl-kind': {
+    fontSize: '10px',
+    lineHeight: '16px',
+    fontWeight: 500,
+    letterSpacing: '0.04em',
+    textTransform: 'uppercase',
+    padding: '0 6px',
+    borderRadius: 'var(--radius-sm)',
+    color: 'var(--text-secondary)',
+    backgroundColor: 'var(--bg-400)',
+  },
+  '.dsl-kind-series': {
+    color: 'var(--chart-1)',
+    backgroundColor: 'color-mix(in srgb, var(--chart-1) 14%, transparent)',
+  },
+  '.dsl-kind-derived': {
+    color: 'var(--chart-3)',
+    backgroundColor: 'color-mix(in srgb, var(--chart-3) 14%, transparent)',
+  },
+  '.dsl-kind-function': {
+    color: 'var(--chart-7)',
+    backgroundColor: 'color-mix(in srgb, var(--chart-7) 14%, transparent)',
   },
   '.dsl-number': { color: 'var(--info)' },
   '.dsl-unit': { color: 'var(--success)' },
@@ -244,8 +333,17 @@ const completionTypes: Record<DslCompletionKind, string> = {
   column: 'variable',
 }
 
-const isFunction = (name: string): name is DslFunctionName =>
-  dslFunctions.some((f) => f.name === name)
+/** Order of the groups in the completion list. */
+const sectionRank: Record<DslCompletionKind, number> = {
+  value: 0,
+  series: 1,
+  metric: 2,
+  derived: 3,
+  column: 4,
+  attribute: 5,
+  function: 6,
+  keyword: 7,
+}
 
 function contentAttributes(props: DslEditorProps) {
   const attributes: Record<string, string> = {
@@ -277,22 +375,26 @@ export function DslEditor(props: DslEditorProps) {
 
   useEffect(() => {
     const source = (context: CompletionContext): CompletionResult | null => {
-      const { names, kindLabel, functionInfo, mode = 'metric' } = latest.current
+      const { names, texts, mode = 'metric' } = latest.current
       const before = context.state.sliceDoc(0, context.pos)
       const result = complete(before, names, context.explicit, mode)
       if (!result) return null
       return {
         from: result.from,
-        options: result.options.map((option): Completion => ({
-          label: option.label,
-          apply: option.apply,
-          type: completionTypes[option.kind],
-          detail: kindLabel(option.kind),
-          info:
-            option.kind === 'function' && isFunction(option.label)
-              ? `${dslFunctions.find((f) => f.name === option.label)?.signature ?? ''}\n${functionInfo(option.label)}`
-              : undefined,
-        })),
+        options: result.options.map((option): Completion => {
+          const info = texts.info(option)
+          return {
+            label: option.label,
+            apply: option.apply,
+            type: completionTypes[option.kind],
+            detail: texts.detail(option),
+            section: {
+              name: texts.section(option.kind),
+              rank: sectionRank[option.kind],
+            },
+            ...(info ? { info: () => infoNode(info) } : {}),
+          }
+        }),
         // Attribute names have dots (`run.started_at`).
         validFor: mode === 'metric' ? /^[\w ]*$/ : /^[\w.]*$/,
       }
@@ -306,6 +408,27 @@ export function DslEditor(props: DslEditorProps) {
           history(),
           closeBrackets(),
           autocompletion({ override: [source], icons: false }),
+          // What can be written shows when the empty field gets the focus.
+          EditorView.domEventHandlers({
+            focus: (_event, view) => {
+              if (view.state.doc.length === 0) {
+                setTimeout(() => startCompletion(view))
+              }
+            },
+          }),
+          hoverTooltip((view, pos) => {
+            const { names, texts, mode = 'metric' } = latest.current
+            const hover = describeAt(view.state.doc.toString(), pos, names, mode)
+            const info = hover && texts.info(hover)
+            if (!hover || !info) return null
+            return {
+              pos: hover.from,
+              end: hover.to,
+              above: true,
+              create: () => ({ dom: infoNode(info) }),
+            }
+          }),
+          placeholder(latest.current.texts.placeholder),
           keymap.of([
             ...closeBracketsKeymap,
             ...completionKeymap,
@@ -326,9 +449,21 @@ export function DslEditor(props: DslEditorProps) {
       }),
     })
     view.current = editor
+    const insertRef = latest.current.insertRef
+    if (insertRef) {
+      insertRef.current = (text, back = 0) => {
+        const { from, to } = editor.state.selection.main
+        editor.dispatch({
+          changes: { from, to, insert: text },
+          selection: { anchor: from + text.length - back },
+          scrollIntoView: true,
+        })
+      }
+    }
     return () => {
       editor.destroy()
       view.current = null
+      if (insertRef) insertRef.current = null
     }
   }, [])
 

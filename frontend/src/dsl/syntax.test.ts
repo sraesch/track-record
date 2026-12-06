@@ -4,7 +4,11 @@ import {
   byteToIndex,
   complete,
   type DslMode,
+  type DslNames,
   derivedReference,
+  describeAt,
+  namedEntries,
+  seriesFixes,
   isValidDerivedName,
   quoteName,
   toProblems,
@@ -106,33 +110,42 @@ describe('tokenize', () => {
 })
 
 describe('complete', () => {
-  it('offers functions, prefixes and metrics for a word', () => {
+  it('offers metrics, derived metrics, functions and prefixes for a word', () => {
     const result = complete('2 * lo', names)
     expect(result?.from).toBe(4)
-    expect(result?.options.map((o) => o.label)).toEqual([
-      'abs',
-      'log10',
-      'sqrt',
-      'min',
-      'max',
-      'clamp',
-      'mean',
-      'auc',
-      'time_to',
-      'rate',
-      'cumsum',
-      'log10_x',
-      'moving_avg',
-      'rekey',
-      'series.',
-      'derived.',
-      'load_time',
-      'load time (cold)',
+    expect(result?.options.map((o) => [o.label, o.kind])).toEqual([
+      // Without metricInfo, a metric can be a series or a scalar.
+      ['load_time', 'series'],
+      ['load time (cold)', 'series'],
+      ['load_time', 'metric'],
+      ['load time (cold)', 'metric'],
+      ['throughput', 'derived'],
+      ['time to 90', 'derived'],
+      ...[
+        'abs',
+        'log10',
+        'sqrt',
+        'min',
+        'max',
+        'clamp',
+        'mean',
+        'auc',
+        'time_to',
+        'rate',
+        'cumsum',
+        'log10_x',
+        'moving_avg',
+        'rekey',
+      ].map((f) => [f, 'function']),
+      ['series.', 'keyword'],
+      ['derived.', 'keyword'],
     ])
-    const option = (label: string) =>
-      result?.options.find((o) => o.label === label)?.apply
-    expect(option('mean')).toBe('mean(')
-    expect(option('load time (cold)')).toBe('`load time (cold)`')
+    const option = (label: string, kind: string) =>
+      result?.options.find((o) => o.label === label && o.kind === kind)?.apply
+    expect(option('mean', 'function')).toBe('mean(')
+    expect(option('load time (cold)', 'metric')).toBe('`load time (cold)`')
+    expect(option('load_time', 'series')).toBe('series.load_time')
+    expect(option('time to 90', 'derived')).toBe('derived.`time to 90`')
   })
 
   it('offers metrics after series. and derived metrics after derived.', () => {
@@ -169,6 +182,88 @@ describe('complete', () => {
     expect(complete('500[m', names)).toBeNull()
     expect(complete('a + ', names)).toBeNull()
     expect(labels('a + ', true)).toContain('series.')
+  })
+})
+
+const known: DslNames = {
+  metrics: ['load_time', 'fps', 'both', 'fresh'],
+  derived: ['throughput'],
+  metricInfo: {
+    load_time: { unit: 's', description: 'Until loaded.', measurements: true, seriesX: [] },
+    fps: { unit: 'fps', description: 'Frame rate.', measurements: false, seriesX: ['s'] },
+    both: { unit: '', description: '', measurements: true, seriesX: ['s', 'B'] },
+    // No results yet: either.
+    fresh: { unit: 'ms', description: '', measurements: false, seriesX: [] },
+  },
+  derivedInfo: { throughput: { unit: 'Mbit/s', description: 'Download rate.' } },
+}
+
+describe('metrics by how they are stored', () => {
+  const by = (kind: string, before: string, explicit = false) =>
+    complete(before, known, explicit)
+      ?.options.filter((o) => o.kind === kind)
+      .map((o) => o.apply)
+
+  it('offers series with series. and scalars bare', () => {
+    expect(by('series', 'f')).toEqual(['series.fps', 'series.both', 'series.fresh'])
+    expect(by('metric', 'f')).toEqual(['load_time', 'both', 'fresh'])
+    expect(by('derived', 'f')).toEqual(['derived.throughput'])
+  })
+
+  it('offers only series after series.', () => {
+    expect(complete('mean(series.', known)?.options.map((o) => o.label)).toEqual([
+      'fps',
+      'both',
+      'fresh',
+    ])
+  })
+
+  it('carries units and descriptions', () => {
+    const { series, metrics, derived } = namedEntries(known)
+    expect(series[0]).toMatchObject({ unit: 'fps', xUnits: ['s'], description: 'Frame rate.' })
+    expect(metrics[0]).toMatchObject({ unit: 's', description: 'Until loaded.' })
+    expect(metrics[0]?.xUnits).toBeUndefined()
+    expect(derived[0]).toMatchObject({ unit: 'Mbit/s', description: 'Download rate.' })
+  })
+
+  it('offers everything for an empty field on request', () => {
+    expect(complete('', known)).toBeNull()
+    expect(complete('', known, true)?.options).toHaveLength(3 + 3 + 1 + 14 + 2)
+  })
+})
+
+describe('describeAt', () => {
+  const text = 'max(series.fps, from=derived.throughput) / load_time + nope'
+  const at = (word: string, nth = 0) => {
+    let i = -1
+    for (let n = 0; n <= nth; n++) i = text.indexOf(word, i + 1)
+    return describeAt(text, i + 1, known)
+  }
+
+  it('describes functions, series, derived metrics and metrics', () => {
+    expect(at('max')).toMatchObject({ kind: 'function', label: 'max', from: 0, to: 3 })
+    expect(at('fps')).toMatchObject({ kind: 'series', label: 'fps', unit: 'fps' })
+    expect(at('throughput')).toMatchObject({ kind: 'derived', unit: 'Mbit/s' })
+    expect(at('load_time')).toMatchObject({ kind: 'metric', unit: 's' })
+  })
+
+  it('describes nothing else', () => {
+    expect(at('series')).toBeNull()
+    expect(at('from')).toBeNull()
+    expect(at('nope')).toBeNull()
+    expect(describeAt(text, text.length + 5, known)).toBeNull()
+  })
+})
+
+describe('seriesFixes', () => {
+  it('finds series written as scalars', () => {
+    expect(seriesFixes('mean(fps) + load_time + series.fps', known)).toEqual([
+      { from: 5, to: 8, name: 'fps', replacement: 'series.fps' },
+    ])
+  })
+
+  it('leaves metrics stored both ways or not known alone', () => {
+    expect(seriesFixes('both + fresh + other + fps(1)', known)).toEqual([])
   })
 })
 

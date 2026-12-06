@@ -27,6 +27,8 @@ const metric = (
   created_at: '2026-11-01T00:00:00Z',
   updated_at: '2026-11-01T00:00:00Z',
   has_results: true,
+  has_measurements: true,
+  series_x_units: [],
   used_by: [],
   used_by_charts: [],
   used_by_dashboards: [],

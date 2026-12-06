@@ -260,11 +260,31 @@ function refine(
 
 // Completion ----------------------------------------------------------------
 
+/** What is known about an uploaded metric (from `GET /metrics`). */
+export type DslMetricInfo = {
+  unit: string
+  description: string
+  /** Scalar measurements are stored: it is written as `name`. */
+  measurements: boolean
+  /** Units of x of its stored series: it is written as `series.name`. */
+  seriesX: readonly string[]
+}
+
+/** What is known about a derived metric. */
+export type DslDerivedInfo = { unit: string; description: string }
+
 export type DslNames = {
   /** Uploaded metrics (scalar and series). */
   metrics: readonly string[]
   /** Saved derived metrics. */
   derived: readonly string[]
+  /**
+   * Units, descriptions and how the metrics are stored, by name. Without
+   * it every metric is offered as a scalar and after `series.`.
+   */
+  metricInfo?: Readonly<Record<string, DslMetricInfo>>
+  /** Units and descriptions of the derived metrics, by name. */
+  derivedInfo?: Readonly<Record<string, DslDerivedInfo>>
   /**
    * Attributes the expression can read (attribute and column modes);
    * `param.*` and `asset.*` stand for every parameter and asset.
@@ -294,6 +314,12 @@ export type DslCompletionOption = {
   /** Text inserted in place of the typed word. */
   apply: string
   kind: DslCompletionKind
+  /** Unit of a metric, series (of y) or derived metric; `""` for none. */
+  unit?: string
+  /** Units of x of a series. */
+  xUnits?: readonly string[]
+  /** Description of a metric or derived metric. */
+  description?: string
 }
 
 export type DslCompletion = {
@@ -303,26 +329,109 @@ export type DslCompletion = {
 }
 
 /**
+ * How a metric can be written: as a scalar (`name`), as a series
+ * (`series.name`) or both. One that has no results yet, or of which
+ * nothing is known, can be either.
+ */
+function storedAs(
+  name: string,
+  names_: DslNames,
+): { scalar: boolean; series: boolean } {
+  const info = names_.metricInfo?.[name]
+  if (!info || (!info.measurements && info.seriesX.length === 0)) {
+    return { scalar: true, series: true }
+  }
+  return { scalar: info.measurements, series: info.seriesX.length > 0 }
+}
+
+/** A metric as an option of `kind`, with what is known about it. */
+function metricOption(
+  name: string,
+  kind: 'metric' | 'series',
+  apply: string,
+  names_: DslNames,
+): DslCompletionOption {
+  const info = names_.metricInfo?.[name]
+  return {
+    label: name,
+    apply,
+    kind,
+    ...(info
+      ? {
+          unit: info.unit,
+          description: info.description,
+          ...(kind === 'series' ? { xUnits: info.seriesX } : {}),
+        }
+      : {}),
+  }
+}
+
+function derivedOption(
+  name: string,
+  apply: string,
+  names_: DslNames,
+): DslCompletionOption {
+  const info = names_.derivedInfo?.[name]
+  return {
+    label: name,
+    apply,
+    kind: 'derived',
+    ...(info ? { unit: info.unit, description: info.description } : {}),
+  }
+}
+
+/**
  * Names as options. In an open backtick the option completes the quoted
  * name (and closes it); otherwise it is quoted where it needs to be.
  */
-const names = (
-  list: readonly string[],
-  kind: DslCompletionKind,
-  quoted: boolean,
-): DslCompletionOption[] =>
-  list.map((name) => ({
-    label: name,
-    apply: quoted ? `${name}\`` : quoteName(name),
-    kind,
+const quotedOrNot = (name: string, quoted: boolean) =>
+  quoted ? `${name}\`` : quoteName(name)
+
+/**
+ * The series a metric expression can name after `series.`, the scalars
+ * it can name bare and the derived metrics after `derived.`, with what is
+ * known about them. Shared by completion and the reference.
+ */
+export function namedEntries(
+  names_: DslNames,
+  quoted = false,
+): {
+  series: DslCompletionOption[]
+  metrics: DslCompletionOption[]
+  derived: DslCompletionOption[]
+} {
+  const series = names_.metrics
+    .filter((name) => storedAs(name, names_).series)
+    .map((name) =>
+      metricOption(name, 'series', quotedOrNot(name, quoted), names_),
+    )
+  const metrics = names_.metrics
+    .filter((name) => storedAs(name, names_).scalar)
+    .map((name) =>
+      metricOption(name, 'metric', quotedOrNot(name, quoted), names_),
+    )
+  const derived = names_.derived.map((name) =>
+    derivedOption(name, quotedOrNot(name, quoted), names_),
+  )
+  return { series, metrics, derived }
+}
+
+/** The functions as options, inserted with their opening parenthesis. */
+const functionOptions = (mode: DslMode): DslCompletionOption[] =>
+  functionsOf(mode).map((f) => ({
+    label: f.name,
+    apply: `${f.name}(`,
+    kind: 'function' as const,
   }))
 
 /**
  * What to offer at the end of `before` (the text left of the cursor):
- * after `series.` the uploaded metrics, after `derived.` the derived
- * metrics, after `interp=` its values, in an open backtick the metric
- * names, and for a word the functions, metrics and prefixes. `explicit`
- * (Ctrl+Space) offers them without a word. `from` is where the typed text
+ * after `series.` the metrics stored as series, after `derived.` the
+ * derived metrics, after `interp=` its values, in an open backtick the
+ * metric names, and for a word everything a name can be: series (inserted
+ * with `series.`), scalar metrics, derived metrics (with `derived.`),
+ * functions and the prefixes. `explicit` (Ctrl+Space, or the focus on an
+ * empty field) offers them without a word. `from` is where the typed text
  * starts that the options are matched against: after an open backtick.
  */
 export function complete(
@@ -343,19 +452,19 @@ export function complete(
     )
   if (prefixed) {
     const word = quoted ? quotedWord : (prefixed[2] ?? '')
+    const entries = namedEntries(names_, quoted)
     return {
       from: before.length - word.length,
-      options:
-        prefixed[1] === 'series'
-          ? names(names_.metrics, 'series', quoted)
-          : names(names_.derived, 'derived', quoted),
+      options: prefixed[1] === 'series' ? entries.series : entries.derived,
     }
   }
 
   if (quoted) {
     return {
       from: before.length - quotedWord.length,
-      options: names(names_.metrics, 'metric', true),
+      options: names_.metrics.map((name) =>
+        metricOption(name, 'metric', `${name}\``, names_),
+      ),
     }
   }
 
@@ -376,19 +485,92 @@ export function complete(
   // A word not right after a dot or inside a number.
   const word = /(?<![.\w`])[A-Za-z_][A-Za-z0-9_]*$/.exec(before)?.[0]
   if (word === undefined && !explicit) return null
+  const entries = namedEntries(names_)
   return {
     from: before.length - (word?.length ?? 0),
     options: [
-      ...dslFunctions.map((f) => ({
-        label: f.name,
-        apply: `${f.name}(`,
-        kind: 'function' as const,
-      })),
+      ...entries.series.map((o) => ({ ...o, apply: `series.${o.apply}` })),
+      ...entries.metrics,
+      ...entries.derived.map((o) => ({ ...o, apply: `derived.${o.apply}` })),
+      ...functionOptions('metric'),
       { label: 'series.', apply: 'series.', kind: 'keyword' },
       { label: 'derived.', apply: 'derived.', kind: 'keyword' },
-      ...names(names_.metrics, 'metric', false),
     ],
   }
+}
+
+// Hover and fixes -----------------------------------------------------------
+
+/** The function or name under `pos`, described as a completion option. */
+export type DslHover = DslCompletionOption & { from: number; to: number }
+
+/**
+ * What the token at `pos` is, for a tooltip: a function, or in metric
+ * expressions a series (`series.fps`), derived metric or metric known by
+ * name. Nothing for other tokens and unknown names.
+ */
+export function describeAt(
+  text: string,
+  pos: number,
+  names_: DslNames,
+  mode: DslMode = 'metric',
+): DslHover | null {
+  const tokens = tokenize(text, mode)
+  const index = tokens.findIndex((t) => t.from <= pos && pos <= t.to)
+  const token = tokens[index]
+  if (!token) return null
+  const word = text.slice(token.from, token.to)
+  const at = { from: token.from, to: token.to }
+  if (token.type === 'function') {
+    return { ...at, label: word, apply: word, kind: 'function' }
+  }
+  if (mode !== 'metric' || token.type !== 'name') return null
+  const name = word.startsWith('`') ? word.replace(/^`|`$/g, '') : word
+  const dot = tokens[index - 1]
+  const prefix = tokens[index - 2]
+  const after =
+    dot && prefix && text.slice(dot.from, dot.to) === '.' && prefix.type === 'keyword'
+      ? text.slice(prefix.from, prefix.to)
+      : undefined
+  if (after === 'derived') {
+    return names_.derived.includes(name)
+      ? { ...at, ...derivedOption(name, word, names_) }
+      : null
+  }
+  if (!names_.metrics.includes(name)) return null
+  return {
+    ...at,
+    ...metricOption(name, after === 'series' ? 'series' : 'metric', word, names_),
+  }
+}
+
+/** A bare name of a metric that is stored only as a series. */
+export type DslSeriesFix = {
+  from: number
+  to: number
+  name: string
+  /** The text that replaces it: `series.name`. */
+  replacement: string
+}
+
+/**
+ * Names in a metric expression that are written as scalars but are stored
+ * only as series (`mean(fps)` for `mean(series.fps)`), with the fix.
+ */
+export function seriesFixes(text: string, names_: DslNames): DslSeriesFix[] {
+  const tokens = tokenize(text)
+  return tokens.flatMap((token, i) => {
+    if (token.type !== 'name') return []
+    const word = text.slice(token.from, token.to)
+    const name = word.startsWith('`') ? word.replace(/^`|`$/g, '') : word
+    const previous = tokens[i - 1]
+    if (previous && text.slice(previous.from, previous.to) === '.') return []
+    // A call or a named argument is no metric.
+    if (/^\s*[(=.]/.test(text.slice(token.to))) return []
+    const info = names_.metricInfo?.[name]
+    if (!info || info.measurements || info.seriesX.length === 0) return []
+    return [{ from: token.from, to: token.to, name, replacement: `series.${word}` }]
+  })
 }
 
 /**
