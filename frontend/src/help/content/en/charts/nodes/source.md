@@ -69,15 +69,26 @@ never values of other samples or runs. Typical metrics:
 | `bytes_transferred / load_time` | One value computed from two measurements. |
 | `derived.steady_fps` | One value: a derived metric, by its name. |
 
-While you type, the field suggests the names of metrics and functions. Pick
-one with the arrow keys and Enter.
+While you type, the field suggests what fits at the cursor, grouped into
+series, metrics, derived metrics and functions, with the unit of each name.
+The selected one is described next to the list. Pick one with the arrow
+keys and Enter: a series is inserted with `series.`, a derived metric with
+`derived.`. The suggestions also open when you click into the empty field,
+and **Ctrl+Space** opens them anywhere. Point at a name or function in the
+expression to see what it is.
 
 ![The Metric field with "load_t" typed and the suggestions load_time and load_complete](images/source-metric.png)
 
+**Reference**, above the field, opens a panel beside it with everything an
+expression can use: the metrics, series and derived metrics that exist with
+their units, the functions and the syntax. Search it, and click an entry to
+insert it at the cursor.
+
 The server checks the expression while you type. A name that does not
 exist, a syntax error or units that do not fit are underlined, and the
-problem is shown below the field. The chart can still be saved with a
-problem, but it cannot run until you fix it.
+problem is shown below the field. A metric that is stored as a series but
+written without `series.` gets a button that fixes it. The chart can still
+be saved with a problem, but it cannot run until you fix it.
 
 ![The Metric field with the misspelled name load_tme, underlined in red, and the problem "unknown metric load_tme"](images/source-metric-problem.png)
 

@@ -1,9 +1,18 @@
-import { lazy, Suspense, useId } from 'react'
+import { BookOpen, TriangleAlert } from 'lucide-react'
+import { lazy, Suspense, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ErrorBoundary } from '../pages/ErrorBoundary'
-import { Skeleton } from '../ui'
-import type { DslEditorProps } from './DslEditor'
-import type { DslMode, DslNames, DslProblem } from './syntax'
+import { Button, Skeleton } from '../ui'
+import type { DslEditorProps, DslInsert } from './DslEditor'
+import { ReferencePanel } from './ReferencePanel'
+import {
+  type DslMode,
+  type DslNames,
+  type DslProblem,
+  seriesFixes,
+} from './syntax'
+import { useDslTexts } from './useDslTexts'
+import './dsl.css'
 
 // CodeMirror is loaded with the first expression editor a page shows, as
 // its own chunk (ADR 0016, vite.config.ts).
@@ -31,9 +40,10 @@ type Props = {
 
 /**
  * A DSL expression with a visible label (FR-17a), laid out like a Graphite
- * field. If the editor cannot be loaded (e.g. after a release replaced its
- * chunk), a plain text area takes its place, so the expression can still
- * be edited.
+ * field. Metric expressions get a reference of what can be written, and a
+ * fix where a metric stored as a series is written as a scalar. If the
+ * editor cannot be loaded (e.g. after a release replaced its chunk), a
+ * plain text area takes its place, so the expression can still be edited.
  */
 export function ExpressionField({
   label,
@@ -47,12 +57,36 @@ export function ExpressionField({
   invalid,
 }: Props) {
   const { t } = useTranslation()
+  const texts = useDslTexts()
   const labelId = useId()
   const helperId = useId()
+  const fixId = useId()
+  const field = useRef<HTMLDivElement>(null)
+  const insertRef = useRef<DslInsert | null>(null)
+  const [reference, setReference] = useState(false)
+  const metric = (mode ?? 'metric') === 'metric'
+
+  // Fixes only where the server sees a problem too.
+  const fixes = useMemo(
+    () =>
+      metric
+        ? seriesFixes(value, names).filter((fix) =>
+            problems.some((p) => p.from < fix.to && fix.from < Math.max(p.to, p.from + 1)),
+          )
+        : [],
+    [metric, value, names, problems],
+  )
+
   const describedByIds =
-    [helperText ? helperId : undefined, describedBy]
+    [helperText ? helperId : undefined, fixes.length > 0 ? fixId : undefined, describedBy]
       .filter(Boolean)
       .join(' ') || undefined
+
+  const insert = (text: string, back: number) => {
+    if (insertRef.current) insertRef.current(text, back)
+    // The plain text area (no editor): at the end.
+    else onChange(value + text)
+  }
 
   const editorProps: DslEditorProps = {
     value,
@@ -63,14 +97,27 @@ export function ExpressionField({
     labelledBy: labelId,
     describedBy: describedByIds,
     invalid,
-    kindLabel: (kind) => t(`dsl.kinds.${kind}`),
-    functionInfo: (name) => t(`dsl.functions.${name}`),
+    texts,
+    insertRef,
   }
 
   return (
-    <div className="g-field">
-      <div id={labelId} className="g-label">
-        {label}
+    <div ref={field} className="g-field">
+      <div className="tr-dsl-label-row">
+        <div id={labelId} className="g-label">
+          {label}
+        </div>
+        {metric && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={BookOpen}
+            aria-expanded={reference}
+            onClick={() => setReference((open) => !open)}
+          >
+            {t('dsl.referencePanel.open')}
+          </Button>
+        )}
       </div>
       <ErrorBoundary
         fallback={() => (
@@ -98,10 +145,35 @@ export function ExpressionField({
           <DslEditor {...editorProps} />
         </Suspense>
       </ErrorBoundary>
+      {fixes.length > 0 && (
+        <div className="tr-dsl-fix small">
+          <TriangleAlert size={14} aria-hidden />
+          <span id={fixId}>{t('dsl.fix.series', { name: fixes[0]?.name })}</span>
+          {fixes.map((fix) => (
+            <Button
+              key={fix.from}
+              size="sm"
+              onClick={() =>
+                onChange(value.slice(0, fix.from) + fix.replacement + value.slice(fix.to))
+              }
+            >
+              {t('dsl.fix.apply', { replacement: fix.replacement })}
+            </Button>
+          ))}
+        </div>
+      )}
       {helperText && (
         <span id={helperId} className="g-help">
           {helperText}
         </span>
+      )}
+      {reference && (
+        <ReferencePanel
+          names={names}
+          anchor={field}
+          onInsert={insert}
+          onClose={() => setReference(false)}
+        />
       )}
     </div>
   )

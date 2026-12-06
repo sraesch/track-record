@@ -1614,6 +1614,11 @@ export interface components {
             description: string;
             direction: components["schemas"]["MetricDirection"];
             /**
+             * @description True if scalar measurements of the metric are stored (written as
+             *     `name` in an expression).
+             */
+            has_measurements: boolean;
+            /**
              * @description True if measurements or series of the metric are stored. Such a
              *     metric cannot be deleted.
              */
@@ -1621,6 +1626,11 @@ export interface components {
             /** Format: int64 */
             id: number;
             name: string;
+            /**
+             * @description Units of the x dimension of its stored series, sorted; empty if it
+             *     has no series. A metric with series is written as `series.name`.
+             */
+            series_x_units: string[];
             /** @description Unit symbol; `""` for dimensionless (FR-13a). */
             unit: string;
             /**

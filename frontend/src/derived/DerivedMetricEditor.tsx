@@ -8,6 +8,7 @@ import type {
   Validation,
 } from '../api/client'
 import { ExpressionField } from '../dsl/ExpressionField'
+import { dslNames } from '../dsl/names'
 import {
   type DslNames,
   type DslProblem,
@@ -27,7 +28,6 @@ import {
   type SetDerivedView,
 } from './derivedModel'
 import { EvaluationPreview } from './EvaluationPreview'
-import { FunctionReference } from './FunctionReference'
 import { useSaveDerivedMetric, useValidation } from './queries'
 import './derived.css'
 
@@ -121,10 +121,7 @@ export function DerivedMetricEditor({ metric, metrics, view, setView }: Props) {
   const uploaded = useMetrics()
   const units = useUnits()
   const names: DslNames = useMemo(
-    () => ({
-      metrics: uploaded.data?.map((m) => m.name) ?? [],
-      derived: metrics.map((m) => m.name).filter((n) => n !== metric?.name),
-    }),
+    () => dslNames(uploaded.data, metrics, metric?.name),
     [uploaded.data, metrics, metric?.name],
   )
   const unitOptions = useMemo(
@@ -269,8 +266,6 @@ export function DerivedMetricEditor({ metric, metrics, view, setView }: Props) {
             rows={1}
           />
         </div>
-
-        <FunctionReference />
 
         <EvaluationPreview
           view={view}

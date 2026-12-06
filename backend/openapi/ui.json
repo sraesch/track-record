@@ -4940,6 +4940,8 @@
           "created_at",
           "updated_at",
           "has_results",
+          "has_measurements",
+          "series_x_units",
           "used_by",
           "used_by_charts",
           "used_by_dashboards"
@@ -4955,6 +4957,10 @@
           "direction": {
             "$ref": "#/components/schemas/MetricDirection"
           },
+          "has_measurements": {
+            "type": "boolean",
+            "description": "True if scalar measurements of the metric are stored (written as\n`name` in an expression)."
+          },
           "has_results": {
             "type": "boolean",
             "description": "True if measurements or series of the metric are stored. Such a\nmetric cannot be deleted."
@@ -4965,6 +4971,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "series_x_units": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Units of the x dimension of its stored series, sorted; empty if it\nhas no series. A metric with series is written as `series.name`."
           },
           "unit": {
             "type": "string",

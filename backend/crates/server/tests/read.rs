@@ -444,6 +444,33 @@ async fn definitions_are_listed_with_versions() {
         (&load["unit"], &load["description"], &load["has_results"]),
         (&json!("s"), &json!(""), &json!(true))
     );
+    let find = |name: &str| {
+        metrics
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["name"] == name)
+            .unwrap()
+            .clone()
+    };
+    // How each metric is stored: scalars, series (with their x units), or
+    // not yet at all.
+    let stored = |m: &Value| {
+        (
+            m["has_results"].clone(),
+            m["has_measurements"].clone(),
+            m["series_x_units"].clone(),
+        )
+    };
+    assert_eq!(stored(load), (json!(true), json!(true), json!([])));
+    assert_eq!(
+        stored(&find("fps")),
+        (json!(true), json!(false), json!(["s"]))
+    );
+    assert_eq!(
+        stored(&find("frames")),
+        (json!(false), json!(false), json!([]))
+    );
     assert_eq!(
         (&load["version"], &load["versions"]),
         (&Value::Null, &Value::Null)

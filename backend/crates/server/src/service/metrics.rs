@@ -49,6 +49,12 @@ pub struct Metric {
     /// True if measurements or series of the metric are stored. Such a
     /// metric cannot be deleted.
     pub has_results: bool,
+    /// True if scalar measurements of the metric are stored (written as
+    /// `name` in an expression).
+    pub has_measurements: bool,
+    /// Units of the x dimension of its stored series, sorted; empty if it
+    /// has no series. A metric with series is written as `series.name`.
+    pub series_x_units: Vec<String>,
     /// Names of the derived metrics whose expressions refer to the metric.
     pub used_by: Vec<String>,
     /// Saved charts whose current revision refers to the metric in an
@@ -69,6 +75,7 @@ type MetricRow = (
     DateTime<Utc>,
     DateTime<Utc>,
     bool,
+    Vec<String>,
 );
 
 /// All metrics, or the one called `name`; sorted by name.
@@ -76,8 +83,9 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Metri
     let rows: Vec<MetricRow> = sqlx::query_as(
         "SELECT m.id, m.name, m.unit, m.value_type, m.direction, m.description, m.created_at, \
                 m.updated_at, \
-                EXISTS (SELECT 1 FROM measurement r WHERE r.metric_id = m.id) \
-                    OR EXISTS (SELECT 1 FROM series s WHERE s.metric_id = m.id) \
+                EXISTS (SELECT 1 FROM measurement r WHERE r.metric_id = m.id), \
+                ARRAY(SELECT DISTINCT s.x_unit FROM series s WHERE s.metric_id = m.id \
+                      ORDER BY s.x_unit) \
          FROM metric m WHERE $1::text IS NULL OR m.name = $1 ORDER BY m.name",
     )
     .bind(name)
@@ -106,7 +114,8 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Metri
                 description,
                 created_at,
                 updated_at,
-                has_results,
+                has_measurements,
+                series_x_units,
             )| Metric {
                 id,
                 used_by: users.remove(&name).unwrap_or_default(),
@@ -119,7 +128,9 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Metri
                 description,
                 created_at,
                 updated_at,
-                has_results,
+                has_results: has_measurements || !series_x_units.is_empty(),
+                has_measurements,
+                series_x_units,
             },
         )
         .collect())
