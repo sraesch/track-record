@@ -98,7 +98,8 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   that save, restore and delete charts and dashboards only for `write`
   ([ADR 0028](docs/adr/0028-charts-and-dashboards-saved-through-mcp.md)).
   `get_chart_spec_reference` returns `docs/rest/chart-spec.md`
-  (`include_str!`; the backend image copies it). Tool parameters are
+  (`include_str!`; the backend image copies it, so it is listed in
+  `backend/Dockerfile.dockerignore`). Tool parameters are
   the REST request types (`schemars::JsonSchema` next to `ToSchema`); service
   errors become tool errors with the REST `code`. Tests in `tests/mcp.rs`.
 - Integration tests use `tests/common` (`app!()`): a fresh database per test
