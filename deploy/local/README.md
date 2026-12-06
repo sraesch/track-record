@@ -25,6 +25,22 @@ deploy/local/forward.sh
 | http://localhost:8088 | Web UI; the UI API is under `/ui/api` (no tokens) |
 | http://localhost:8089/api | Machine API (API tokens), MCP at `/mcp` |
 
+### NodePorts
+
+`up.sh` also exposes both through NodePorts (`base/nodeports.yaml`), so
+that development tools need no `forward.sh`. Where the cluster publishes
+NodePorts on localhost (OrbStack does; otherwise use the node's address) they
+answer there:
+
+| URL | What |
+|---|---|
+| http://localhost:30088 | Web UI, the same as 8088 |
+| http://localhost:30089/api | Machine API, the same as 8089 |
+
+The launch configuration "Frontend dev server (Kubernetes backend)" points
+the Vite proxy at 30088 (`TR_UI_API_URL`). The UI port of the server (8081,
+no tokens) is not exposed; the UI API is reached through the frontend.
+
 Run `up.sh` again after code changes: it rebuilds the images and rolls out
 only those that changed. `forward.sh` reconnects by itself when pods are
 replaced. New migrations are applied on the next rollout of

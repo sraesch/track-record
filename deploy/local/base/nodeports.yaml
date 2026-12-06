@@ -1,0 +1,26 @@
+# NodePorts for development, so that the Vite dev server and the harness
+# reach the stack without `kubectl port-forward`. Local stack only.
+#
+# The UI port of the server (8081, no tokens) is deliberately not exposed:
+# the UI API is reached through the frontend, whose nginx proxies /ui/api to
+# it (NFR-2). Own Services, because a NodePort Service would open every port
+# it lists.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-nodeport
+spec:
+  type: NodePort
+  selector: { app: frontend }
+  ports:
+    - { name: http, port: 80, targetPort: http, nodePort: 30088 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: server-nodeport
+spec:
+  type: NodePort
+  selector: { app: server }
+  ports:
+    - { name: machine, port: 8080, targetPort: machine, nodePort: 30089 }
