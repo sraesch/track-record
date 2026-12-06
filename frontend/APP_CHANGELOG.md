@@ -191,6 +191,9 @@ results and helps you analyze them.
 
 - Create API tokens for your benchmark harness and other tools, and revoke
   them. A token's secret is shown only once.
+- An AI agent connected through MCP with a **Write** token can create,
+  change, restore and delete charts and dashboards. Its saves appear in
+  their history like yours.
 
 ### Everywhere
 

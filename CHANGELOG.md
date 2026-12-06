@@ -169,6 +169,17 @@ change that they can see.
 
 ### Changed
 
+- MCP tools that design charts and dashboards for tokens with scope
+  `write` (FR-26, NFR-2,
+  [ADR 0028](docs/adr/0028-charts-and-dashboards-saved-through-mcp.md)):
+  `create_chart`, `update_chart`, `restore_chart`, `delete_chart`,
+  `list_chart_revisions` and the same for dashboards, through the same
+  services as the UI port (revision checks, `builtin_chart`,
+  `chart_in_use`). The read tool `get_chart_spec_reference` returns the
+  chart spec for agents that write specs. Saving through the machine REST
+  API stays impossible, and so does invalidating or deleting runs with a
+  token.
+
 - In the chart editor, **Save** without a title opens the **Chart** tab,
   focuses the title field and marks it as missing; the note next to
   **Save** leads there too. Only an incomplete graph or a running save

@@ -70,7 +70,8 @@ See [docs/requirements.md](docs/requirements.md) for the full domain model.
 - **REST API** (OpenAPI): ingestion, retrieval, querying, comparison,
   attachments, annotations, aliases. The machine API `/api/v1` is documented
   in [docs/rest/](docs/rest/README.md).
-- **MCP server**: read access plus editing tags and annotations.
+- **MCP server**: read access plus editing tags and annotations, and with a
+  `write` token creating and editing charts and dashboards.
 - **Web UI**: run list and details, comparison, trends, series overlay, faceted
   filtering, definitions and alias management, run invalidation and deletion.
 

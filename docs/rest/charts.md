@@ -7,11 +7,13 @@ and [built-in](#built-in-charts) charts, and list and read dashboards
 (FR-26, FR-27). They need a token of
 **any scope** and also exist on the UI port.
 
-Charts and dashboards are **saved only in the web UI** (NFR-2): creating,
-changing, restoring and deleting them is not routed on the machine port.
+Creating, changing, restoring and deleting charts and dashboards is not
+routed on the machine port. It is done in the web UI, or through MCP with a
+`write` token (NFR-2, [ADR 0028](../adr/0028-charts-and-dashboards-saved-through-mcp.md)).
 The MCP server has the same read tools: `list_charts`, `get_chart`,
 `run_chart` (a saved or built-in chart, or a spec), `validate_chart`, `list_dashboards`
-and `get_dashboard`.
+and `get_dashboard`, and `get_chart_spec_reference`, which returns the
+[chart spec](chart-spec.md).
 
 ## The spec
 

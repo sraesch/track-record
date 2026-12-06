@@ -6,12 +6,14 @@
 //! token's scope decides which tools exist:
 //!
 //! - every scope gets the read tools, charts and dashboards included,
-//! - `annotate` also gets the tag and annotation tools.
+//! - `annotate` also gets the tag and annotation tools,
+//! - `write` also gets the design tools: create, change, restore and delete
+//!   charts and dashboards and read their history (ADR 0028).
 //!
-//! There are no tools for uploads, invalidation or deletion, and none that
-//! save charts or dashboards. Every tool calls
-//! `service::*`, so aliases, defaults (invalid runs and warmup samples
-//! excluded) and validation are the same as in the REST API.
+//! There are no tools for uploads, invalidation or deletion of runs, tokens,
+//! aliases or metric definitions. Every tool calls `service::*`, so aliases,
+//! defaults (invalid runs and warmup samples excluded), validation and the
+//! revision checks of saves are the same as in the REST API.
 
 use std::sync::Arc;
 
@@ -40,9 +42,13 @@ use crate::service::annotations::{self, AnnotationQuery, CreateAnnotation, Updat
 use crate::service::catalog::{self, TestCaseQuery};
 use crate::service::charts::model::{ChartEvent, RunChart, ValidateChart};
 use crate::service::charts::run::{self as chart_run, RunOutput};
-use crate::service::charts::saved::{self as charts, ChartKey, RunSavedChart};
+use crate::service::charts::saved::{
+    self as charts, ChartKey, CreateChart, RestoreRevision, RunSavedChart, UpdateChart,
+};
 use crate::service::charts::validate as chart_validate;
-use crate::service::dashboards;
+use crate::service::dashboards::{
+    self, CreateDashboard, DashboardVariable, Placement, UpdateDashboard,
+};
 use crate::service::derived::{self, EvaluateRequest, ValidateExpression};
 use crate::service::metrics;
 use crate::service::runs::{self, CaseExecutionListQuery, RunFilter};
@@ -60,7 +66,18 @@ list_charts and get_chart show the saved charts. Metrics are DSL expressions: an
 (`load_time`), a derived metric (`derived.throughput`) or an expression; check one with \
 validate_derived_metric. Invalid runs and warmup samples are excluded by default. \
 Devices and parameter values are reported after aliases. \
-Dashboards arrange charts and pass their variables to them.";
+Dashboards arrange charts and pass their variables to them. \
+With a `write` token, charts and dashboards can be created, changed, restored and \
+deleted: read get_chart_spec_reference first, check a spec with validate_chart (and \
+try it with run_chart) before saving it. Every change names the revision it is \
+based on (`based_on`, the `revision` of get_chart or get_dashboard); a save on an \
+older one fails with `chart_changed` or `dashboard_changed`: read it again and \
+redo the change. Charts and dashboards are shared by everyone, and every save is \
+kept in their history.";
+
+/// The reference of the chart spec (docs/rest/chart-spec.md), for models
+/// that write specs.
+const CHART_SPEC_REFERENCE: &str = include_str!("../../../../../docs/rest/chart-spec.md");
 
 /// The tools of one request. Holds the shared routers and the app state;
 /// cheap to create per request.
@@ -73,6 +90,7 @@ pub struct McpServer {
 struct Tools {
     read: ToolRouter<McpServer>,
     annotate: ToolRouter<McpServer>,
+    design: ToolRouter<McpServer>,
 }
 
 /// The `/mcp` service. Host validation is off when `allowed_hosts` is empty:
@@ -81,6 +99,7 @@ pub fn service(state: AppState) -> StreamableHttpService<McpServer, NeverSession
     let tools = Arc::new(Tools {
         read: McpServer::read_tools(),
         annotate: McpServer::annotate_tools(),
+        design: McpServer::design_tools(),
     });
     let mut config = StreamableHttpServerConfig::default()
         .with_legacy_session_mode(false)
@@ -212,6 +231,69 @@ pub struct ChartId {
 #[serde(deny_unknown_fields)]
 pub struct DashboardId {
     pub dashboard_id: i64,
+}
+
+/// Saves a new revision of a chart: `UpdateChart` with the chart.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateChartTool {
+    /// The id of a saved chart. Built-in charts cannot be changed.
+    pub chart_id: ChartKey,
+    /// The revision the change started from (`revision` of get_chart). If
+    /// it is no longer the latest, the save is rejected (`chart_changed`).
+    pub based_on: i32,
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+    /// The whole spec (format 1, see get_chart_spec_reference), not a
+    /// patch. It must be well-formed; other problems are reported with the
+    /// chart and do not block the save.
+    pub spec: Value,
+}
+
+/// Saves an old revision of a chart as a new one: `RestoreRevision` with
+/// the chart.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RestoreChartTool {
+    /// The id of a saved chart.
+    pub chart_id: ChartKey,
+    /// The revision to restore (list_chart_revisions).
+    pub revision: i32,
+    /// The latest revision, as for a change.
+    pub based_on: i32,
+}
+
+/// Saves a new revision of a dashboard: `UpdateDashboard` with the
+/// dashboard.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateDashboardTool {
+    pub dashboard_id: i64,
+    /// The revision the change started from (`revision` of get_dashboard).
+    /// If it is no longer the latest, the save is rejected
+    /// (`dashboard_changed`).
+    pub based_on: i32,
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+    /// All variables of the dashboard, not a patch.
+    #[serde(default)]
+    pub variables: Vec<DashboardVariable>,
+    /// All placements of the dashboard, not a patch.
+    #[serde(default)]
+    pub placements: Vec<Placement>,
+}
+
+/// Saves an old revision of a dashboard as a new one.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RestoreDashboardTool {
+    pub dashboard_id: i64,
+    /// The revision to restore (list_dashboard_revisions).
+    pub revision: i32,
+    /// The latest revision, as for a change.
+    pub based_on: i32,
 }
 
 /// Runs a saved chart or a spec. Give either `chart_id` or `spec`.
@@ -551,6 +633,17 @@ impl McpServer {
     }
 
     #[tool(
+        description = "The reference of the chart spec (format 1) as Markdown: frames, \
+                       points and groups, attributes, sources and their run filter, every \
+                       node type and setting, visualizations, variables, evaluation and the \
+                       built-in charts. Read it before writing or changing a spec.",
+        annotations(read_only_hint = true)
+    )]
+    async fn get_chart_spec_reference(&self) -> Result<CallToolResult, ErrorData> {
+        ok(&json!({ "format": 1, "reference": CHART_SPEC_REFERENCE }))
+    }
+
+    #[tool(
         description = "Dashboards, sorted by title: id, current revision, title and \
                        description.",
         annotations(read_only_hint = true)
@@ -707,12 +800,251 @@ impl McpServer {
     }
 }
 
+// Chart and dashboard design tools (scope `write`, ADR 0028) -------------------------
+
+/// Runs `f` on the checked key: a JSON key is checked as a path is.
+async fn with_key<T, F>(key: ChartKey, f: impl FnOnce(ChartKey) -> F) -> Result<T, ApiError>
+where
+    F: std::future::Future<Output = Result<T, ApiError>>,
+{
+    f(key.checked()?).await
+}
+
+#[tool_router(router = design_tools, vis = "pub(crate)")]
+impl McpServer {
+    #[tool(
+        description = "Create a chart from a title, a description and a spec (format 1; \
+                       read get_chart_spec_reference, check it with validate_chart first). \
+                       The spec must be well-formed; other problems (e.g. an unknown metric) \
+                       are reported in `valid` and `problems` and do not block the save. \
+                       Returns the chart with its `id` and `revision` 1. Charts are shared \
+                       by everyone.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false
+        )
+    )]
+    async fn create_chart(
+        &self,
+        Parameters(req): Parameters<CreateChart>,
+    ) -> Result<CallToolResult, ErrorData> {
+        respond(charts::create(&self.state.pool, &req).await)
+    }
+
+    #[tool(
+        description = "Save a new revision of a chart: the whole title, description and \
+                       spec, not a patch. `based_on` is the revision the change started from \
+                       (`revision` of get_chart); if the chart was saved since, this fails \
+                       with `chart_changed`. Built-in charts cannot be changed \
+                       (`builtin_chart`): get_chart one and create_chart a copy instead. \
+                       The earlier revision stays in the history.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false
+        )
+    )]
+    async fn update_chart(
+        &self,
+        Parameters(p): Parameters<UpdateChartTool>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let req = UpdateChart {
+            based_on: p.based_on,
+            title: p.title,
+            description: p.description,
+            spec: p.spec,
+        };
+        let pool = &self.state.pool;
+        respond(
+            with_key(p.chart_id, |key| async move {
+                charts::update(pool, &key, &req).await
+            })
+            .await,
+        )
+    }
+
+    #[tool(
+        description = "Delete a chart with all its revisions. Not possible while a \
+                       dashboard places it (`chart_in_use`; get_chart lists the dashboards) \
+                       or for a built-in chart. Cannot be undone.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false
+        )
+    )]
+    async fn delete_chart(
+        &self,
+        Parameters(p): Parameters<ChartId>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let pool = &self.state.pool;
+        respond(
+            with_key(p.chart_id, |key| async move {
+                charts::delete(pool, &key).await.map(|()| key)
+            })
+            .await
+            .map(|key| json!({ "deleted": key })),
+        )
+    }
+
+    #[tool(
+        description = "The revisions of a saved chart, newest first: revision, title, \
+                       description, spec and when it was saved. Built-in charts have none.",
+        annotations(read_only_hint = true)
+    )]
+    async fn list_chart_revisions(
+        &self,
+        Parameters(p): Parameters<ChartId>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let pool = &self.state.pool;
+        respond(
+            with_key(p.chart_id, |key| async move {
+                charts::revisions(pool, &key).await
+            })
+            .await,
+        )
+    }
+
+    #[tool(
+        description = "Restore an old revision of a chart: its content is saved as a new \
+                       revision, so the history only grows. `based_on` is the latest \
+                       revision, as for update_chart.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false
+        )
+    )]
+    async fn restore_chart(
+        &self,
+        Parameters(p): Parameters<RestoreChartTool>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let req = RestoreRevision {
+            revision: p.revision,
+            based_on: p.based_on,
+        };
+        let pool = &self.state.pool;
+        respond(
+            with_key(p.chart_id, |key| async move {
+                charts::restore(pool, &key, &req).await
+            })
+            .await,
+        )
+    }
+
+    #[tool(
+        description = "Create a dashboard: a title, a description, its variables (declared \
+                       as in a chart spec) and placements of charts on a grid. A placement \
+                       names a chart ({\"id\": <saved chart>} or {\"builtin\": \"trends\"}), \
+                       its layout in grid cells ({x, y, w, h}) and values for the chart's \
+                       variables: a literal or {\"var\": \"<dashboard variable>\"}; a chart \
+                       variable left out gets the dashboard variable of the same name, else \
+                       its default. Placements that do not fit their charts are reported in \
+                       `problems` and do not block the save.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false
+        )
+    )]
+    async fn create_dashboard(
+        &self,
+        Parameters(req): Parameters<CreateDashboard>,
+    ) -> Result<CallToolResult, ErrorData> {
+        respond(dashboards::create(&self.state.pool, &req).await)
+    }
+
+    #[tool(
+        description = "Save a new revision of a dashboard: the whole title, description, \
+                       variables and placements, not a patch. `based_on` is the revision the \
+                       change started from (`revision` of get_dashboard); if the dashboard \
+                       was saved since, this fails with `dashboard_changed`. The earlier \
+                       revision stays in the history.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false
+        )
+    )]
+    async fn update_dashboard(
+        &self,
+        Parameters(p): Parameters<UpdateDashboardTool>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let req = UpdateDashboard {
+            based_on: p.based_on,
+            title: p.title,
+            description: p.description,
+            variables: p.variables,
+            placements: p.placements,
+        };
+        respond(dashboards::update(&self.state.pool, p.dashboard_id, &req).await)
+    }
+
+    #[tool(
+        description = "Delete a dashboard with all its revisions. The charts it places \
+                       stay. Cannot be undone.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false
+        )
+    )]
+    async fn delete_dashboard(
+        &self,
+        Parameters(p): Parameters<DashboardId>,
+    ) -> Result<CallToolResult, ErrorData> {
+        respond(
+            dashboards::delete(&self.state.pool, p.dashboard_id)
+                .await
+                .map(|()| json!({ "deleted": p.dashboard_id })),
+        )
+    }
+
+    #[tool(
+        description = "The revisions of a dashboard, newest first: revision, title, \
+                       description, variables, placements and when it was saved.",
+        annotations(read_only_hint = true)
+    )]
+    async fn list_dashboard_revisions(
+        &self,
+        Parameters(p): Parameters<DashboardId>,
+    ) -> Result<CallToolResult, ErrorData> {
+        respond(dashboards::revisions(&self.state.pool, p.dashboard_id).await)
+    }
+
+    #[tool(
+        description = "Restore an old revision of a dashboard: its content is saved as a \
+                       new revision. `based_on` is the latest revision, as for \
+                       update_dashboard. A revision that places a chart deleted since is \
+                       rejected (`reference_not_found`).",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false
+        )
+    )]
+    async fn restore_dashboard(
+        &self,
+        Parameters(p): Parameters<RestoreDashboardTool>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let req = RestoreRevision {
+            revision: p.revision,
+            based_on: p.based_on,
+        };
+        respond(dashboards::restore(&self.state.pool, p.dashboard_id, &req).await)
+    }
+}
+
 impl McpServer {
     /// The tools a token with `scope` may use, sorted by name.
     fn visible_tools(&self, scope: TokenScope) -> Vec<Tool> {
         let mut tools = self.tools.read.list_all();
         if scope.allows(TokenScope::Annotate) {
             tools.extend(self.tools.annotate.list_all());
+        }
+        if scope.allows(TokenScope::Write) {
+            tools.extend(self.tools.design.list_all());
         }
         tools.sort_by(|a, b| a.name.cmp(&b.name));
         tools
@@ -746,6 +1078,7 @@ impl ServerHandler for McpServer {
             .read
             .get(name)
             .or_else(|| self.tools.annotate.get(name))
+            .or_else(|| self.tools.design.get(name))
             .cloned()
     }
 
@@ -763,6 +1096,10 @@ impl ServerHandler for McpServer {
         if self.tools.annotate.has_route(&name) && scope.allows(TokenScope::Annotate) {
             let call = ToolCallContext::new(self, request, context);
             return self.tools.annotate.call(call).await;
+        }
+        if self.tools.design.has_route(&name) && scope.allows(TokenScope::Write) {
+            let call = ToolCallContext::new(self, request, context);
+            return self.tools.design.call(call).await;
         }
         // Tools the token may not use do not exist for it.
         Err(ErrorData::invalid_params(

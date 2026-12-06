@@ -193,7 +193,7 @@ pub struct ChartRevision {
 }
 
 /// Creates a chart.
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Deserialize, ToSchema, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CreateChart {
     pub title: String,
