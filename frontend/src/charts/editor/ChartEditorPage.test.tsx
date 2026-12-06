@@ -399,4 +399,27 @@ describe('chart editor', () => {
     expect(screen.getByRole('button', { name: 'Show the preview' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('separator', { name: 'Resize the preview' })).not.toBeInTheDocument()
   })
+
+  it('collapses the settings to a rail of icons and opens a tab from it', async () => {
+    mockApi({ [path]: () => load, [validate]: validates() })
+    const user = userEvent.setup()
+    renderApp('/charts/1/edit')
+    expect(await screen.findByRole('tab', { name: 'Chart', selected: true })).toBeInTheDocument()
+
+    const collapse = screen.getByRole('button', { name: 'Collapse settings' })
+    expect(collapse).toHaveAttribute('aria-expanded', 'true')
+    await user.click(collapse)
+    expect(screen.queryByRole('tab', { name: 'Chart' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Expand settings' })).toHaveAttribute('aria-expanded', 'false')
+
+    // An icon of the rail opens the settings on its tab.
+    await user.click(screen.getByRole('button', { name: 'Open Variables' }))
+    expect(await screen.findByRole('tab', { name: /^Variables/, selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Collapse settings' })).toBeInTheDocument()
+
+    // Save leads to the title, which opens the settings again.
+    await user.click(screen.getByRole('button', { name: 'Collapse settings' }))
+    await user.click(screen.getByRole('button', { name: 'Expand settings' }))
+    expect(screen.getByRole('tab', { name: /^Variables/, selected: true })).toBeInTheDocument()
+  })
 })

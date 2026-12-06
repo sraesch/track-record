@@ -1437,6 +1437,11 @@
       "expand": "Show the preview"
     },
     "inspectorLabel": "Settings",
+    "inspector": {
+      "collapse": "Collapse settings",
+      "expand": "Expand settings",
+      "open": "Open {{tab}}"
+    },
     "tabs": {
       "node": "Node",
       "chart": "Chart",

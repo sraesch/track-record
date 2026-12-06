@@ -1,6 +1,17 @@
 import { dslNames } from '../../dsl/names'
-import { Tabs, TextField } from '@graphite/react'
-import { ArrowLeft, Braces, CircleCheck, Save, TriangleAlert } from 'lucide-react'
+import { cx, Tabs, TextField } from '@graphite/react'
+import {
+  ArrowLeft,
+  Braces,
+  CircleCheck,
+  PanelRightClose,
+  PanelRightOpen,
+  Save,
+  SlidersHorizontal,
+  TriangleAlert,
+  Variable,
+  Info,
+} from 'lucide-react'
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBlocker, useNavigate } from 'react-router'
@@ -11,7 +22,7 @@ import { useDerivedMetrics } from '../../derived/queries'
 import { ConfirmDialog } from '../../pages/ConfirmDialog'
 import { CopyButton } from '../../pages/CopyButton'
 import { useDebouncedValue } from '../../pages/useDebouncedValue'
-import { Alert, AnchorButton, Button, LinkButton, Spinner, Stack, TextArea } from '../../ui'
+import { Alert, AnchorButton, Button, IconButton, LinkButton, Spinner, Stack, TextArea } from '../../ui'
 import { ProblemList } from '../run/ChartRunView'
 import type { Saved } from '../pages/chartModel'
 import { chartHref } from '../pages/paths'
@@ -41,6 +52,9 @@ import './editor.css'
 
 /** What the panel on the right shows. */
 type InspectorTab = 'node' | 'chart' | 'variables'
+
+/** The icon of each tab, which stands for it in the collapsed rail. */
+const tabIcons = { node: SlidersHorizontal, chart: Info, variables: Variable } as const
 
 const noShapes: Readonly<Record<string, NodeShape>> = {}
 
@@ -191,11 +205,16 @@ export function ChartEditor({ base, initial, back }: Props) {
 
   // The inspector shows the form of a node as soon as one is selected.
   const tabsId = useId()
+  const inspectorId = useId()
   const [tab, setTab] = useState<InspectorTab>('chart')
+  // Like the side menu, the inspector collapses to a rail of icons; a tab's
+  // icon opens it on that tab.
+  const [inspectorOpen, setInspectorOpen] = useState(true)
   /** Shows the title field, which may be on another tab or far below. */
   const askForTitle = () => {
     setTitleAsked(true)
     setTab('chart')
+    setInspectorOpen(true)
     // Focusing scrolls it into view, also where the inspector sits below.
     requestAnimationFrame(() => titleField.current?.focus())
   }
@@ -309,7 +328,7 @@ export function ChartEditor({ base, initial, back }: Props) {
         )
       )}
 
-      <div className="tr-workspace-body">
+      <div className={cx('tr-workspace-body', !inspectorOpen && 'tr-workspace-body-rail')}>
         <aside className="tr-workspace-palette" aria-label={t('chartEditor.paletteLabel')}>
           <NodeList
             spec={state.spec}
@@ -342,15 +361,55 @@ export function ChartEditor({ base, initial, back }: Props) {
           <PreviewDock spec={debounced} node={state.selected} checked={checked} />
         </div>
 
-        <aside className="tr-workspace-inspector" aria-label={t('chartEditor.inspectorLabel')}>
-          <Tabs<InspectorTab>
-            className="tr-inspector-tabs"
-            items={inspectorTabs}
-            value={tab}
-            onChange={setTab}
-            idPrefix={tabsId}
-            aria-label={t('chartEditor.inspectorLabel')}
-          />
+        <aside
+          id={inspectorId}
+          className={cx('tr-workspace-inspector', !inspectorOpen && 'tr-inspector-rail')}
+          aria-label={t('chartEditor.inspectorLabel')}
+        >
+          {inspectorOpen ? (
+            <div className="tr-inspector-head">
+              <Tabs<InspectorTab>
+                className="tr-inspector-tabs"
+                items={inspectorTabs}
+                value={tab}
+                onChange={setTab}
+                idPrefix={tabsId}
+                aria-label={t('chartEditor.inspectorLabel')}
+              />
+              <IconButton
+                icon={PanelRightClose}
+                label={t('chartEditor.inspector.collapse')}
+                aria-expanded
+                aria-controls={inspectorId}
+                size="sm"
+                onClick={() => setInspectorOpen(false)}
+              />
+            </div>
+          ) : (
+            <>
+              <IconButton
+                icon={PanelRightOpen}
+                label={t('chartEditor.inspector.expand')}
+                aria-expanded={false}
+                aria-controls={inspectorId}
+                size="sm"
+                onClick={() => setInspectorOpen(true)}
+              />
+              {inspectorTabs.map((item) => (
+                <IconButton
+                  key={item.value}
+                  icon={tabIcons[item.value]}
+                  label={t('chartEditor.inspector.open', { tab: item.label })}
+                  size="sm"
+                  onClick={() => {
+                    setTab(item.value)
+                    setInspectorOpen(true)
+                  }}
+                />
+              ))}
+            </>
+          )}
+          {inspectorOpen && (
           <div
             role="tabpanel"
             id={`${tabsId}-panel-${tab}`}
@@ -410,6 +469,7 @@ export function ChartEditor({ base, initial, back }: Props) {
               </div>
             )}
           </div>
+          )}
         </aside>
       </div>
 

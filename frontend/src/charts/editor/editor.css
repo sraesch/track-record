@@ -57,6 +57,8 @@
     grid-template-columns: 232px minmax(0, 1fr) minmax(320px, 360px);
   }
   .tr-workspace-palette { border-bottom: 0; border-right: 1px solid var(--border-100); min-height: 0; display: flex; flex-direction: column; }
+  .tr-workspace-body.tr-workspace-body-rail { grid-template-columns: 232px minmax(0, 1fr) 48px; }
+  .tr-workspace-inspector.tr-inspector-rail { flex-direction: column; padding: var(--space-2) 0; }
   .tr-workspace-inspector { border-top: 0; border-left: 1px solid var(--border-100); min-height: 0; display: flex; flex-direction: column; }
   .tr-workspace-canvas { flex: 1 1 0; height: auto; }
   .tr-palette { flex: 1; min-height: 0; }
@@ -66,6 +68,7 @@
 }
 @container (min-width: 1440px) {
   .tr-workspace-body { grid-template-columns: 256px minmax(0, 1fr) minmax(360px, 440px); }
+  .tr-workspace-body.tr-workspace-body-rail { grid-template-columns: 256px minmax(0, 1fr) 48px; }
 }
 
 /* Palette: search, the nodes of the chart and the node types. */
@@ -141,7 +144,10 @@
 .tr-dock-body { overflow: auto; padding: 0 var(--space-4) var(--space-3); border-top: 1px solid var(--border-100); padding-top: var(--space-3); }
 
 /* Inspector: node, chart and variables. */
-.tr-inspector-tabs { flex: none; }
+.tr-inspector-head { display: flex; align-items: center; flex: none; padding-right: var(--space-2); }
+.tr-inspector-tabs { flex: 1 1 auto; min-width: 0; }
+/* Collapsed: a rail of icons, a row below the canvas where the panels stack. */
+.tr-inspector-rail { display: flex; flex-direction: row; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); }
 .tr-inspector-panel { min-width: 0; }
 .tr-inspector-panel > p { margin: 0; padding: var(--space-4); }
 

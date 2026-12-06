@@ -14,7 +14,8 @@
   source. The editor uses the whole window: node types on the left (click
   one, or drag it onto the canvas), the graph in the middle with the
   preview below it, and the settings of the node, the chart and its
-  variables on the right. Drag nodes and connections on the canvas, or do
+  variables on the right, which collapses to a rail of icons like the side
+  menu (an icon opens it on its tab). Drag nodes and connections on the canvas, or do
   everything with the keyboard in the list of nodes and the forms. If someone else saved
   the chart meanwhile, your changes stay and can be saved as a new chart.
   The spec can still be edited as JSON.
