@@ -1,3 +1,4 @@
+import { dslNames } from '../../dsl/names'
 import { Tabs, TextField } from '@graphite/react'
 import { ArrowLeft, Braces, CircleCheck, Save, TriangleAlert } from 'lucide-react'
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
@@ -112,8 +113,7 @@ export function ChartEditor({ base, initial, back }: Props) {
   const parameters = useNumericParameterNames()
   const names = useMemo(
     () => ({
-      metrics: metrics.data?.map((m) => m.name) ?? [],
-      derived: derived.data?.map((m) => m.name) ?? [],
+      ...dslNames(metrics.data, derived.data),
       parameters: parameters.data ?? [],
     }),
     [metrics.data, derived.data, parameters.data],

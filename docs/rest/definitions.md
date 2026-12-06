@@ -125,6 +125,8 @@ change it. Response: `Metric`[]:
 | `created_at` | timestamp | When it was created |
 | `updated_at` | timestamp | When the definition was last changed |
 | `has_results` | boolean | Measurements or series of the metric are stored |
+| `has_measurements` | boolean | Scalar measurements of the metric are stored (written as `name` in an expression) |
+| `series_x_units` | string[] | Units of the x dimension of its stored series, sorted; empty without series (written as `series.name`) |
 | `used_by` | string[] | Names of the derived metrics whose expressions refer to it |
 | `used_by_charts` | `{id, title}`[] | [Saved charts](charts.md#saved-charts) whose current revision refers to it |
 | `used_by_dashboards` | `{id, title}`[] | [Dashboards](charts.md#dashboards) whose current revision names it in a variable or placement |
@@ -141,6 +143,8 @@ change it. Response: `Metric`[]:
     "created_at": "2026-11-23T19:57:13.401757Z",
     "updated_at": "2026-11-23T19:57:13.401757Z",
     "has_results": true,
+    "has_measurements": true,
+    "series_x_units": [],
     "used_by": [],
     "used_by_charts": [{"id": 3, "title": "Load time per run"}],
     "used_by_dashboards": []

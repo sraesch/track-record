@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { type DslEditorProps } from './DslEditor'
+import { infoNode } from './info'
 
 // The setup replaces the editor with a text area; this test needs the real
 // one.
@@ -18,8 +19,12 @@ const props = (inputs: string[]): DslEditorProps => ({
   },
   mode: 'columns',
   labelledBy: 'label',
-  kindLabel: (kind) => kind,
-  functionInfo: (name) => name,
+  texts: {
+    detail: () => '',
+    section: (kind) => kind,
+    info: () => null,
+    placeholder: '',
+  },
 })
 
 describe('DslEditor', () => {
@@ -31,5 +36,22 @@ describe('DslEditor', () => {
     // The validation of the graph names the inputs of the match.
     rerender(<DslEditor {...props(['a', 'b'])} />)
     expect(keywords()).toEqual(['a', 'b'])
+  })
+})
+
+describe('infoNode', () => {
+  it('shows what a name is, its signature, text and rows', () => {
+    const node = infoNode({
+      title: 'series.fps',
+      kind: 'series',
+      kindLabel: 'series',
+      text: 'Frame rate over time.',
+      rows: [['Unit', 'fps over s']],
+    })
+    expect(node.querySelector('.dsl-info-title')?.textContent).toBe('series.fps')
+    expect(node.querySelector('.dsl-kind-series')?.textContent).toBe('series')
+    expect(node.querySelector('.dsl-info-text')?.textContent).toBe('Frame rate over time.')
+    expect(node.querySelector('dd')?.textContent).toBe('fps over s')
+    expect(node.querySelector('.dsl-info-signature')).toBeNull()
   })
 })

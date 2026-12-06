@@ -72,6 +72,16 @@
 - An export that cannot be made says why instead of breaking off.
 - On dashboards, the keyboard moves through the charts in the order they
   are shown.
+- **Expressions** (the metric of a source, derived metrics): the
+  suggestions are grouped into series, metrics, derived metrics and
+  functions, show the unit of each name and describe the selected one.
+  A series is inserted with `series.`, so typing `fps` offers
+  `series.fps`. They open when you click into an empty field, and
+  pointing at a name or function says what it is. **Reference** next to
+  the field lists everything an expression can use, searchable, and
+  inserts an entry with a click. A series written without `series.` gets
+  a button that fixes it. The DSL reference below the derived metric
+  editor is replaced by this panel.
 
 ### Help
 

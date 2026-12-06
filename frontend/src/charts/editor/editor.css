@@ -169,6 +169,10 @@
 .tr-editor-helped > .g-field > * { grid-column: 1 / -1; }
 .tr-editor-helped > .g-field > .g-label { grid-column: 1; grid-row: 1; }
 .tr-editor-helped > .tr-editor-help { grid-column: 2; grid-row: 1; justify-self: start; }
+/* An expression field's label row (dsl.css): the label first, its Reference button at the end. */
+.tr-editor-helped > .g-field > .tr-dsl-label-row { display: contents; }
+.tr-editor-helped > .g-field > .tr-dsl-label-row > .g-label { grid-column: 1; grid-row: 1; }
+.tr-editor-helped > .g-field > .tr-dsl-label-row > .g-btn { grid-column: 2; grid-row: 1; justify-self: end; }
 .tr-editor-other-problems { color: var(--danger); }
 .tr-editor-error { color: var(--danger); }
 

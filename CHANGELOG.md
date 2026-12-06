@@ -157,6 +157,16 @@ change that they can see.
   `npm run help:screenshots` (Playwright) takes them from the seeded app,
   with a module per page (`scripts/help-screenshots/pages/`).
 
+- Help with expressions in the web UI (FR-17a): completion grouped by
+  kind with the units and descriptions of metrics and derived metrics,
+  series offered as `series.name` and only series after `series.`,
+  completion on focus of an empty field, hover tooltips on functions and
+  names, a searchable reference panel next to the field that inserts at
+  the cursor (replacing the DSL reference of the derived metric editor),
+  and a fix for a series written as a scalar. `Metric` in `GET /metrics`
+  (both ports and MCP) gains `has_measurements` and `series_x_units`,
+  which tell how a metric is stored.
+
 ### Changed
 
 - In the chart editor, **Save** without a title opens the **Chart** tab,

@@ -784,6 +784,22 @@
       "attribute": "attribute",
       "column": "column"
     },
+    "sections": {
+      "series": "Series",
+      "metric": "Metrics",
+      "derived": "Derived metrics",
+      "function": "Functions",
+      "keyword": "Prefixes",
+      "value": "Values",
+      "attribute": "Attributes",
+      "column": "Columns"
+    },
+    "units": {
+      "label": "Unit",
+      "none": "no unit",
+      "series": "{{y}} over {{x}}"
+    },
+    "placeholder": "Type a name, or press Ctrl+Space for suggestions",
     "functions": {
       "abs": "Absolute value, of a scalar or point by point.",
       "log10": "Base-10 logarithm; the result is dimensionless.",
@@ -801,16 +817,35 @@
       "rekey": "y over another series of the same sample as x, e.g. quality over bytes received."
     },
     "reference": {
-      "title": "DSL reference",
-      "syntax": "Syntax",
       "metric": "An uploaded scalar metric of the same sample.",
       "series": "An uploaded series of the same sample.",
       "derived": "Another derived metric. A later change to it applies here too.",
       "quoted": "A name with other characters, in backticks.",
       "unit": "A number with a unit. Without one it takes the unit its context needs.",
       "operators": "Arithmetic; units must fit (+ and − need convertible units).",
-      "functions": "Functions",
       "noValue": "Bounds (from=, to=) are constants or scalars of the same sample. interp=linear (default) or interp=step. A result that cannot be computed is no value, which is not missing data."
+    },
+    "referencePanel": {
+      "open": "Reference",
+      "title": "Reference",
+      "close": "Close the reference",
+      "search": "Search the reference",
+      "searchPlaceholder": "Search metrics, functions, syntax",
+      "tabs": {
+        "metrics": "Metrics",
+        "series": "Series",
+        "derived": "Derived",
+        "functions": "Functions",
+        "syntax": "Syntax"
+      },
+      "insert": "Insert {{code}} at the cursor",
+      "empty": "Nothing matches “{{query}}”.",
+      "none": "None yet.",
+      "hint": "Click an entry to insert it at the cursor. Ctrl+Space in the field shows what fits there."
+    },
+    "fix": {
+      "series": "{{name}} is stored as a series and is written as series.{{name}}.",
+      "apply": "Use {{replacement}}"
     }
   },
   "derived": {
