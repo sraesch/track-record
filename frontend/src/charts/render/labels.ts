@@ -69,7 +69,8 @@ function same(a: unknown, b: unknown): boolean {
 /**
  * Names of frames: the attributes in which they differ, in the order of
  * their names. Frames that differ in none are numbered (by `numbers`, e.g.
- * within their panel); a single frame has no name.
+ * within their panel); a frame that is the only one (of its panel, with
+ * `numbers`) has no name, as there is nothing to tell apart.
  */
 export function frameNames(
   frames: readonly ChartFrame[],
@@ -98,9 +99,13 @@ export function frameNames(
       )
     })
     .sort()
+  // Every frame is the only one of its panel: e.g. one bar frame per panel.
+  const alone = numbers
+    ? numbers.every((n) => n === 1)
+    : frames.length === 1
   return frames.map((frame, i) => {
     if (differing.length === 0) {
-      return frames.length === 1
+      return alone
         ? ''
         : t('charts.frameNumber', { number: numbers?.[i] ?? i + 1 })
     }

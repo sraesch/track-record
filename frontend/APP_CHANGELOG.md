@@ -103,6 +103,8 @@
 
 ### Fixes
 
+- **Charts:** a chart with one line or bar set per panel no longer shows a
+  legend that only says **#1**.
 - **Chart editor:** nodes show their preview before the chart has a
   visualization, so you can check each step while you build it. Saving
   still needs the visualization.

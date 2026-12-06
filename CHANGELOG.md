@@ -262,6 +262,9 @@ change that they can see.
 
 ### Fixed
 
+- A chart whose panels each hold one frame no longer names it `#1` in the
+  legend (FR-24): frames that differ in no attribute are numbered only when
+  a panel holds more than one.
 - Chart nodes that would silently drop everything now report a problem
   (FR-22): `select_latest` on frames or points without `run.id` (after a
   merge across runs) is a validation problem on `target`, also for the
