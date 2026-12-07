@@ -217,7 +217,8 @@ change that they can see.
   new tab while editing); its screenshots come from
   `scripts/help-screenshots/pages/dashboards.ts`, which answers the
   dashboard request with a fixed dashboard of built-in charts and so
-  saves nothing. Settings link to their section through a map from node
+  saves nothing (typed as the API's `Dashboard`, so a change to it fails
+  `tsc`). Settings link to their section through a map from node
   type and setting (`frontend/src/charts/editor/forms/help.ts`), which a
   test holds to the help's sections and to the editor's catalogue; the
   Variables tab and a setting bound to a variable link to the page on

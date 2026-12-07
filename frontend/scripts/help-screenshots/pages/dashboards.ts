@@ -3,6 +3,7 @@
 // the database as it was. It places two built-in charts, which run on the
 // seeded data.
 import type { Page } from 'playwright'
+import type { components } from '../../../src/api/schema.d.ts'
 import { app, around, box, seededFilter, type Shot } from '../lib.ts'
 
 /** Where the images of the pages at the top of the help go. */
@@ -15,7 +16,9 @@ const id = 900
  * Nightly streaming: a run filter and a metric for Trends, which takes
  * both by name, and the run filter for Series, whose metric is fixed.
  */
-const dashboard = {
+// Typed as the API answers, so that a change to it fails tsc here rather
+// than giving wrong pictures (src/api/schema.d.ts, npm run generate:api).
+const dashboard: components['schemas']['Dashboard'] = {
   id,
   revision: 4,
   title: 'Nightly streaming',
