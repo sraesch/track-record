@@ -119,6 +119,8 @@
   canvas opens. It opens the help at the section about it in a new tab, so
   your chart stays open. **Variables** and a setting that uses a variable
   link to the help on variables.
+- The **?** next to the title of **Charts** and of a chart opens the help
+  on charts.
 
 ### Administration
 

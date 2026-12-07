@@ -285,6 +285,7 @@ describe('ChartPage', () => {
     mockApi({ [path]: () => load, [run]: runs().handler })
     renderApp('/charts/1')
     expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/charts/1/edit')
+    expect(screen.getByRole('link', { name: 'Help: Charts' })).toHaveAttribute('href', '/help/charts')
     expect(screen.getByRole('link', { name: 'Duplicate' })).toHaveAttribute(
       'href',
       '/charts/new?from=1',

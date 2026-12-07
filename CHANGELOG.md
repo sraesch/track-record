@@ -208,7 +208,8 @@ change that they can see.
   deep links to every page and section (`/help/<path>#<section>`, FR-21),
   a page per chart node and on groups and levels, visualizations and
   variables, and help links from every node form and every setting in it
-  (FR-11, FR-22). Settings link to their section through a map from node
+  (FR-11, FR-22) and from the titles of the charts page and of a chart
+  (`charts/pages/ChartsPage.tsx`, `ChartPage.tsx`, topic `charts`). Settings link to their section through a map from node
   type and setting (`frontend/src/charts/editor/forms/help.ts`), which a
   test holds to the help's sections and to the editor's catalogue; the
   Variables tab and a setting bound to a variable link to the page on
