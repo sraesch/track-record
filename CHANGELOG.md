@@ -27,6 +27,18 @@ change that they can see.
   saves an old one as a new revision. A chart that the current revision of
   a dashboard places cannot be deleted (`TR012`). The web UI and the API
   follow with [#32](https://github.com/sraesch/track-record/issues/32).
+- The chart spec and its checks (FR-22, FR-25,
+  [#27](https://github.com/sraesch/track-record/issues/27), ADR 0022):
+  the frame model (frames with columns, units, attributes, groups and no
+  value per column), the JSON spec in format 1 with the settings of every
+  node and visualization, and the checks on it, as pure code in
+  `track-record-core::chart`. Well-formed means unique ids, inputs that
+  exist and fit, no cycle, exactly one visualization at the end and at
+  most 100 nodes and 8 sources; valid adds group levels, columns with
+  units, attributes, roles, axis units and value ranges per node, and the
+  types of variables. A match whose input still has the groups of an
+  earlier match is rejected. The reference is
+  [docs/rest/chart-spec.md](docs/rest/chart-spec.md).
 - The source and structural nodes of charts (FR-22,
   [#28](https://github.com/sraesch/track-record/issues/28)): a source loads
   one frame per sample with every attribute of the sample (aliases applied,
@@ -88,6 +100,18 @@ change that they can see.
   returns the values of each axis of its visualization in one unit, the
   unit set in `axes` or else the first one found, in the result and in the
   export. Bands, error bars and `compare` follow their axis.
+- Drawing chart results in the web UI (FR-12a, FR-13, FR-16, FR-18,
+  FR-24, [#34](https://github.com/sraesch/track-record/issues/34)):
+  `<ChartView>` (`frontend/src/charts/render/`) draws a result with the
+  visualization of its spec, variables bound. Group levels become panels
+  and colors, and panels share their ranges. Line (gaps for no value,
+  bands, marks where an attribute changes), scatter, bar (error bars),
+  box and heatmap have one pure option builder each; the table (pivot
+  with `across`, marks where an attribute differs from the matched
+  partner) and single values (difference to `compare`) are components.
+  Tooltips and tables show `n` and `n_no_value`, and a value computed
+  against no value is "not computable". Categories in different units
+  stay apart (10 MB and 10 kB are two categories).
 - Chart and dashboard pages in the web UI (FR-21, FR-25, FR-26, NFR-7,
   [#35](https://github.com/sraesch/track-record/issues/35)): `/charts`
   lists, creates, duplicates and deletes charts; `/charts/:id` runs one
@@ -109,7 +133,11 @@ change that they can see.
   keep scenario versions apart and count samples without a value; tests
   hold them to the numbers of the analysis endpoints. Their variables are
   in `docs/rest/charts.md`. In the web UI, `/trends`, `/compare` and
-  `/series` show them.
+  `/series` show them: lines draw the annotations of their runs as marks
+  and list them under the chart, and tooltips read the counts of a match
+  input for its columns (`a.n` for `a.mean`). Metric variables suggest
+  names that are not plain DSL names quoted (`` `frame-time` ``,
+  `` derived.`load time` ``).
 - Node graph editor for charts in the web UI (FR-23, FR-25, FR-26,
   [#33](https://github.com/sraesch/track-record/issues/33),
   [ADR 0024](docs/adr/0024-node-graph-editor.md), React Flow):
@@ -130,7 +158,24 @@ change that they can see.
   window: the chart's nodes and a palette of node types (search, click or
   drag onto the canvas) on the left, the canvas with the preview docked
   below it (resizable, can be hidden), and tabs for the node, the chart and
-  its variables on the right.
+  its variables on the right, which collapse to a rail of icons like the
+  side menu. The page scrolls over the canvas; Cmd or Ctrl with the wheel
+  zooms it.
+- Nodes on the chart editor's canvas show and edit their settings (FR-23):
+  a head with type, id and output, a row per input, the required settings
+  always, and the optional ones in sections that open and close
+  (`section` in the catalogue). Simple settings are edited in the node;
+  lists, expressions, the run filter, axes and bound settings show a
+  summary (`graph/summary.ts`) and open in a dialog with the form's field
+  (`forms/Setting.tsx`). `graph/NodeBody.tsx` does not import React Flow
+  and is tested in jsdom. Nodes size to their content (232 to 360 px, rows
+  aligned through CSS subgrid); dragging the right edge sets
+  `position.width` (up to 960 px), and a double click on it removes it. The id in the head
+  renames the node, a bin button removes it after asking, and a plug button
+  on a connected input row disconnects it (an extra input of a match goes
+  with it). Delete or Backspace removes a node only while it has the focus.
+  The output row of a source counts the frames it provides: the source is
+  run alone with a table and cancelled before any point is read.
 - Chart spec format 1 (FR-25, ADR 0022): a variable can be `optional`
   (without a value, the settings it stands for are left out), an entry of
   a list of attributes can be a variable that stands for its items
@@ -155,8 +200,14 @@ change that they can see.
   variables. A test checks every link and image of the pages.
   Screenshots come in a light and a dark version, shown by the color mode;
   `npm run help:screenshots` (Playwright) takes them from the seeded app,
-  with a module per page (`scripts/help-screenshots/pages/`).
-
+  with a module per page (`scripts/help-screenshots/pages/`). A glossary
+  explains frame, metric and sample. Pages under `/help` hide the app's
+  side menu; the help's page tree takes its place.
+- Diagrams in the help ([ADR 0026](docs/adr/0026-help-diagrams.md)):
+  ```` ```mermaid ```` blocks are drawn by a lazily loaded `MermaidView`
+  in the colors of the app's tokens, light and dark, and show as code if
+  they cannot be drawn. A test parses every diagram. The page on groups
+  and levels has the first one.
 - Help with expressions in the web UI (FR-17a): completion grouped by
   kind with the units and descriptions of metrics and derived metrics,
   series offered as `series.name` and only series after `series.`,
@@ -166,9 +217,6 @@ change that they can see.
   and a fix for a series written as a scalar. `Metric` in `GET /metrics`
   (both ports and MCP) gains `has_measurements` and `series_x_units`,
   which tell how a metric is stored.
-
-### Changed
-
 - MCP tools that design charts and dashboards for tokens with scope
   `write` (FR-26, NFR-2,
   [ADR 0028](docs/adr/0028-charts-and-dashboards-saved-through-mcp.md)):
@@ -176,10 +224,35 @@ change that they can see.
   `list_chart_revisions` and the same for dashboards, through the same
   services as the UI port (revision checks, `builtin_chart`,
   `chart_in_use`). The read tool `get_chart_spec_reference` returns the
-  chart spec for agents that write specs. Saving through the machine REST
-  API stays impossible, and so does invalidating or deleting runs with a
-  token.
+  chart spec for agents that write specs (built into the server image).
+  Saving through the machine REST API stays impossible, and so does
+  invalidating or deleting runs with a token.
+- Documentation of the machine REST API (`/api/v1`) in
+  [docs/rest/](docs/rest/): conventions, errors, ingestion, runs and
+  results, definitions, tags and annotations, derived metrics and charts.
+- Requirements FR-22 to FR-27 for the chart and dashboard designer and
+  [ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md)
+  ([#23](https://github.com/sraesch/track-record/issues/23),
+  [#24](https://github.com/sraesch/track-record/issues/24));
+  FR-7, FR-11, FR-12a, FR-16 to FR-21, NFR-2, NFR-6 and NFR-7 changed with
+  them. The rules on pooling runs, mixing scenario versions and counting
+  no value now hold in the built-in charts only.
+- Claude Code skills for development: `cross-review` (Codex reviews a
+  branch before its PR), `implement-issue` (from a GitHub issue to a
+  merged PR) and `adr` (writing and updating ADRs).
 
+### Changed
+
+- All ADRs follow the format of the `adr` skill (context with the options
+  considered, decisions with their reasons, consequences). The chart spec
+  reference moved from ADR 0022 to
+  [docs/rest/chart-spec.md](docs/rest/chart-spec.md), the DSL grammar and
+  limits from ADR 0009 to
+  [docs/rest/derived-metrics.md](docs/rest/derived-metrics.md).
+- `deploy/local/up.sh` also creates NodePort Services for the frontend
+  (30088) and the machine API (30089), so the Vite dev server and a harness
+  reach the local stack without `forward.sh`; the UI port stays unexposed
+  (NFR-2). A VS Code launch configuration points the dev server there.
 - In the chart editor, **Save** without a title opens the **Chart** tab,
   focuses the title field and marks it as missing; the note next to
   **Save** leads there too. Only an incomplete graph or a running save
@@ -229,6 +302,22 @@ change that they can see.
   - A dashboard variable that feeds a chart's metric or run filter
     variable of another type counts as a use of the metric it names and
     is renamed with it (FR-26).
+  - The metric and derived metric dialogs of the web UI name the charts
+    and dashboards that use them: delete is blocked as on the server, and
+    a rename says that they get a new revision (FR-17, FR-26).
+  - Dashboards compact their layout in view mode, so the tab order
+    follows the charts as drawn.
+  - In the chart editor, renaming a match input renames it in combine
+    expressions and prefixed names below; the JSON dialog refuses
+    duplicate node ids; the source form converts run filter fields with
+    the rules of the variable form (`parseFilterField`: integers only,
+    blank list items dropped, an empty field left out) (FR-11, FR-23).
+  - Lines over 60 points keep a dot for a point whose neighbours are not
+    drawn; bars with error bars cannot be hidden from the legend, since
+    the whiskers would not follow; bar and heatmap tooltips say "not
+    computable" like lines and tables (FR-12a, FR-24).
+  - The expression editor highlights again when its mode or the names of
+    match inputs change, not only on typing.
 - Uploads reject a parameter whose name contains a backtick (`` ` ``) with
   `422 validation_failed` (FR-4): expressions quote names in backticks, so
   such a parameter could not be read in a chart's derive expression. An
@@ -284,6 +373,19 @@ change that they can see.
     a heatmap, whose levels are `["panel"]` by default.
   - The filter problem for a condition on a column and the DSL's syntax
     error name what the setting and the expression mode take.
+  - Choice, level, input and variable fields of the editor show their
+    problems as errors; the "no fitting variable" hint is no longer
+    replaced by the server's `there is no variable ""`, and a run filter
+    variable shows its problem once. Number fields say their range and
+    show their default.
+  - Axis labels read "Unit of value"; category axes offer no log scale and
+    a heatmap's levels can only be panels.
+  - Derive and combine completion offer only numeric attributes, and only
+    numeric parameters after `param.`.
+  - Axis names say "mean of load_time" only for function columns, not for
+    columns a combine of matched frames computes; frame names leave out a
+    partner's attribute that equals the own one; float32 series values are
+    shown as stored (43.7, not 43.7000007629395).
 - A NUL character in a text or JSON value is rejected with
   `422 invalid_value` on every endpoint instead of failing with `500`.
 - The OpenAPI documents (`backend/openapi/machine.json`, `ui.json`) declare
