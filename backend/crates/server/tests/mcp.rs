@@ -1,7 +1,7 @@
 //! MCP server on the machine port: tools per token scope, read tools give the
 //! same results as REST, tag and annotation tools and the chart and dashboard
-//! design tools (`write`, ADR 0028) write through the same services. No
-//! upload or run invalidation or deletion tools exist.
+//! design tools (`write`, ADR 0028) and the run lifecycle tools (`delete`,
+//! ADR 0029) write through the same services. No upload tools exist.
 
 mod common;
 
@@ -100,6 +100,8 @@ const DESIGN_TOOLS: &[&str] = &[
     "update_dashboard",
 ];
 
+const LIFECYCLE_TOOLS: &[&str] = &["delete_run", "invalidate_run", "validate_run"];
+
 const ANNOTATE_TOOLS: &[&str] = &[
     "add_run_tag",
     "add_test_case_tag",
@@ -181,6 +183,95 @@ async fn tools_depend_on_the_token_scope() {
     );
     assert_eq!(list_runs.input_schema["type"], "object");
     assert!(list_runs.input_schema["properties"]["client_device"].is_object());
+
+    // `delete` is read + the run lifecycle only (ADR 0029).
+    let client = mcp(&app, TokenScope::Delete).await;
+    let mut expected: Vec<&str> = READ_TOOLS.iter().chain(LIFECYCLE_TOOLS).copied().collect();
+    expected.sort_unstable();
+    assert_eq!(tool_names(&client).await, expected);
+    let tools = client.list_all_tools().await.unwrap();
+    let delete = tools.iter().find(|t| t.name == "delete_run").unwrap();
+    assert_eq!(
+        delete.annotations.as_ref().unwrap().destructive_hint,
+        Some(true)
+    );
+}
+
+#[tokio::test]
+async fn lifecycle_tools_invalidate_and_delete_runs_with_delete_scope_only() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    let (run_id, _) = seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+
+    // No other scope has them.
+    for scope in [TokenScope::Read, TokenScope::Annotate, TokenScope::Write] {
+        let client = mcp(&app, scope).await;
+        for name in LIFECYCLE_TOOLS {
+            let args = json!({"run_id": run_id, "reason": "x", "confirm_run_id": run_id})
+                .as_object()
+                .unwrap()
+                .clone();
+            let err = client
+                .call_tool(CallToolRequestParams::new(*name).with_arguments(args))
+                .await
+                .expect_err("lifecycle tool with a {scope:?} token");
+            assert!(err.to_string().contains("not found"), "{err}");
+        }
+    }
+
+    let client = mcp(&app, TokenScope::Delete).await;
+    let err = call_err(
+        &client,
+        "invalidate_run",
+        json!({"run_id": run_id, "reason": " "}),
+    )
+    .await;
+    assert_eq!(err["code"], "validation_failed");
+    let done = call(
+        &client,
+        "invalidate_run",
+        json!({"run_id": run_id, "reason": "wrong build"}),
+    )
+    .await;
+    assert_eq!(done, json!({"run_id": run_id, "is_valid": false}));
+    let (_, run) = write.get(&app.m(&format!("/runs/{run_id}"))).await;
+    assert_eq!(run["is_valid"], false);
+    assert_eq!(run["invalid_reason"], "wrong build");
+
+    call(&client, "validate_run", json!({"run_id": run_id})).await;
+    let (_, run) = write.get(&app.m(&format!("/runs/{run_id}"))).await;
+    assert_eq!(run["is_valid"], true);
+
+    // Deletion needs the run id twice.
+    let err = call_err(
+        &client,
+        "delete_run",
+        json!({"run_id": run_id, "confirm_run_id": Uuid::new_v4()}),
+    )
+    .await;
+    assert_eq!(err["code"], "bad_request");
+    assert_eq!(
+        write.get(&app.m(&format!("/runs/{run_id}"))).await.0,
+        StatusCode::OK
+    );
+    let done = call(
+        &client,
+        "delete_run",
+        json!({"run_id": run_id, "confirm_run_id": run_id}),
+    )
+    .await;
+    assert_eq!(done, json!({"deleted": run_id}));
+    assert_eq!(
+        write.get(&app.m(&format!("/runs/{run_id}"))).await.0,
+        StatusCode::NOT_FOUND
+    );
+    let err = call_err(
+        &client,
+        "delete_run",
+        json!({"run_id": run_id, "confirm_run_id": run_id}),
+    )
+    .await;
+    assert_eq!(err["code"], "not_found");
 }
 
 #[tokio::test]

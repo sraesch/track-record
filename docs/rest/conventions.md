@@ -29,12 +29,13 @@ Authorization: Bearer trk_0VRjLeYjqEkJ44M_0Oy8mkUzuGwzVcM2vOp0EN0BwoA
 | `read` | Every read endpoint: runs, results, definitions, annotations, derived metric validation and evaluation, charts and dashboards |
 | `annotate` | `read`, plus adding and removing tags and creating, editing and deleting annotations |
 | `write` | `read`, plus ingestion: creating runs, case executions, samples, series and attachments, and closing runs |
+| `delete` | `read`, plus [marking runs invalid or valid again and hard-deleting runs](lifecycle.md) |
 
-`annotate` and `write` both include `read`, but **not each other**: a
+`annotate`, `write` and `delete` all include `read`, but **not each other**: a
 `write` token cannot add a tag after the run was created (it can set the
 run's initial tags in [`PUT /runs/{run_id}`](ingestion.md#create-a-run)),
-and an `annotate` token cannot upload. Give a harness that needs both two
-tokens.
+an `annotate` token cannot upload, and neither can invalidate or delete a
+run. Give a client that needs two of them two tokens.
 
 ```json
 {

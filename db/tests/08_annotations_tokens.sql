@@ -1,7 +1,7 @@
 -- Tags, annotations (editable, no author) and API tokens (NFR-2).
 BEGIN;
 \ir lib/fixtures.sql
-SELECT plan(12);
+SELECT plan(13);
 
 SELECT fx_new_run() AS run \gset
 
@@ -47,9 +47,12 @@ SELECT throws_ok(
 SELECT throws_ok(
     $$ INSERT INTO api_token (name, scope, token_hash) VALUES ('short', 'read', '\x00'::bytea) $$,
     '23514', NULL, 'the stored hash must be a SHA-256');
+SELECT lives_ok(
+    $$ INSERT INTO api_token (name, scope, token_hash) VALUES ('cleanup', 'delete', sha256('a')) $$,
+    'a token may have scope delete (ADR 0029)');
 SELECT throws_ok(
-    $$ INSERT INTO api_token (name, scope, token_hash) VALUES ('admin', 'delete', sha256('a')) $$,
-    '22P02', NULL, 'there is no scope beyond read, annotate and write');
+    $$ INSERT INTO api_token (name, scope, token_hash) VALUES ('admin', 'admin', sha256('b')) $$,
+    '22P02', NULL, 'there is no scope beyond read, annotate, write and delete');
 
 SELECT * FROM finish();
 ROLLBACK;

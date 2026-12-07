@@ -2,10 +2,11 @@
 //!
 //! - **Machine port:** `/api/v1/...` with API tokens. Read endpoints accept
 //!   any scope, tag/annotation endpoints need `annotate`, ingestion needs
-//!   `write`. UI-only endpoints are not routed here at all. `/mcp` is the MCP
+//!   `write`, invalidating and deleting runs needs `delete` (ADR 0029).
+//!   Other UI-only endpoints are not routed here at all. `/mcp` is the MCP
 //!   server (any scope; the scope decides which tools exist).
 //! - **UI port:** `/ui/api/v1/...` without tokens, behind the auth proxy:
-//!   read, annotate and the UI-only endpoints (invalidate, delete, tokens,
+//!   read, annotate, invalidate and delete runs and the UI-only endpoints (tokens,
 //!   aliases, editing metrics and derived metrics, saving charts and
 //!   dashboards). No ingestion.
 //!
@@ -14,6 +15,7 @@
 pub mod annotate;
 pub mod charts;
 pub mod derived;
+pub mod lifecycle;
 pub mod read;
 pub mod stream;
 pub mod ui;
@@ -31,7 +33,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use crate::AppState;
-use crate::auth::{require_annotate, require_read, require_write};
+use crate::auth::{require_annotate, require_delete, require_read, require_write};
 use crate::error::Problem;
 use crate::service::runs::Validity;
 
@@ -54,6 +56,7 @@ pub const UI_PREFIX: &str = "/ui/api/v1";
         (name = "definitions", description = "Definitions and dimensions"),
         (name = "annotations", description = "Tags and annotations"),
         (name = "charts", description = "Analysis across runs: run and check charts, built-in, saved charts and dashboards, export (FR-12 to FR-20, FR-22 to FR-27)"),
+        (name = "lifecycle", description = "Invalidate, revalidate and hard-delete runs (FR-9, FR-10): the web UI, and tokens with scope `delete`"),
         (name = "ui", description = "Web UI only: never reachable with an API token"),
     )
 )]
@@ -120,11 +123,15 @@ fn write_routes() -> OpenApiRouter<AppState> {
         .routes(routes!(write::upload_attachment))
 }
 
+fn lifecycle_routes() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(lifecycle::invalidate_run))
+        .routes(routes!(lifecycle::validate_run))
+        .routes(routes!(lifecycle::delete_run))
+}
+
 fn ui_only_routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
-        .routes(routes!(ui::invalidate_run))
-        .routes(routes!(ui::validate_run))
-        .routes(routes!(ui::delete_run))
         .routes(routes!(ui::list_tokens, ui::create_token))
         .routes(routes!(ui::revoke_token))
         .routes(routes!(ui::set_alias))
@@ -168,6 +175,7 @@ pub fn machine_api(state: &AppState) -> (Router<AppState>, OpenApiDoc) {
     let v1 = read_routes()
         .route_layer(from_fn_with_state(state.clone(), require_read))
         .merge(annotate_routes().route_layer(from_fn_with_state(state.clone(), require_annotate)))
+        .merge(lifecycle_routes().route_layer(from_fn_with_state(state.clone(), require_delete)))
         .merge(
             write_routes()
                 .route_layer(from_fn_with_state(state.clone(), require_write))
@@ -201,6 +209,7 @@ pub fn machine_api(state: &AppState) -> (Router<AppState>, OpenApiDoc) {
 pub fn ui_api(state: &AppState) -> (Router<AppState>, OpenApiDoc) {
     let v1 = read_routes()
         .merge(annotate_routes())
+        .merge(lifecycle_routes())
         .merge(ui_only_routes())
         .layer(DefaultBodyLimit::max(state.max_body_bytes));
     let (router, mut doc) = OpenApiRouter::with_openapi(BaseDoc::openapi())

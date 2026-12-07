@@ -2271,7 +2271,7 @@
     "/ui/api/v1/runs/{run_id}/delete": {
       "post": {
         "tags": [
-          "ui"
+          "lifecycle"
         ],
         "summary": "Hard-delete a run with all results and attachments (FR-10).",
         "description": "`confirm_run_id` must repeat the run id. Cannot be undone; deleted runs\ncan only be restored from backup.",
@@ -2327,7 +2327,7 @@
     "/ui/api/v1/runs/{run_id}/invalidate": {
       "post": {
         "tags": [
-          "ui"
+          "lifecycle"
         ],
         "summary": "Mark a run invalid with a reason (FR-9).",
         "operationId": "invalidate_run",
@@ -2466,7 +2466,7 @@
     "/ui/api/v1/runs/{run_id}/validate": {
       "post": {
         "tags": [
-          "ui"
+          "lifecycle"
         ],
         "summary": "Mark a run valid again (FR-9).",
         "operationId": "validate_run",
@@ -5945,7 +5945,8 @@
         "enum": [
           "read",
           "annotate",
-          "write"
+          "write",
+          "delete"
         ]
       },
       "Unit": {
@@ -6263,6 +6264,10 @@
     {
       "name": "charts",
       "description": "Analysis across runs: run and check charts, built-in, saved charts and dashboards, export (FR-12 to FR-20, FR-22 to FR-27)"
+    },
+    {
+      "name": "lifecycle",
+      "description": "Invalidate, revalidate and hard-delete runs (FR-9, FR-10): the web UI, and tokens with scope `delete`"
     },
     {
       "name": "ui",

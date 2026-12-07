@@ -112,6 +112,7 @@ pub enum TokenScope {
     Read,
     Annotate,
     Write,
+    Delete,
 }
 
 impl TokenScope {
@@ -122,6 +123,7 @@ impl TokenScope {
             TokenScope::Read => true,
             TokenScope::Annotate => self == TokenScope::Annotate,
             TokenScope::Write => self == TokenScope::Write,
+            TokenScope::Delete => self == TokenScope::Delete,
         }
     }
 }
@@ -133,7 +135,7 @@ mod tests {
     #[test]
     fn scopes_include_read_but_not_each_other() {
         use TokenScope::*;
-        for scope in [Read, Annotate, Write] {
+        for scope in [Read, Annotate, Write, Delete] {
             assert!(scope.allows(Read));
         }
         assert!(Annotate.allows(Annotate));
@@ -142,6 +144,13 @@ mod tests {
         assert!(!Write.allows(Annotate));
         assert!(!Read.allows(Annotate));
         assert!(!Read.allows(Write));
+        // `delete` is its own scope: no other includes it, it includes no
+        // other but `read` (ADR 0029).
+        assert!(Delete.allows(Delete));
+        for scope in [Read, Annotate, Write] {
+            assert!(!scope.allows(Delete));
+            assert!(!Delete.allows(scope) || scope == Read);
+        }
     }
 
     #[test]

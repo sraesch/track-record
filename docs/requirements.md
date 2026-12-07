@@ -86,7 +86,9 @@ This system stores, manages and supports the analysis of benchmark results.
 - **FR-10** Runs can be **hard-deleted** (e.g. test uploads), including their series
   and attachments. Deletion is immediate and requires typing the run ID to confirm.
   Because the system has no user identity (see NFR-2), deletion is available to
-  everyone with UI access. Deleted data can only be recovered from backup (NFR-8).
+  everyone with UI access, and to machine clients with a `delete` token (REST and
+  MCP, which also confirm with the run ID). Deleted data can only be recovered from
+  backup (NFR-8).
 
 ### Querying & analysis
 - **FR-11** Filter by SUT version, time range, shared environment, client device,
@@ -246,12 +248,14 @@ The design is in [ADR 0022](adr/0022-chart-and-dashboard-designer.md).
 
 - **REST API** (OpenAPI-specified): ingestion, retrieval, listing and running
   charts (FR-22), attachments, annotations, aliases.
-- **MCP server:** read + annotate.
+- **MCP server:** read + annotate, plus run invalidation and deletion with a
+  `delete` token.
   - Read: list/search runs, get run details, list and run charts (FR-22), among
     them the built-in comparison and trend (FR-27), evaluate derived metrics, list
     scenarios/metrics/devices.
-  - Write: add/edit tags and annotations only. No uploads, invalidation or
-    deletion, and no saving of charts or dashboards.
+  - Write: add/edit tags and annotations; with a `write` token saving charts and
+    dashboards (FR-26); with a `delete` token invalidating and hard-deleting runs
+    (FR-9, FR-10). No uploads.
 - **Web UI:** run list, run detail (incl. attachments), charts and dashboards with
   their editor (FR-22 to FR-26), among them the built-in comparison, trend and
   series view (FR-27), faceted filtering, annotation editing, management of
@@ -270,9 +274,11 @@ The design is in [ADR 0022](adr/0022-chart-and-dashboard-designer.md).
   - Token scopes: `read`, `annotate` (read + tags/annotations, used by MCP) and
     `write` (ingestion, including the tags a run is created with; through MCP
     also creating, changing, restoring and deleting charts and dashboards,
-    FR-26). Deletion and invalidation of runs are **not** possible with any
-    token; they are only available in the web UI. Listing and running charts
-    and dashboards is possible with every scope.
+    FR-26) and `delete` (invalidating, validating and hard-deleting runs, FR-9,
+    FR-10, through REST and MCP). `annotate`, `write` and `delete` each include
+    `read` but not each other, so no ingestion or annotation token can remove
+    results. Listing and running charts and dashboards is possible with every
+    scope.
   - Tokens are created and revoked in the web UI and stored only as hashes.
 - **NFR-3 Volume:**
   - 1–5 large runs per day, or a few dozen small ones (e.g. one run per variant

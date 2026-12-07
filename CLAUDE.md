@@ -93,9 +93,11 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   Handlers only translate HTTP; logic lives in `service/`, which the MCP
   tools (`src/mcp/`) share.
 - Two ports: the machine port (`/api`, `/mcp`, API tokens) and the UI port
-  (`/ui/api`, no tokens). UI-only operations (invalidate, delete, tokens,
-  aliases, changing, renaming and deleting metrics, saving, renaming and
-  deleting derived metrics) are routed only on the UI port.
+  (`/ui/api`, no tokens). UI-only operations (tokens, aliases, changing,
+  renaming and deleting metrics, saving, renaming and deleting derived
+  metrics) are routed only on the UI port. Invalidating, validating and
+  deleting runs (`api/lifecycle.rs`) are routed on both, on the machine port
+  only for scope `delete` ([ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md)).
 - Results are written with `PUT` on client UUIDs: 201 on create, 200 for an
   identical retry, 409 for different content. One transaction per request.
 - After changing an endpoint, regenerate `backend/openapi/*.json`; a test
@@ -105,7 +107,9 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
 - MCP (`/mcp`, rmcp, stateless) shows tools by token scope: read tools for
   every scope, tag/annotation tools only for `annotate`, the design tools
   that save, restore and delete charts and dashboards only for `write`
-  ([ADR 0028](docs/adr/0028-charts-and-dashboards-saved-through-mcp.md)).
+  ([ADR 0028](docs/adr/0028-charts-and-dashboards-saved-through-mcp.md)),
+  `invalidate_run`, `validate_run` and `delete_run` only for `delete`
+  (ADR 0029).
   `get_chart_spec_reference` returns `docs/rest/chart-spec.md`
   (`include_str!`; the backend image copies it, so it is listed in
   `backend/Dockerfile.dockerignore`). Tool parameters are
@@ -426,6 +430,9 @@ editor is [ADR 0024](docs/adr/0024-node-graph-editor.md); the grid of
 dashboards is [ADR 0023](docs/adr/0023-dashboard-grid.md). Saving charts
 and dashboards through MCP with `write` tokens is
 [ADR 0028](docs/adr/0028-charts-and-dashboards-saved-through-mcp.md).
+Invalidating and deleting runs through REST and MCP with tokens of scope
+`delete` is
+[ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md).
 
 Still open: cache strategy.
 Record design decisions as ADRs in `docs/adr/` (numbered `NNNN-title.md`), not
@@ -533,14 +540,18 @@ in the `adr` skill (`.claude/skills/adr/SKILL.md`).
 - No user identity in the app. Don't add users, roles or annotation authors.
 - `/api` and `/mcp` authenticate with API tokens (stored only as hashes).
   Scopes: `read`, `annotate` (read + tags/annotations), `write` (ingestion,
-  including the tags a run is created with).
-- **Invalidation and deletion must not be reachable with any token**, only from
-  the web UI. The same holds for changing, renaming and deleting metrics and
-  derived metrics. Hard delete requires typing the run ID to confirm.
+  including the tags a run is created with), `delete` (invalidate, validate
+  and hard-delete runs, ADR 0029). `annotate`, `write` and `delete` include
+  `read` but **not each other**: never let another scope invalidate or
+  delete runs.
+- Changing, renaming and deleting metrics and derived metrics must not be
+  reachable with any token, only from the web UI. Hard delete requires the
+  run ID as confirmation, in the UI, REST and MCP alike.
 - MCP is read + tags/annotations (`annotate`) + saving, restoring and
-  deleting charts and dashboards (`write`, FR-26, ADR 0028): no uploads,
-  no invalidation or deletion of runs. Charts and dashboards can be listed
-  and run with every token scope; the machine REST API never saves them.
+  deleting charts and dashboards (`write`, FR-26, ADR 0028) + invalidating
+  and deleting runs (`delete`, ADR 0029): no uploads. Charts and dashboards
+  can be listed and run with every token scope; the machine REST API never
+  saves them.
 
 ## Out of scope
 

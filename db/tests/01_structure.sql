@@ -22,7 +22,7 @@ SELECT enum_has_labels('run_status', ARRAY['running', 'completed', 'failed', 'ab
 SELECT enum_has_labels('run_trigger', ARRAY['nightly', 'manual', 'ci']);
 SELECT enum_has_labels('metric_value_type', ARRAY['float', 'integer', 'boolean']);
 SELECT enum_has_labels('metric_direction', ARRAY['higher_is_better', 'lower_is_better']);
-SELECT enum_has_labels('token_scope', ARRAY['read', 'annotate', 'write']);
+SELECT enum_has_labels('token_scope', ARRAY['read', 'annotate', 'write', 'delete']);
 
 -- Results use client-generated UUIDs (FR-3).
 SELECT col_type_is(t, 'id', 'uuid')

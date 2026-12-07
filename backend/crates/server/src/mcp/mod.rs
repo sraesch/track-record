@@ -8,10 +8,11 @@
 //! - every scope gets the read tools, charts and dashboards included,
 //! - `annotate` also gets the tag and annotation tools,
 //! - `write` also gets the design tools: create, change, restore and delete
-//!   charts and dashboards and read their history (ADR 0028).
+//!   charts and dashboards and read their history (ADR 0028),
+//! - `delete` also gets the lifecycle tools: invalidate, revalidate and
+//!   hard-delete runs (ADR 0029).
 //!
-//! There are no tools for uploads, invalidation or deletion of runs, tokens,
-//! aliases or metric definitions. Every tool calls `service::*`, so aliases,
+//! There are no tools for uploads, tokens, aliases or metric definitions. Every tool calls `service::*`, so aliases,
 //! defaults (invalid runs and warmup samples excluded), validation and the
 //! revision checks of saves are the same as in the REST API.
 
@@ -50,6 +51,7 @@ use crate::service::dashboards::{
     self, CreateDashboard, DashboardVariable, Placement, UpdateDashboard,
 };
 use crate::service::derived::{self, EvaluateRequest, ValidateExpression};
+use crate::service::lifecycle::{self, DeleteRun, InvalidateRun};
 use crate::service::metrics;
 use crate::service::runs::{self, CaseExecutionListQuery, RunFilter};
 
@@ -73,7 +75,12 @@ try it with run_chart) before saving it. Every change names the revision it is \
 based on (`based_on`, the `revision` of get_chart or get_dashboard); a save on an \
 older one fails with `chart_changed` or `dashboard_changed`: read it again and \
 redo the change. Charts and dashboards are shared by everyone, and every save is \
-kept in their history.";
+kept in their history. \
+With a `delete` token, runs can be marked invalid (invalidate_run, with a reason) or \
+valid again (validate_run), and hard-deleted with delete_run, which removes the run \
+with all its results and attachments for good: there is no undo, only a restore \
+from backup. delete_run needs the run id twice (`run_id` and `confirm_run_id`); \
+prefer invalidate_run when the results should only be left out of analysis.";
 
 /// The reference of the chart spec (docs/rest/chart-spec.md), for models
 /// that write specs.
@@ -91,6 +98,7 @@ struct Tools {
     read: ToolRouter<McpServer>,
     annotate: ToolRouter<McpServer>,
     design: ToolRouter<McpServer>,
+    lifecycle: ToolRouter<McpServer>,
 }
 
 /// The `/mcp` service. Host validation is off when `allowed_hosts` is empty:
@@ -100,6 +108,7 @@ pub fn service(state: AppState) -> StreamableHttpService<McpServer, NeverSession
         read: McpServer::read_tools(),
         annotate: McpServer::annotate_tools(),
         design: McpServer::design_tools(),
+        lifecycle: McpServer::lifecycle_tools(),
     });
     let mut config = StreamableHttpServerConfig::default()
         .with_legacy_session_mode(false)
@@ -197,6 +206,22 @@ pub struct CaseExecutionId {
 pub struct RunTag {
     pub run_id: Uuid,
     pub tag: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct InvalidateRunTool {
+    pub run_id: Uuid,
+    /// Why the run is invalid; must not be empty.
+    pub reason: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DeleteRunTool {
+    pub run_id: Uuid,
+    /// Must repeat `run_id` to confirm the deletion.
+    pub confirm_run_id: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -1036,6 +1061,77 @@ impl McpServer {
     }
 }
 
+// Run lifecycle tools (scope `delete`, ADR 0029) ------------------------------------
+
+#[tool_router(router = lifecycle_tools, vis = "pub(crate)")]
+impl McpServer {
+    #[tool(
+        description = "Mark a run invalid with a reason (FR-9). Invalid runs stay stored \
+                       and are left out of analysis unless asked for. Marking an invalid \
+                       run invalid again replaces the reason.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true
+        )
+    )]
+    async fn invalidate_run(
+        &self,
+        Parameters(p): Parameters<InvalidateRunTool>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let req = InvalidateRun { reason: p.reason };
+        respond(
+            lifecycle::invalidate(&self.state.pool, p.run_id, &req)
+                .await
+                .map(|()| json!({ "run_id": p.run_id, "is_valid": false })),
+        )
+    }
+
+    #[tool(
+        description = "Mark a run valid again (FR-9).",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true
+        )
+    )]
+    async fn validate_run(
+        &self,
+        Parameters(p): Parameters<RunId>,
+    ) -> Result<CallToolResult, ErrorData> {
+        respond(
+            lifecycle::validate(&self.state.pool, p.run_id)
+                .await
+                .map(|()| json!({ "run_id": p.run_id, "is_valid": true })),
+        )
+    }
+
+    #[tool(
+        description = "Hard-delete a run with all its case executions, samples, series \
+                       and attachments (FR-10). Cannot be undone; the run can only be \
+                       restored from backup. `confirm_run_id` must repeat `run_id`. To \
+                       only leave a run out of analysis, use invalidate_run instead.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false
+        )
+    )]
+    async fn delete_run(
+        &self,
+        Parameters(p): Parameters<DeleteRunTool>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let req = DeleteRun {
+            confirm_run_id: p.confirm_run_id,
+        };
+        respond(
+            lifecycle::delete(&self.state, p.run_id, &req)
+                .await
+                .map(|()| json!({ "deleted": p.run_id })),
+        )
+    }
+}
+
 impl McpServer {
     /// The tools a token with `scope` may use, sorted by name.
     fn visible_tools(&self, scope: TokenScope) -> Vec<Tool> {
@@ -1045,6 +1141,9 @@ impl McpServer {
         }
         if scope.allows(TokenScope::Write) {
             tools.extend(self.tools.design.list_all());
+        }
+        if scope.allows(TokenScope::Delete) {
+            tools.extend(self.tools.lifecycle.list_all());
         }
         tools.sort_by(|a, b| a.name.cmp(&b.name));
         tools
@@ -1079,6 +1178,7 @@ impl ServerHandler for McpServer {
             .get(name)
             .or_else(|| self.tools.annotate.get(name))
             .or_else(|| self.tools.design.get(name))
+            .or_else(|| self.tools.lifecycle.get(name))
             .cloned()
     }
 
@@ -1100,6 +1200,10 @@ impl ServerHandler for McpServer {
         if self.tools.design.has_route(&name) && scope.allows(TokenScope::Write) {
             let call = ToolCallContext::new(self, request, context);
             return self.tools.design.call(call).await;
+        }
+        if self.tools.lifecycle.has_route(&name) && scope.allows(TokenScope::Delete) {
+            let call = ToolCallContext::new(self, request, context);
+            return self.tools.lifecycle.call(call).await;
         }
         // Tools the token may not use do not exist for it.
         Err(ErrorData::invalid_params(

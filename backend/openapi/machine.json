@@ -1932,6 +1932,117 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/delete": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "Hard-delete a run with all results and attachments (FR-10).",
+        "description": "`confirm_run_id` must repeat the run id. Cannot be undone; deleted runs\ncan only be restored from backup.",
+        "operationId": "delete_run",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Confirmation does not match",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/invalidate": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "Mark a run invalid with a reason (FR-9).",
+        "operationId": "invalidate_run",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvalidateRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/tags/{tag}": {
       "put": {
         "tags": [
@@ -1996,6 +2107,41 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/validate": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "Mark a run valid again (FR-9).",
+        "operationId": "validate_run",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -3850,6 +3996,19 @@
           }
         }
       },
+      "DeleteRun": {
+        "type": "object",
+        "required": [
+          "confirm_run_id"
+        ],
+        "properties": {
+          "confirm_run_id": {
+            "type": "string",
+            "description": "Must repeat the run id to confirm the deletion."
+          }
+        },
+        "additionalProperties": false
+      },
       "DerivedMetric": {
         "type": "object",
         "description": "A derived metric (FR-17). It has one definition, which can be changed.",
@@ -4139,6 +4298,19 @@
             "format": "uuid"
           }
         }
+      },
+      "InvalidateRun": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the run is invalid."
+          }
+        },
+        "additionalProperties": false
       },
       "KeyValue": {
         "type": "object",
@@ -5646,6 +5818,10 @@
     {
       "name": "charts",
       "description": "Analysis across runs: run and check charts, built-in, saved charts and dashboards, export (FR-12 to FR-20, FR-22 to FR-27)"
+    },
+    {
+      "name": "lifecycle",
+      "description": "Invalidate, revalidate and hard-delete runs (FR-9, FR-10): the web UI, and tokens with scope `delete`"
     }
   ]
 }
