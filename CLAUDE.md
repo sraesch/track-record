@@ -10,6 +10,15 @@ derived metrics). [docs/requirements.md](docs/requirements.md) is the source of
 truth for scope. Cite requirement IDs (`FR-n`, `NFR-n`) in commits, PRs and
 design notes when a change implements or affects one.
 
+**Changelogs:** every change adds or updates its entry under
+`## [Unreleased]` in `CHANGELOG.md`, in the same commit, also when
+`frontend/APP_CHANGELOG.md` is updated too. `CHANGELOG.md` is the complete,
+technical record (Keep a Changelog sections, requirement IDs, ADRs, issues,
+endpoints and files); `APP_CHANGELOG.md` is the short, user-facing version
+for the About page and gets only what users of the web UI notice, in their
+words (style in the `release` skill). A fix to something not yet released
+goes into that feature's entry, not under `### Fixed`.
+
 **Status:** database schema, tests and database image exist
 ([db/](db/README.md)). The Rust backend ([backend/](backend/README.md)) has
 ingestion, retrieval, tags/annotations, aliases, tokens, the UI-only
