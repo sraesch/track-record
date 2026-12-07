@@ -12,8 +12,9 @@ this text and the OpenAPI document disagree, the OpenAPI document wins;
 please fix the text.
 
 The web UI uses a second API, `/ui/api/v1`, on the UI port. It has the same
-read, tag and annotation endpoints plus the operations that are reserved for
-the web UI (invalidating and deleting runs, API tokens, aliases, changing,
+read, tag and annotation endpoints, invalidating and deleting runs (here only
+with a `delete` token), plus the operations that are reserved for
+the web UI (API tokens, aliases, changing,
 renaming and deleting metrics and derived metrics, and saving, restoring
 and deleting charts and dashboards and reading their history). That API is
 not covered here.
@@ -27,6 +28,7 @@ not covered here.
 | [Concepts](concepts.md) | The data model: runs, case executions, samples, metrics, test cases, aliases |
 | [Ingestion](ingestion.md) | Uploading results: runs, case executions, samples, series, attachments |
 | [Runs and results](runs.md) | Reading runs, case executions, series points and attachments |
+| [Invalidating and deleting runs](lifecycle.md) | Marking runs invalid or valid again, hard delete (scope `delete`) |
 | [Definitions](definitions.md) | Suites, scenarios, test cases, metrics, units, devices, environments, SUT versions, assets, aliases |
 | [Tags and annotations](annotations.md) | Tags on runs and test cases, free-text annotations |
 | [Derived metrics](derived-metrics.md) | Listing, validating and evaluating derived metrics; the expression language |

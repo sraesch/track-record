@@ -13,6 +13,20 @@ change that they can see.
 
 ### Added
 
+- Token scope `delete` for invalidating, validating and hard-deleting runs
+  through the machine API and MCP (FR-9, FR-10, NFR-2,
+  [ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md)).
+  Migration `0015_token_scope_delete.sql` adds it to `token_scope`; like
+  `annotate` and `write` it includes `read` and no other scope. The machine
+  port routes `POST /api/v1/runs/{run_id}/invalidate`, `/validate` and
+  `/delete` (the handlers moved from `api/ui.rs` to `api/lifecycle.rs`, tag
+  `lifecycle`, served on both ports), and MCP lists `invalidate_run`,
+  `validate_run` and `delete_run` for `delete` tokens. Deletion still needs
+  `confirm_run_id`. Tests in `tests/access.rs`, `tests/mcp.rs` and
+  `tests/lifecycle.rs` (a delete on the machine port removes the run's
+  attachment files and rows and keeps those of other runs). Documented in
+  [docs/rest/lifecycle.md](docs/rest/lifecycle.md); the token page offers the
+  new scope.
 - Relative run selection in the run filter (FR-11,
   [#25](https://github.com/sraesch/track-record/issues/25)):
   `started_within_days`, `latest_runs`, `since_tag` and `since_sut_tag`, so

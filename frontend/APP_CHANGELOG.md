@@ -125,6 +125,10 @@
 - An AI agent connected through MCP with a **Write** token can create,
   change, restore and delete charts and dashboards. Its saves appear in
   their history like yours.
+- New token scope **Delete**: scripts and AI agents with such a token can
+  mark runs invalid or valid again and delete runs, as you can in the run
+  detail. Deleting still needs the run ID repeated, and no other token can
+  do it.
 
 ### Fixes
 

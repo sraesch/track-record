@@ -112,6 +112,14 @@ pub async fn require_write(
     require(state, TokenScope::Write, request, next).await
 }
 
+pub async fn require_delete(
+    State(state): State<AppState>,
+    request: Request,
+    next: Next,
+) -> Result<Response, ApiError> {
+    require(state, TokenScope::Delete, request, next).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

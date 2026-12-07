@@ -1,5 +1,5 @@
-//! Endpoints that exist only on the UI port (behind the auth proxy): run
-//! invalidation and hard delete, token management, alias, metric and
+//! Endpoints that exist only on the UI port (behind the auth proxy): token
+//! management, alias, metric and
 //! derived metric editing, saving charts and dashboards (FR-26).
 //! No API token can reach them (NFR-2).
 
@@ -20,58 +20,8 @@ use crate::service::dashboards::{
 use crate::service::derived::{
     self, RenameDerivedMetric, RenamedDerivedMetric, SaveDerivedMetric, SavedDerivedMetric,
 };
-use crate::service::lifecycle::{self, DeleteRun, InvalidateRun};
 use crate::service::metrics::{self, Metric, RenameMetric, RenamedMetric, SaveMetric};
 use crate::service::tokens::{self, ApiToken, CreateToken, CreatedToken};
-
-/// Mark a run invalid with a reason (FR-9).
-#[utoipa::path(post, path = "/runs/{run_id}/invalidate", tag = "ui",
-    params(("run_id" = Uuid, Path)),
-    request_body = InvalidateRun,
-    responses((status = 204),
-              (status = 404, content_type = "application/problem+json", body = Problem),
-              (status = 422, content_type = "application/problem+json", body = Problem)))]
-pub async fn invalidate_run(
-    State(state): State<AppState>,
-    ApiPath(run_id): ApiPath<Uuid>,
-    ApiJson(req): ApiJson<InvalidateRun>,
-) -> ApiResult<StatusCode> {
-    lifecycle::invalidate(&state.pool, run_id, &req).await?;
-    Ok(StatusCode::NO_CONTENT)
-}
-
-/// Mark a run valid again (FR-9).
-#[utoipa::path(post, path = "/runs/{run_id}/validate", tag = "ui",
-    params(("run_id" = Uuid, Path)),
-    responses((status = 204),
-              (status = 404, content_type = "application/problem+json", body = Problem)))]
-pub async fn validate_run(
-    State(state): State<AppState>,
-    ApiPath(run_id): ApiPath<Uuid>,
-) -> ApiResult<StatusCode> {
-    lifecycle::validate(&state.pool, run_id).await?;
-    Ok(StatusCode::NO_CONTENT)
-}
-
-/// Hard-delete a run with all results and attachments (FR-10).
-///
-/// `confirm_run_id` must repeat the run id. Cannot be undone; deleted runs
-/// can only be restored from backup.
-#[utoipa::path(post, path = "/runs/{run_id}/delete", tag = "ui",
-    params(("run_id" = Uuid, Path)),
-    request_body = DeleteRun,
-    responses((status = 204),
-              (status = 400, description = "Confirmation does not match",
-               content_type = "application/problem+json", body = Problem),
-              (status = 404, content_type = "application/problem+json", body = Problem)))]
-pub async fn delete_run(
-    State(state): State<AppState>,
-    ApiPath(run_id): ApiPath<Uuid>,
-    ApiJson(req): ApiJson<DeleteRun>,
-) -> ApiResult<StatusCode> {
-    lifecycle::delete(&state, run_id, &req).await?;
-    Ok(StatusCode::NO_CONTENT)
-}
 
 /// API tokens (without secrets).
 #[utoipa::path(get, path = "/tokens", tag = "ui", responses((status = 200, body = Vec<ApiToken>)))]

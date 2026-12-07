@@ -1976,7 +1976,7 @@ export interface components {
          *     can reach them: they exist only on the UI port.
          * @enum {string}
          */
-        TokenScope: "read" | "annotate" | "write";
+        TokenScope: "read" | "annotate" | "write" | "delete";
         Unit: {
             name: string;
             quantity: string;

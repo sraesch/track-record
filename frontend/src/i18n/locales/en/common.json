@@ -970,12 +970,14 @@
     "scope": {
       "read": "Read",
       "annotate": "Annotate",
-      "write": "Write"
+      "write": "Write",
+      "delete": "Delete"
     },
     "scopeHelp": {
       "read": "Read results and analyses through the REST API and MCP.",
       "annotate": "Read, and add or remove tags and annotations. For MCP clients.",
-      "write": "Read, and upload results, including the tags a run is created with. Through MCP also create, change and delete charts and dashboards. For the benchmark harness and AI agents that design charts."
+      "write": "Read, and upload results, including the tags a run is created with. Through MCP also create, change and delete charts and dashboards. For the benchmark harness and AI agents that design charts.",
+      "delete": "Read, and mark runs invalid or valid again and delete runs with all their results, through the REST API and MCP. Deleted runs can only be restored from backup. For cleanup jobs; give it out sparingly."
     },
     "status": {
       "active": "Active",
@@ -996,7 +998,7 @@
       "confirm": "Create",
       "nameHelp": "What the token is for, e.g. the client that uses it.",
       "nameInUse": "An active token already has this name. The list cannot tell them apart.",
-      "limits": "A scope cannot be changed later. No token can invalidate or delete runs; that is only possible in this web UI."
+      "limits": "A scope cannot be changed later. Only tokens with scope Delete can invalidate or delete runs; no other scope includes it."
     },
     "created": {
       "title": "Token {{name}} created",
