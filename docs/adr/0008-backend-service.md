@@ -50,9 +50,10 @@ stateless (NFR-1).
 - **Streamable HTTP, stateless, JSON responses** on `/mcp`, behind the same
   token middleware as `/api`. Nothing is kept between requests (NFR-1).
 - **Tools follow the token scope:** read tools for every scope, tag and
-  annotation tools only for `annotate`. `tools/list` shows only what the
-  token may use. No tools for uploads, invalidation, deletion, tokens,
-  aliases or saving definitions.
+  annotation tools only for `annotate`, tools that save charts and
+  dashboards only for `write` ([ADR 0028](0028-charts-and-dashboards-saved-through-mcp.md)).
+  `tools/list` shows only what the token may use. No tools for uploads,
+  invalidation or deletion of runs, tokens, aliases or metric definitions.
 - **Tool parameters are the REST request types** and results the REST
   response bodies, so a request means the same in both. Service errors
   become tool errors with the REST `status`, `code` and `detail`, so the

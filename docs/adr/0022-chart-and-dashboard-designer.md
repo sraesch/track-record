@@ -1,6 +1,6 @@
 # ADR 0022: Chart and dashboard designer
 
-**Status:** proposed · **Date:** 2026-11-27 · partial previews superseded by [ADR 0027](0027-preview-of-a-node-on-demand.md)
+**Status:** proposed · **Date:** 2026-11-27 · partial previews superseded by [ADR 0027](0027-preview-of-a-node-on-demand.md) · saving only in the web UI superseded by [ADR 0028](0028-charts-and-dashboards-saved-through-mcp.md)
 
 ## Context
 
@@ -98,7 +98,9 @@ charts are in the [chart spec](../rest/chart-spec.md).
   dashboards), and `dashboard_chart` keeps a placed chart from being
   deleted.
 - **Running, checking and listing are open to every token scope and MCP;
-  saving, restoring and deleting only to the web UI** (NFR-2).
+  saving, restoring and deleting only to the web UI** (NFR-2). Superseded by
+  [ADR 0028](0028-charts-and-dashboards-saved-through-mcp.md): MCP with a
+  `write` token saves, restores and deletes too.
 - The editor is [ADR 0024](0024-node-graph-editor.md), the dashboard grid
   [ADR 0023](0023-dashboard-grid.md).
 

@@ -975,7 +975,7 @@
     "scopeHelp": {
       "read": "Read results and analyses through the REST API and MCP.",
       "annotate": "Read, and add or remove tags and annotations. For MCP clients.",
-      "write": "Read, and upload results, including the tags a run is created with. For the benchmark harness."
+      "write": "Read, and upload results, including the tags a run is created with. Through MCP also create, change and delete charts and dashboards. For the benchmark harness and AI agents that design charts."
     },
     "status": {
       "active": "Active",

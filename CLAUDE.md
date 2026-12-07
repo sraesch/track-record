@@ -94,7 +94,12 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   (`npm run generate:api` in `frontend/`). For a machine endpoint
   (`/api/v1`), also update its documentation in `docs/rest/`.
 - MCP (`/mcp`, rmcp, stateless) shows tools by token scope: read tools for
-  every scope, tag/annotation tools only for `annotate`. Tool parameters are
+  every scope, tag/annotation tools only for `annotate`, the design tools
+  that save, restore and delete charts and dashboards only for `write`
+  ([ADR 0028](docs/adr/0028-charts-and-dashboards-saved-through-mcp.md)).
+  `get_chart_spec_reference` returns `docs/rest/chart-spec.md`
+  (`include_str!`; the backend image copies it, so it is listed in
+  `backend/Dockerfile.dockerignore`). Tool parameters are
   the REST request types (`schemars::JsonSchema` next to `ToSchema`); service
   errors become tool errors with the REST `code`. Tests in `tests/mcp.rs`.
 - Integration tests use `tests/common` (`app!()`): a fresh database per test
@@ -409,7 +414,9 @@ endpoints. The reference of the spec (frames, attributes, every node and
 setting, evaluation, the built-in charts) is
 [docs/rest/chart-spec.md](docs/rest/chart-spec.md). The library of its node
 editor is [ADR 0024](docs/adr/0024-node-graph-editor.md); the grid of
-dashboards is [ADR 0023](docs/adr/0023-dashboard-grid.md).
+dashboards is [ADR 0023](docs/adr/0023-dashboard-grid.md). Saving charts
+and dashboards through MCP with `write` tokens is
+[ADR 0028](docs/adr/0028-charts-and-dashboards-saved-through-mcp.md).
 
 Still open: cache strategy.
 Record design decisions as ADRs in `docs/adr/` (numbered `NNNN-title.md`), not
@@ -520,11 +527,11 @@ in the `adr` skill (`.claude/skills/adr/SKILL.md`).
   including the tags a run is created with).
 - **Invalidation and deletion must not be reachable with any token**, only from
   the web UI. The same holds for changing, renaming and deleting metrics and
-  derived metrics, and for saving, restoring and deleting charts and
-  dashboards (FR-26). Hard delete requires typing the run ID to confirm.
-- MCP is read + tags/annotations only: no uploads, invalidation or deletion.
-  Charts and dashboards can be listed and run with every token scope, never
-  saved.
+  derived metrics. Hard delete requires typing the run ID to confirm.
+- MCP is read + tags/annotations (`annotate`) + saving, restoring and
+  deleting charts and dashboards (`write`, FR-26, ADR 0028): no uploads,
+  no invalidation or deletion of runs. Charts and dashboards can be listed
+  and run with every token scope; the machine REST API never saves them.
 
 ## Out of scope
 

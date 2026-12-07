@@ -206,11 +206,19 @@ responses). It authenticates with the same API tokens as `/api`:
   dashboards: `list_charts`, `get_chart`, `run_chart` (a saved or built-in
   chart or a spec, the stream collected into one result; analysis runs the
   built-in `trends`, `compare` and `series`), `validate_chart`,
-  `list_dashboards`, `get_dashboard`;
-- an `annotate` token also gets the tag and annotation tools.
+  `list_dashboards`, `get_dashboard`, and `get_chart_spec_reference` (the
+  [chart spec](../docs/rest/chart-spec.md) as Markdown, for agents that
+  write specs);
+- an `annotate` token also gets the tag and annotation tools;
+- a `write` token also gets the design tools
+  ([ADR 0028](../docs/adr/0028-charts-and-dashboards-saved-through-mcp.md)):
+  `create_chart`, `update_chart`, `restore_chart`, `delete_chart`,
+  `list_chart_revisions` and the same for dashboards. A change sends the
+  whole definition and the revision it is based on (`based_on`), as the
+  web UI does.
 
-There are no upload, invalidation or deletion tools, and none that save
-charts or dashboards. Tool parameters are the
+There are no upload tools and none that invalidate or delete runs or
+change tokens, aliases or metric definitions. Tool parameters are the
 REST request bodies, and results are the REST response bodies; `run_chart`
 joins the bodies of `POST /charts/run` and `POST /charts/{chart_id}/run`
 (`chart_id` or `spec`) without `format`. To connect a

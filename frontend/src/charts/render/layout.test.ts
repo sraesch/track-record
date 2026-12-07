@@ -86,6 +86,30 @@ describe('layoutPanels', () => {
     ])
   })
 
+  it('names no frame when each panel has only one', () => {
+    const g = (device: string) => frame({ 'device.name': device }, ['y'], [[1]])
+    const tree = groups(
+      group({ 'device.name': 'a' }, frames(g('a'))),
+      group({ 'device.name': 'b' }, frames(g('b'))),
+    )
+    const panels = layoutPanels(tree, ['panel'], { t })
+    expect(
+      panels.map((p) => p.series.map((s) => [s.name, s.colorIndex])),
+    ).toEqual([[['', 0]], [['', 0]]])
+
+    // One panel with two frames: the frame of the other is still `#1`, so
+    // it has the color of the first frame there.
+    const mixed = groups(
+      group({ 'device.name': 'a' }, frames(g('a'), g('a'))),
+      group({ 'device.name': 'b' }, frames(g('b'))),
+    )
+    expect(
+      layoutPanels(mixed, ['panel'], { t }).map((p) =>
+        p.series.map((s) => s.name),
+      ),
+    ).toEqual([['#1', '#2'], ['#1']])
+  })
+
   it('leaves the attributes of the panel out of the names of lines', () => {
     const tree = groups(
       group({ 'device.name': 'a' }, frames(f('a', 'h264'), f('a', 'av1'))),

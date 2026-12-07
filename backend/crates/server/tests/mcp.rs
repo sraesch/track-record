@@ -1,7 +1,7 @@
 //! MCP server on the machine port: tools per token scope, read tools give the
-//! same results as REST, tag and annotation tools write through the same
-//! services. No upload, invalidation or deletion tools exist, and none that
-//! save charts or dashboards.
+//! same results as REST, tag and annotation tools and the chart and dashboard
+//! design tools (`write`, ADR 0028) write through the same services. No
+//! upload or run invalidation or deletion tools exist.
 
 mod common;
 
@@ -68,6 +68,7 @@ const READ_TOOLS: &[&str] = &[
     "evaluate_derived_metric",
     "get_case_execution",
     "get_chart",
+    "get_chart_spec_reference",
     "get_dashboard",
     "get_run",
     "list_annotations",
@@ -86,6 +87,19 @@ const READ_TOOLS: &[&str] = &[
     "validate_derived_metric",
 ];
 
+const DESIGN_TOOLS: &[&str] = &[
+    "create_chart",
+    "create_dashboard",
+    "delete_chart",
+    "delete_dashboard",
+    "list_chart_revisions",
+    "list_dashboard_revisions",
+    "restore_chart",
+    "restore_dashboard",
+    "update_chart",
+    "update_dashboard",
+];
+
 const ANNOTATE_TOOLS: &[&str] = &[
     "add_run_tag",
     "add_test_case_tag",
@@ -102,17 +116,44 @@ async fn tools_depend_on_the_token_scope() {
 
     let mut expected: Vec<&str> = READ_TOOLS.to_vec();
     expected.sort_unstable();
-    for scope in [TokenScope::Read, TokenScope::Write] {
-        let client = mcp(&app, scope).await;
-        assert_eq!(tool_names(&client).await, expected, "{scope:?}");
+    let client = mcp(&app, TokenScope::Read).await;
+    assert_eq!(tool_names(&client).await, expected);
+
+    // `write` designs charts and dashboards, but has no tag or annotation
+    // tools and no uploads or deletion of runs.
+    let client = mcp(&app, TokenScope::Write).await;
+    let mut expected: Vec<&str> = READ_TOOLS.iter().chain(DESIGN_TOOLS).copied().collect();
+    expected.sort_unstable();
+    let names = tool_names(&client).await;
+    assert_eq!(names, expected);
+    for forbidden in [
+        "upload",
+        "invalidate",
+        "delete_run",
+        "token",
+        "alias",
+        "tag",
+    ] {
+        assert!(
+            !names.iter().any(|n| n.contains(forbidden)),
+            "{forbidden} in {names:?}"
+        );
     }
+    let tools = client.list_all_tools().await.unwrap();
+    let delete = tools.iter().find(|t| t.name == "delete_chart").unwrap();
+    assert_eq!(
+        delete.annotations.as_ref().unwrap().destructive_hint,
+        Some(true)
+    );
+    let create = tools.iter().find(|t| t.name == "create_dashboard").unwrap();
+    assert!(create.input_schema["properties"]["placements"].is_object());
 
     let client = mcp(&app, TokenScope::Annotate).await;
     let mut expected: Vec<&str> = READ_TOOLS.iter().chain(ANNOTATE_TOOLS).copied().collect();
     expected.sort_unstable();
     let names = tool_names(&client).await;
     assert_eq!(names, expected);
-    // MCP is read + tags/annotations only.
+    // `annotate` is read + tags/annotations only.
     for forbidden in [
         "upload",
         "invalidate",
@@ -562,6 +603,228 @@ async fn chart_tools_list_read_run_and_check_charts_with_every_scope() {
         );
         assert_eq!(checked["problems"][0]["node"], "runs");
     }
+}
+
+#[tokio::test]
+async fn design_tools_are_refused_without_write_scope() {
+    let app = app!();
+    for scope in [TokenScope::Read, TokenScope::Annotate] {
+        let client = mcp(&app, scope).await;
+        let args = json!({"title": "Load time", "spec": trend_spec()})
+            .as_object()
+            .unwrap()
+            .clone();
+        let err = client
+            .call_tool(CallToolRequestParams::new("create_chart").with_arguments(args))
+            .await
+            .expect_err("design tool with a {scope:?} token");
+        assert!(err.to_string().contains("not found"), "{err}");
+    }
+    let (_, list) = app.ui_client().get(&app.u("/charts")).await;
+    assert!(
+        list.as_array()
+            .unwrap()
+            .iter()
+            .all(|c| c["builtin"].is_string())
+    );
+}
+
+/// Everything the chart editor and the dashboard page save, through MCP
+/// with a `write` token (ADR 0028), with the same results as the UI port.
+#[tokio::test]
+async fn design_tools_create_change_restore_and_delete_charts_and_dashboards() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    let ui = app.ui_client();
+    let client = mcp(&app, TokenScope::Write).await;
+
+    let reference = call(&client, "get_chart_spec_reference", json!({})).await;
+    assert_eq!(reference["format"], 1);
+    assert!(
+        reference["reference"]
+            .as_str()
+            .unwrap()
+            .contains("## Format 1")
+    );
+
+    // Charts.
+    let chart = call(
+        &client,
+        "create_chart",
+        json!({"title": "Load time", "spec": trend_spec()}),
+    )
+    .await;
+    let chart_id = chart["id"].as_i64().unwrap();
+    assert_eq!(
+        (&chart["revision"], &chart["valid"]),
+        (&json!(1), &json!(true))
+    );
+    let (_, rest) = ui.get(&app.u(&format!("/charts/{chart_id}"))).await;
+    assert_eq!(chart, rest);
+    let run = call(&client, "run_chart", json!({"chart_id": chart_id})).await;
+    assert_eq!(run["node"], "chart", "{run}");
+
+    let err = call_err(
+        &client,
+        "create_chart",
+        json!({"title": "Broken", "spec": {"format": 1, "nodes": [{"id": "a", "type": "nope"}]}}),
+    )
+    .await;
+    assert_eq!(err["code"], "malformed_chart", "{err}");
+    // A valid spec with an unknown metric is saved with its problems.
+    let mut unknown = trend_spec();
+    unknown["nodes"][0]["metric"] = json!("nope");
+    let other = call(
+        &client,
+        "create_chart",
+        json!({"title": "Other", "description": "unknown metric", "spec": unknown}),
+    )
+    .await;
+    assert_eq!(other["valid"], false, "{other}");
+
+    let mut spec = trend_spec();
+    spec["variables"][0]["default"] = json!("release");
+    let changed = call(
+        &client,
+        "update_chart",
+        json!({"chart_id": chart_id, "based_on": 1, "title": "Load time (release)", "spec": spec}),
+    )
+    .await;
+    assert_eq!(changed["revision"], 2);
+    assert_eq!(changed["spec"]["variables"][0]["default"], "release");
+    let err = call_err(
+        &client,
+        "update_chart",
+        json!({"chart_id": chart_id, "based_on": 1, "title": "Stale", "spec": trend_spec()}),
+    )
+    .await;
+    assert_eq!(
+        (&err["status"], &err["code"]),
+        (&json!(409), &json!("chart_changed"))
+    );
+    let err = call_err(
+        &client,
+        "update_chart",
+        json!({"chart_id": "trends", "based_on": 1, "title": "Mine", "spec": trend_spec()}),
+    )
+    .await;
+    assert_eq!(err["code"], "builtin_chart");
+
+    let revisions = call(
+        &client,
+        "list_chart_revisions",
+        json!({"chart_id": chart_id}),
+    )
+    .await;
+    let (_, rest) = ui
+        .get(&app.u(&format!("/charts/{chart_id}/revisions")))
+        .await;
+    assert_eq!(revisions["items"], rest);
+    assert_eq!(revisions["items"][0]["revision"], 2);
+    let restored = call(
+        &client,
+        "restore_chart",
+        json!({"chart_id": chart_id, "revision": 1, "based_on": 2}),
+    )
+    .await;
+    assert_eq!(
+        (&restored["revision"], &restored["title"]),
+        (&json!(3), &json!("Load time"))
+    );
+    let err = call_err(
+        &client,
+        "restore_chart",
+        json!({"chart_id": chart_id, "revision": 1, "based_on": 2}),
+    )
+    .await;
+    assert_eq!(err["code"], "chart_changed");
+
+    // Dashboards.
+    let placements = json!([
+        {"chart": {"id": chart_id}, "layout": {"x": 0, "y": 0, "w": 6, "h": 4},
+         "variables": {"branch": {"var": "branch"}}},
+        {"chart": {"builtin": "trends"}, "layout": {"x": 6, "y": 0, "w": 6, "h": 4},
+         "variables": {"metric": "load_time"}}
+    ]);
+    let dashboard = call(
+        &client,
+        "create_dashboard",
+        json!({"title": "Overview",
+               "variables": [{"name": "branch", "type": "text", "default": "main"}],
+               "placements": placements}),
+    )
+    .await;
+    let dashboard_id = dashboard["id"].as_i64().unwrap();
+    assert_eq!(dashboard["problems"], json!([]), "{dashboard}");
+    let (_, rest) = ui.get(&app.u(&format!("/dashboards/{dashboard_id}"))).await;
+    assert_eq!(dashboard, rest);
+    let err = call_err(
+        &client,
+        "create_dashboard",
+        json!({"title": "Missing", "placements": [
+            {"chart": {"id": 999}, "layout": {"x": 0, "y": 0, "w": 1, "h": 1}}]}),
+    )
+    .await;
+    assert_eq!(err["code"], "reference_not_found", "{err}");
+
+    // A placed chart cannot be deleted.
+    let err = call_err(&client, "delete_chart", json!({"chart_id": chart_id})).await;
+    assert_eq!(err["code"], "chart_in_use");
+
+    let changed = call(
+        &client,
+        "update_dashboard",
+        json!({"dashboard_id": dashboard_id, "based_on": 1, "title": "Empty"}),
+    )
+    .await;
+    assert_eq!(changed["revision"], 2);
+    assert_eq!(changed["placements"], json!([]));
+    let err = call_err(
+        &client,
+        "update_dashboard",
+        json!({"dashboard_id": dashboard_id, "based_on": 1, "title": "Stale"}),
+    )
+    .await;
+    assert_eq!(err["code"], "dashboard_changed");
+
+    let revisions = call(
+        &client,
+        "list_dashboard_revisions",
+        json!({"dashboard_id": dashboard_id}),
+    )
+    .await;
+    let (_, rest) = ui
+        .get(&app.u(&format!("/dashboards/{dashboard_id}/revisions")))
+        .await;
+    assert_eq!(revisions["items"], rest);
+    let restored = call(
+        &client,
+        "restore_dashboard",
+        json!({"dashboard_id": dashboard_id, "revision": 1, "based_on": 2}),
+    )
+    .await;
+    assert_eq!(restored["revision"], 3);
+    assert_eq!(restored["placements"], placements);
+
+    let deleted = call(
+        &client,
+        "delete_dashboard",
+        json!({"dashboard_id": dashboard_id}),
+    )
+    .await;
+    assert_eq!(deleted, json!({"deleted": dashboard_id}));
+    let (status, _) = ui.get(&app.u(&format!("/dashboards/{dashboard_id}"))).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let deleted = call(&client, "delete_chart", json!({"chart_id": chart_id})).await;
+    assert_eq!(deleted, json!({"deleted": chart_id}));
+    let (status, _) = ui.get(&app.u(&format!("/charts/{chart_id}"))).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let err = call_err(&client, "delete_chart", json!({"chart_id": chart_id})).await;
+    assert_eq!(err["code"], "not_found");
+    let err = call_err(&client, "delete_chart", json!({"chart_id": "trends"})).await;
+    assert_eq!(err["code"], "builtin_chart");
 }
 
 /// Errors after a run started have the shape of every other tool error,

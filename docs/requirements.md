@@ -231,8 +231,8 @@ The design is in [ADR 0022](adr/0022-chart-and-dashboard-designer.md).
 - **FR-25** **Variables and dashboards.** A chart can have variables (e.g. a run
   filter, a metric, a device) that its nodes use. A dashboard arranges charts and
   passes shared variables to them.
-- **FR-26** **Saving and history.** Charts and dashboards are saved in the web UI
-  and shared by everyone with access. Every save keeps the earlier definitions,
+- **FR-26** **Saving and history.** Charts and dashboards are saved in the web UI,
+  or through MCP with a `write` token (NFR-2), and shared by everyone with access. Every save keeps the earlier definitions,
   and an earlier one can be restored. A chart that a dashboard uses cannot be
   deleted.
 - **FR-27** **Built-in charts.** The comparison (FR-16), the trend (FR-18) and the
@@ -268,10 +268,11 @@ The design is in [ADR 0022](adr/0022-chart-and-dashboard-designer.md).
   - **Machine clients (harness, MCP):** a separate ingress path for `/api` and
     `/mcp` bypasses the proxy. The app checks **API tokens** itself.
   - Token scopes: `read`, `annotate` (read + tags/annotations, used by MCP) and
-    `write` (ingestion, including the tags a run is created with). Deletion and
-    invalidation are **not** possible with any token; they are only available in
-    the web UI. The same holds for saving, restoring and deleting charts and
-    dashboards (FR-26). Listing and running them is possible with every scope.
+    `write` (ingestion, including the tags a run is created with; through MCP
+    also creating, changing, restoring and deleting charts and dashboards,
+    FR-26). Deletion and invalidation of runs are **not** possible with any
+    token; they are only available in the web UI. Listing and running charts
+    and dashboards is possible with every scope.
   - Tokens are created and revoked in the web UI and stored only as hashes.
 - **NFR-3 Volume:**
   - 1–5 large runs per day, or a few dozen small ones (e.g. one run per variant

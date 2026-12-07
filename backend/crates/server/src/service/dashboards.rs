@@ -59,7 +59,9 @@ pub struct DashboardRef {
 }
 
 /// The type of a variable (docs/rest/chart-spec.md, "Variables").
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema, schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum VariableType {
     Text,
@@ -90,7 +92,7 @@ impl From<VariableType> for VarType {
 }
 
 /// A variable of a dashboard, declared as a chart declares one.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DashboardVariable {
     /// Letters, digits, `_` and `-`, as in the URL (`?v.<name>=`).
@@ -118,7 +120,7 @@ impl DashboardVariable {
 
 /// The chart of a placement: a saved chart by id, or a built-in chart by
 /// name.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum PlacedChart {
     Id(i64),
@@ -126,7 +128,9 @@ pub enum PlacedChart {
 }
 
 /// Position and size on the grid of the dashboard page, in grid cells.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema, schemars::JsonSchema,
+)]
 #[serde(deny_unknown_fields)]
 pub struct Layout {
     pub x: u32,
@@ -138,7 +142,7 @@ pub struct Layout {
 }
 
 /// A chart on a dashboard. The same chart can be placed more than once.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Placement {
     pub chart: PlacedChart,
@@ -199,7 +203,7 @@ pub struct DashboardRevision {
 }
 
 /// Creates a dashboard.
-#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Deserialize, ToSchema, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CreateDashboard {
     pub title: String,
