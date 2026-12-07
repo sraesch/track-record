@@ -7,6 +7,7 @@ import { ApiError } from '../api/client'
 import type { Chart, ChartSummary } from '../charts/pages/queries'
 import { useCharts } from '../charts/pages/queries'
 import { type VarError, variablesOf } from '../charts/variables/variables'
+import { HelpLink } from '../help/HelpLink'
 import { ConfirmDialog } from '../pages/ConfirmDialog'
 import { PageHeader } from '../pages/PageHeader'
 import { Section } from '../pages/Section'
@@ -270,6 +271,11 @@ export function DashboardEditor({ dashboard: current, back }: Props) {
         before={back}
         actions={
           <Stack row gap={1}>
+            <HelpLink
+              topic="editDashboard"
+              subject={t('nav.items.dashboards')}
+              newTab
+            />
             <Button
               variant="ghost"
               onClick={() => (dirty ? setDiscarding(true) : close())}

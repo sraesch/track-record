@@ -20,5 +20,7 @@ This help explains how.
 
 - [Charts](charts/index.md): build your own charts in the chart editor
   from sources and other nodes.
+- [Dashboards](dashboards.md): put charts side by side and choose their
+  values in one place.
 - [Glossary](glossary.md): the terms that Track Record uses, such as
   frame, metric and sample.

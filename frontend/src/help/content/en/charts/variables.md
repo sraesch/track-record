@@ -248,8 +248,8 @@ values. A chart that is not saved yet has no address.
 
 ## Variables on a dashboard
 
-A dashboard has variables of its own, defined while you edit
-it: a name, a type, **List** and an optional **Default**, as for a chart
+[Dashboards](../dashboards.md) explains dashboards as a whole. A
+dashboard has variables of its own, defined while you edit it: a name, a type, **List** and an optional **Default**, as for a chart
 (dashboard variables cannot be optional). Their form appears at the top of
 the dashboard and works like the one of a chart: **Apply** runs every chart
 again, and the values are kept in the address of the dashboard in the same

@@ -7,6 +7,7 @@ import { HistoryDialog } from '../charts/history/HistoryDialog'
 import { parseId } from '../charts/pages/chartModel'
 import { useUrlValues } from '../charts/variables/useUrlValues'
 import { VariableForm } from '../charts/variables/VariableForm'
+import { HelpLink } from '../help/HelpLink'
 import { EmptyState } from '../pages/EmptyState'
 import { ErrorAlert } from '../pages/ErrorAlert'
 import { PageHeader } from '../pages/PageHeader'
@@ -156,6 +157,7 @@ function DashboardView({
         before={back}
         actions={
           <Stack row gap={1} wrap>
+            <HelpLink topic="dashboards" subject={t('nav.items.dashboards')} />
             <Button icon={Pencil} onClick={edit}>
               {t('dashboards.edit')}
             </Button>

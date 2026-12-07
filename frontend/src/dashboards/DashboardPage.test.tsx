@@ -161,9 +161,16 @@ describe('DashboardPage', () => {
     })
     const user = userEvent.setup()
     const router = renderApp('/dashboards/5?v.branch=dev')
+    expect(await screen.findByRole('link', { name: 'Help: Dashboards' })).toHaveAttribute(
+      'href',
+      '/help/dashboards',
+    )
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     expect(currentQuery(router)).toBe('v.branch=dev&edit=1')
     await screen.findByRole('heading', { name: 'Edit Nightly' })
+    const help = screen.getByRole('link', { name: 'Help: Dashboards' })
+    expect(help).toHaveAttribute('href', '/help/dashboards#edit-a-dashboard')
+    expect(help).toHaveAttribute('target', '_blank')
 
     // Remove Frame rate, add it again, and move it with the fields: into
     // the first column, where Load time makes way for it, and taller.

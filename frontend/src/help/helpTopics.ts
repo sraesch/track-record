@@ -19,6 +19,8 @@ export const helpTopics = {
   start: { page: '' },
   glossary: { page: 'glossary' },
   charts: { page: 'charts' },
+  dashboards: { page: 'dashboards' },
+  editDashboard: { page: 'dashboards', section: 'edit-a-dashboard' },
   sourceNode: { page: 'charts/nodes/source' },
   filterNode: { page: 'charts/nodes/filter' },
   deriveNode: { page: 'charts/nodes/derive' },

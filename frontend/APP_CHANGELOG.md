@@ -121,6 +121,10 @@
   link to the help on variables.
 - The **?** next to the title of **Charts** and of a chart opens the help
   on charts.
+- A help page on **dashboards**: creating one, choosing its values,
+  placing and arranging charts and deciding where each chart takes its
+  values from. The **?** on the dashboards, on a dashboard and while
+  editing one opens it.
 
 ### Administration
 

@@ -209,7 +209,15 @@ change that they can see.
   a page per chart node and on groups and levels, visualizations and
   variables, and help links from every node form and every setting in it
   (FR-11, FR-22) and from the titles of the charts page and of a chart
-  (`charts/pages/ChartsPage.tsx`, `ChartPage.tsx`, topic `charts`). Settings link to their section through a map from node
+  (`charts/pages/ChartsPage.tsx`, `ChartPage.tsx`, topic `charts`). A page
+  on dashboards (`dashboards.md`, FR-25, FR-26: the list, creating,
+  viewing, variables, placing charts and where they take their values
+  from, saving, history) is linked from the list of dashboards, a
+  dashboard and its editor (topics `dashboards` and `editDashboard`, in a
+  new tab while editing); its screenshots come from
+  `scripts/help-screenshots/pages/dashboards.ts`, which answers the
+  dashboard request with a fixed dashboard of built-in charts and so
+  saves nothing. Settings link to their section through a map from node
   type and setting (`frontend/src/charts/editor/forms/help.ts`), which a
   test holds to the help's sections and to the editor's catalogue; the
   Variables tab and a setting bound to a variable link to the page on

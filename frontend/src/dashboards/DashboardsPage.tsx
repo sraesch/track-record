@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { matchesSearch } from '../charts/pages/chartModel'
+import { HelpLink } from '../help/HelpLink'
 import { ConfirmDialog } from '../pages/ConfirmDialog'
 import { EmptyState } from '../pages/EmptyState'
 import { ErrorAlert } from '../pages/ErrorAlert'
@@ -87,13 +88,16 @@ export function DashboardsPage() {
         title={t('nav.items.dashboards')}
         description={t('pages.dashboards.description')}
         actions={
-          <Button
-            variant="primary"
-            icon={Plus}
-            onClick={() => setCreating((c) => ({ open: true, key: c.key + 1 }))}
-          >
-            {t('dashboards.create')}
-          </Button>
+          <span className="ui-inline-row">
+            <HelpLink topic="dashboards" subject={t('nav.items.dashboards')} />
+            <Button
+              variant="primary"
+              icon={Plus}
+              onClick={() => setCreating((c) => ({ open: true, key: c.key + 1 }))}
+            >
+              {t('dashboards.create')}
+            </Button>
+          </span>
         }
       />
       <div className="tr-chart-list-toolbar">
