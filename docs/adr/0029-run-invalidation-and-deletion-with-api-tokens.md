@@ -1,6 +1,6 @@
 # ADR 0029: Run invalidation and deletion with API tokens
 
-**Status:** proposed · **Date:** 2026-12-07
+**Status:** accepted · **Date:** 2026-12-07
 
 ## Context
 

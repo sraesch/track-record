@@ -15,7 +15,8 @@ change that they can see.
 
 - Token scope `delete` for invalidating, validating and hard-deleting runs
   through the machine API and MCP (FR-9, FR-10, NFR-2,
-  [ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md)).
+  [ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md),
+  accepted).
   Migration `0015_token_scope_delete.sql` adds it to `token_scope`; like
   `annotate` and `write` it includes `read` and no other scope. The machine
   port routes `POST /api/v1/runs/{run_id}/invalidate`, `/validate` and
