@@ -92,7 +92,7 @@
       "description": "Define derived metrics in the DSL and change them when needed. They are computed at query time, also for historical runs."
     },
     "aliases": {
-      "description": "Rename or merge device names, parameter values and other dimension values. Aliases apply everywhere."
+      "description": "Rename or merge client device names and parameter values. Aliases apply everywhere, to old and new results."
     },
     "tokens": {
       "description": "API tokens for the benchmark harness and MCP clients. Create and revoke them here."

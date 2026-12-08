@@ -129,6 +129,9 @@
   and revoking tokens, and connecting the harness, scripts and AI
   assistants such as Claude Code. The **?** on the API tokens page and in
   the dialog that shows a new token opens it.
+- A help page on **aliases**: renaming and merging client devices and
+  parameter values, and what changes in runs, filters, trends and charts.
+  The **?** on the Aliases page opens it.
 - The **REST API** documentation is part of the help: every endpoint,
   the expression language of derived metrics and the format of charts.
   The help on charts links to it where it explains the JSON of a node,

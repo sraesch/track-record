@@ -22,6 +22,8 @@ This help explains how.
   from sources and other nodes.
 - [Dashboards](dashboards.md): put charts side by side and choose their
   values in one place.
+- [Aliases](aliases.md): rename or merge client device names and
+  parameter values in all results.
 - [API tokens and MCP](api-tokens.md): let the benchmark harness, scripts
   and AI assistants connect to Track Record.
 - [REST API](../../../../../docs/rest/README.md): the machine API that

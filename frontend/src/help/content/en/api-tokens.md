@@ -36,7 +36,7 @@ A scope cannot be changed later. To give a client more or less, create a
 new token and revoke the old one.
 
 Some things no token can do, whatever its scope: create or revoke
-tokens, set aliases, and change, rename or delete metrics and derived
+tokens, set [aliases](aliases.md), and change, rename or delete metrics and derived
 metrics. They are only possible in the web UI.
 
 ## Create a token

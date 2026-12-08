@@ -294,7 +294,8 @@ GET /api/v1/aliases
 Aliases with their current target (FR-14), by dimension and source. An
 alias maps a client device name or a parameter value to another one, so
 that results uploaded under both form one trend. Aliases are set in the web
-UI and versioned; this endpoint shows the latest version of each.
+UI ([Aliases](../../frontend/src/help/content/en/aliases.md) in the help) and versioned; this endpoint shows the
+latest version of each.
 
 Response: `Alias`[]:
 

@@ -177,8 +177,9 @@ meet the other conditions, so the source in the screenshots above reads the
 - **Corrected case executions**: when a case execution was measured again,
   only the latest measurement counts.
 
-Device names and parameter values are read **after aliases**, so a renamed
-device is one device in the chart.
+Device names and parameter values are read **after
+[aliases](../../aliases.md)**, so a renamed device is one device in the
+chart.
 
 ### Unit and unit of x
 

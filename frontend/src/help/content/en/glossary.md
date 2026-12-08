@@ -8,6 +8,13 @@ The terms that track-record uses, in alphabetical order. How the REST
 API names the stored results (runs, case executions, samples, series) is
 in its [Concepts](../../../../../docs/rest/concepts.md).
 
+## Alias
+
+Another name for an uploaded client device name or parameter value, which
+all results show instead, for example after a device was renamed. Results
+of both names then form one device or one value. See
+[Aliases](aliases.md).
+
 ## Attribute
 
 A named value that says where a [frame](#frame) or a point comes from,

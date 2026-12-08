@@ -242,7 +242,17 @@ change that they can see.
   dashboards, glossary and API tokens pages link the REST pages that
   belong to them, and the REST README, chart spec and concepts link back.
   The **Edit as JSON** dialog of the chart editor links the chart spec
-  (topic `chartSpec`, new tab). Vite may read `docs/rest/`
+  (topic `chartSpec`, new tab). A page on aliases (`aliases.md`, FR-14,
+  FR-7: the list, adding, changing, removing and setting again, the types
+  of parameter values, what an alias changes in names, filters, cases,
+  trends and charts, chains, the REST API) is linked from the title of the
+  Aliases page (topic `aliases`), the start page, the glossary (new entry
+  Alias), the source node and the API tokens page, and from
+  `docs/rest/definitions.md`; its screenshots
+  (`scripts/help-screenshots/pages/aliases.ts`) answer the alias list
+  with the two seeded aliases and save nothing. The description of the
+  Aliases page no longer promises "other dimension values": aliases cover
+  client devices and parameters. Vite may read `docs/rest/`
   (`server.fs.allow`), and the frontend image is built from the
   repository root (`docker build --file frontend/Dockerfile .`,
   `frontend/Dockerfile.dockerignore` instead of `frontend/.dockerignore`;
