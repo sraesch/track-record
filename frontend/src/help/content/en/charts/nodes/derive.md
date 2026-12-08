@@ -56,7 +56,8 @@ Letters, digits and `_`, starting with a letter, such as `usable` or
 ### Expression
 
 The expression uses the same language as [derived
-metrics](../../derived-metrics/dsl.md): numbers, `+`, `-`, `*`, `/`, `^`,
+metrics](../../../../../../../docs/rest/derived-metrics.md#expression-language):
+numbers, `+`, `-`, `*`, `/`, `^`,
 parentheses and a few functions. Its names are **numeric attributes** of
 the frame:
 
@@ -175,6 +176,9 @@ The settings of a derive take no variables.
   "unit": "MB/s"
 }
 ```
+
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
 
 ## Next steps
 

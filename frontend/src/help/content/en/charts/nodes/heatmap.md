@@ -85,6 +85,9 @@ units of the axes take a text variable. See [Variables](../variables.md).
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#visualizations)
+describes the JSON of all visualizations, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Table](table.md) with **Across** lists a value over two dimensions as

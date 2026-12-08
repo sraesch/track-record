@@ -147,6 +147,9 @@ With a family and an exception:
   "by": ["case"], "except": ["param.bandwidth"] }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Flatten](flatten.md) removes levels again.

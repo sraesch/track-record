@@ -90,10 +90,16 @@ describe('help', () => {
     expect(await screen.findByRole('heading', { name: 'Nothing found for “zzzzqqq”. Try fewer or shorter words.' })).toBeInTheDocument()
   })
 
-  it('marks links to pages not written yet', async () => {
-    renderApp('/help/charts/nodes/source')
-    const link = (await screen.findAllByRole('link', { name: 'derived metrics' }))[0]!
-    expect(link).toHaveClass('tr-help-missing')
+  it('shows the REST API documentation from docs/rest', async () => {
+    renderApp('/help/rest-api/lifecycle')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Invalidating and deleting runs' }),
+    ).toBeInTheDocument()
+    const breadcrumbs = screen.getByRole('navigation', { name: 'Where this page is in the help' })
+    expect(within(breadcrumbs).getByRole('link', { name: 'REST API' })).toHaveAttribute(
+      'href',
+      '/help/rest-api',
+    )
   })
 
   it('says when a page is not written yet', async () => {

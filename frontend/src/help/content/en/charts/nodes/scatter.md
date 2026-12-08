@@ -86,6 +86,9 @@ variable. See [Variables](../variables.md).
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#visualizations)
+describes the JSON of all visualizations, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Line chart](line.md) joins the points of each frame.

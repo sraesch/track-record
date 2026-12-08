@@ -121,6 +121,9 @@ and `target` is left out for frames:
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Select latest](select-latest.md) keeps the frames of the latest runs.

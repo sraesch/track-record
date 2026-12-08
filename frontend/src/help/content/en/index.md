@@ -24,5 +24,8 @@ This help explains how.
   values in one place.
 - [API tokens and MCP](api-tokens.md): let the benchmark harness, scripts
   and AI assistants connect to Track Record.
+- [REST API](../../../../../docs/rest/README.md): the machine API that
+  the benchmark harness uploads through and scripts read from, and the
+  format of charts.
 - [Glossary](glossary.md): the terms that Track Record uses, such as
   frame, metric and sample.

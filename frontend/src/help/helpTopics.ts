@@ -23,6 +23,8 @@ export const helpTopics = {
   editDashboard: { page: 'dashboards', section: 'edit-a-dashboard' },
   apiTokens: { page: 'api-tokens' },
   connectClient: { page: 'api-tokens', section: 'connect-a-client' },
+  restApi: { page: 'rest-api' },
+  chartSpec: { page: 'rest-api/chart-spec' },
   sourceNode: { page: 'charts/nodes/source' },
   filterNode: { page: 'charts/nodes/filter' },
   deriveNode: { page: 'charts/nodes/derive' },

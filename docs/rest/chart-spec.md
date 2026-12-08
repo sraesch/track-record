@@ -5,7 +5,9 @@ reads it: the data that flows through a graph, every node and setting, how
 a run evaluates it, the built-in charts, saved charts and dashboards, and
 the values of variables in a URL. Why it is built this way is
 [ADR 0022](../adr/0022-chart-and-dashboard-designer.md); the endpoints that
-run, check and list charts are in [Charts](charts.md).
+run, check and list charts are in [Charts](charts.md). How to build charts
+in the web UI, node by node, is in the help:
+[Charts](../../frontend/src/help/content/en/charts/index.md).
 
 ## Frames, points and groups
 

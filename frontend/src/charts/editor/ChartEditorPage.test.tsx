@@ -351,6 +351,10 @@ describe('chart editor', () => {
     renderApp('/charts/new')
     await user.click(await screen.findByRole('button', { name: 'Edit as JSON' }))
     const dialog = screen.getByRole('dialog', { name: 'Spec as JSON' })
+    // The format is in the chart spec, opened in a new tab to keep the text.
+    const help = within(dialog).getByRole('link', { name: 'Help: Chart spec' })
+    expect(help).toHaveAttribute('href', '/help/rest-api/chart-spec')
+    expect(help).toHaveAttribute('target', '_blank')
     const text = within(dialog).getByLabelText(/^Spec/)
     await user.clear(text)
     await enterText(user, text, '{"nodes": [{"id": "a", "type": "nope"}]}')

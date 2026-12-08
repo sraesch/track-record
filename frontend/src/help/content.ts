@@ -10,6 +10,13 @@
 // A page may start with front matter (`order:` sorts it among its siblings,
 // `title:` overrides its first heading). Everything here is pure, so the
 // links of every page can be checked in a test.
+//
+// Folders of the repository outside content/ are shown too, without a
+// copy (`mountedFolders`): the REST API documentation in docs/rest/ is
+// /help/rest-api. Links are resolved in the repository, as GitHub does, so
+// a link from a help page to ../../../../../docs/rest/runs.md leads to
+// /help/rest-api/runs, and one to a file the help does not show (an ADR)
+// opens on GitHub.
 
 import type { ThemeName } from '@graphite/react'
 import { helpRoot } from './helpTopics'
@@ -18,6 +25,12 @@ export { helpRoot, helpUrl } from './helpTopics'
 
 const markdownFiles: Record<string, string> = import.meta.glob(
   './content/**/*.md',
+  { query: '?raw', import: 'default', eager: true },
+)
+
+// The Markdown of the mounted folders, keyed by their path from here.
+const mountedMarkdown: Record<string, string> = import.meta.glob(
+  '../../../docs/rest/*.md',
   { query: '?raw', import: 'default', eager: true },
 )
 
@@ -42,6 +55,12 @@ export type HelpPage = {
   path: string
   /** Its file under content/<language>/, e.g. "charts/nodes/source.md". */
   file: string
+  /**
+   * Its file in the repository, e.g.
+   * "frontend/src/help/content/en/charts/nodes/source.md" or
+   * "docs/rest/runs.md"; links are resolved from there.
+   */
+  source: string
   title: string
   order: number
   /** The Markdown to render: without front matter and the title heading. */
@@ -207,11 +226,49 @@ export function splitSections(content: string): HelpSection[] {
     .filter((section) => section.title !== '' || section.text !== '')
 }
 
-/** The page path of a file: "charts/index.md" → "charts", "index.md" → "". */
+/**
+ * The page path of a file: "charts/index.md" → "charts", "index.md" → "".
+ * A README.md is the index of its folder, as on GitHub.
+ */
 export function pagePath(file: string): string {
   const path = file.replace(/\.md$/, '')
-  if (path === 'index') return ''
-  return path.replace(/\/index$/, '')
+  if (path === 'index' || path === 'README') return ''
+  return path.replace(/\/(index|README)$/, '')
+}
+
+// --- Where files are -------------------------------------------------------------
+
+/** Where links that leave the help open: the files on GitHub, as released. */
+export const sourceRepository = 'https://github.com/sraesch/track-record/blob/main/'
+
+/** The folder of the pages of a language in the repository. */
+export const contentSource = (language: string) => `frontend/src/help/content/${language}/`
+
+/** A folder of the repository that the help shows below a path of its own. */
+export type MountedFolder = {
+  /** The folder in the repository, e.g. "docs/rest/". */
+  source: string
+  /** Where its files are in the help, e.g. "rest-api/". */
+  at: string
+  /** Title and order of its index page among the top pages. */
+  title: string
+  order: number
+}
+
+/**
+ * The folders shown in every language. Their pages have no front matter
+ * (GitHub would show it): they are ordered as their index page links them.
+ */
+export const mountedFolders: readonly MountedFolder[] = [
+  { source: 'docs/rest/', at: 'rest-api/', title: 'REST API', order: 40 },
+]
+
+/** The file in the help of a file of the repository, or undefined if the help does not show it. */
+export function helpFileOf(source: string): string | undefined {
+  const content = /^frontend\/src\/help\/content\/[^/]+\/(.*)$/.exec(source)
+  if (content) return content[1]
+  const mounted = mountedFolders.find((folder) => source.startsWith(folder.source))
+  return mounted && mounted.at + source.slice(mounted.source.length)
 }
 
 /** "derived-metrics" → "Derived metrics", for folders without an index.md. */
@@ -220,8 +277,15 @@ function humanize(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/** One page from its file (relative to content/<language>/) and Markdown. */
-export function parsePage(file: string, markdown: string): HelpPage {
+/**
+ * One page from its file (relative to content/<language>/) and Markdown;
+ * `source` is its file in the repository.
+ */
+export function parsePage(
+  file: string,
+  markdown: string,
+  source = `${contentSource('en')}${file}`,
+): HelpPage {
   const { data, content } = parseFrontMatter(markdown)
   const path = pagePath(file)
   const sections = splitSections(content)
@@ -237,6 +301,7 @@ export function parsePage(file: string, markdown: string): HelpPage {
   return {
     path,
     file,
+    source,
     title,
     order: Number.isFinite(order) && data.order !== undefined && data.order !== '' ? order : Infinity,
     body: startsWithTitle ? content.replace(titleLine[0], '').replace(/^\s+/, '') : content,
@@ -291,7 +356,7 @@ export type HelpLinkTarget =
   /** Another site, or a mail address. */
   | { kind: 'external'; href: string }
 
-/** Resolves "a/../b/./c" against a folder; undefined if it leaves the content root. */
+/** Resolves "a/../b/./c" against a folder; undefined if it leaves the root. */
 function resolvePath(folder: string, relative: string): string | undefined {
   const parts = folder ? folder.split('/') : []
   for (const segment of relative.split('/')) {
@@ -309,12 +374,13 @@ function resolvePath(folder: string, relative: string): string | undefined {
 const folderOf = (file: string) => (file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '')
 
 /**
- * Where a link of a page leads: relative links to `.md` files become help
- * pages (keeping their `#section`), absolute paths views of the app, and
+ * Where a link of a page leads: relative links to `.md` files the help
+ * shows become help pages (keeping their `#section`), other files of the
+ * repository open on GitHub, absolute paths are views of the app, and
  * everything with a scheme stays external.
  */
 export function resolveLink(
-  page: Pick<HelpPage, 'file' | 'path'>,
+  page: Pick<HelpPage, 'source' | 'path'>,
   href: string,
   exists: (path: string) => boolean,
 ): HelpLinkTarget {
@@ -333,9 +399,14 @@ export function resolveLink(
     const path = target.slice(helpRoot.length).replace(/^\/+|\/+$/g, '')
     return { kind: 'page', path, hash, exists: exists(path) }
   }
-  const file = resolvePath(folderOf(page.file), target)
-  if (file === undefined) return { kind: 'page', path: target, hash, exists: false }
-  const path = pagePath(file.endsWith('/') || file === '' ? `${file}index.md` : file)
+  const source = resolvePath(folderOf(page.source), target)
+  if (source === undefined) return { kind: 'page', path: target, hash, exists: false }
+  const folder = target.endsWith('/') || target.endsWith('.') || source === ''
+  const file = helpFileOf(folder ? `${source}/` : source)
+  if (file === undefined || (!folder && !file.endsWith('.md'))) {
+    return { kind: 'external', href: `${sourceRepository}${source}${hashAt < 0 ? '' : `#${hash}`}` }
+  }
+  const path = pagePath(folder ? `${file}index.md` : file)
   return { kind: 'page', path, hash, exists: exists(path) }
 }
 
@@ -359,18 +430,27 @@ export const isDarkImageFile = (file: string) => /\.dark(\.[^./]+)?$/.test(file)
 
 // --- Content by language ----------------------------------------------------------
 
-/** Builds the help of one language from files keyed "./content/<language>/<file>". */
+/**
+ * Builds the help of one language from files keyed
+ * "./content/<language>/<file>", and the mounted folders from files keyed
+ * by their path from here ("../../../docs/rest/runs.md").
+ */
 export function buildContent(
   language: string,
   markdown: Record<string, string>,
   images: Record<string, string>,
+  mounted: Record<string, string> = {},
 ): HelpContent {
   const prefix = `./content/${language}/`
   const pages = new Map<string, HelpPage>()
   for (const [key, text] of Object.entries(markdown)) {
     if (!key.startsWith(prefix)) continue
-    const page = parsePage(key.slice(prefix.length), text)
+    const file = key.slice(prefix.length)
+    const page = parsePage(file, text, `${contentSource(language)}${file}`)
     pages.set(page.path, page)
+  }
+  for (const folder of mountedFolders) {
+    for (const page of mountedPages(folder, mounted)) pages.set(page.path, page)
   }
   return {
     language,
@@ -390,6 +470,31 @@ export function buildContent(
   }
 }
 
+/** The pages of a mounted folder, ordered as its index page links them. */
+function mountedPages(folder: MountedFolder, markdown: Record<string, string>): HelpPage[] {
+  const pages: HelpPage[] = []
+  for (const [key, text] of Object.entries(markdown)) {
+    const source = key.replace(/^(\.\.\/)+/, '')
+    if (!source.startsWith(folder.source)) continue
+    pages.push(parsePage(helpFileOf(source)!, text, source))
+  }
+  const root = folder.at.replace(/\/$/, '')
+  const index = pages.find((page) => page.path === root)
+  if (index) {
+    index.title = folder.title
+    index.order = folder.order
+    const linked = [...index.body.matchAll(/\]\(([^)\s#]+)/g)].map((match) => {
+      const target = resolveLink(index, match[1] ?? '', () => true)
+      return target.kind === 'page' ? target.path : undefined
+    })
+    for (const page of pages) {
+      const at = linked.indexOf(page.path)
+      if (page !== index && at >= 0) page.order = at
+    }
+  }
+  return pages
+}
+
 /** The languages the help is written in. */
 export const helpLanguages: readonly string[] = [
   ...new Set(Object.keys(markdownFiles).map((key) => key.split('/')[2] ?? '')),
@@ -404,7 +509,7 @@ export function helpContent(language: string): HelpContent {
   const chosen = helpLanguages.includes(base) ? base : fallbackLanguage
   let content = cache.get(chosen)
   if (!content) {
-    content = buildContent(chosen, markdownFiles, imageFiles)
+    content = buildContent(chosen, markdownFiles, imageFiles, mountedMarkdown)
     cache.set(chosen, content)
   }
   return content

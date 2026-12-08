@@ -94,6 +94,9 @@ compare along the x-axis. The units of the axes take a text variable. See
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#visualizations)
+describes the JSON of all visualizations, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Box plot](box.md) shows the spread of all samples instead of one

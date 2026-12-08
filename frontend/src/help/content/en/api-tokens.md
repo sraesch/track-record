@@ -111,7 +111,9 @@ Authorization: Bearer trk_...
 
 A request without a token, or with an unknown or revoked one, is
 rejected as unauthorized. A request that the token's scope does not
-allow is rejected as forbidden.
+allow is rejected as forbidden. The REST API documents the details in
+[Authentication](../../../../../docs/rest/conventions.md#authentication) and
+[Token scopes](../../../../../docs/rest/conventions.md#token-scopes).
 
 Machine clients do not use the address of the web UI. They use the
 **machine address** of your installation, which whoever runs Track
@@ -119,7 +121,9 @@ Record sets up apart from the web UI. Ask them for it. On the local
 stack for development, it is `http://localhost:8089`.
 
 - **REST API**: `<machine address>/api/v1/...`. The harness uploads
-  results here with a **Write** token.
+  results here with a **Write** token, as [Ingestion](../../../../../docs/rest/ingestion.md)
+  describes; the [REST API](../../../../../docs/rest/README.md) lists every endpoint with the
+  scope it needs.
 - **MCP**: `<machine address>/mcp`.
 
 ## Connect an AI assistant through MCP
@@ -182,18 +186,27 @@ The client sees only the tools its token's scope allows:
 | **Write** | Create, change, delete and restore charts and dashboards, and list their revisions. |
 | **Delete** | Mark runs invalid or valid again; delete a run. |
 
+Tool parameters and results are those of the REST API: a tool reads
+and returns what the matching endpoint in the [REST API](../../../../../docs/rest/README.md)
+does. An assistant that writes chart specs reads their format with a tool
+of its own; it is the [chart spec](../../../../../docs/rest/chart-spec.md).
+
 MCP never uploads results; the harness does that through the REST API.
 A chart or dashboard that an assistant saves is saved as a new revision,
 as a save in the web UI is, so you find it in its history and can
 restore an earlier one.
 
 Deleting a run cannot be undone. Even with a **Delete** token, the
-assistant has to repeat the run's ID to confirm. Give such a token only
+assistant has to repeat the run's ID to confirm, as in
+[Invalidating and deleting runs](../../../../../docs/rest/lifecycle.md). Give such a token only
 to an assistant you trust with that, and prefer **Read** or **Annotate**
 for everyday questions.
 
 ## Next steps
 
+- The [REST API](../../../../../docs/rest/README.md) for scripts and the benchmark harness:
+  start with its [Conventions](../../../../../docs/rest/conventions.md) and
+  [Ingestion](../../../../../docs/rest/ingestion.md).
 - [Dashboards](dashboards.md) and [charts](charts/index.md) that an
   assistant with a **Write** token saved appear in the web UI with the
   others.

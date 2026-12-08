@@ -2,7 +2,8 @@
 
 The data model behind the API, in the terms the endpoints use.
 [docs/requirements.md](../requirements.md) is the full specification; the
-`FR-n`/`NFR-n` references point into it.
+`FR-n`/`NFR-n` references point into it. The help's
+[glossary](../../frontend/src/help/content/en/glossary.md) explains the terms of the web UI and its charts.
 
 ```text
 run ─┬─ suite version, SUT version, shared environment, tags, attachments

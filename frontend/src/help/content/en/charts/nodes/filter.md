@@ -169,6 +169,9 @@ The filter of the slow loads, on points:
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Group](group.md) splits the frames that are left, for example by case.

@@ -57,7 +57,8 @@ gets the value when it runs instead of storing it (see
 ### Metric
 
 The metric is an expression of stored [metrics](../../glossary.md#metric) in the same language as
-[derived metrics](../../derived-metrics/dsl.md). It is evaluated **within
+[derived metrics](../../../../../../../docs/rest/derived-metrics.md#expression-language).
+It is evaluated **within
 one sample**: it can combine the measurements and series of that sample, but
 never values of other samples or runs. Typical metrics:
 
@@ -302,6 +303,9 @@ screenshots, with the device as a variable, looks like this:
   }
 }
 ```
+
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#sources)
+describes the JSON of all sources, as the server, the REST API and MCP read it.
 
 ## Next steps
 

@@ -89,6 +89,9 @@ A concatenate has no settings of its own:
 { "id": "samples", "type": "concatenate", "input": "by_pipeline" }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Reduce](reduce.md) turns the joined points into statistics, such as the

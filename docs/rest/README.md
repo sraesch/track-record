@@ -21,6 +21,10 @@ not covered here.
 
 ## Pages
 
+The web UI's help shows these pages too, under **REST API**, in the order
+of this table. Links between them and to the help's pages are relative
+paths in the repository, so they work on GitHub and in the app.
+
 | Page | Contents |
 |---|---|
 | [Conventions](conventions.md) | Authentication and token scopes, formats, ids, idempotency, paging, limits, health checks |
@@ -38,8 +42,10 @@ not covered here.
 
 ## Quick start
 
-Create an API token in the web UI (**API tokens**, or `POST /ui/api/v1/tokens`
-on the UI port). The secret (`trk_...`) is shown once. Then:
+Create an API token in the web UI (**API tokens**, explained in the help
+under [API tokens and MCP](../../frontend/src/help/content/en/api-tokens.md#create-a-token))
+or with `POST /ui/api/v1/tokens` on the UI port. The secret (`trk_...`) is
+shown once. Then:
 
 ```bash
 export TR_URL=https://track-record.example.com   # the machine port or its ingress

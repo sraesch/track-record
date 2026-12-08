@@ -129,6 +129,10 @@
   and revoking tokens, and connecting the harness, scripts and AI
   assistants such as Claude Code. The **?** on the API tokens page and in
   the dialog that shows a new token opens it.
+- The **REST API** documentation is part of the help: every endpoint,
+  the expression language of derived metrics and the format of charts.
+  The help on charts links to it where it explains the JSON of a node,
+  and the **?** in **Edit as JSON** opens the chart format.
 
 ### Administration
 

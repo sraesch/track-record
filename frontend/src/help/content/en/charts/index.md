@@ -73,3 +73,11 @@ The node at the end of a chart draws what reaches it. See
 
 A chart can leave settings open and get their values when it runs, for
 example the device to show. See [Variables](variables.md).
+
+## Charts outside the web UI
+
+Scripts and AI assistants run saved and built-in charts too, and send
+their own specs: through the REST API ([Charts](../../../../../../docs/rest/charts.md)) or
+through MCP ([API tokens and MCP](../api-tokens.md#what-an-assistant-can-do)).
+Charts saved through MCP appear here with the others. The format of a
+chart is the [chart spec](../../../../../../docs/rest/chart-spec.md).

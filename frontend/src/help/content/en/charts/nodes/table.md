@@ -131,6 +131,9 @@ The comparison with marks:
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#visualizations)
+describes the JSON of all visualizations, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Match](match.md) and [Combine](combine.md) pair results with a

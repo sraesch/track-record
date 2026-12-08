@@ -183,6 +183,9 @@ A function is a name, or an object with a parameter for `percentile`:
 
 A reduce without `functions` in the JSON adds only `n` and `n_no_value`.
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Bar chart](bar.md) and [Line chart](line.md) draw the statistics, with

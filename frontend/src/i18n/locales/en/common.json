@@ -1383,6 +1383,7 @@
       "action": "Edit as JSON",
       "title": "Spec as JSON",
       "help": "The graph as the server reads it (ADR 0022). Apply puts it into the editor; save there.",
+      "specHelp": "Chart spec",
       "apply": "Apply",
       "notChart": "This is not a chart: it needs nodes, each with an id and a known type.",
       "duplicateId": "Two nodes have the id {{id}}. Give each node its own id."

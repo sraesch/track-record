@@ -6,11 +6,26 @@ import {
   isDarkImageFile,
   resolveImageFile,
   resolveLink,
+  sourceRepository,
 } from './content'
+
+// Files of the repository that pages may link to (opened on GitHub). The
+// glob is lazy: it lists the files without reading them. A link to a file
+// elsewhere fails until its folder is added here.
+const repositoryFiles = new Set(
+  Object.keys(
+    import.meta.glob([
+      '../../../docs/**/*',
+      '../../../backend/README.md',
+      '../../../backend/openapi/*.json',
+      '../../../deploy/**/README.md',
+    ]),
+  ).map((key) => key.replace(/^(\.\.\/)+/, '')),
+)
 
 // Pages that are linked before they are written; their links are shown
 // dashed. Remove a page from here when it is written.
-const notWrittenYet = new Set(['derived-metrics/dsl'])
+const notWrittenYet = new Set<string>([])
 
 /** The targets of the links and images of a Markdown text, outside code. */
 function targets(markdown: string) {
@@ -37,6 +52,13 @@ describe.each(helpLanguages)('help pages (%s)', (language) => {
       const broken: string[] = []
       for (const href of targets(page.body).links) {
         const target = resolveLink(page, href, (path) => content.pages.has(path))
+        if (target.kind === 'external' && target.href.startsWith(sourceRepository)) {
+          // A file of the repository, opened on GitHub: it has to exist.
+          const file = target.href.slice(sourceRepository.length).replace(/#.*$/, '')
+          if (!repositoryFiles.has(file)) {
+            broken.push(`${href}: no file ${file}`)
+          }
+        }
         if (target.kind !== 'page') continue
         if (!target.exists) {
           if (!notWrittenYet.has(target.path)) broken.push(`${href}: no page ${target.path}`)

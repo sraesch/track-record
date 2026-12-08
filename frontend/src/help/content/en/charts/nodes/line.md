@@ -170,6 +170,9 @@ With marks and annotations, as in the built-in **Trends**:
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#visualizations)
+describes the JSON of all visualizations, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Scatter plot](scatter.md) draws points without joining them.

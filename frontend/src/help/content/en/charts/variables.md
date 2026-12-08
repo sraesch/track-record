@@ -244,7 +244,9 @@ the chart does not run until you correct it: `These values in the URL do
 not fit their variable: confidence. Correct them in the form above.`
 
 A link always shows the **current** definition of the chart with these
-values. A chart that is not saved yet has no address.
+values. A chart that is not saved yet has no address. How each type of
+value is written is in the chart spec, under
+[Values in the URL](../../../../../../docs/rest/chart-spec.md#values-in-the-url).
 
 ## Variables on a dashboard
 
@@ -314,6 +316,9 @@ this page:
   ]
 }
 ```
+
+The [chart spec](../../../../../../docs/rest/chart-spec.md#variables) describes the JSON of
+variables, as the server, the REST API and MCP read it.
 
 ## Next steps
 

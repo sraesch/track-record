@@ -9,6 +9,7 @@ import {
   parsePage,
   resolveImageFile,
   resolveLink,
+  sourceRepository,
   slugify,
   Slugger,
   splitSections,
@@ -90,8 +91,13 @@ describe('pages', () => {
 })
 
 describe('links', () => {
-  const page = { file: 'charts/nodes/source.md', path: 'charts/nodes/source' }
-  const exists = (path: string) => ['glossary', 'charts', 'charts/nodes/source'].includes(path)
+  const page = {
+    file: 'charts/nodes/source.md',
+    source: 'frontend/src/help/content/en/charts/nodes/source.md',
+    path: 'charts/nodes/source',
+  }
+  const exists = (path: string) =>
+    ['glossary', 'charts', 'charts/nodes/source', 'rest-api', 'rest-api/runs'].includes(path)
 
   it('lead to help pages and their sections', () => {
     expect(resolveLink(page, '../../glossary.md#frame', exists)).toEqual({
@@ -116,6 +122,30 @@ describe('links', () => {
     })
   })
 
+  it('lead to the mounted REST API documentation, as on GitHub', () => {
+    expect(
+      resolveLink(page, '../../../../../../../docs/rest/runs.md#list-runs', exists),
+    ).toEqual({ kind: 'page', path: 'rest-api/runs', hash: 'list-runs', exists: true })
+    const rest = { source: 'docs/rest/runs.md', path: 'rest-api/runs' }
+    expect(resolveLink(rest, 'README.md', exists)).toMatchObject({ path: 'rest-api', exists: true })
+    expect(resolveLink(rest, './', exists)).toMatchObject({ path: 'rest-api', exists: true })
+    expect(
+      resolveLink(rest, '../../frontend/src/help/content/en/glossary.md#frame', exists),
+    ).toMatchObject({ kind: 'page', path: 'glossary', hash: 'frame', exists: true })
+  })
+
+  it('open other files of the repository on GitHub', () => {
+    const rest = { source: 'docs/rest/runs.md', path: 'rest-api/runs' }
+    expect(resolveLink(rest, '../adr/0004-database-schema.md#runs', exists)).toEqual({
+      kind: 'external',
+      href: `${sourceRepository}docs/adr/0004-database-schema.md#runs`,
+    })
+    expect(resolveLink(rest, '../../backend/openapi/machine.json', exists)).toEqual({
+      kind: 'external',
+      href: `${sourceRepository}backend/openapi/machine.json`,
+    })
+  })
+
   it('keep views of the app and other sites', () => {
     expect(resolveLink(page, '/charts?x=1', exists)).toEqual({ kind: 'app', to: '/charts?x=1' })
     expect(resolveLink(page, 'https://example.com/a.md', exists)).toEqual({
@@ -133,6 +163,33 @@ describe('links', () => {
 })
 
 describe('content', () => {
+  it('shows mounted folders, ordered as their index links them', () => {
+    const content = buildContent(
+      'en',
+      { './content/en/index.md': '# Help' },
+      {},
+      {
+        '../../../docs/rest/README.md':
+          '# REST API `/api/v1`\n\n| [Runs](runs.md) |\n| [Conventions](conventions.md#ids) |',
+        '../../../docs/rest/conventions.md': '# Conventions\n\n## Ids',
+        '../../../docs/rest/runs.md': '# Runs',
+        '../../../docs/other/x.md': '# Not shown',
+      },
+    )
+    expect(content.pages.get('rest-api')).toMatchObject({
+      title: 'REST API',
+      source: 'docs/rest/README.md',
+    })
+    const rest = content.tree.children.find((node) => node.path === 'rest-api')
+    expect(rest?.children.map((node) => node.title)).toEqual(['Runs', 'Conventions'])
+    expect([...content.pages.keys()].sort()).toEqual([
+      '',
+      'rest-api',
+      'rest-api/conventions',
+      'rest-api/runs',
+    ])
+  })
+
   it('is built per language from the bundled files', () => {
     const content = buildContent(
       'en',

@@ -103,6 +103,9 @@ removed.
 { "id": "flat", "type": "flatten", "input": "by_bandwidth", "levels": "all" }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Groups and levels](../groups-and-levels.md) explains what levels are and

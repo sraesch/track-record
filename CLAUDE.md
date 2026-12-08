@@ -75,7 +75,7 @@ docker buildx build --platform linux/amd64,linux/arm64 --file backend/Dockerfile
 frontend/test.sh                  # frontend: npm ci, oxlint, tsc, vitest, build (needs Node.js 24)
 frontend/test.sh -- App           # selected frontend tests (arguments go to vitest run)
 npm run dev                       # frontend dev server (in frontend/; proxies /ui/api to localhost:8081)
-docker build --tag track-record-frontend frontend   # web UI image (nginx; proxies /ui/api to server:8081)
+docker build --file frontend/Dockerfile --tag track-record-frontend .   # web UI image (from the repo root; nginx, proxies /ui/api to server:8081)
 deploy/local/up.sh                # whole stack on Docker Desktop Kubernetes (build, push, deploy)
 deploy/local/forward.sh           # UI on localhost:8088, machine API on localhost:8089
 deploy/local/down.sh              # remove the local stack and its data
@@ -300,10 +300,15 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
 - The help ([ADR 0025](docs/adr/0025-in-app-help.md), `src/help/`) is
   Markdown in `content/<language>/`; folders are the tree and the file path
   is the URL (`content/en/charts/nodes/source.md` →
-  `/help/charts/nodes/source#run-filter`, GitHub's heading anchors). Link
-  between pages with relative `.md` links so they work on GitHub too; a
-  page linked before it exists goes into `notWrittenYet` in
-  `contentLinks.test.ts`. Views link in with `<HelpLink topic=...>`;
+  `/help/charts/nodes/source#run-filter`, GitHub's heading anchors). The
+  REST API documentation (`docs/rest/`) is shown at `/help/rest-api`
+  without a copy (`mountedFolders` in `content.ts`), ordered as its
+  `README.md` links its pages; so the frontend image builds from the
+  repository root. Link with relative `.md` links between files of the
+  repository so they work on GitHub too (a help page reaches
+  `../../../../../docs/rest/runs.md`); links to other files (ADRs) open on
+  GitHub, and a test checks they exist. A page linked before it exists
+  goes into `notWrittenYet` in `contentLinks.test.ts`. Views link in with `<HelpLink topic=...>`;
   topics are in `helpTopics.ts` (no page content, so cheap to import) and
   a test checks each page and section. Search is MiniSearch (`search.ts`).
   Diagrams are ```` ```mermaid ```` blocks ([ADR 0026](docs/adr/0026-help-diagrams.md)),

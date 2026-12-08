@@ -18,6 +18,12 @@ show them. The help has to be:
   between pages checked by tests,
 - **free for people who never open it**.
 
+The REST API documentation (`docs/rest/`) is Markdown in the same style,
+and its expression language and chart spec are the references that help
+pages about derived metrics and charts need. Copying it into the help
+would mean two texts to keep in step; showing it from where it is needs
+the frontend build to read a folder outside `frontend/`.
+
 Options for search:
 
 - **MiniSearch:** ranking, prefix and fuzzy matching ready-made; about
@@ -33,10 +39,19 @@ Options for search:
   now; another language gets its own folder and falls back to English.
 - **Folders are the hierarchy and the file path is the URL**:
   `content/en/charts/nodes/source.md` is `/help/charts/nodes/source`, and
-  `index.md` is the page of its folder. Nothing else to keep in step.
-- **Headings get GitHub's anchors** and links between pages are relative
-  `.md` links, so the same link works on GitHub and in the app
-  (`/help/glossary#frame`). The search query is in the URL too (FR-21).
+  `index.md` (or `README.md`) is the page of its folder. Nothing else to
+  keep in step.
+- **The REST API documentation is part of the help, without a copy**:
+  `docs/rest/` is shown at `/help/rest-api` in every language, in the
+  order its `README.md` links its pages, so those files need no front
+  matter. The frontend image is built from the repository root for it.
+- **Headings get GitHub's anchors** and links are relative `.md` links
+  between files of the repository, resolved as GitHub does, so the same
+  link works on GitHub and in the app: `../../../../../docs/rest/runs.md`
+  from a help page is `/help/rest-api/runs`, and the REST documentation
+  links help pages the same way. A link to a file the help does not show,
+  such as an ADR, opens on GitHub (`main`). The search query is in the URL
+  too (FR-21).
 - **Views link in by named topics**, kept apart from the pages
   (`helpTopics.ts`), so a link does not load the help. Views where leaving
   would lose work, such as the chart editor, open the help in a new tab.
@@ -57,7 +72,7 @@ Options for search:
   title bar stays.
 - **The help, its index and MiniSearch load lazily** when `/help` opens.
 - **Tests resolve every link and image** of the pages and every topic's page
-  and section. A link to a page not written yet must be listed as such
+  and section, and check that files opened on GitHub exist. A link to a page not written yet must be listed as such
   (`notWrittenYet`) and is shown dashed.
 
 ## Consequences
@@ -74,3 +89,8 @@ Options for search:
   tests catch links inside the app, not links people saved.
 - The help is the same for every deployment and not reachable through the
   API or MCP.
+- The REST API documentation reads as reference for developers, not in
+  the help's tone for users of the web UI. Links from help pages to it
+  are long relative paths, and Vite must be allowed to read `docs/rest/`.
+- A link to an ADR or another file on GitHub shows `main`, which can
+  differ from the running version.

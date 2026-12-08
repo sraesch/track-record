@@ -210,3 +210,6 @@ Such a metric cannot be deleted while a dashboard uses it.
 - [Charts](charts/index.md): build the charts to place on a dashboard.
 - [Variables](charts/variables.md): give a chart variables, so a
   dashboard can pass values to it.
+- [Dashboards in the REST API](../../../../../docs/rest/charts.md#dashboards): read dashboards
+  from scripts. An AI assistant with a **Write** token can also save them
+  through [MCP](api-tokens.md#what-an-assistant-can-do).

@@ -236,6 +236,9 @@ attributes then join the fixed ones. The inputs and
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Combine](combine.md) computes differences, ratios and other

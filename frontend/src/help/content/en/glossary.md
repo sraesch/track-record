@@ -4,7 +4,9 @@ order: 90
 
 # Glossary
 
-The terms that track-record uses, in alphabetical order.
+The terms that track-record uses, in alphabetical order. How the REST
+API names the stored results (runs, case executions, samples, series) is
+in its [Concepts](../../../../../docs/rest/concepts.md).
 
 ## Attribute
 
@@ -90,7 +92,8 @@ A metric has **one definition** that all its results share:
   that has results or that derived metrics use cannot be deleted.
 - Only **raw, measured** values are uploaded. A value computed from them,
   such as `bytes_transferred / load_time`, is a **derived metric**: an
-  expression with a name, which you refer to as `derived.<name>`. An
+  expression with a name, which you refer to as `derived.<name>`, written
+  in the [expression language](../../../../../docs/rest/derived-metrics.md#expression-language). An
   uploaded value is always there, but a derived metric can have **no
   value**, for example the time until a threshold that was never reached.
 

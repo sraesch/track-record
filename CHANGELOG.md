@@ -229,7 +229,24 @@ change that they can see.
   `connect-a-client`); its screenshots
   (`scripts/help-screenshots/pages/api-tokens.ts`) answer the token
   requests with a fixed list and a made-up secret and so create no
-  token. Settings link to their section through a map from node
+  token. The REST API documentation is part of the help, without a copy:
+  `docs/rest/` is shown at `/help/rest-api` (`mountedFolders` in
+  `frontend/src/help/content.ts`), ordered as its `README.md` links its
+  pages, and links are resolved in the repository as on GitHub, so help
+  pages and REST pages link each other by relative path and links to
+  other files (ADRs) open on GitHub; a test checks that those files
+  exist ([ADR 0025](docs/adr/0025-in-app-help.md) updated). The chart node
+  pages link the chart spec from "In the chart's JSON", and their links
+  to a DSL page that was never written now lead to the expression
+  language of `derived-metrics.md`; the start page, charts, variables,
+  dashboards, glossary and API tokens pages link the REST pages that
+  belong to them, and the REST README, chart spec and concepts link back.
+  The **Edit as JSON** dialog of the chart editor links the chart spec
+  (topic `chartSpec`, new tab). Vite may read `docs/rest/`
+  (`server.fs.allow`), and the frontend image is built from the
+  repository root (`docker build --file frontend/Dockerfile .`,
+  `frontend/Dockerfile.dockerignore` instead of `frontend/.dockerignore`;
+  CI, `deploy/local/up.sh` and the docs follow). Settings link to their section through a map from node
   type and setting (`frontend/src/charts/editor/forms/help.ts`), which a
   test holds to the help's sections and to the editor's catalogue; the
   Variables tab and a setting bound to a variable link to the page on

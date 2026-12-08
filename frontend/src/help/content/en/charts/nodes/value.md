@@ -89,6 +89,9 @@ unit takes a text variable. See [Variables](../variables.md).
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#visualizations)
+describes the JSON of all visualizations, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Match](match.md) pairs a result with a reference to compare against.

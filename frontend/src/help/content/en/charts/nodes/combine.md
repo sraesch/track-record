@@ -60,7 +60,8 @@ Each expression adds a column of its **name** to the result. Add one with
 ![Combine with Expressions, and two expressions: difference = a - b.mean without a unit, and relative = (a - b.mean) / b.mean with the unit %](images/combine-expressions.png)
 
 An expression uses the grammar, the operators and the units of
-[derived metrics](../../derived-metrics/dsl.md), but it computes with the
+[derived metrics](../../../../../../../docs/rest/derived-metrics.md#expression-language),
+but it computes with the
 **inputs of the match** instead of metrics:
 
 | Name | Means |
@@ -240,6 +241,9 @@ of each case and run into a median with a band:
 `column` names the column for the functions, for example
 `"column": "mean"`. The whole example of the comparison is on the page
 [Match](match.md).
+
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
 
 ## Next steps
 

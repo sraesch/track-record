@@ -153,6 +153,9 @@ The resample of the screenshots; `interp` is left out for linear:
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Combine](combine.md) computes across the frames of a group, point by
