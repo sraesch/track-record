@@ -252,7 +252,23 @@ change that they can see.
   (`scripts/help-screenshots/pages/aliases.ts`) answer the alias list
   with the two seeded aliases and save nothing. The description of the
   Aliases page no longer promises "other dimension values": aliases cover
-  client devices and parameters. Vite may read `docs/rest/`
+  client devices and parameters. A page on derived metrics
+  (`derived-metrics.md`, FR-17, FR-17a, FR-12a, ADR 0017: the list, a
+  metric's facts, creating one with the check and **Try it**, changing,
+  renaming and deleting, the case execution section, no value and missing,
+  the REST API) is linked from the title of the Derived metrics page
+  (topic `derivedMetrics`), and a page on the expression language
+  (`expression-language.md`, ADR 0009: names, numbers and operators,
+  scalars and series, the functions and their named arguments, units, no
+  value, missing and errors, writing in the app, the problems the check
+  reports, the names of the derive and combine nodes, limits, examples) from
+  the **Reference** panel of every expression field (topic
+  `expressionLanguage`, new tab). The start page, the glossary (new entries
+  Derived metric and Expression), source, derive, combine and variables
+  link them instead of the REST reference, and `docs/rest/derived-metrics.md`
+  links back. Their screenshots (`scripts/help-screenshots/pages/derived-metrics.ts`,
+  `expression-language.ts`) fill in the editor on the seeded data and save
+  nothing. Vite may read `docs/rest/`
   (`server.fs.allow`), and the frontend image is built from the
   repository root (`docker build --file frontend/Dockerfile .`,
   `frontend/Dockerfile.dockerignore` instead of `frontend/.dockerignore`;
@@ -414,6 +430,8 @@ change that they can see.
 
 ### Fixed
 
+- The help of the name of a new derived metric said that it cannot be
+  changed later; it now points to **Rename** (FR-17).
 - A chart whose panels each hold one frame no longer names it `#1` in the
   legend (FR-24): frames that differ in no attribute are numbered only when
   a panel holds more than one.

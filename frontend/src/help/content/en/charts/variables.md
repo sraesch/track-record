@@ -54,7 +54,7 @@ The trash icon next to a variable removes it.
 | **number** | A number. | `0.95` |
 | **yes or no** | A checkbox: on or off. | `true` |
 | **time** | A date and time, typed in your local time. | `2026-11-01T00:00:00Z` |
-| **metric** | A metric expression, as in the metric of a [source](nodes/source.md). The field suggests the names of metrics and derived metrics. | `load_time`, `max(series.fps)` |
+| **metric** | A metric expression in the [expression language](../expression-language.md), as in the metric of a [source](nodes/source.md). The field suggests the names of metrics and derived metrics. | `load_time`, `max(series.fps)` |
 | **run filter** | A whole run filter: a list of conditions, as in a source. | Suite `streaming-nightly`, Latest runs `10` |
 | **attribute** | The name of an attribute or a column. | `device.name`, `mean` |
 

@@ -132,6 +132,11 @@
 - A help page on **aliases**: renaming and merging client devices and
   parameter values, and what changes in runs, filters, trends and charts.
   The **?** on the Aliases page opens it.
+- Help pages on **derived metrics** and the **expression language**:
+  creating, trying, changing, renaming and deleting derived metrics, no
+  value and missing values, and every function with examples. The **?** on
+  the Derived metrics page and in the **Reference** beside an expression
+  opens them.
 - The **REST API** documentation is part of the help: every endpoint,
   the expression language of derived metrics and the format of charts.
   The help on charts links to it where it explains the JSON of a node,
@@ -149,6 +154,8 @@
 
 ### Fixes
 
+- The name field of a new derived metric no longer says that the name
+  cannot be changed later: **Rename** changes it.
 - **Units:** dividing two values in seconds gives no unit instead of
   `s/s`, and the square root of a squared value is in the unit of the
   value.

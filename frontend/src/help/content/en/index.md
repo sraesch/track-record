@@ -22,6 +22,10 @@ This help explains how.
   from sources and other nodes.
 - [Dashboards](dashboards.md): put charts side by side and choose their
   values in one place.
+- [Derived metrics](derived-metrics.md): compute new values from the
+  results, such as a throughput or the time until a model is loaded.
+- [Expression language](expression-language.md): the formulas of derived
+  metrics and chart sources, with their functions and units.
 - [Aliases](aliases.md): rename or merge client device names and
   parameter values in all results.
 - [API tokens and MCP](api-tokens.md): let the benchmark harness, scripts

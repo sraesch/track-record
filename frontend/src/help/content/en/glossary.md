@@ -30,6 +30,21 @@ such as `x`, `y` or `mean`. A source gives `y` (and `x` for a series);
 [Reduce](charts/nodes/reduce.md) and [Combine](charts/nodes/combine.md)
 compute new columns.
 
+## Derived metric
+
+A value computed from the uploaded results of a sample, such as
+`bytes_transferred / load_time`: an [expression](#expression) with a name,
+which you refer to as `derived.<name>`. It is computed when it is read, so
+it applies to every stored run, and it can have [no value](#no-value). See
+[Derived metrics](derived-metrics.md).
+
+## Expression
+
+A formula that computes a value from the measurements and series of one
+[sample](#sample), such as `max(series.fps)`. [Derived metrics](#derived-metric)
+and the metric of a [source](charts/nodes/source.md) are expressions. See
+[Expression language](expression-language.md).
+
 ## Frame
 
 The unit of data in a chart. A frame is an ordered list of **points**, and
@@ -100,7 +115,8 @@ A metric has **one definition** that all its results share:
 - Only **raw, measured** values are uploaded. A value computed from them,
   such as `bytes_transferred / load_time`, is a **derived metric**: an
   expression with a name, which you refer to as `derived.<name>`, written
-  in the [expression language](../../../../../docs/rest/derived-metrics.md#expression-language). An
+  in the [expression language](expression-language.md) (see
+  [Derived metrics](derived-metrics.md)). An
   uploaded value is always there, but a derived metric can have **no
   value**, for example the time until a threshold that was never reached.
 
@@ -114,7 +130,8 @@ A value that does not exist, as opposed to one that is missing: for
 example a [derived metric](#metric) whose threshold was never reached, or a
 difference to a partner that a [match](#partner) did not find. It is shown
 and counted (`n_no_value`), but never computed with. See
-[Counts and no value](charts/nodes/reduce.md#counts-and-no-value).
+[No value, missing and errors](expression-language.md#no-value-missing-and-errors)
+and [Counts and no value](charts/nodes/reduce.md#counts-and-no-value).
 
 ## Panel
 

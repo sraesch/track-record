@@ -829,6 +829,7 @@
       "open": "Reference",
       "title": "Reference",
       "close": "Close the reference",
+    "help": "Expression language",
       "search": "Search the reference",
       "searchPlaceholder": "Search metrics, functions, syntax",
       "tabs": {
@@ -894,7 +895,7 @@
       "changeUsers_one": "It also changes {{count}} derived metric built on it: {{names}}.",
       "changeUsers_other": "It also changes {{count}} derived metrics built on it: {{names}}.",
       "name": "Name",
-      "nameHelp": "How expressions refer to it: derived.<name>. It cannot be changed later.",
+      "nameHelp": "How expressions refer to it: derived.<name>. Change it later with “Rename”.",
       "nameInvalid": "A name must not be empty, start or end with spaces, or contain a backtick (`).",
       "nameExists": "A derived metric with this name exists. Select it in the list and use “Edit” to change it.",
       "expression": "Expression",

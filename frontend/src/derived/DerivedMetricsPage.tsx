@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import type { DerivedMetric } from '../api/client'
+import { HelpLink } from '../help/HelpLink'
 import { EmptyState } from '../pages/EmptyState'
 import { ErrorAlert } from '../pages/ErrorAlert'
 import { PageHeader } from '../pages/PageHeader'
@@ -70,6 +71,12 @@ export function DerivedMetricsPage() {
       <PageHeader
         title={t('nav.items.derivedMetrics')}
         description={t('pages.derivedMetrics.description')}
+        actions={
+          <HelpLink
+            topic="derivedMetrics"
+            subject={t('nav.items.derivedMetrics')}
+          />
+        }
       />
       <div className="tr-derived-layout">
         <DerivedList

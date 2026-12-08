@@ -59,8 +59,8 @@ Each expression adds a column of its **name** to the result. Add one with
 
 ![Combine with Expressions, and two expressions: difference = a - b.mean without a unit, and relative = (a - b.mean) / b.mean with the unit %](images/combine-expressions.png)
 
-An expression uses the grammar, the operators and the units of
-[derived metrics](../../../../../../../docs/rest/derived-metrics.md#expression-language),
+An expression uses the grammar, the operators and the units of the
+[expression language](../../expression-language.md#in-the-chart-editor),
 but it computes with the
 **inputs of the match** instead of metrics:
 

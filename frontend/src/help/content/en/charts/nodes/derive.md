@@ -19,7 +19,7 @@ any other: a [filter](filter.md) can test it, a [group](group.md) or
 A derive computes with **attributes**, not with
 [metrics](../../glossary.md#metric). To compute with measured values,
 write the expression into the metric of the [source](source.md), or use a
-derived metric.
+[derived metric](../../derived-metrics.md).
 
 ## Add a derive
 
@@ -55,8 +55,9 @@ Letters, digits and `_`, starting with a letter, such as `usable` or
 
 ### Expression
 
-The expression uses the same language as [derived
-metrics](../../../../../../../docs/rest/derived-metrics.md#expression-language):
+The expression uses the [expression
+language](../../expression-language.md#in-the-chart-editor) of derived
+metrics:
 numbers, `+`, `-`, `*`, `/`, `^`,
 parentheses and a few functions. Its names are **numeric attributes** of
 the frame:

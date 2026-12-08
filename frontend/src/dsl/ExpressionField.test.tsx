@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { ExpressionField } from './ExpressionField'
 import { sidePosition } from './referencePosition'
@@ -26,15 +27,18 @@ function Field({
   mode?: DslMode
 }) {
   const [value, setValue] = useState(start)
+  // A router for the help link of the reference.
   return (
-    <ExpressionField
-      label="Metric"
-      value={value}
-      onChange={setValue}
-      problems={value === start ? problems : []}
-      names={names}
-      mode={mode}
-    />
+    <MemoryRouter>
+      <ExpressionField
+        label="Metric"
+        value={value}
+        onChange={setValue}
+        problems={value === start ? problems : []}
+        names={names}
+        mode={mode}
+      />
+    </MemoryRouter>
   )
 }
 
@@ -48,6 +52,10 @@ describe('ExpressionField', () => {
     await user.click(screen.getByRole('button', { name: 'Reference' }))
     const panel = screen.getByRole('dialog', { name: 'Reference' })
     expect(within(panel).getByRole('searchbox')).toHaveFocus()
+    // The help on the language opens in a new tab, keeping the expression.
+    const help = within(panel).getByRole('link', { name: 'Help: Expression language' })
+    expect(help).toHaveAttribute('href', '/help/expression-language')
+    expect(help).toHaveAttribute('target', '_blank')
 
     // Metrics stored as scalars; units next to them.
     expect(within(panel).getByText('load_time')).toBeInTheDocument()

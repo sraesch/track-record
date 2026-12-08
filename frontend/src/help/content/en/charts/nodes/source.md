@@ -56,8 +56,9 @@ gets the value when it runs instead of storing it (see
 
 ### Metric
 
-The metric is an expression of stored [metrics](../../glossary.md#metric) in the same language as
-[derived metrics](../../../../../../../docs/rest/derived-metrics.md#expression-language).
+The metric is an expression of stored [metrics](../../glossary.md#metric) in the
+[expression language](../../expression-language.md), the same as of
+[derived metrics](../../derived-metrics.md).
 It is evaluated **within
 one sample**: it can combine the measurements and series of that sample, but
 never values of other samples or runs. Typical metrics:
@@ -68,7 +69,7 @@ never values of other samples or runs. Typical metrics:
 | `series.fps` | The whole series: one point per value, with the columns `x` and `y`. |
 | `max(series.fps)` | One value: the highest frame rate of the series. |
 | `bytes_transferred / load_time` | One value computed from two measurements. |
-| `derived.steady_fps` | One value: a derived metric, by its name. |
+| `derived.steady_fps` | One value: a [derived metric](../../derived-metrics.md), by its name. |
 
 While you type, the field suggests what fits at the cursor, grouped into
 series, metrics, derived metrics and functions, with the unit of each name.
@@ -248,7 +249,8 @@ not measured where loading did not finish.
 - A sample that **lacks an input** of the expression, or whose inputs do
   not fit it, gives **no frame**. When the chart runs, it tells you how many
   samples each source left out and why.
-- A derived metric can have **no value** on purpose, for example the time
+- A derived metric can have **no value** on purpose (see
+  [No value, missing and errors](../../expression-language.md#no-value-missing-and-errors)), for example the time
   until a threshold that was never reached. Such a sample still gives a
   frame: one point with no value, or a series without points. No value is
   not missing data; later nodes count it.
