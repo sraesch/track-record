@@ -125,6 +125,10 @@
   placing and arranging charts and deciding where each chart takes its
   values from. The **?** on the dashboards, on a dashboard and while
   editing one opens it.
+- A help page on **API tokens and MCP**: which scope to choose, creating
+  and revoking tokens, and connecting the harness, scripts and AI
+  assistants such as Claude Code. The **?** on the API tokens page and in
+  the dialog that shows a new token opens it.
 
 ### Administration
 

@@ -27,7 +27,8 @@ change that they can see.
   `tests/lifecycle.rs` (a delete on the machine port removes the run's
   attachment files and rows and keeps those of other runs). Documented in
   [docs/rest/lifecycle.md](docs/rest/lifecycle.md); the token page offers the
-  new scope.
+  new scope (`tokens.css` keeps the radio circles round when a scope's
+  longer description wraps).
 - Relative run selection in the run filter (FR-11,
   [#25](https://github.com/sraesch/track-record/issues/25)):
   `started_within_days`, `latest_runs`, `since_tag` and `since_sut_tag`, so
@@ -218,7 +219,16 @@ change that they can see.
   `scripts/help-screenshots/pages/dashboards.ts`, which answers the
   dashboard request with a fixed dashboard of built-in charts and so
   saves nothing (typed as the API's `Dashboard`, so a change to it fails
-  `tsc`). Settings link to their section through a map from node
+  `tsc`). A page on API tokens and MCP (`api-tokens.md`, NFR-2,
+  ADR 0028, ADR 0029: the scopes, creating, copying and revoking tokens,
+  the machine address, connecting Claude Code and other MCP clients over
+  streamable HTTP, the tools per scope) is linked from the start page,
+  the title of the API tokens page (topic `apiTokens`) and, in a new tab,
+  the dialog that shows a new token (topic `connectClient`, section
+  `connect-a-client`); its screenshots
+  (`scripts/help-screenshots/pages/api-tokens.ts`) answer the token
+  requests with a fixed list and a made-up secret and so create no
+  token. Settings link to their section through a map from node
   type and setting (`frontend/src/charts/editor/forms/help.ts`), which a
   test holds to the help's sections and to the editor's catalogue; the
   Variables tab and a setting bound to a variable link to the page on

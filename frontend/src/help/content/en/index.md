@@ -22,5 +22,7 @@ This help explains how.
   from sources and other nodes.
 - [Dashboards](dashboards.md): put charts side by side and choose their
   values in one place.
+- [API tokens and MCP](api-tokens.md): let the benchmark harness, scripts
+  and AI assistants connect to Track Record.
 - [Glossary](glossary.md): the terms that Track Record uses, such as
   frame, metric and sample.

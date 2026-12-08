@@ -123,6 +123,10 @@ describe('API tokens page', () => {
     })
     expect(created.getByText(/cannot be shown again/)).toBeInTheDocument()
     expect(created.getByRole('textbox', { name: 'Token' })).toHaveValue(secret)
+    // The help on connecting opens in a new tab, which keeps the secret here.
+    const help = created.getByRole('link', { name: 'Help: Connect a client' })
+    expect(help).toHaveAttribute('href', '/help/api-tokens#connect-a-client')
+    expect(help).toHaveAttribute('target', '_blank')
     await user.click(created.getByRole('button', { name: 'Copy token' }))
     expect(await navigator.clipboard.readText()).toBe(secret)
 
@@ -188,6 +192,14 @@ describe('API tokens page', () => {
     expect(
       screen.getByText('1 token · 2 revoked tokens are hidden'),
     ).toBeInTheDocument()
+  })
+
+  it('links to the help on API tokens', async () => {
+    mockApi({ [list]: () => tokens })
+    renderApp('/tokens')
+    expect(
+      await screen.findByRole('link', { name: 'Help: API tokens' }),
+    ).toHaveAttribute('href', '/help/api-tokens')
   })
 
   it('says when there are no tokens yet', async () => {

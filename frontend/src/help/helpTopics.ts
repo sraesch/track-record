@@ -21,6 +21,8 @@ export const helpTopics = {
   charts: { page: 'charts' },
   dashboards: { page: 'dashboards' },
   editDashboard: { page: 'dashboards', section: 'edit-a-dashboard' },
+  apiTokens: { page: 'api-tokens' },
+  connectClient: { page: 'api-tokens', section: 'connect-a-client' },
   sourceNode: { page: 'charts/nodes/source' },
   filterNode: { page: 'charts/nodes/filter' },
   deriveNode: { page: 'charts/nodes/derive' },

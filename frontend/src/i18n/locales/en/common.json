@@ -1007,6 +1007,7 @@
       "copy": "Copy token",
       "usage": "Clients send it with every request to the REST API and MCP (scope: {{scope}}):",
       "header": "Authorization: Bearer <token>",
+      "connectHelp": "Connect a client",
       "done": "Done"
     },
     "revoke": {
