@@ -26,7 +26,8 @@ change that they can see.
   `confirm_run_id`. Tests in `tests/access.rs`, `tests/mcp.rs` and
   `tests/lifecycle.rs` (a delete on the machine port removes the run's
   attachment files and rows and keeps those of other runs). Documented in
-  [docs/rest/lifecycle.md](docs/rest/lifecycle.md); the token page offers the
+  [docs/rest/lifecycle.md](docs/rest/lifecycle.md) and in the MCP and
+  UI-only sections of [backend/README.md](backend/README.md); the token page offers the
   new scope (`tokens.css` keeps the radio circles round when a scope's
   longer description wraps).
 - Relative run selection in the run filter (FR-11,

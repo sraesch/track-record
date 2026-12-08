@@ -116,10 +116,14 @@ not exist yet and never changes one
 metric, direction and description are ignored, and another unit or value
 type is rejected with 409 `metric_definition_conflict`.
 
-Invalidation, hard delete, token management, alias editing, changing,
-renaming and deleting metrics and derived metrics, saving derived metrics,
-and saving, restoring and deleting charts and dashboards (and reading their
-history) exist only on the UI port.
+Token management, alias editing, changing, renaming and deleting metrics
+and derived metrics, saving derived metrics, and saving, restoring and
+deleting charts and dashboards (and reading their history) exist only on
+the UI port. Invalidating, validating and hard-deleting runs
+(`api/lifecycle.rs`) are routed on both ports, on the machine port only
+for tokens of scope `delete`
+([ADR 0029](../docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md),
+[docs/rest/lifecycle.md](../docs/rest/lifecycle.md)).
 
 ### Metrics
 
@@ -215,15 +219,19 @@ responses). It authenticates with the same API tokens as `/api`:
   `create_chart`, `update_chart`, `restore_chart`, `delete_chart`,
   `list_chart_revisions` and the same for dashboards. A change sends the
   whole definition and the revision it is based on (`based_on`), as the
-  web UI does.
+  web UI does;
+- a `delete` token also gets `invalidate_run`, `validate_run` and
+  `delete_run` (ADR 0029). `delete_run` needs `confirm_run_id` repeating
+  `run_id`, as in the REST API and the web UI.
 
-There are no upload tools and none that invalidate or delete runs or
-change tokens, aliases or metric definitions. Tool parameters are the
+`annotate`, `write` and `delete` include the read tools but not each
+other's. There are no upload tools and none that change tokens, aliases
+or metric definitions. Tool parameters are the
 REST request bodies, and results are the REST response bodies; `run_chart`
 joins the bodies of `POST /charts/run` and `POST /charts/{chart_id}/run`
 (`chart_id` or `spec`) without `format`. To connect a
 client, e.g. Claude Code:
 
 ```bash
-claude mcp add --transport http track-record http://localhost:8080/mcp   --header "Authorization: Bearer trk_..."
+claude mcp add --transport http track-record http://localhost:8080/mcp --header "Authorization: Bearer trk_..."
 ```
