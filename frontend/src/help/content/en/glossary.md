@@ -162,8 +162,29 @@ that repetition, such as one load time and one frame rate series.
   the built-in charts.
 
 The levels above a sample are: a **run** contains **case executions** (one
-test case on one client device), and a case execution contains its
-**samples**.
+[test case](#test-case) on one client device), and a case execution
+contains its **samples**.
+
+## Scenario
+
+One benchmark, such as opening a model and orbiting the camera. The
+harness uploads its definition; a changed definition is a new **version**,
+and the results of different versions are never mixed in the built-in
+charts. See [Suites and scenarios](suites-and-scenarios.md).
+
+## Suite
+
+A set of [scenarios](#scenario) that runs together, such as a nightly
+suite. Every run executes one version of a suite. See
+[Suites and scenarios](suites-and-scenarios.md).
+
+## Test case
+
+A [scenario](#scenario) version with its assets and parameter values, such
+as `progressive-load` v2 with `city-block.glb` at `bandwidth=20 Mbit/s`.
+A case execution runs one test case on one client device. Test cases have
+tags and annotations, which every execution of them shows. See
+[Test cases](suites-and-scenarios.md#test-cases).
 
 ## Variable
 

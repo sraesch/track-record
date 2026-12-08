@@ -15,7 +15,9 @@ changed in the web UI.
 GET /api/v1/suites
 ```
 
-Suites with all their versions, by name. Response: `VersionedDefinition`[]:
+Suites with all their versions, by name (in the web UI:
+[Suites and scenarios](../../frontend/src/help/content/en/suites-and-scenarios.md)).
+Response: `VersionedDefinition`[]:
 
 | Field | Type | Meaning |
 |---|---|---|

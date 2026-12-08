@@ -119,7 +119,7 @@ only offers the fields that are not used yet.
 | Field | Reads |
 |---|---|
 | **Suite** | Runs of the suite with this name. |
-| **Scenario** | Case executions of the scenario with this name. All its versions match; group by `case` or `scenario.version` to keep them apart. |
+| **Scenario** | Case executions of the [scenario](../../suites-and-scenarios.md) with this name. All its [versions](../../suites-and-scenarios.md#versions) match; group by `case` or `scenario.version` to keep them apart. |
 | **Asset** | Case executions that use the asset with this name. |
 | **Parameters (name=value)** | Case executions whose parameter has this value, for example `bandwidth=20`. The value keeps its type: `bandwidth=20` is a number, `mode="20"` a text, and `pipeline=draco` a text too. Add several to require all of them. Aliases apply. |
 | **Metric** | Case executions in which this [metric](../../glossary.md#metric) was measured. |

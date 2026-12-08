@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useSearchParams } from 'react-router'
 import type { VersionedDefinition } from '../api/client'
+import { HelpLink } from '../help/HelpLink'
 import { EmptyState } from '../pages/EmptyState'
 import { ErrorAlert } from '../pages/ErrorAlert'
 import { PageHeader } from '../pages/PageHeader'
@@ -60,6 +61,7 @@ export function SuitesPage() {
       <PageHeader
         title={t('nav.items.suites')}
         description={t('pages.suites.description')}
+        actions={<HelpLink topic="suites" subject={t('nav.items.suites')} />}
       />
 
       <Tabs<SuitesTab>

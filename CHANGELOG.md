@@ -279,7 +279,19 @@ change that they can see.
   language and derived metrics link it, and `docs/rest/definitions.md`
   links back from Metrics and Units. Its screenshots
   (`scripts/help-screenshots/pages/metrics.ts`) open the Edit dialog
-  without saving. Vite may read `docs/rest/`
+  without saving. A page on suites and scenarios
+  (`suites-and-scenarios.md`, FR-7, FR-14: suites, scenarios and test
+  cases, how versions come about and that a new scenario version is a
+  different case, the list, the versions and what each changed, the
+  definition of a version, the test cases with parameters after aliases,
+  their tags and annotations, the REST API) is linked from the title of
+  the Suites & scenarios page (topic `suites`). The start page, the
+  glossary (new entries Scenario, Suite and Test case), source and aliases
+  link it, and `docs/rest/definitions.md` links back; the help pages
+  Metrics, Derived metrics and Expression language move one place down to
+  follow the side menu. Its screenshots
+  (`scripts/help-screenshots/pages/suites-and-scenarios.ts`) refuse every
+  write, so tags and annotations stay as seeded. Vite may read `docs/rest/`
   (`server.fs.allow`), and the frontend image is built from the
   repository root (`docker build --file frontend/Dockerfile .`,
   `frontend/Dockerfile.dockerignore` instead of `frontend/.dockerignore`;

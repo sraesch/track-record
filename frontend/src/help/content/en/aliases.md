@@ -122,7 +122,8 @@ applies to all results, old and new, from the moment it is saved.
   and you get the results uploaded as `pixel8-lab1` too. The uploaded name
   itself no longer matches once it has an alias.
 - **Test cases** with the same scenario version and assets whose
-  parameters become equal after aliases form one **case**: a renamed
+  parameters become equal after aliases form one **case** (see
+  [Test cases](suites-and-scenarios.md#test-cases)): a renamed
   parameter value keeps its trend.
 - **Trends** follow one case on one client device, both after aliases,
   so a renamed device continues its trends instead of starting new ones.

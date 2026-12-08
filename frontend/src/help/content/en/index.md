@@ -22,6 +22,9 @@ This help explains how.
   from sources and other nodes.
 - [Dashboards](dashboards.md): put charts side by side and choose their
   values in one place.
+- [Suites and scenarios](suites-and-scenarios.md): what the harness
+  runs, how versions come about, and the tags and annotations of test
+  cases.
 - [Metrics](metrics.md): what the harness measures, how to change a
   metric, and the units that Track Record converts.
 - [Derived metrics](derived-metrics.md): compute new values from the

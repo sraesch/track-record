@@ -141,6 +141,10 @@
   come from, what changing a unit does to stored values, renaming and
   deleting a metric, and which units convert into each other. The **?**
   on the Metrics page opens it.
+- A help page on **suites and scenarios**: what a version is, why a
+  changed scenario starts its trends over, what each version changed, and
+  tagging and annotating test cases. The **?** on the Suites & scenarios
+  page opens it.
 - The **REST API** documentation is part of the help: every endpoint,
   the expression language of derived metrics and the format of charts.
   The help on charts links to it where it explains the JSON of a node,
