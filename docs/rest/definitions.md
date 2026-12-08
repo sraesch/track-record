@@ -110,7 +110,9 @@ Response: one `TestCaseSummary`. `404 not_found` if it does not exist.
 GET /api/v1/metrics
 ```
 
-All uploaded metrics, by name. A metric has one definition and no versions
+All uploaded metrics, by name (in the web UI:
+[Metrics](../../frontend/src/help/content/en/metrics.md)). A metric has
+one definition and no versions
 (FR-7, [ADR 0018](../adr/0018-metrics-without-versions.md)); the web UI can
 change it. Response: `Metric`[]:
 
@@ -119,6 +121,8 @@ change it. Response: `Metric`[]:
 | `id` | integer | Metric id |
 | `name` | string | Name |
 | `unit` | string | Unit symbol; `""` for dimensionless |
+| `unit_custom` | boolean | The unit is or contains a [custom unit](#units) (`triangles`, `triangles/s`), so it converts only to units built from the same custom units. A unit built from catalogue units (`kB/ms`) is not custom |
+| `unit_quantity` | string \| null | The catalogue quantity the unit measures, also for one built from catalogue units (`data rate` for `kB/ms`); `null` for a custom unit and for a product no quantity has (`B*s`) |
 | `value_type` | `float` \| `integer` \| `boolean` | |
 | `direction` | `higher_is_better` \| `lower_is_better` | |
 | `description` | string | |
@@ -137,6 +141,8 @@ change it. Response: `Metric`[]:
     "id": 3,
     "name": "load_time",
     "unit": "ms",
+    "unit_custom": false,
+    "unit_quantity": "time",
     "value_type": "float",
     "direction": "lower_is_better",
     "description": "Time until the model is fully loaded",
@@ -163,7 +169,7 @@ GET /api/v1/units
 ```
 
 The predefined unit catalogue (FR-13a), sorted by quantity name, then by
-size. Response: `Unit`[]:
+size (in the web UI: [The unit catalogue](../../frontend/src/help/content/en/metrics.md#the-unit-catalogue)). Response: `Unit`[]:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -197,9 +203,13 @@ The catalogue of release 0.1.0 (the endpoint is authoritative):
 | power | `mW`, **`W`**, `kW` |
 | energy | `mJ`, **`J`**, `kJ`, `mWh`, `Wh`, `kWh` |
 
-Units outside the catalogue are allowed for metrics, series and parameters
-but do not convert to anything. In [expressions](derived-metrics.md#units),
-products and quotients of catalogue units (`B/ms`) convert as well.
+Units built from catalogue units with `*`, `/`, `^` and parentheses
+(`kB/ms`, `1/s`) convert like their parts, as units of metrics, series and
+parameters and in [expressions](derived-metrics.md#units). Other units
+are custom units: they are allowed for metrics, series and parameters, but
+convert only to units built from the same custom units (`triangles/ms` to
+`triangles/s`). `unit_custom` and `unit_quantity` of a
+[metric](#metrics) say which kind its unit is.
 
 ## Client devices
 

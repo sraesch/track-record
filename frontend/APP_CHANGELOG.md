@@ -137,6 +137,10 @@
   value and missing values, and every function with examples. The **?** on
   the Derived metrics page and in the **Reference** beside an expression
   opens them.
+- A help page on **metrics** and the **unit catalogue**: where metrics
+  come from, what changing a unit does to stored values, renaming and
+  deleting a metric, and which units convert into each other. The **?**
+  on the Metrics page opens it.
 - The **REST API** documentation is part of the help: every endpoint,
   the expression language of derived metrics and the format of charts.
   The help on charts links to it where it explains the JSON of a node,
@@ -169,6 +173,10 @@
 - A derived metric is checked again for each combination of units its
   inputs come in, also when a unit contains `|` or `;`; it no longer
   borrows the check of another result.
+- **Metrics:** a unit made of units of the catalogue, such as `kB/ms`, is
+  no longer marked **Custom**: it converts like its parts. Point at it to
+  see what it measures, such as a data rate; the unit catalogue lists such
+  units under **Combined units**.
 
 ## 0.1.0 — 2026-11-23
 

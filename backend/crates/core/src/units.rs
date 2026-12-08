@@ -82,6 +82,13 @@ impl Dimension {
         self.0.contains_key(OVERFLOW)
     }
 
+    /// True if a custom unit (a symbol outside the catalogue) is part of
+    /// it, or it overflowed: a unit with it converts only to units built
+    /// from the same custom units, never into the catalogue.
+    pub fn is_custom(&self) -> bool {
+        self.overflowed() || self.0.keys().any(|name| name.starts_with("custom:"))
+    }
+
     pub fn mul(&self, other: &Self) -> Self {
         let mut d = self.clone();
         for (name, exp) in &other.0 {
@@ -426,6 +433,34 @@ impl UnitCatalogue {
     pub fn convertible(&self, from: &str, to: &str) -> bool {
         self.conversion_factor(from, to).is_some()
     }
+
+    /// True if a unit is or contains a custom unit (`triangles`,
+    /// `triangles/s`). A unit built from catalogue units (`kB/ms`, `1/s`)
+    /// is not custom: it converts like its parts.
+    pub fn is_custom(&self, expr: &str) -> bool {
+        self.resolve(expr).dimension.is_custom()
+    }
+
+    /// The quantity of the catalogue that a unit measures: that of its
+    /// symbol, or for a unit built from catalogue units the quantity with
+    /// its dimension (`kB/ms` is a `data rate`, `1/s` a `frequency`).
+    /// `None` for a custom unit and for a product that no quantity has
+    /// (`B*s`).
+    pub fn quantity_of(&self, expr: &str) -> Option<&str> {
+        if let Some(unit) = self.units.get(expr.trim()) {
+            return Some(&unit.quantity);
+        }
+        let dimension = self.resolve(expr).dimension;
+        if dimension.is_custom() {
+            return None;
+        }
+        // The first by name, should two quantities share a dimension.
+        self.units
+            .values()
+            .map(|u| u.quantity.as_str())
+            .filter(|q| quantity_dimension(q) == dimension)
+            .min()
+    }
 }
 
 /// Deepest nesting of parentheses and square roots the unit parser reads;
@@ -636,6 +671,27 @@ pub(crate) mod tests {
         assert!(approx(c.conversion_factor("B/s^2*s", "B/s"), 1.0));
         assert!(approx(c.conversion_factor("(B/s)*s", "B"), 1.0));
         assert!(approx(c.conversion_factor("s^-1", "Hz"), 1.0));
+    }
+
+    #[test]
+    fn units_built_from_the_catalogue_are_not_custom() {
+        let c = catalogue();
+        for (unit, quantity) in [
+            ("ms", Some("time")),
+            ("", Some("ratio")),
+            ("kB/ms", Some("data rate")),
+            ("kB / ms", Some("data rate")),
+            ("1/s", Some("frequency")),
+            ("MB/s/s", None),
+            ("B*s", None),
+        ] {
+            assert!(!c.is_custom(unit), "{unit}");
+            assert_eq!(c.quantity_of(unit), quantity, "{unit}");
+        }
+        for unit in ["triangles", "triangles/s", "kB/triangles", "°C", "(B"] {
+            assert!(c.is_custom(unit), "{unit}");
+            assert_eq!(c.quantity_of(unit), None, "{unit}");
+        }
     }
 
     #[test]

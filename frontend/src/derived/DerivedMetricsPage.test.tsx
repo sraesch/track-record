@@ -36,6 +36,7 @@ const metric = (
   uses: [],
   used_by_charts: [],
   used_by_dashboards: [],
+  unit_custom: false,
   ...overrides,
 })
 

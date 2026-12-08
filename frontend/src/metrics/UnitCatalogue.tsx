@@ -2,13 +2,19 @@ import { useTranslation } from 'react-i18next'
 import { formatNumber } from '../format'
 import { Section } from '../pages/Section'
 import { Chip, ChipLink, Table } from '../ui'
-import { metricsViewToParams, type QuantityGroup } from './metricModel'
+import {
+  metricsViewToParams,
+  type QuantityGroup,
+  type UsedUnit,
+} from './metricModel'
 import './metrics.css'
 
 type Props = {
   groups: readonly QuantityGroup[]
-  /** Custom units used by metrics (not converted), shown first. */
-  custom: readonly { symbol: string; metrics: string[] }[]
+  /** Custom units used by metrics, shown first. */
+  custom: readonly UsedUnit[]
+  /** Units of metrics built from catalogue units (`kB/ms`), shown next. */
+  combined: readonly UsedUnit[]
   /** Metric names per unit symbol (latest versions). */
   usedBy: ReadonlyMap<string, string[]>
 }
@@ -17,7 +23,7 @@ type Props = {
  * The predefined units (FR-13a), one section per quantity. Values convert
  * between the units of one quantity through its base unit.
  */
-export function UnitCatalogue({ groups, custom, usedBy }: Props) {
+export function UnitCatalogue({ groups, custom, combined, usedBy }: Props) {
   const { t } = useTranslation()
   return (
     <div className="tr-metrics-units">
@@ -38,6 +44,42 @@ export function UnitCatalogue({ groups, custom, usedBy }: Props) {
                 <tr key={unit.symbol}>
                   <td>
                     <Symbol symbol={unit.symbol} />
+                  </td>
+                  <td className="ui-wrap-cell">
+                    <MetricLinks names={unit.metrics} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </Section>
+      )}
+
+      {combined.length > 0 && (
+        <Section title={t('metrics.units.combinedTitle')} flush>
+          <p className="ui-text ui-secondary small tr-metrics-units-text">
+            {t('metrics.units.combinedText')}
+          </p>
+          <Table aria-label={t('metrics.units.combinedTitle')}>
+            <thead>
+              <tr>
+                <th>{t('metrics.units.columns.symbol')}</th>
+                <th>{t('metrics.units.columns.quantity')}</th>
+                <th>{t('metrics.units.columns.usedBy')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {combined.map((unit) => (
+                <tr key={unit.symbol}>
+                  <td>
+                    <Symbol symbol={unit.symbol} />
+                  </td>
+                  <td>
+                    {unit.quantity ? (
+                      capitalize(unit.quantity)
+                    ) : (
+                      <span className="ui-secondary">{t('common.none')}</span>
+                    )}
                   </td>
                   <td className="ui-wrap-cell">
                     <MetricLinks names={unit.metrics} />

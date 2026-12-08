@@ -2,21 +2,23 @@ import { Tabs } from '@graphite/react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
+import { HelpLink } from '../help/HelpLink'
 import { EmptyState } from '../pages/EmptyState'
 import { ErrorAlert } from '../pages/ErrorAlert'
 import { PageHeader } from '../pages/PageHeader'
 import { SearchField } from '../pages/SearchField'
 import { ProgressBar } from '../ui'
 import {
-  customUnits,
   filterMetrics,
   filterUnits,
+  filterUsedUnits,
   groupUnits,
   metricsPerUnit,
   type MetricsTab,
   type MetricsView,
   metricsViewToParams,
   parseMetricsView,
+  unlistedUnits,
 } from './metricModel'
 import { MetricTable } from './MetricTable'
 import { useMetrics, useUnits } from './queries'
@@ -60,15 +62,13 @@ export function MetricsPage() {
     [groups, view.search],
   )
   const usedBy = useMemo(() => metricsPerUnit(rows), [rows])
-  const custom = useMemo(() => {
-    if (!units.data) return []
-    const needle = view.search?.toLowerCase()
-    return customUnits(rows, units.data).filter(
-      (unit) =>
-        !needle ||
-        unit.symbol.toLowerCase().includes(needle) ||
-        unit.metrics.some((name) => name.toLowerCase().includes(needle)),
-    )
+  const unlisted = useMemo(() => {
+    if (!units.data) return { custom: [], combined: [] }
+    const { custom, combined } = unlistedUnits(rows, units.data)
+    return {
+      custom: filterUsedUnits(custom, view.search),
+      combined: filterUsedUnits(combined, view.search),
+    }
   }, [rows, units.data, view.search])
 
   const query = view.tab === 'metrics' ? metrics : units
@@ -79,6 +79,14 @@ export function MetricsPage() {
       <PageHeader
         title={t('nav.items.metrics')}
         description={t('pages.metrics.description')}
+        actions={
+          // The help of the tab in view.
+          view.tab === 'units' ? (
+            <HelpLink topic="unitCatalogue" subject={t('metrics.tabs.units')} />
+          ) : (
+            <HelpLink topic="metrics" subject={t('nav.items.metrics')} />
+          )
+        }
       />
 
       <Tabs<MetricsTab>
@@ -143,13 +151,16 @@ export function MetricsPage() {
               </p>
             </>
           )
-        ) : shownGroups.length === 0 && custom.length === 0 ? (
+        ) : shownGroups.length === 0 &&
+          unlisted.custom.length === 0 &&
+          unlisted.combined.length === 0 ? (
           <EmptyState>{t('metrics.units.noMatch')}</EmptyState>
         ) : (
           <>
             <UnitCatalogue
               groups={shownGroups}
-              custom={custom}
+              custom={unlisted.custom}
+              combined={unlisted.combined}
               usedBy={usedBy}
             />
             <p className="ui-text ui-secondary small tr-metrics-count">

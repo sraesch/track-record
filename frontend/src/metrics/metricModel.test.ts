@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { Metric, Unit } from '../api/client'
 import {
-  customUnits,
   deleteBlocker,
   filterMetrics,
   filterUnits,
+  filterUsedUnits,
   groupUnits,
   isValidMetricName,
   metricsPerUnit,
   metricsViewToParams,
   parseMetricsView,
   sortMetrics,
+  unlistedUnits,
 } from './metricModel'
 
 const metric = (
@@ -32,6 +33,8 @@ const metric = (
   used_by: [],
   used_by_charts: [],
   used_by_dashboards: [],
+  unit_custom: false,
+  unit_quantity: null,
   ...fields,
 })
 
@@ -141,12 +144,35 @@ describe('unit catalogue', () => {
     const rows = [
       metric(1, 'load_time', { unit: 's' }),
       metric(2, 'parse_time', { unit: 's' }),
-      metric(3, 'triangles', { unit: 'tris' }),
+      metric(3, 'triangles', { unit: 'tris', unit_custom: true }),
     ]
     expect(metricsPerUnit(rows).get('s')).toEqual(['load_time', 'parse_time'])
     expect(metricsPerUnit(rows).has('ms')).toBe(false)
-    expect(customUnits(rows, units)).toEqual([
-      { symbol: 'tris', metrics: ['triangles'] },
+  })
+
+  it('tells custom units from units made of catalogue units', () => {
+    const rows = [
+      metric(1, 'load_time', { unit: 's' }),
+      metric(2, 'triangles', { unit: 'tris', unit_custom: true }),
+      metric(3, 'tri_rate', { unit: 'tris/s', unit_custom: true }),
+      metric(4, 'rate', { unit: 'kB/ms', unit_quantity: 'data rate' }),
+      metric(5, 'burst', { unit: 'kB/ms', unit_quantity: 'data rate' }),
+      metric(6, 'area', { unit: 'B*s' }),
+    ]
+    const { custom, combined } = unlistedUnits(rows, units)
+    expect(custom).toEqual([
+      { symbol: 'tris', quantity: null, metrics: ['triangles'] },
+      { symbol: 'tris/s', quantity: null, metrics: ['tri_rate'] },
     ])
+    expect(combined).toEqual([
+      { symbol: 'B*s', quantity: null, metrics: ['area'] },
+      {
+        symbol: 'kB/ms',
+        quantity: 'data rate',
+        metrics: ['burst', 'rate'],
+      },
+    ])
+    expect(filterUsedUnits(combined, 'RATE')).toEqual([combined[1]])
+    expect(filterUsedUnits(combined, 'area')).toEqual([combined[0]])
   })
 })

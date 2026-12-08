@@ -166,7 +166,7 @@ subtract the start: `time_to(series.loaded, 90, from=time_to_first_frame) - time
 ## Units
 
 Every value has a unit, and the language checks that they fit. Units come
-from the [unit catalogue](../../../../../docs/rest/definitions.md#units),
+from the [unit catalogue](metrics.md#the-unit-catalogue),
 which knows how to convert, for example, `s` to `ms` or `B/s` to `Mbit/s`.
 
 - `+` and `-` (and the point-by-point `min`, `max` and `clamp`) need units

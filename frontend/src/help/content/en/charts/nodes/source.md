@@ -186,7 +186,8 @@ chart.
 
 **Unit** converts the values of the [metric](../../glossary.md#metric), for example from seconds to
 milliseconds. **Unit of x** does the same for the x values of a series.
-Both only convert between units of the catalogue that measure the same
+Both only convert between units of the
+[catalogue](../../metrics.md#the-unit-catalogue) that measure the same
 thing; a unit that does not fit is a problem of the node. Leave them empty
 to keep the units of the metric.
 

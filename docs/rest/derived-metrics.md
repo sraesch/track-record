@@ -31,6 +31,8 @@ All derived metrics, by name. Response: `DerivedMetric`[]:
 | `name` | string | Name; expressions refer to it as `derived.<name>` |
 | `expression` | string | The expression |
 | `unit` | string | Declared unit; every value is converted to it |
+| `unit_custom` | boolean | The unit is or contains a [custom unit](definitions.md#units) (`s/triangles`); see [Metrics](definitions.md#metrics) |
+| `unit_quantity` | string \| null | The catalogue quantity the unit measures (`data rate` for `MB/s` or `kB/ms`); `null` for a custom unit and for a product no quantity has (`s^2`) |
 | `description` | string | Free text |
 | `created_at` | timestamp | |
 | `updated_at` | timestamp | When the definition was last changed |
@@ -45,6 +47,8 @@ All derived metrics, by name. Response: `DerivedMetric`[]:
     "name": "throughput",
     "expression": "bytes_received / load_time",
     "unit": "MB/s",
+    "unit_custom": false,
+    "unit_quantity": "data rate",
     "description": "Download throughput while loading",
     "created_at": "2026-11-23T20:03:29.603612Z",
     "updated_at": "2026-11-23T20:03:29.603612Z",
@@ -57,6 +61,8 @@ All derived metrics, by name. Response: `DerivedMetric`[]:
     "name": "throughput_mbit",
     "expression": "derived.throughput * 8",
     "unit": "Mbit/s",
+    "unit_custom": false,
+    "unit_quantity": "data rate",
     "description": "",
     "created_at": "2026-11-23T20:03:29.635439Z",
     "updated_at": "2026-11-23T20:03:29.635439Z",

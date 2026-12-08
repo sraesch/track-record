@@ -64,7 +64,12 @@ export function MetricTable({ rows, metrics, units, catalogue }: Props) {
                 <code className="mono body-medium">{metric.name}</code>
               </td>
               <td>
-                <UnitLabel symbol={metric.unit} catalogue={catalogue} />
+                <UnitLabel
+                  symbol={metric.unit}
+                  custom={metric.unit_custom}
+                  quantity={metric.unit_quantity}
+                  catalogue={catalogue}
+                />
               </td>
               <td>{t(`metrics.valueType.${metric.value_type}`)}</td>
               <td>

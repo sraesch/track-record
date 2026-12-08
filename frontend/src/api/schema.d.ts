@@ -1443,6 +1443,17 @@ export interface components {
             name: string;
             unit: string;
             /**
+             * @description True if the unit is or contains a custom unit (`triangles/s`), as
+             *     for uploaded metrics.
+             */
+            unit_custom: boolean;
+            /**
+             * @description The quantity of the unit catalogue that the unit measures (`data
+             *     rate` for `kB/ms`); `null` for a custom unit and for a product that
+             *     no quantity has (`B*s`).
+             */
+            unit_quantity?: string | null;
+            /**
              * Format: date-time
              * @description When the definition was last changed.
              */
@@ -1633,6 +1644,19 @@ export interface components {
             series_x_units: string[];
             /** @description Unit symbol; `""` for dimensionless (FR-13a). */
             unit: string;
+            /**
+             * @description True if the unit is or contains a custom unit, one outside the unit
+             *     catalogue (`triangles`, `triangles/s`): it converts only to units
+             *     built from the same custom units. A unit built from catalogue units
+             *     (`kB/ms`) is not custom and converts like its parts.
+             */
+            unit_custom: boolean;
+            /**
+             * @description The quantity of the unit catalogue that the unit measures, also for
+             *     a unit built from catalogue units (`data rate` for `kB/ms`); `null`
+             *     for a custom unit and for a product that no quantity has (`B*s`).
+             */
+            unit_quantity?: string | null;
             /**
              * Format: date-time
              * @description When the definition was last changed.

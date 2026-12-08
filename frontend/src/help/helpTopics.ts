@@ -23,6 +23,8 @@ export const helpTopics = {
   editDashboard: { page: 'dashboards', section: 'edit-a-dashboard' },
   apiTokens: { page: 'api-tokens' },
   connectClient: { page: 'api-tokens', section: 'connect-a-client' },
+  metrics: { page: 'metrics' },
+  unitCatalogue: { page: 'metrics', section: 'the-unit-catalogue' },
   derivedMetrics: { page: 'derived-metrics' },
   expressionLanguage: { page: 'expression-language' },
   aliases: { page: 'aliases' },

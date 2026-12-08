@@ -28,6 +28,7 @@ use utoipa::ToSchema;
 
 use crate::db::{MetricDirection, MetricValueType};
 use crate::error::{ApiError, ApiResult};
+use crate::service::catalog;
 use crate::service::charts::saved::{self, ChartRef, MetricKind};
 use crate::service::dashboards::DashboardRef;
 use crate::service::derived;
@@ -40,6 +41,15 @@ pub struct Metric {
     pub name: String,
     /// Unit symbol; `""` for dimensionless (FR-13a).
     pub unit: String,
+    /// True if the unit is or contains a custom unit, one outside the unit
+    /// catalogue (`triangles`, `triangles/s`): it converts only to units
+    /// built from the same custom units. A unit built from catalogue units
+    /// (`kB/ms`) is not custom and converts like its parts.
+    pub unit_custom: bool,
+    /// The quantity of the unit catalogue that the unit measures, also for
+    /// a unit built from catalogue units (`data rate` for `kB/ms`); `null`
+    /// for a custom unit and for a product that no quantity has (`B*s`).
+    pub unit_quantity: Option<String>,
     pub value_type: MetricValueType,
     pub direction: MetricDirection,
     pub description: String,
@@ -102,6 +112,7 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Metri
                 dashboards.metrics,
             )
         };
+    let catalogue = catalog::unit_catalogue(pool).await?;
     Ok(rows
         .into_iter()
         .map(
@@ -122,6 +133,8 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Metri
                 used_by_charts: charts.remove(&name).unwrap_or_default(),
                 used_by_dashboards: dashboards.remove(&name).unwrap_or_default(),
                 name,
+                unit_custom: catalogue.is_custom(&unit),
+                unit_quantity: catalogue.quantity_of(&unit).map(str::to_owned),
                 unit,
                 value_type,
                 direction,

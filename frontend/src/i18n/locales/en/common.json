@@ -712,7 +712,9 @@
       "dimensionless": "dimensionless",
       "known": "{{name}} ({{quantity}})",
       "custom": "Custom",
-      "customHint": "Not in the unit catalogue: values in this unit are not converted."
+      "customHint": "Contains a unit outside the catalogue: values in this unit convert only to units made of the same custom units.",
+      "combined": "Made of units of the catalogue: {{quantity}}",
+      "combinedNoQuantity": "Made of units of the catalogue"
     },
     "runs": "Runs with this metric",
     "runsNamed": "Runs with metric {{name}}",
@@ -726,7 +728,7 @@
       "named": "Edit metric {{name}}",
       "title": "Edit {{name}}",
       "text": "A metric has one definition. A change applies to all its results, also those of earlier runs.",
-      "unitHelp": "Leave empty for a dimensionless metric. Units outside the catalogue are not converted.",
+      "unitHelp": "Leave empty for a dimensionless metric. Units made of catalogue units, such as kB/ms, convert too; other units are not converted.",
       "reinterprets": "The stored values are not converted: they are read in the new unit and value type from now on. Uploads have to send the new unit and value type; others are rejected.",
       "users_one": "The new unit also applies to the derived metric that uses this metric:",
       "users_other": "The new unit also applies to the derived metrics that use this metric:"
@@ -760,12 +762,15 @@
         "symbol": "Symbol",
         "name": "Name",
         "inBase": "In base unit",
+        "quantity": "Quantity",
         "usedBy": "Used by"
       },
       "base": "Base unit",
       "baseUnit": "Base unit: {{unit}}",
       "customTitle": "Custom units",
-      "customText": "Metrics use these units, but they are not in the catalogue. Their values are shown as uploaded and not converted.",
+      "customText": "Metrics use these units, which contain units outside the catalogue. Their values are shown as uploaded and convert only to units made of the same custom units.",
+      "combinedTitle": "Combined units",
+      "combinedText": "Metrics use these units, made of units of the catalogue. They convert like their parts.",
       "showMetric": "Show metric {{name}}",
       "count_one": "{{count}} unit",
       "count_other": "{{count}} units",

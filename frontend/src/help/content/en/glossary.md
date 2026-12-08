@@ -99,7 +99,7 @@ A metric has **one definition** that all its results share:
 | Part | Meaning |
 |---|---|
 | **Name** | How expressions and charts refer to it, for example `load_time`. |
-| **Unit** | The unit of all its values, for example `s` or `fps`. Units of the catalogue can be converted, for example from `s` to `ms`; other units are allowed but not converted. |
+| **Unit** | The unit of all its values, for example `s` or `fps`. Units of the [catalogue](metrics.md#the-unit-catalogue), and units made of them such as `kB/ms`, can be converted, for example from `s` to `ms`; other units are allowed but not converted. |
 | **Value type** | A decimal number, a whole number or true/false. |
 | **Direction** | Whether higher or lower values are better. |
 | **Description** | What it measures, in words. |
@@ -107,8 +107,8 @@ A metric has **one definition** that all its results share:
 - A metric is created by the first upload that sends it. Later uploads
   never change it, and one that sends another unit or value type is
   rejected.
-- A metric has **no versions**. On the **Metrics** page you can change,
-  rename or delete it; a change applies to all its results. Stored values
+- A metric has **no versions**. On the [Metrics](metrics.md) page you
+  can change, rename or delete it; a change applies to all its results. Stored values
   are never rewritten: after a change of unit they are read in the new
   unit. A rename also rewrites the derived metrics that use it. A metric
   that has results or that derived metrics use cannot be deleted.

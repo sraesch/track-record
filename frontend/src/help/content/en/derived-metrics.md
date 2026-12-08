@@ -106,7 +106,8 @@ value; one that lacks any of them is **missing**.
 The expression has a unit of its own: `bytes_transferred / load_time` is
 in `B/s`. **Unit** converts the values to another unit of the same kind,
 such as `Mbit/s`, which is easier to compare with the bandwidth of a link.
-The field suggests the units of the catalogue; below it, the editor names
+The field suggests the units of the
+[catalogue](metrics.md#the-unit-catalogue); below it, the editor names
 the expression's own unit, which is saved if you leave **Unit** empty.
 
 A unit the expression cannot be converted to is a problem of the

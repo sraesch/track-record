@@ -268,7 +268,18 @@ change that they can see.
   link them instead of the REST reference, and `docs/rest/derived-metrics.md`
   links back. Their screenshots (`scripts/help-screenshots/pages/derived-metrics.ts`,
   `expression-language.ts`) fill in the editor on the seeded data and save
-  nothing. Vite may read `docs/rest/`
+  nothing. A page on metrics and the unit catalogue (`metrics.md`, FR-7,
+  FR-13a, ADR 0018: the list, where metrics come from and the upload
+  conflict, changing the unit, value type, direction and description and
+  what a new unit does to stored values and derived metrics, renaming,
+  deleting, the quantities of the catalogue, where units are converted and
+  custom units) is linked from the title of the Metrics page, at the
+  section of the tab in view (topics `metrics` and `unitCatalogue`). The
+  start page, the glossary, source, visualizations, the expression
+  language and derived metrics link it, and `docs/rest/definitions.md`
+  links back from Metrics and Units. Its screenshots
+  (`scripts/help-screenshots/pages/metrics.ts`) open the Edit dialog
+  without saving. Vite may read `docs/rest/`
   (`server.fs.allow`), and the frontend image is built from the
   repository root (`docker build --file frontend/Dockerfile .`,
   `frontend/Dockerfile.dockerignore` instead of `frontend/.dockerignore`;
@@ -492,6 +503,20 @@ change that they can see.
 - Units are read to a nesting of 64 parentheses or square roots; a deeper
   unit from the data is a custom unit as it is instead of exhausting the
   server's stack (FR-13a).
+- The Metrics page marked every unit that is not a symbol of the catalogue
+  as **Custom** and "not converted", also units built from catalogue units
+  such as `kB/ms`, which convert like their parts (FR-13a). The server now
+  decides: `Metric` and `DerivedMetric` have `unit_custom` (the unit is or
+  contains a custom unit) and `unit_quantity` (the catalogue quantity it
+  measures, also for `kB/ms`), from `UnitCatalogue::is_custom` and
+  `quantity_of` in `track-record-core::units`. The unit label on the
+  Metrics and Derived metrics pages marks only custom units and names the
+  quantity of combined ones, the Unit catalogue tab lists combined units
+  under **Combined units** apart from **Custom units**, and the texts of
+  the Edit dialog and of custom units say what converts. Tests in
+  `tests/metrics.rs`, `metricModel.test.ts` and `MetricsPage.test.tsx`;
+  `docs/rest/definitions.md`, `docs/rest/derived-metrics.md` and
+  `metrics.md` in the help describe it.
 
 ## [0.1.0] - 2026-11-23
 

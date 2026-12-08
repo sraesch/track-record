@@ -30,6 +30,7 @@ const metric = (name: string, expression: string, unit = ''): DerivedMetric => (
   uses: [],
   used_by_charts: [],
   used_by_dashboards: [],
+  unit_custom: false,
 })
 
 const metrics = [

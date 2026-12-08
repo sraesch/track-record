@@ -22,6 +22,8 @@ This help explains how.
   from sources and other nodes.
 - [Dashboards](dashboards.md): put charts side by side and choose their
   values in one place.
+- [Metrics](metrics.md): what the harness measures, how to change a
+  metric, and the units that Track Record converts.
 - [Derived metrics](derived-metrics.md): compute new values from the
   results, such as a throughput or the time until a model is loaded.
 - [Expression language](expression-language.md): the formulas of derived
