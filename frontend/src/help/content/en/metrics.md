@@ -32,7 +32,7 @@ The tab **Metrics** shows one row per metric:
 | **Description** | What it measures, in words. |
 | **Changed** | When the definition was last changed. |
 
-The buttons of a row show the **runs with this metric** (the run list,
+The buttons of a row show the **runs with this metric** (the [run list](runs/index.md#more-filters),
 filtered to runs that have results for it), and **Edit**, **Rename** and
 **Delete** it.
 

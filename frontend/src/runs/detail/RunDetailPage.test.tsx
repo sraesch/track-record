@@ -69,6 +69,14 @@ describe('Run detail', () => {
     )
   })
 
+  it('links to the help on a run', async () => {
+    mockApi({ [runPath]: () => runDetail(), [casesPath]: () => cases })
+    renderApp(`/runs/${runId}`)
+    expect(
+      await screen.findByRole('link', { name: 'Help: Run' }),
+    ).toHaveAttribute('href', '/help/runs/run')
+  })
+
   it('shows tags, annotations, attachments and the shared environment', async () => {
     mockApi({ [runPath]: () => runDetail(), [casesPath]: () => cases })
     renderApp(`/runs/${runId}`)

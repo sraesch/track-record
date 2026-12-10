@@ -101,8 +101,9 @@ be saved with a problem, but it cannot run until you fix it.
 ### Run filter
 
 The run filter is a list of **conditions**. A run, and a sample in it, is
-read only if it meets **all** of them. Choose a field under **Add a
-condition** to add one, and remove it again with **×**.
+read only if it meets **all** of them, as in the filters of the
+[run list](../../runs/index.md#filter-the-list). Choose a field under
+**Add a condition** to add one, and remove it again with **×**.
 
 ![The run filter of the source with four conditions: Latest runs 10, Suite streaming-nightly, Triggered by Nightly and Client device pixel-8-lab-1](images/source-run-filter.png)
 

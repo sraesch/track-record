@@ -10,7 +10,8 @@ GET /api/v1/runs
 ```
 
 Runs matching the filters, **newest measured start first** (ties by id),
-paged (FR-11).
+paged (FR-11; in the web UI:
+[Runs](../../frontend/src/help/content/en/runs/index.md)).
 
 Query parameters: the [run filter](analysis.md#run-filter) plus paging.
 

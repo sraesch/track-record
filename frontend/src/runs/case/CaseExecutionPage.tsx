@@ -11,6 +11,7 @@ import {
 import { AttachmentPreview } from '../../attachments/AttachmentPreview'
 import { useAttachmentPreview } from '../../attachments/useAttachmentPreview'
 import { CaseDerivedMetrics } from '../../derived/CaseDerivedMetrics'
+import { HelpLink } from '../../help/HelpLink'
 import { EmptyState } from '../../pages/EmptyState'
 import { ErrorAlert } from '../../pages/ErrorAlert'
 import { PageHeader } from '../../pages/PageHeader'
@@ -98,6 +99,12 @@ export function CaseExecutionPage() {
           device: ce.client_device.resolved_name,
         })}
         before={back}
+        actions={
+          <HelpLink
+            topic="caseExecution"
+            subject={t('caseExecution.titleLoading')}
+          />
+        }
       />
       {/* A failed refetch keeps the last data on screen, with the error. */}
       {caseExecution.isError && (

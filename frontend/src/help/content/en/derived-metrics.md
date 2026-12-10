@@ -189,7 +189,7 @@ A derived metric can be used wherever a metric can:
 
 ### On a case execution
 
-The page of a case execution has a section **Derived metrics**, which
+The [page of a case execution](runs/case-execution.md) has a section **Derived metrics**, which
 evaluates every derived metric on its samples: those with one value per
 sample in a table, one column each, and those with a series as charts.
 

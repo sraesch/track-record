@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
+import { HelpLink } from '../help/HelpLink'
 import { EmptyState } from '../pages/EmptyState'
 import { ErrorAlert } from '../pages/ErrorAlert'
 import { PageHeader } from '../pages/PageHeader'
@@ -55,6 +56,7 @@ export function RunListPage() {
       <PageHeader
         title={t('nav.items.runs')}
         description={t('pages.runs.description')}
+        actions={<HelpLink topic="runs" subject={t('nav.items.runs')} />}
       />
       <RunFilterBar filters={filters} onChange={setFilters} />
 

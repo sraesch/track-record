@@ -18,6 +18,10 @@ export type HelpPlace = { page: string; section?: string }
 export const helpTopics = {
   start: { page: '' },
   glossary: { page: 'glossary' },
+  runs: { page: 'runs' },
+  run: { page: 'runs/run' },
+  caseExecution: { page: 'runs/case-execution' },
+  attachments: { page: 'runs/attachments' },
   charts: { page: 'charts' },
   dashboards: { page: 'dashboards' },
   editDashboard: { page: 'dashboards', section: 'edit-a-dashboard' },

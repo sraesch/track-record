@@ -291,7 +291,25 @@ change that they can see.
   Metrics, Derived metrics and Expression language move one place down to
   follow the side menu. Its screenshots
   (`scripts/help-screenshots/pages/suites-and-scenarios.ts`) refuse every
-  write, so tags and annotations stay as seeded. Vite may read `docs/rest/`
+  write, so tags and annotations stay as seeded. Pages on runs
+  (`runs/`, FR-1, FR-2, FR-5, FR-6, FR-9 to FR-12, FR-21): `index.md`
+  (what a run contains, status and stale timeout, valid and invalid runs,
+  the run list, every filter and More filters, parameter values with their
+  JSON type, links), `run.md` (overview, tags, annotations, shared
+  environment, case executions with their filters and corrections,
+  marking a run invalid and valid, deleting it with the run ID),
+  `case-execution.md` (overview, parameters after aliases, test case tags
+  and annotations, device details, measurements and warmup, derived
+  metrics, attachments, series charts) and `attachments.md` (which files
+  are shown and how, the 1 MB limit of text, HTML only as a download,
+  the page of a file) are linked from the titles of the Runs, run, case
+  execution and attachment pages (topics `runs`, `run`, `caseExecution`,
+  `attachments`). The start page, the glossary (new entries Attachment,
+  Case execution and Run), suites and scenarios, aliases, metrics, derived
+  metrics and source link them, and `docs/rest/runs.md` and
+  `docs/rest/lifecycle.md` link back. Their screenshots
+  (`scripts/help-screenshots/pages/runs.ts`) refuse every write, so the
+  dialogs to mark a run invalid and to delete it change nothing. Vite may read `docs/rest/`
   (`server.fs.allow`), and the frontend image is built from the
   repository root (`docker build --file frontend/Dockerfile .`,
   `frontend/Dockerfile.dockerignore` instead of `frontend/.dockerignore`;

@@ -15,6 +15,12 @@ all results show instead, for example after a device was renamed. Results
 of both names then form one device or one value. See
 [Aliases](aliases.md).
 
+## Attachment
+
+A file that the harness uploaded with a [run](#run), such as a log or a
+screenshot, belonging to the run, a [case execution](#case-execution) or
+a [sample](#sample). See [Attachments](runs/attachments.md).
+
 ## Attribute
 
 A named value that says where a [frame](#frame) or a point comes from,
@@ -22,6 +28,13 @@ such as `run.id`, `device.name`, `param.bandwidth` or `sample.repetition`.
 A [source](charts/nodes/source.md#what-a-source-produces) sets them, and a
 [Derive](charts/nodes/derive.md) adds new ones as `attr.<name>`. Nodes
 filter, group, sort and match frames by their attributes.
+
+## Case execution
+
+One [test case](#test-case) executed on one client device within a
+[run](#run), with its [samples](#sample). A harness can replace one with a
+**correction**; the replaced one is kept but left out of analysis. See
+[A case execution](runs/case-execution.md).
 
 ## Column
 
@@ -146,6 +159,13 @@ same **key** as a frame of input `a`: the [attributes](#attribute) chosen
 under [Key](charts/nodes/match.md#key) are equal. Frames without a partner
 are dropped unless the match keeps them.
 
+## Run
+
+One execution of a benchmark [suite](#suite) against one version of the
+system under test (SUT), with its status, tags and [case
+executions](#case-execution). A run can be marked **invalid**, which keeps
+it but leaves it out of analysis. See [Runs](runs/index.md).
+
 ## Sample
 
 One **repetition** of a case execution. A harness often runs the same test
@@ -161,9 +181,9 @@ that repetition, such as one load time and one frame rate series.
   computed across samples, but samples of different runs are never mixed in
   the built-in charts.
 
-The levels above a sample are: a **run** contains **case executions** (one
-[test case](#test-case) on one client device), and a case execution
-contains its **samples**.
+The levels above a sample are: a [run](#run) contains [case
+executions](#case-execution) (one [test case](#test-case) on one client
+device), and a case execution contains its **samples**.
 
 ## Scenario
 

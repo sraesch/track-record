@@ -4,9 +4,11 @@ Marking a run invalid or valid again (FR-9) and hard-deleting it (FR-10).
 Every endpoint on this page needs a token with scope **`delete`**; no other
 scope allows them ([conventions](conventions.md#token-scopes),
 [ADR 0029](../adr/0029-run-invalidation-and-deletion-with-api-tokens.md)).
-The web UI offers the same operations. MCP clients with a `delete` token get
-the tools `invalidate_run`, `validate_run` and `delete_run`, which take the
-same fields.
+The web UI offers the same operations on the page of a run (see
+[Mark a run invalid](../../frontend/src/help/content/en/runs/run.md#mark-a-run-invalid)
+and [Delete a run](../../frontend/src/help/content/en/runs/run.md#delete-a-run)).
+MCP clients with a `delete` token get the tools `invalidate_run`,
+`validate_run` and `delete_run`, which take the same fields.
 
 Prefer invalidation: an invalid run stays stored and is left out of analysis
 unless asked for (`validity=invalid` or `all` in the [run list](runs.md#list-runs)).

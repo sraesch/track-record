@@ -18,6 +18,9 @@ This help explains how.
 
 ## Topics
 
+- [Runs](runs/index.md): the uploaded runs, their case executions,
+  measurements, series and files, and marking a run invalid or deleting
+  it.
 - [Charts](charts/index.md): build your own charts in the chart editor
   from sources and other nodes.
 - [Dashboards](dashboards.md): put charts side by side and choose their

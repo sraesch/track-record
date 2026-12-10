@@ -82,6 +82,17 @@ describe('Case execution', () => {
     expect(device.getByText('Pixel 8')).toBeInTheDocument()
   })
 
+  it('links to the help on a case execution', async () => {
+    mockApi({
+      [runPath]: () => runDetail(),
+      [caseExecutionPath('ce1')]: () => caseExecutionDetail('ce1'),
+    })
+    renderApp(pagePath())
+    expect(
+      await screen.findByRole('link', { name: 'Help: Case execution' }),
+    ).toHaveAttribute('href', '/help/runs/case-execution')
+  })
+
   it('shows names and values after aliases, the uploaded ones on hover', async () => {
     const user = userEvent.setup()
     const ce = caseExecutionDetail('ce1')

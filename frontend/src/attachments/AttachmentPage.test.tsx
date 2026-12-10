@@ -53,6 +53,18 @@ describe('Attachment page', () => {
     )
   })
 
+  it('links to the help on attachments', async () => {
+    mockApi({
+      [metaPath('md')]: () =>
+        attachment('md', 'summary.md', 'text/markdown; charset=utf-8'),
+      [contentPath('md')]: () => new Response('# Nightly summary'),
+    })
+    renderApp(`/runs/${runId}/attachments/md`)
+    expect(
+      await screen.findByRole('link', { name: 'Help: Attachments' }),
+    ).toHaveAttribute('href', '/help/runs/attachments')
+  })
+
   it('shows an image at its own size', async () => {
     mockApi({
       [metaPath('img')]: () => attachment('img', 'screenshot.png', 'image/png'),

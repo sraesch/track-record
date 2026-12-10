@@ -18,7 +18,7 @@ Aliases work on two kinds of values, the **dimensions**:
   `meshopt-v1` of the parameter `pipeline`. Parameter values keep their
   type: the number `10` and the text `"10"` are different values.
 
-Aliases apply everywhere at once: in the run list and the run details, in
+Aliases apply everywhere at once: in the [run list](runs/index.md) and the [run details](runs/run.md), in
 **Trends**, **Compare** and **Series**, in your charts and dashboards, and
 in the REST API and MCP. They never change the stored results: remove an
 alias, and the results show the uploaded value again.

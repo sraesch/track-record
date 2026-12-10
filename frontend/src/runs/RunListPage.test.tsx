@@ -79,6 +79,14 @@ describe('Run list', () => {
     expect(screen.getByText('All 3 runs')).toBeInTheDocument()
   })
 
+  it('links to the help on runs', async () => {
+    mockApi({ '/ui/api/v1/runs': () => ({ runs, next_cursor: null }) })
+    renderApp('/runs')
+    expect(
+      await screen.findByRole('link', { name: 'Help: Runs' }),
+    ).toHaveAttribute('href', '/help/runs')
+  })
+
   it('links every run to its page', async () => {
     const user = userEvent.setup()
     mockApi({ '/ui/api/v1/runs': () => ({ runs, next_cursor: null }) })

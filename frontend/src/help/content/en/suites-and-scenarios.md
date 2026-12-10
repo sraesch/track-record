@@ -56,14 +56,15 @@ Click a name to see it on the right.
 
 The tab, the search, the selected version and test case are kept in the
 address of the page, so a link shows the same. Other pages link here too:
-the page of a run links its suite version, and the page of a case
-execution its test case.
+the page of a [run](runs/run.md#overview) links its suite version, and
+the page of a [case execution](runs/case-execution.md#overview) its test
+case.
 
 ## A suite or scenario
 
 The right side shows the selected suite or scenario. **Runs of this
-suite** (or **Runs with this scenario**) opens the list of runs filtered to
-it.
+suite** (or **Runs with this scenario**) opens the [list of runs](runs/index.md)
+filtered to it.
 
 ### The versions
 

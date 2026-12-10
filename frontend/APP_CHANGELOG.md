@@ -145,6 +145,12 @@
   changed scenario starts its trends over, what each version changed, and
   tagging and annotating test cases. The **?** on the Suites & scenarios
   page opens it.
+- Help pages on **runs**: the run list and all its filters, what the
+  statuses mean, invalid runs, the page of a run with its case
+  executions and corrections, deleting a run, the measurements and series
+  of a case execution, and which attachments can be shown. The **?** on
+  the Runs page, on a run, on a case execution and on an attachment
+  opens them.
 - The **REST API** documentation is part of the help: every endpoint,
   the expression language of derived metrics and the format of charts.
   The help on charts links to it where it explains the JSON of a node,
