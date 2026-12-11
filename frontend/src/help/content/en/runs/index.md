@@ -87,7 +87,7 @@ invalid](run.md#mark-a-run-invalid).
 A run is **valid** unless someone marked it **invalid** on its page, with
 a reason, for example because the lab network was throttled. An invalid
 run is kept and can be opened, but analysis leaves it out: the list, the
-built-in **Trends**, **Compare** and **Series** and the sources of your
+built-in [**Trends**, **Compare** and **Series**](../built-in-charts/index.md) and the sources of your
 charts show only valid runs unless you ask for invalid ones too. It can be
 marked valid again at any time.
 

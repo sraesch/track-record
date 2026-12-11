@@ -19,7 +19,7 @@ Aliases work on two kinds of values, the **dimensions**:
   type: the number `10` and the text `"10"` are different values.
 
 Aliases apply everywhere at once: in the [run list](runs/index.md) and the [run details](runs/run.md), in
-**Trends**, **Compare** and **Series**, in your charts and dashboards, and
+[**Trends**, **Compare** and **Series**](built-in-charts/index.md), in your charts and dashboards, and
 in the REST API and MCP. They never change the stored results: remove an
 alias, and the results show the uploaded value again.
 

@@ -151,6 +151,11 @@
   of a case execution, and which attachments can be shown. The **?** on
   the Runs page, on a run, on a case execution and on an attachment
   opens them.
+- Help pages on **Trends**, **Compare** and **Series**: choosing runs and
+  a metric, the rules that keep their numbers trustworthy, a trend over
+  SUT versions or relative to a reference run, reading the comparison
+  table and its marks, and the grid of a series. The **?** on each of the
+  three opens its page.
 - The **REST API** documentation is part of the help: every endpoint,
   the expression language of derived metrics and the format of charts.
   The help on charts links to it where it explains the JSON of a node,

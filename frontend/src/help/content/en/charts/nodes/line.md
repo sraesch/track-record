@@ -106,7 +106,7 @@ axis.
 - Every annotation, also those of **test cases**, is listed under the
   chart under **Annotations**, with its time and what it belongs to.
 
-The built-in chart **Trends** is a line chart with marks and annotations.
+The built-in chart [**Trends**](../../built-in-charts/trends.md) is a line chart with marks and annotations.
 Here it shows the load time of one case on `pixel-8-lab-1` in early
 November, with the band of the confidence interval:
 

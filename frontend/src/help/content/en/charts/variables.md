@@ -16,7 +16,7 @@ Typical uses:
 
 - **One chart for many cases.** A trend of `load_time` whose client device
   is a variable shows every device, one at a time.
-- **A chart for any metric.** The built-in charts **Trends**, **Compare**
+- **A chart for any metric.** The [built-in charts](../built-in-charts/index.md) **Trends**, **Compare**
   and **Series** are charts like this: their metric, run filter, units, the
   confidence and which statistic is drawn are all variables.
 - **Dashboards.** A dashboard has variables of its own and passes their

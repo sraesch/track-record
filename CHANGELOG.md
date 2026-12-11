@@ -309,7 +309,26 @@ change that they can see.
   metrics and source link them, and `docs/rest/runs.md` and
   `docs/rest/lifecycle.md` link back. Their screenshots
   (`scripts/help-screenshots/pages/runs.ts`) refuse every write, so the
-  dialogs to mark a run invalid and to delete it change nothing. Vite may read `docs/rest/`
+  dialogs to mark a run invalid and to delete it change nothing. The
+  built-in charts (FR-16, FR-18, FR-19, FR-27) get the folder
+  `built-in-charts/`: `index.md` (the variables they share, the run
+  filter with validity and aliases, the rules they keep, Duplicate,
+  Export, the REST API and MCP), `trends.md` (statistics for y, low and
+  high, marks and annotations, x over SUT versions, relative values
+  against `reference_run`), `compare.md` (`along`, the reference run
+  filter and the error of a reference with several values, the columns
+  and differences, not computable, the ⇆ marks of `sut.id` and
+  `environment.id`, `exclude`) and `series.md` (series only, the grid,
+  `split`). The pages of Trends, Compare and Series link to them (topics
+  `trends`, `compare`, `series`; saved charts keep `charts`), the start
+  page, glossary, aliases, derived metrics, expression language, suites
+  and scenarios, runs, variables, line and table link them, and
+  `docs/rest/charts.md` links back. Their screenshots
+  (`scripts/help-screenshots/pages/built-in-charts.ts`) open the charts
+  with their values in the address; the wide comparison table is shown
+  in two pictures. `HelpPage.test.tsx` loads the help's chunk in a
+  `beforeAll`, since transforming every page on the first import took
+  over the 3 s of `findBy` in a full run. Vite may read `docs/rest/`
   (`server.fs.allow`), and the frontend image is built from the
   repository root (`docker build --file frontend/Dockerfile .`,
   `frontend/Dockerfile.dockerignore` instead of `frontend/.dockerignore`;

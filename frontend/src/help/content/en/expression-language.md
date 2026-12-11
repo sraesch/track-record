@@ -11,7 +11,7 @@ small language is used everywhere:
 - in [derived metrics](derived-metrics.md), which give an expression a
   name;
 - in the **Metric** of a chart [source](charts/nodes/source.md#metric) and
-  in **Trends**, **Compare** and **Series**;
+  in [**Trends**, **Compare** and **Series**](built-in-charts/index.md);
 - in the [derive](charts/nodes/derive.md#expression) and
   [combine](charts/nodes/combine.md#expressions) nodes of the chart
   editor, with other names (see [In the chart editor](#in-the-chart-editor));

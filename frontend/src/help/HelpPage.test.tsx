@@ -1,9 +1,14 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { renderApp } from '../test/render'
 
 describe('help', () => {
+  // HelpPage loads HelpView lazily, and with it every page and image of the
+  // help. Transforming them on the first import took over the 3 s of
+  // findBy in a full run; load them first, so the tests wait for rendering.
+  beforeAll(() => import('./HelpView'))
+
   it('opens from the app bar with the start page and the page tree', async () => {
     const user = userEvent.setup()
     const router = renderApp('/runs')

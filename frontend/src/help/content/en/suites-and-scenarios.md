@@ -40,8 +40,8 @@ change, and none is ever deleted.
 its results measure something else, so analysis never mixes them with
 those of the old version:
 
-- The built-in **Trends**, **Compare** and **Series** keep versions
-  apart: a trend starts over with the new version.
+- The built-in [**Trends**, **Compare** and **Series**](built-in-charts/index.md#rules-these-charts-keep)
+  keep versions apart: a trend starts over with the new version.
 - Your own charts can tell them apart by `scenario.version` (see
   [Source](charts/nodes/source.md#what-a-source-produces)).
 

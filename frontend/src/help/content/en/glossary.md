@@ -179,7 +179,7 @@ that repetition, such as one load time and one frame rate series.
   leaves them out unless you include them (`sample.warmup`).
 - All samples are kept. Statistics such as the mean or a percentile are
   computed across samples, but samples of different runs are never mixed in
-  the built-in charts.
+  the [built-in charts](built-in-charts/index.md#rules-these-charts-keep).
 
 The levels above a sample are: a [run](#run) contains [case
 executions](#case-execution) (one [test case](#test-case) on one client

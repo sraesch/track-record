@@ -8,8 +8,8 @@ A derived metric is a value that Track Record **computes** from the
 uploaded results, such as a throughput from bytes and load time, or the
 time until 90 % of a model is loaded. It is an
 [expression](expression-language.md) with a name, and you use it like an
-uploaded [metric](glossary.md#metric): in charts, in **Trends**,
-**Compare** and **Series**, on the page of a case execution, and in the
+uploaded [metric](glossary.md#metric): in charts, in [**Trends**,
+**Compare** and **Series**](built-in-charts/index.md), on the page of a case execution, and in the
 REST API and MCP.
 
 The benchmark harness uploads only **raw, measured** values. Everything

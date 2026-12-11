@@ -55,6 +55,11 @@ describe('built-in charts', () => {
     expect(screen.queryByRole('button', { name: 'History' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
     expect(screen.getByText('Built-in')).toBeInTheDocument()
+    // The help explains this chart on a page of its own.
+    expect(screen.getByRole('link', { name: 'Help: Trends' })).toHaveAttribute(
+      'href',
+      '/help/built-in-charts/trends',
+    )
   })
 
   it('asks for the values a run needs before it runs', async () => {

@@ -81,7 +81,7 @@ tooltip says what the partner has:
 
 Here the latest run is compared with the run of release `v1.5.0`: the
 system under test is another version, which may explain the difference.
-The built-in chart **Compare** marks `sut.id` and `environment.id` this
+The built-in chart [**Compare**](../../built-in-charts/compare.md#other-sut-versions-and-environments) marks `sut.id` and `environment.id` this
 way.
 
 The mark is on the cell of the attribute when it is one of the

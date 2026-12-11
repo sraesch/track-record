@@ -21,6 +21,9 @@ This help explains how.
 - [Runs](runs/index.md): the uploaded runs, their case executions,
   measurements, series and files, and marking a run invalid or deleting
   it.
+- [Trends, Compare and Series](built-in-charts/index.md): the built-in
+  charts that follow a metric from run to run, compare runs, devices or
+  parameters against a reference, and draw series.
 - [Charts](charts/index.md): build your own charts in the chart editor
   from sources and other nodes.
 - [Dashboards](dashboards.md): put charts side by side and choose their
