@@ -25,12 +25,30 @@ Record starts. Open a run to see everything it contains:
 
 A run holds its results in levels:
 
-```text
-run ─┬─ suite version, SUT version, shared environment, tags, attachments
-     └─ case execution ─┬─ test case (scenario version + assets + parameters)
-                        ├─ client device (+ device details)
-                        └─ sample ─┬─ measurements  (metric → one value)
-                                   └─ series        (metric → x/y points)
+```mermaid
+flowchart TB
+  accTitle: What a run contains
+  accDescr: A run has its suite version, SUT version, shared environment, tags, annotations and attachments, and many case executions. A case execution is one test case (scenario version, assets and parameters) on one client device, with the details of the device, and has one sample per repetition. A sample holds measurements, one value per metric, and series, a list of x/y points per metric.
+  run["`**Run**
+  suite version
+  SUT version
+  shared environment
+  tags, annotations
+  attachments`"]
+  ce["`**Case execution**
+  one test case
+  on one client device
+  with its details`"]
+  sample["`**Sample**
+  warmup or not`"]
+  measurement["`**Measurement**
+  one value`"]
+  series["`**Series**
+  x/y points`"]
+  run -- "many" --> ce
+  ce -- "one per repetition" --> sample
+  sample -- "one per metric" --> measurement
+  sample -- "one per metric" --> series
 ```
 
 - A **case execution** is one [test case](../glossary.md#test-case) run

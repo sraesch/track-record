@@ -293,7 +293,7 @@ change that they can see.
   (`scripts/help-screenshots/pages/suites-and-scenarios.ts`) refuse every
   write, so tags and annotations stay as seeded. Pages on runs
   (`runs/`, FR-1, FR-2, FR-5, FR-6, FR-9 to FR-12, FR-21): `index.md`
-  (what a run contains, status and stale timeout, valid and invalid runs,
+  (what a run contains, as a Mermaid diagram, status and stale timeout, valid and invalid runs,
   the run list, every filter and More filters, parameter values with their
   JSON type, links), `run.md` (overview, tags, annotations, shared
   environment, case executions with their filters and corrections,
