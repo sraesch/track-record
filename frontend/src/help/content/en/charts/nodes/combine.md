@@ -158,7 +158,7 @@ need the values of each frame, belong to [Reduce](reduce.md).
 - The level of the match disappears; groups that `a` had before the match
   stay.
 
-![The preview of the combine: 22 frames; frame 1 with the attributes of the experiment sample and those of the baseline as b.run.id, b.sut.branch and so on, and the columns a 9.006 s, b.mean 8.376 s, b.n 3, b.n_no_value 0, difference 0.630 s and relative 7.53 %](images/combine-preview.png)
+![The preview of the combine: Shared by all 22 frames, then Frame 1 with the attributes of the experiment sample and those of the baseline as b.case_execution.id, b.param.bandwidth and so on, and the columns a 9.006 s, b.mean 8.376 s, b.n 3, b.n_no_value 0, difference 0.630 s and relative 7.53 %](images/combine-preview.png)
 
 A partner that is missing (after **Keep** in the match) or a value that is
 missing gives **no value** in every expression that needs it: a

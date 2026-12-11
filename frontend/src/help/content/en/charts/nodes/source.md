@@ -197,7 +197,7 @@ to keep the units of the metric.
 The preview shows the unit next to each column: here `y ms` instead of
 `y s`.
 
-![The preview of the source with the column "y ms"](images/source-preview-unit.png)
+![The preview of the source with Frame 1 open, its attributes closed and its one point under the column "y ms": 32,649](images/source-preview-unit.png)
 
 **Unit of x** only applies to series. A metric with one value per sample
 has no x, and setting a unit of x for it is a problem.
@@ -214,7 +214,7 @@ too; the attribute `sample.warmup` tells them apart.
 Select the source to see its result in the **Preview** below the graph. The
 preview reads all runs of the source's filter.
 
-![The preview of the source: Partial, 19 frames, and frame 1 with one point and its attributes](images/source-preview.png)
+![The preview of the source: Shared by all 203 frames with 14 attributes, then Frame 1 open with its 14 attributes, such as param.bandwidth 20 Mbit/s and run.started_at, and its one point, y 32.649 s, then Frame 2 and Frame 3 closed](images/source-preview.png)
 
 The preview is a tree: groups by their key, then the frames, each named
 by the attributes that set it apart from the others (`run.id: …`). The
@@ -237,15 +237,15 @@ For each [frame](../../glossary.md#frame), the preview shows its **attributes** 
   point with the column `y`. A series has one point per value with the
   columns `x` and `y`.
 
-![The preview of a source with the metric series.fps: 24 frames, frame 1 with 161 points and the columns "x s" and "y fps"](images/source-preview-series.png)
+![The preview of a source with the metric series.fps: Shared by all 240 frames, then Frame 1 with 161 points under the columns "x s" and "y fps", from 0 s on](images/source-preview-series.png)
 
 The frames come in the order of the runs' measured start, then by run, case
 execution and repetition.
 
 ### Samples without a value
 
-Not every sample has every [metric](../../glossary.md#metric). In the example above, the same run gives
-24 frames for `series.fps` but only 19 for `load_time`: the load time was
+Not every sample has every [metric](../../glossary.md#metric). In the example above, the same 10 runs give
+240 frames for `series.fps` but only 203 for `load_time`: the load time was
 not measured where loading did not finish.
 
 - A sample that **lacks an input** of the expression, or whose inputs do

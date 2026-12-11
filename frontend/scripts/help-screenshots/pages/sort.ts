@@ -3,16 +3,20 @@ import type { Page } from 'playwright'
 import {
   around,
   box,
-  dock,
-  dockUntil,
+  groupRows,
   growPreview,
   inspector,
+  latestRunFilter,
   nodeImages,
   openEditor,
+  pointRow,
   previewReady,
   source,
   spec,
   tight,
+  toggleRow,
+  treeRow,
+  treeUntil,
   type Shot,
 } from '../lib.ts'
 
@@ -29,7 +33,7 @@ const keys = [
 function chart(nodes: Record<string, unknown>[], settings: Record<string, unknown> = {}) {
   const last = nodes[nodes.length - 1]!.id
   return spec([
-    source('loads', settings),
+    source('loads', { filter: latestRunFilter, ...settings }),
     ...nodes,
     { id: 'scatter', type: 'scatter', input: last, x: 'run.started_at', y: 'y' },
   ])
@@ -65,12 +69,11 @@ export const shots: Shot[] = [
         chart([group, { id: 'order', type: 'sort', input: 'cases', target: 'groups', by: keys }]),
         { select: 'order' },
       )
-      await dock(page).getByText('4 groups', { exact: true }).waitFor({ timeout: 30_000 })
+      await previewReady(page)
       await growPreview(page)
       // The first group is open; close it so that all four keys show.
-      const groups = dock(page).locator('[role="treeitem"][aria-level="1"] > .tr-tree-row')
-      await dock(page).locator('[role="treeitem"][aria-level="1"][aria-expanded="true"] > .tr-tree-row').first().click()
-      return dockUntil(page, groups.last())
+      await toggleRow(page, groupRows(page).first())
+      return treeUntil(page, groupRows(page).last())
     },
   },
   {
@@ -94,12 +97,11 @@ export const shots: Shot[] = [
         }),
         { select: 'order' },
       )
-      await previewReady(page, 24)
+      await previewReady(page)
       await growPreview(page)
-      // The preview down to the sixth point, without a part of the seventh.
-      const d = await box(dock(page))
-      const row = await box(dock(page).locator('table tbody tr').nth(5))
-      return { ...d, height: row.y + row.height + 2 - d.y }
+      // The points of the first frame, down to the sixth.
+      await toggleRow(page, treeRow(page, /^Attributes/))
+      return treeUntil(page, pointRow(page, 5))
     },
   },
 ]

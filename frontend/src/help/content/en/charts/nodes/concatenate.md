@@ -43,7 +43,7 @@ groups them by bandwidth and then by pipeline, and concatenates: the three
 samples of each pipeline and bandwidth become one frame with three points.
 The level of the pipelines is gone; the bandwidths stay as groups.
 
-![The preview of the concatenate: 2 groups, the first with the key param.bandwidth: 20 Mbit/s holding 2 frames; frame 1 has 3 points, its shared attributes such as param.pipeline draco, and a table with the columns y s, sample.id and sample.repetition](images/concatenate-preview.png)
+![The preview of the concatenate: Shared by all 4 frames, then the group param.bandwidth: 20 Mbit/s with 2 frames; Frame 1 with the attributes case_execution.id, param.pipeline draco and test_case.id, and 3 points under y s, each with its sample.id and sample.repetition](images/concatenate-preview.png)
 
 - The new frame has the **columns** of the frames it joins, here `y` in
   `s`, and their points in order: all points of the first frame, then all

@@ -355,7 +355,14 @@ change that they can see.
   MCP and the main terms. The help's start page points to it, and the
   empty run list links to its section on connecting the harness (topic
   `connectHarness`, key `runs.emptyHelp`; its screenshot in
-  `scripts/help-screenshots/pages/getting-started.ts`).
+  `scripts/help-screenshots/pages/getting-started.ts`). The screenshots of
+  the chart help are retaken for the preview tree (ADR 0027): the scripts
+  wait for the tree and crop at its rows (`treeUntil`, `closeFirstFrame`,
+  `firstFramePoints` in `lib.ts`), and the examples of the nodes and
+  visualizations read the latest run (`latestRunFilter`), as the old
+  preview did, so their counts in the text still hold; the source page
+  keeps 10 runs and gives their counts. The descriptions of the pictures
+  say what the tree shows.
   `HelpPage.test.tsx` loads the help's chunk in a
   `beforeAll`, since transforming every page on the first import took
   over the 3 s of `findBy` in a full run. Vite may read `docs/rest/`

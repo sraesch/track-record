@@ -1,17 +1,19 @@
 // The screenshots of charts/nodes/flatten.md.
-import type { Page } from 'playwright'
+import type { Locator, Page } from 'playwright'
 import {
   around,
   box,
-  dock,
-  dockUntil,
-  growPreview,
+  closeFirstFrame,
+  groupRows,
   inspector,
+  latestRunFilter,
   nodeImages,
   openEditor,
-  seededFilter,
+  previewReady,
   spec,
   tight,
+  treeRow,
+  treeUntil,
   type Shot,
 } from '../lib.ts'
 
@@ -20,7 +22,7 @@ const fps = {
   id: 'fps',
   type: 'source',
   metric: 'series.fps',
-  filter: { ...seededFilter, asset: 'engine-block.glb' },
+  filter: { ...latestRunFilter, asset: 'engine-block.glb' },
 }
 
 /** Grouped by pipeline and bandwidth, then flattened with these settings. */
@@ -40,10 +42,10 @@ const select = 'flat'
 const levelsRow = (page: Page) =>
   inspector(page).locator('.tr-editor-row', { has: page.locator('.g-label', { hasText: 'Group levels' }) })
 
-/** The preview from its top to the line that counts the first frames. */
-async function untilFrames(page: Page) {
-  await growPreview(page)
-  return dockUntil(page, dock(page).getByText(/^\d+ frames?$/).first())
+/** The preview with its first frame closed, down to this row. */
+async function untilRow(page: Page, row: (page: Page) => Locator) {
+  await closeFirstFrame(page)
+  return treeUntil(page, row(page))
 }
 
 export const shots: Shot[] = [
@@ -59,8 +61,8 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1300 },
     take: async (page) => {
       await openEditor(page, chart(), { select })
-      await dock(page).getByText('2 groups', { exact: true }).waitFor({ timeout: 30_000 })
-      return untilFrames(page)
+      await previewReady(page)
+      return untilRow(page, (p) => groupRows(p).last())
     },
   },
   {
@@ -68,8 +70,8 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1300 },
     take: async (page) => {
       await openEditor(page, chart({ levels: 'all' }), { select })
-      await dock(page).getByText('12 frames', { exact: true }).waitFor({ timeout: 30_000 })
-      return untilFrames(page)
+      await previewReady(page)
+      return untilRow(page, (p) => treeRow(p, /^Frame 12\b/))
     },
   },
   {

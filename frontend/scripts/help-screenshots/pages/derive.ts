@@ -3,11 +3,11 @@ import type { Page } from 'playwright'
 import {
   around,
   box,
-  dock,
-  dockUntil,
+  firstFramePoints,
   growPreview,
   inspector,
   inspectorRows,
+  latestRunFilter,
   nodeImages,
   openEditor,
   previewReady,
@@ -23,7 +23,7 @@ const usable = { name: 'usable', expression: 'param.bandwidth * 0.85', unit: 'MB
 /** A source of load times, a derive, and a scatter plot of the load time over the new attribute. */
 function chart(settings: Record<string, unknown> = usable) {
   return spec([
-    source('loads'),
+    source('loads', { filter: latestRunFilter }),
     { id: 'rate', type: 'derive', input: 'loads', ...settings },
     { id: 'scatter', type: 'scatter', input: 'rate', x: 'attr.usable', y: 'y' },
   ])
@@ -94,9 +94,9 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1300 },
     take: async (page) => {
       await openEditor(page, chart(), { select: 'rate' })
-      await previewReady(page, 19)
+      await previewReady(page)
       await growPreview(page)
-      return dockUntil(page, dock(page).locator('table').first())
+      return firstFramePoints(page)
     },
   },
 ]

@@ -17,7 +17,7 @@ reads less. A filter is for what the run filter cannot say, such as a
 condition on a value, on a [derived attribute](derive.md) or on the
 points of a series.
 
-![The chart editor with a filter "bandwidth" between the source "loads" and a scatter plot: the condition param.bandwidth = 20 on the node and in the form on the right, and the preview below with 7 frames](images/filter-editor.png)
+![The chart editor with a filter "bandwidth" between the source "loads" and a scatter plot: the condition param.bandwidth = 20 on the node and in the form on the right, and the preview below: Shared by all 7 frames, then Frame 1 with its attributes and its one point](images/filter-editor.png)
 
 ## Add a filter
 
@@ -130,7 +130,7 @@ second condition `param.pipeline = draco`, 4 remain. The condition
 at 20 Mbit/s with draco, which loaded in 24.25 s. The other 18 frames lost
 their only point and were removed.
 
-![The preview of the filter with y > 10 on points: 1 frame with param.bandwidth 20 Mbit/s, param.pipeline draco and the asset city-block.glb, and its one point with y 24.25 s](images/filter-points-preview.png)
+![The preview of the filter with y > 10 on points: Frame 1 with its attributes, among them param.bandwidth 20 Mbit/s, param.pipeline draco and the asset city-block.glb, and its one point, y 24.25 s](images/filter-points-preview.png)
 
 ## Use variables
 

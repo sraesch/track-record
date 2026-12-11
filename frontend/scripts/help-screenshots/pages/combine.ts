@@ -6,6 +6,7 @@ import {
   box,
   dock,
   dockUntil,
+  firstFramePoints,
   fitGraph,
   growPreview,
   inspector,
@@ -66,7 +67,7 @@ export const shots: Shot[] = [
     viewport: { width: 1800, height: 1000 },
     take: async (page) => {
       await openEditor(page, comparison(), { select: 'change' })
-      await previewReady(page, 22)
+      await previewReady(page)
       await fitGraph(page)
       return undefined
     },
@@ -106,9 +107,9 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1400 },
     take: async (page) => {
       await openEditor(page, comparison(), { select: 'change' })
-      await previewReady(page, 22)
+      await previewReady(page)
       await growPreview(page)
-      return dockUntil(page, dock(page).locator('table').first())
+      return firstFramePoints(page)
     },
   },
   {

@@ -159,7 +159,7 @@ On the seeded data, the derive of the screenshots reads the 19 load times
 of the latest run. The frames at 100 Mbit/s get `attr.usable` 10.625 MB/s,
 those at 20 Mbit/s 2.125 MB/s.
 
-![The preview of the derive: 19 frames, frame 1 with the attributes attr.usable 10.625 MB/s and param.bandwidth 100 Mbit/s](images/derive-preview.png)
+![The preview of the derive: Shared by all 19 frames, then Frame 1 with the attributes attr.usable 10.625 MB/s and param.bandwidth 100 Mbit/s, and its one point, y 8.15 s](images/derive-preview.png)
 
 ## Use variables
 

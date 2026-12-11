@@ -3,11 +3,11 @@ import type { Page } from 'playwright'
 import {
   around,
   box,
-  dock,
-  dockUntil,
+  firstFramePoints,
   fitGraph,
   growPreview,
   inspector,
+  latestRunFilter,
   nodeImages,
   openEditor,
   previewReady,
@@ -23,7 +23,7 @@ const bandwidth = [{ attribute: 'param.bandwidth', op: '=', value: 20 }]
 /** A source of load times, a filter, and a scatter plot over the start of the runs. */
 function chart(id: string, filter: Record<string, unknown>) {
   return spec([
-    source('loads'),
+    source('loads', { filter: latestRunFilter }),
     { id, type: 'filter', input: 'loads', ...filter },
     { id: 'scatter', type: 'scatter', input: id, x: 'run.started_at', y: 'y' },
   ])
@@ -50,7 +50,7 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1000 },
     take: async (page) => {
       await openEditor(page, chart('bandwidth', { conditions: bandwidth }), { select: 'bandwidth' })
-      await previewReady(page, 7)
+      await previewReady(page)
       await fitGraph(page)
       return undefined
     },
@@ -87,9 +87,9 @@ export const shots: Shot[] = [
         chart('slow', { on: 'points', conditions: [{ attribute: 'y', op: '>', value: 10 }] }),
         { select: 'slow' },
       )
-      await dock(page).getByText('1 frame', { exact: true }).waitFor({ timeout: 30_000 })
+      await previewReady(page)
       await growPreview(page)
-      return dockUntil(page, dock(page).locator('table').first())
+      return firstFramePoints(page)
     },
   },
 ]

@@ -3,17 +3,20 @@ import type { Page } from 'playwright'
 import {
   around,
   box,
+  closeFirstFrame,
   dock,
   dockUntil,
   fitGraph,
-  growPreview,
+  groupRows,
+  latestRunFilter,
   nodeImages,
   openEditor,
   previewReady,
-  seededFilter,
   settingField,
   spec,
   tight,
+  treeRow,
+  treeUntil,
   type Shot,
 } from '../lib.ts'
 
@@ -22,7 +25,7 @@ const fps = {
   id: 'fps',
   type: 'source',
   metric: 'series.fps',
-  filter: { ...seededFilter, asset: 'engine-block.glb' },
+  filter: { ...latestRunFilter, asset: 'engine-block.glb' },
 }
 
 /** The frame rate, grouped by pipeline (or `group`), drawn with one color per group. */
@@ -36,10 +39,10 @@ function chart(group: Record<string, unknown> = { by: ['param.pipeline'] }) {
 
 const select = 'by_pipeline'
 
-/** The preview of the selected node from its top to the line that counts the frames of the first group. */
+/** The preview of the selected node: its groups, the first one open with its frames. */
 async function firstGroup(page: Page) {
-  await growPreview(page)
-  return dockUntil(page, dock(page).getByText(/^\d+ frames?$/).first())
+  await closeFirstFrame(page)
+  return treeUntil(page, groupRows(page).last())
 }
 
 export const shots: Shot[] = [
@@ -48,7 +51,7 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1000 },
     take: async (page) => {
       await openEditor(page, chart(), { select })
-      await dock(page).getByText('2 groups', { exact: true }).waitFor({ timeout: 30_000 })
+      await previewReady(page)
       await fitGraph(page)
       return undefined
     },
@@ -81,7 +84,7 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1300 },
     take: async (page) => {
       await openEditor(page, chart(), { select })
-      await dock(page).getByText('2 groups', { exact: true }).waitFor({ timeout: 30_000 })
+      await previewReady(page)
       return firstGroup(page)
     },
   },
@@ -100,8 +103,9 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1300 },
     take: async (page) => {
       await openEditor(page, chart({ by: ['param.codec'] }), { select })
-      await previewReady(page, 12)
-      return firstGroup(page)
+      await previewReady(page)
+      await closeFirstFrame(page)
+      return treeUntil(page, treeRow(page, /^Frame 4\b/))
     },
   },
 ]

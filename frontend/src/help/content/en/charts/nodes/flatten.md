@@ -66,13 +66,13 @@ by pipeline and then by bandwidth: two levels, with 3 frames in each
 innermost group. A flatten with the default removes the bandwidths. What
 is left is one group per pipeline with all its 6 frames:
 
-![The preview of the flatten: Partial, 2 groups, the first with the key param.pipeline: draco holding 6 frames](images/flatten-preview.png)
+![The preview of the flatten: Shared by all 12 frames, the group param.pipeline: draco open with its 6 frames, and the group param.pipeline: meshopt with 6 frames](images/flatten-preview.png)
 
 With **All levels**, all 12 frames are one flat list again, as the source
 gave them, but in the order of the groups: first the frames of `draco` at
 `20 Mbit/s`, then `draco` at `100 Mbit/s`, and so on.
 
-![The preview of the flatten with All levels: Partial, 12 frames](images/flatten-all.png)
+![The preview of the flatten with All levels: Shared by all 12 frames, then Frame 1 to Frame 12 in one list](images/flatten-all.png)
 
 > **Tip:** Group, then flatten with **All levels**, orders frames by the
 > key of the group and keeps their order within each key, without a

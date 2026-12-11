@@ -4,8 +4,10 @@ import {
   around,
   box,
   dock,
+  firstFramePoints,
   growPreview,
   inspector,
+  latestRunFilter,
   nodeImages,
   openEditor,
   previewReady,
@@ -20,7 +22,7 @@ const grid = { from: 0, to: 10, points: 11 }
 /** The share of the model loaded over time, resampled, as lines. */
 function chart(resample: Record<string, unknown> = grid, metric = 'series.loaded') {
   return spec([
-    source('loading', { metric }),
+    source('loading', { metric, filter: latestRunFilter }),
     { id: 'grid', type: 'resample', input: 'loading', ...resample },
     { id: 'line', type: 'line', input: 'grid', x: 'x', y: 'y' },
   ])
@@ -49,12 +51,9 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1400 },
     take: async (page) => {
       await openEditor(page, chart(), { select: 'grid' })
-      await previewReady(page, 24)
+      await previewReady(page)
       await growPreview(page)
-      // The preview down to the last point of the first frame.
-      const d = await box(dock(page))
-      const row = await box(dock(page).locator('table').first().locator('tbody tr').last())
-      return { ...d, height: row.y + row.height + 2 - d.y }
+      return firstFramePoints(page)
     },
   },
   {

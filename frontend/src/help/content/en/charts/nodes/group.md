@@ -90,7 +90,7 @@ A frame that does not have an attribute of the key still gets a group: all
 such frames together form a group of their own, ordered last, with no value
 for that attribute. A key that no frame has puts all frames into one group:
 
-![The preview of a group by param.codec: 1 group with the key param.codec: —, holding 12 frames](images/group-missing.png)
+![The preview of a group by param.codec: 1 group with the key param.codec: —, holding all 12 frames](images/group-missing.png)
 
 If a group shows `—` where you expected values, check the spelling of the
 attribute in the preview of the input.
@@ -101,7 +101,7 @@ Select the group to see its result in the **Preview**. It shows the number
 of groups, each group with its key, and inside it the frames. The frames
 are the same as in the input: a group changes no point and no attribute.
 
-![The preview of the group by_pipeline: Partial, 2 groups, the first with the key param.pipeline: draco and 6 frames](images/group-preview.png)
+![The preview of the group by_pipeline: Shared by all 12 frames, the group param.pipeline: draco open with its 6 frames, Frame 1 to Frame 6, and the group param.pipeline: meshopt with 6 frames](images/group-preview.png)
 
 The groups reach the next node. Nodes that work per group, such as
 [Select latest](select-latest.md) or [Resample](resample.md), work on each

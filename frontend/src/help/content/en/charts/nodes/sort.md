@@ -90,14 +90,14 @@ draco, 20 Mbit/s meshopt, 100 Mbit/s draco, 100 Mbit/s meshopt. The sort
 of the screenshots orders them by pipeline, descending, then by bandwidth,
 descending:
 
-![The preview of the sort: 4 groups, in the order 100 Mbit/s meshopt, 20 Mbit/s meshopt, 100 Mbit/s draco and 20 Mbit/s draco](images/sort-groups-preview.png)
+![The preview of the sort: Shared by all 19 frames, then 4 groups in the order 100 Mbit/s meshopt, 20 Mbit/s meshopt, 100 Mbit/s draco and 20 Mbit/s draco](images/sort-groups-preview.png)
 
 With **Target** **Points** and the key `y`, descending, a source of
 `series.fps` gets the highest frame rates first in each frame. The `x`
 column comes along with each point, so the time of each value stays with
 it:
 
-![The preview of a sort of points by y, descending: frame 1 of 24 with 161 points, starting with 43.7 fps at x 39.25 s and 39.5 s, then 43.3 fps at 38.75 s](images/sort-points-preview.png)
+![The preview of a sort of points by y, descending: Shared by all 24 frames, then Frame 1 with 161 points, starting with 43.7 fps at x 39.25 s and 39.5 s, then 43.3 fps at 38.75 s](images/sort-points-preview.png)
 
 ## Use variables
 

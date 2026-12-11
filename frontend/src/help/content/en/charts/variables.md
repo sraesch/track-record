@@ -192,7 +192,7 @@ asks for a value under **Values for the preview** and shows `Enter values
 for the variables without a default to preview.` until you give one.
 These values are only for the preview; they are not saved with the chart.
 
-![The preview with Values for the preview: metric set to load_time, and the result, Partial, 19 frames](images/variables-preview.png)
+![The preview with Values for the preview: metric set to load_time, and below it the result: Shared by all 203 frames, then Frame 1](images/variables-preview.png)
 
 To preview with a value other than a default, change the default for a
 moment.
