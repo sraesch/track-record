@@ -24,8 +24,9 @@ This help explains how.
 - [Trends, Compare and Series](built-in-charts/index.md): the built-in
   charts that follow a metric from run to run, compare runs, devices or
   parameters against a reference, and draw series.
-- [Charts](charts/index.md): build your own charts in the chart editor
-  from sources and other nodes.
+- [Charts](charts/index.md): build your own charts in the
+  [chart editor](charts/editor.md) from sources and other nodes, and
+  [run, export and restore them](charts/saved-charts.md).
 - [Dashboards](dashboards.md): put charts side by side and choose their
   values in one place.
 - [Suites and scenarios](suites-and-scenarios.md): what the harness

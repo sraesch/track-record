@@ -225,8 +225,9 @@ chart.
 ## In the editor and on the chart page
 
 In the editor, select the visualization to see the chart in the
-**Preview**. The preview reads all runs, as the chart page, a dashboard
-and an export do.
+[**Preview**](editor.md#the-preview). The preview reads all runs, as the
+[chart's page](saved-charts.md#a-charts-page), a dashboard and an
+[export](saved-charts.md#export-the-data) do.
 
 ## In the chart's JSON
 

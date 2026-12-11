@@ -48,7 +48,8 @@ A dashboard shows, from the top:
   change the values and click **Apply** to run every chart again with
   them. **Reset to defaults** appears once a value was applied.
 - The charts, each in a frame with its title. The **title links to the
-  chart's own page** with the values it gets on the dashboard, so you can
+  [chart's own page](charts/saved-charts.md#a-charts-page)** with the
+  values it gets on the dashboard, so you can
   open one chart with the same choice, export it or look at it larger.
 
 Each chart runs on its own and shows its progress while it reads samples.

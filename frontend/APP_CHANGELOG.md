@@ -156,6 +156,11 @@
   SUT versions or relative to a reference run, reading the comparison
   table and its marks, and the grid of a series. The **?** on each of the
   three opens its page.
+- Help pages on **saved charts** and the **chart editor**: the list of
+  charts, a chart's page with export and history, and the editor's
+  workspace with a first chart step by step, connecting nodes, problems,
+  the preview and saving. The **?** in the editor opens its page in a new
+  tab, so your work stays.
 - The **REST API** documentation is part of the help: every endpoint,
   the expression language of derived metrics and the format of charts.
   The help on charts links to it where it explains the JSON of a node,

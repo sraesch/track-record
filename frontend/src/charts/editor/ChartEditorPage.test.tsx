@@ -345,6 +345,15 @@ describe('chart editor', () => {
     expect(screen.getByText('runs → stats')).toBeInTheDocument()
   })
 
+  it('links to its help in a new tab', async () => {
+    mockApi({ [validate]: validates() })
+    renderApp('/charts/new')
+    // A new tab, so that the work in the editor stays.
+    const help = await screen.findByRole('link', { name: 'Help: Chart editor' })
+    expect(help).toHaveAttribute('href', '/help/charts/editor')
+    expect(help).toHaveAttribute('target', '_blank')
+  })
+
   it('refuses JSON that is not a chart', async () => {
     mockApi({ [validate]: validates() })
     const user = userEvent.setup()

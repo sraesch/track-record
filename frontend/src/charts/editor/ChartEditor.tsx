@@ -16,6 +16,7 @@ import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBlocker, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
+import { HelpLink } from '../../help/HelpLink'
 import { useNumericParameterNames } from '../../api/lookups'
 import { useMetrics } from '../../metrics/queries'
 import { useDerivedMetrics } from '../../derived/queries'
@@ -281,7 +282,9 @@ export function ChartEditor({ base, initial, back }: Props) {
             </output>
           )
         )}
-        <Stack row gap={1} wrap>
+        <Stack row gap={1} wrap align="center">
+          {/* A new tab: leaving the editor would ask to discard the work. */}
+          <HelpLink topic="chartEditor" subject={t('chartEditor.helpSubject')} newTab />
           <Button icon={Braces} onClick={() => setJsonOpen((n) => (n ?? 0) + 1)}>
             {t('chartEditor.json.action')}
           </Button>

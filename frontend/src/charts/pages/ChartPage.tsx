@@ -184,7 +184,7 @@ function ChartDetail({
               // A built-in chart has a help page of its own.
               <HelpLink topic={key} subject={title} />
             ) : (
-              <HelpLink topic="charts" subject={t('nav.items.charts')} />
+              <HelpLink topic="chartPage" subject={t('nav.items.charts')} />
             )}
             {saved && (
               <LinkButton icon={Pencil} to={chartEditHref(saved.id)}>

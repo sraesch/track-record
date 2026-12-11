@@ -1119,6 +1119,7 @@
     "newTitle": "New chart",
     "editTitle": "Edit {{title}}",
     "backToChart": "Chart",
+    "helpSubject": "Chart editor",
     "notEditable": "This chart's spec cannot be shown as a graph.",
     "discardText": "The changes to this chart are not saved and will be lost.",
     "saveNeedsTitle": "Give the chart a title to save it.",

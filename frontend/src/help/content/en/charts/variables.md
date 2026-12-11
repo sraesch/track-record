@@ -324,6 +324,7 @@ variables, as the server, the REST API and MCP read it.
 
 - [Source](nodes/source.md) is where most variables are used: the metric,
   the run filter and its conditions.
-- [Charts](index.md) explains the chart editor and lists every node.
+- [Charts](index.md) lists every node; [the chart editor](editor.md)
+  explains the workspace they are built in.
 - [Visualizations](visualizations.md) describes the roles and axes that
   variables can choose.

@@ -146,6 +146,14 @@ and counted (`n_no_value`), but never computed with. See
 [No value, missing and errors](expression-language.md#no-value-missing-and-errors)
 and [Counts and no value](charts/nodes/reduce.md#counts-and-no-value).
 
+## Node
+
+A step of a chart: a [source](charts/nodes/source.md) that reads results,
+a node that arranges or merges [frames](#frame), or the
+[visualization](#visualization) at the end. A chart is a graph of nodes,
+built in the [chart editor](charts/editor.md). See
+[Charts](charts/index.md#nodes).
+
 ## Panel
 
 One small chart per [group](#group) of a [level](#level). All panels of a
@@ -158,6 +166,12 @@ A frame of another input of a [Match](charts/nodes/match.md) that has the
 same **key** as a frame of input `a`: the [attributes](#attribute) chosen
 under [Key](charts/nodes/match.md#key) are equal. Frames without a partner
 are dropped unless the match keeps them.
+
+## Revision
+
+One saved state of a chart or dashboard. Every save adds a revision;
+revisions never change, and restoring an old one saves it again as the
+newest. See [History](charts/saved-charts.md#history).
 
 ## Run
 

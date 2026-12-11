@@ -320,13 +320,34 @@ change that they can see.
   and differences, not computable, the ⇆ marks of `sut.id` and
   `environment.id`, `exclude`) and `series.md` (series only, the grid,
   `split`). The pages of Trends, Compare and Series link to them (topics
-  `trends`, `compare`, `series`; saved charts keep `charts`), the start
+  `trends`, `compare`, `series`), the start
   page, glossary, aliases, derived metrics, expression language, suites
   and scenarios, runs, variables, line and table link them, and
   `docs/rest/charts.md` links back. Their screenshots
   (`scripts/help-screenshots/pages/built-in-charts.ts`) open the charts
   with their values in the address; the wide comparison table is shown
-  in two pictures. `HelpPage.test.tsx` loads the help's chunk in a
+  in two pictures. The saved charts (FR-20, FR-21, FR-26) and the chart
+  editor (FR-23, ADR 0024) get `charts/saved-charts.md` (the list, a
+  chart's page with its run, the reasons it cannot run and the values in
+  the address, Export with its formats and file names, Duplicate,
+  History and Restore, revisions saved by metric renames and MCP,
+  deleting and what keeps a chart from it) and `charts/editor.md` (the
+  workspace, building a first chart step by step, adding, connecting,
+  moving, renaming and removing nodes with the pointer and the keyboard,
+  a node on the canvas, the inspector tabs, the problems as complete and
+  valid, the preview, saving, the conflict of `chart_changed`, Edit as
+  JSON). The list of charts links to the first (topic `savedCharts`), a
+  saved chart's page to its section "A chart's page" (`chartPage`), and
+  the editor's bar gets a **?** that opens the second in a new tab
+  (`chartEditor`, key `chartEditor.helpSubject`), so that leaving the
+  editor does not ask to discard the work. The start page, the charts
+  overview, visualizations, variables and dashboards link to them; the
+  glossary gets node and revision. Their screenshots
+  (`scripts/help-screenshots/pages/saved-charts.ts`, `editor.ts`) show a
+  saved chart that the app gets from fake answers (the list keeps the
+  server's built-in charts); its runs go to `POST /charts/run` with its
+  spec, and saves, restores and deletes are aborted or answered with a
+  fake `409 chart_changed`. `HelpPage.test.tsx` loads the help's chunk in a
   `beforeAll`, since transforming every page on the first import took
   over the 3 s of `findBy` in a full run. Vite may read `docs/rest/`
   (`server.fs.allow`), and the frontend image is built from the

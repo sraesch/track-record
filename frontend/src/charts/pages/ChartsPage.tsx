@@ -69,7 +69,7 @@ export function ChartsPage() {
         description={t('pages.charts.description')}
         actions={
           <span className="ui-inline-row">
-            <HelpLink topic="charts" subject={t('nav.items.charts')} />
+            <HelpLink topic="savedCharts" subject={t('nav.items.charts')} />
             <LinkButton variant="primary" icon={Plus} to={newChartPath}>
               {t('chartPages.create')}
             </LinkButton>
