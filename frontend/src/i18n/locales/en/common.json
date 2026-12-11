@@ -195,6 +195,7 @@
     "allShown_other": "All {{count}} runs",
     "loadMore": "Load more",
     "empty": "No runs yet. Runs appear here once the benchmark harness uploads them.",
+    "emptyHelp": "How to connect the harness",
     "noMatch": "No runs match these filters.",
     "error": "The runs could not be loaded: {{message}}",
     "moreError": "More runs could not be loaded: {{message}}"

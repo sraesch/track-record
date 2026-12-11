@@ -161,6 +161,9 @@
   workspace with a first chart step by step, connecting nodes, problems,
   the preview and saving. The **?** in the editor opens its page in a new
   tab, so your work stays.
+- A **Getting started** page in the help: how results get into Track
+  Record, how to connect the benchmark harness, and a first tour of the
+  app. While there are no runs yet, the run list links to it.
 - The **REST API** documentation is part of the help: every endpoint,
   the expression language of derived metrics and the format of charts.
   The help on charts links to it where it explains the JSON of a node,

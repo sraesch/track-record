@@ -4,6 +4,9 @@ Track Record keeps the results of your benchmarks and helps you analyze
 them: compare runs, follow trends and build your own charts and dashboards.
 This help explains how.
 
+New to Track Record? [Getting started](getting-started.md) takes you once
+around the app.
+
 ## Find your way
 
 - Pick a topic in the list of pages on the side. Folders group pages that
@@ -18,6 +21,8 @@ This help explains how.
 
 ## Topics
 
+- [Getting started](getting-started.md): how results get here, how to
+  connect the benchmark harness, and a first tour of the app.
 - [Runs](runs/index.md): the uploaded runs, their case executions,
   measurements, series and files, and marking a run invalid or deleting
   it.

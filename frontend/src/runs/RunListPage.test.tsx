@@ -375,13 +375,15 @@ describe('Run list', () => {
     ).toEqual([null, 'page-2', 'page-2'])
   })
 
-  it('says when there are no runs at all', async () => {
+  it('says when there are no runs at all and how to connect the harness', async () => {
     renderApp('/runs')
     expect(
-      await screen.findByText(
-        'No runs yet. Runs appear here once the benchmark harness uploads them.',
-      ),
+      await screen.findByText(/^No runs yet\. Runs appear here once the benchmark harness uploads them\./),
     ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'How to connect the harness' })).toHaveAttribute(
+      'href',
+      '/help/getting-started#connect-the-benchmark-harness',
+    )
   })
 
   it('shows API errors and retries', async () => {

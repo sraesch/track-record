@@ -347,7 +347,16 @@ change that they can see.
   saved chart that the app gets from fake answers (the list keeps the
   server's built-in charts); its runs go to `POST /charts/run` with its
   spec, and saves, restores and deletes are aborted or answered with a
-  fake `409 chart_changed`. `HelpPage.test.tsx` loads the help's chunk in a
+  fake `409 chart_changed`. `getting-started.md` (first in the tree)
+  tours the app: how the harness uploads (FR-1) and how to connect it
+  with a Write token, a Mermaid diagram of the ways in and out, the side
+  menu and top bar, view state in the address (FR-21), looking at runs,
+  the built-in charts, own charts and dashboards, the definitions pages,
+  MCP and the main terms. The help's start page points to it, and the
+  empty run list links to its section on connecting the harness (topic
+  `connectHarness`, key `runs.emptyHelp`; its screenshot in
+  `scripts/help-screenshots/pages/getting-started.ts`).
+  `HelpPage.test.tsx` loads the help's chunk in a
   `beforeAll`, since transforming every page on the first import took
   over the 3 s of `findBy` in a full run. Vite may read `docs/rest/`
   (`server.fs.allow`), and the frontend image is built from the

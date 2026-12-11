@@ -18,6 +18,8 @@ export type HelpPlace = { page: string; section?: string }
 export const helpTopics = {
   start: { page: '' },
   glossary: { page: 'glossary' },
+  gettingStarted: { page: 'getting-started' },
+  connectHarness: { page: 'getting-started', section: 'connect-the-benchmark-harness' },
   runs: { page: 'runs' },
   run: { page: 'runs/run' },
   caseExecution: { page: 'runs/case-execution' },
