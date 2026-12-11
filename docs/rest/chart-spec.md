@@ -589,9 +589,10 @@ The settings that the sections above leave open, as
     line for each in the filter, and another scenario version is another
     line. Over SUT versions, the points stay in time order on a category
     axis of versions in the order of their first run. A reference run
-    outside the trend gives no value instead of an error. Each case and
-    device gets its own panel, since their values may differ by orders of
-    magnitude.
+    outside the trend gives no value instead of an error. All cases and
+    devices are lines of one chart: the reduce and the combine merge their
+    groups, so no group level reaches the line chart. Narrow the filter
+    when their values differ by orders of magnitude.
   - The comparison takes the reference as a run filter and reads its
     samples a second time. It has no `values`: the filter selects them.
     The table is long (a row per value and run), not pivoted, and every
