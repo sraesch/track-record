@@ -50,5 +50,7 @@ around the app.
 - [REST API](../../../../../docs/rest/README.md): the machine API that
   the benchmark harness uploads through and scripts read from, and the
   format of charts.
+- [Troubleshooting](troubleshooting.md): what to check when a run is
+  missing, uploads are refused, a trend splits or a chart does not run.
 - [Glossary](glossary.md): the terms that Track Record uses, such as
   frame, metric and sample.

@@ -171,4 +171,5 @@ runs or save charts. See [API tokens and MCP](api-tokens.md#connect-an-ai-assist
 
 The [glossary](glossary.md) explains every term; the
 [start page of the help](index.md) lists all topics, and the search above
-finds any word in them.
+finds any word in them. When something does not look right,
+[Troubleshooting](troubleshooting.md) lists the usual causes.

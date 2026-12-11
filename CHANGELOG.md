@@ -362,7 +362,15 @@ change that they can see.
   visualizations read the latest run (`latestRunFilter`), as the old
   preview did, so their counts in the text still hold; the source page
   keeps 10 runs and gives their counts. The descriptions of the pictures
-  say what the tree shows.
+  say what the tree shows. `troubleshooting.md` lists what to check by
+  symptom and links to the sections that explain it: runs not in the list
+  (FR-9), running and aborted runs (FR-2), refused uploads (`401
+  unauthorized`, `403 forbidden`, `409 conflict`,
+  `metric_definition_conflict`, `run_not_running`; FR-3, FR-13a), runs
+  missing from a trend, split trends (scenario versions, aliases; FR-7),
+  Compare without a reference, no value (FR-12a), fewer samples, charts
+  that do not save or run, the limits of a source, and metrics that cannot
+  be deleted. The start page and Getting started link to it.
   `HelpPage.test.tsx` loads the help's chunk in a
   `beforeAll`, since transforming every page on the first import took
   over the 3 s of `findBy` in a full run. Vite may read `docs/rest/`
