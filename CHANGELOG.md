@@ -11,6 +11,8 @@ change that they can see.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 ### Added
 
 - Metadata on attachments and attachments on series charts (FR-5, FR-19,
@@ -93,7 +95,12 @@ change that they can see.
   most 100 nodes and 8 sources; valid adds group levels, columns with
   units, attributes, roles, axis units and value ranges per node, and the
   types of variables. A match whose input still has the groups of an
-  earlier match is rejected. The reference is
+  earlier match is rejected, and so are a log scale on a category axis and
+  a color level on a heatmap, whose levels are `["panel"]` by default.
+  `select_latest` on frames or points without `run.id` (after a merge
+  across runs) is a problem on `target`, also for the inputs of a match
+  level above it. The filter problem for a condition on a column names
+  what the setting takes. The reference is
   [docs/rest/chart-spec.md](docs/rest/chart-spec.md).
 - The source and structural nodes of charts (FR-22,
   [#28](https://github.com/sraesch/track-record/issues/28)): a source loads
@@ -102,7 +109,10 @@ change that they can see.
   case executions never used, samples without an input counted as
   excluded), and `filter`, `derive`, `group`, `flatten`, `sort`,
   `select_latest` and `concatenate` arrange the frames. Derive expressions
-  compute with attributes such as `param.width`. One run of a chart may
+  compute with attributes such as `param.width`; a derive that no frame
+  gets fails the run with the most common reason and how often it hit, on
+  `unit` for a declared unit the result does not convert to, otherwise on
+  `expression`. One run of a chart may
   load at most `TR_CHART_MAX_POINTS` points (10 million by default), the
   attributes of each frame counting as points too (about 180 for the frame
   of one sample). An empty text (or one of spaces) in the run filter
@@ -116,7 +126,9 @@ change that they can see.
   of frames with the same key (a group or a `select_latest` inside a
   match keeps its inputs apart, [#52](https://github.com/sraesch/track-record/issues/52)), and `combine` expressions such as
   `a.mean / b.mean` with units checked and inferred, also when a chart is
-  validated. No value is counted, never computed with.
+  validated. A combine with `unmatched: keep` takes the units of an input
+  without any frames from validation. No value is counted, never computed
+  with.
 - Endpoints that run and check charts (FR-20, FR-22, FR-23,
   [#30](https://github.com/sraesch/track-record/issues/30)):
   `POST /charts/run` and `POST /charts/validate` on the machine port (any
@@ -167,7 +179,12 @@ change that they can see.
   partner) and single values (difference to `compare`) are components.
   Tooltips and tables show `n` and `n_no_value`, and a value computed
   against no value is "not computable". Categories in different units
-  stay apart (10 MB and 10 kB are two categories).
+  stay apart (10 MB and 10 kB are two categories). Frames that differ in
+  no attribute are numbered (`#1`) only when a panel holds more than one,
+  frame names leave out a partner's attribute that equals the own one,
+  axis names say "mean of load_time" only for function columns, and
+  float32 series values are shown as stored (43.7, not
+  43.7000007629395).
 - Chart and dashboard pages in the web UI (FR-21, FR-25, FR-26, NFR-7,
   [#35](https://github.com/sraesch/track-record/issues/35)): `/charts`
   lists, creates, duplicates and deletes charts; `/charts/:id` runs one
@@ -217,7 +234,12 @@ change that they can see.
   JSON. Node positions are kept in the spec (`position`), with the
   `width` of a node that was resized on the canvas. The spec can
   still be edited as JSON from the editor. Derive and combine expressions
-  complete attribute names, inputs and their columns. The editor fills the
+  complete attribute names, inputs and their columns (only numeric
+  attributes, and only numeric parameters after `param.`). Choice, level,
+  input and variable fields show their problems as errors, number fields
+  say their range and show their default, axis labels read "Unit of
+  value", category axes offer no log scale and a heatmap's levels can only
+  be panels. The editor fills the
   window: the chart's nodes and a palette of node types (search, click or
   drag onto the canvas) on the left, the canvas with the preview docked
   below it (resizable, can be hidden), and tabs for the node, the chart and
@@ -247,7 +269,8 @@ change that they can see.
   source (`excluded` there) and not with all selected samples
   (`docs/rest/charts.md`, `stream.ts` `sourceFrames`).
 - Chart spec format 1 (FR-25, ADR 0022): a variable can be `optional`
-  (without a value, the settings it stands for are left out), an entry of
+  (without a value, the settings it stands for are left out; it can stand
+  for a source's whole run filter or one of its fields), an entry of
   a list of attributes can be a variable that stands for its items
   (`["run", {"var": "along"}]`), and the `interp` of a resample can be a
   variable.
@@ -590,41 +613,11 @@ change that they can see.
 
 - The help of the name of a new derived metric said that it cannot be
   changed later; it now points to **Rename** (FR-17).
-- A chart whose panels each hold one frame no longer names it `#1` in the
-  legend (FR-24): frames that differ in no attribute are numbered only when
-  a panel holds more than one.
-- Chart nodes that would silently drop everything now report a problem
-  (FR-22): `select_latest` on frames or points without `run.id` (after a
-  merge across runs) is a validation problem on `target`, also for the
-  inputs of a match level above it; a `derive` that no frame gets fails
-  the run with the most common reason and how often it hit, on `unit` for
-  a declared unit the result does not convert to, otherwise on
-  `expression`. See `docs/rest/chart-spec.md`, "Format 1".
-- Chart editor findings from writing the help (FR-22 to FR-25):
-  - Units of expressions cancel equal symbols and halve even powers under
-    `sqrt`: `s/s` is no unit, `px*px` is `px^2`, `sqrt(px^2)` is `px`. This
-    holds for derived metrics, derive and combine.
-  - An optional variable can stand for a source's whole run filter or one
-    of its fields, which is then left out.
-  - A combine with `unmatched: keep` takes the units of an input without
-    any frames from validation, instead of giving its columns no unit.
-  - Validation rejects a log scale on a category axis and a color level on
-    a heatmap, whose levels are `["panel"]` by default.
-  - The filter problem for a condition on a column and the DSL's syntax
-    error name what the setting and the expression mode take.
-  - Choice, level, input and variable fields of the editor show their
-    problems as errors; the "no fitting variable" hint is no longer
-    replaced by the server's `there is no variable ""`, and a run filter
-    variable shows its problem once. Number fields say their range and
-    show their default.
-  - Axis labels read "Unit of value"; category axes offer no log scale and
-    a heatmap's levels can only be panels.
-  - Derive and combine completion offer only numeric attributes, and only
-    numeric parameters after `param.`.
-  - Axis names say "mean of load_time" only for function columns, not for
-    columns a combine of matched frames computes; frame names leave out a
-    partner's attribute that equals the own one; float32 series values are
-    shown as stored (43.7, not 43.7000007629395).
+- Units of expressions cancel equal symbols and halve even powers under
+  `sqrt` (FR-13a, FR-17): `s/s` is no unit, `px*px` is `px^2`,
+  `sqrt(px^2)` is `px`. This holds for derived metrics and for the derive
+  and combine nodes of charts. The DSL's syntax error names what the
+  expression mode takes.
 - A NUL character in a text or JSON value is rejected with
   `422 invalid_value` on every endpoint instead of failing with `500`.
 - The OpenAPI documents (`backend/openapi/machine.json`, `ui.json`) declare
@@ -874,5 +867,6 @@ web UI.
 - Frontend tests stay within their timeouts on loaded machines
   ([#15](https://github.com/sraesch/track-record/pull/15)).
 
-[Unreleased]: https://github.com/sraesch/track-record/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/sraesch/track-record/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/sraesch/track-record/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/sraesch/track-record/releases/tag/v0.1.0
