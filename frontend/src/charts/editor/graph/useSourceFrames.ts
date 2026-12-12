@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { chartSpecRunPath, sourceSamples } from '../../run/stream'
+import { chartSpecRunPath, sourceFrames } from '../../run/stream'
 import type { EditorSpec, SpecNode } from '../model/types'
 
 /** How long a source stays unchanged before its frames are counted again. */
@@ -39,9 +39,9 @@ export function countSpec(spec: EditorSpec, node: SpecNode): EditorSpec {
 }
 
 /**
- * The frames a source provides: the samples its run filter selects
- * (FR-22, docs/rest/chart-spec.md, "source"), counted by the server
- * without reading any series. Only the source and the chart's variables
+ * The frames a source provides: the samples its run filter selects that
+ * have every input of its metric (FR-22, docs/rest/chart-spec.md,
+ * "source"), counted by the server without reading any series. Only the source and the chart's variables
  * decide it, so moving other nodes does not count again.
  */
 export function useSourceFrames({ spec, node, enabled }: Options) {
@@ -51,7 +51,7 @@ export function useSourceFrames({ spec, node, enabled }: Options) {
   return useQuery({
     queryKey: ['chart-source-frames', node.id, settled],
     queryFn: ({ signal }) =>
-      sourceSamples(
+      sourceFrames(
         chartSpecRunPath,
         { spec: JSON.parse(settled) as EditorSpec, until: node.id },
         node.id,

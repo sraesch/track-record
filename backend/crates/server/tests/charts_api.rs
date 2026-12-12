@@ -313,6 +313,73 @@ fn part<'a>(events: &'a [Value], kind: &str) -> &'a Value {
 }
 
 #[tokio::test]
+async fn a_run_up_to_a_source_counts_the_frames_it_gives() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    let (run, ce) = seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    // A third sample with a load time but no `fps` series.
+    let url = format!(
+        "/runs/{run}/case-executions/{ce}/samples/{}",
+        Uuid::new_v4()
+    );
+    let body = json!({"repetition": 2, "measurements": {"load_time": 2.0}, "metrics": metrics()});
+    let (status, body) = write.put(&app.m(&url), &body).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let ui = app.ui_client();
+    let (status, body) = ui
+        .put(
+            &app.u("/derived-metrics/max_fps"),
+            &json!({"expression": "max(series.fps)", "unit": "fps"}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+
+    let spec = |metric: &str| {
+        json!({"format": 1, "nodes": [
+            {"id": "s", "type": "source", "metric": metric},
+            {"id": "t", "type": "table", "input": "s", "columns": ["y"]}
+        ]})
+    };
+    // Each sample that has every input of the metric gives a frame, also
+    // through a derived metric; the count agrees with the result.
+    for (metric, frames) in [
+        ("load_time", 3),
+        ("max(series.fps)", 2),
+        ("load_time * max(series.fps)", 2),
+        ("derived.max_fps", 2),
+    ] {
+        let body = json!({"spec": spec(metric), "until": "s"});
+        let (status, events) = ndjson(&ui, &app.u("/charts/run"), &body).await;
+        assert_eq!(status, StatusCode::OK, "{events:?}");
+        assert_eq!(
+            events[0]["sources"],
+            json!([{"id": "s", "samples": 3, "frames": frames}]),
+            "{metric}"
+        );
+        let result = result(&events);
+        let given = result["tree"]["frames"].as_array().unwrap().len();
+        assert_eq!(given, frames, "{metric}");
+        assert_eq!(result["excluded"]["s"]["missing"], 3 - frames, "{metric}");
+    }
+
+    // Other runs do not count them: the whole chart, a node after the
+    // source, and a part of the source's output.
+    for body in [
+        json!({"spec": spec("load_time")}),
+        json!({"spec": spec("load_time"), "until": "t"}),
+        json!({"spec": spec("load_time"), "until": "s", "view": {}}),
+    ] {
+        let (status, events) = ndjson(&ui, &app.u("/charts/run"), &body).await;
+        assert_eq!(status, StatusCode::OK, "{events:?}");
+        assert_eq!(
+            events[0]["sources"],
+            json!([{"id": "s", "samples": 3}]),
+            "{body}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_preview_loads_levels_and_points_on_demand() {
     let app = app!();
     seed(&app).await;

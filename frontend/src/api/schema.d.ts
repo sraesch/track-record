@@ -1960,6 +1960,13 @@ export interface components {
         };
         /** @description The samples a source selected. */
         SourceSamples: {
+            /**
+             * @description Only for the source the run stops at (`until`): the samples that
+             *     have every measurement and series its metric reads, counted without
+             *     reading points. Each gives a frame unless its data does not fit the
+             *     metric (`excluded` of the result).
+             */
+            frames?: number | null;
             id: string;
             samples: number;
         };

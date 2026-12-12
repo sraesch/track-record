@@ -147,8 +147,9 @@ editor:
 - A setting that is a [variable](variables.md#use-a-variable-in-a-setting)
   shows its name with a `$`, such as `$metric`.
 - A source shows at its output how many frames it provides: one per
-  sample its run filter picks. It is the most there can be: a sample
-  without the metric gets no frame.
+  sample its run filter picks that has every measurement and series the
+  metric reads. A sample without the metric gets no frame, so the count
+  is the same as in the preview of the source.
 
 ## The settings on the right
 

@@ -199,7 +199,14 @@ change that they can see.
   on a connected input row disconnects it (an extra input of a match goes
   with it). Delete or Backspace removes a node only while it has the focus.
   The output row of a source counts the frames it provides: the source is
-  run alone with a table and cancelled before any point is read.
+  run alone with a table up to the source and cancelled after the `start`
+  event, before any point is read. That event gives `frames` for the
+  source that `until` names (not with `view`): the selected samples that
+  have every measurement and series the metric reads
+  (`Selected::frames` in `service::charts::source`, from the rows of
+  measurements and series), so the count agrees with the preview of the
+  source (`excluded` there) and not with all selected samples
+  (`docs/rest/charts.md`, `stream.ts` `sourceFrames`).
 - Chart spec format 1 (FR-25, ADR 0022): a variable can be `optional`
   (without a value, the settings it stands for are left out), an entry of
   a list of attributes can be a variable that stands for its items

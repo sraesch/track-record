@@ -140,6 +140,8 @@ struct Prepared {
     shapes: BTreeMap<String, chart::Shape>,
     snapshot: Transaction<'static, Postgres>,
     limits: Limits,
+    /// The frames of the target, when it is a source ([`Selected::frames`]).
+    frames: Option<usize>,
 }
 
 impl Prepared {
@@ -258,6 +260,15 @@ async fn prepare(pool: &PgPool, limits: Limits, req: &RunChart) -> ApiResult<Pre
             sources.push((node.id.clone(), selected));
         }
     }
+    // The chart editor counts the frames of a source with a run up to it;
+    // a part of its output (`view`) does not need them.
+    let counted = sources
+        .iter()
+        .find(|(id, _)| req.view.is_none() && *id == spec.nodes[target].id);
+    let frames = match counted {
+        Some((_, selected)) => Some(selected.frames(&mut snapshot).await?),
+        None => None,
+    };
     Ok(Prepared {
         partial: req.preview || Some(target) != graph.visualization(),
         spec,
@@ -268,6 +279,7 @@ async fn prepare(pool: &PgPool, limits: Limits, req: &RunChart) -> ApiResult<Pre
         shapes,
         snapshot,
         limits,
+        frames,
     })
 }
 
@@ -343,6 +355,7 @@ async fn stream(
     let node = prepared.node();
     let partial = prepared.partial;
     let total = prepared.total_samples();
+    let target = &prepared.spec.nodes[prepared.target].id;
     let start = ChartEvent::Start {
         node: node.clone(),
         partial,
@@ -352,6 +365,7 @@ async fn stream(
             .map(|(id, s)| SourceSamples {
                 id: id.clone(),
                 samples: s.samples(),
+                frames: prepared.frames.filter(|_| id == target),
             })
             .collect(),
         total_samples: total,

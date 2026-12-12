@@ -249,6 +249,42 @@ impl Selected {
         self.ds.samples.len()
     }
 
+    /// The frames the source gives unless the data of a sample does not
+    /// fit its metric: the samples that have every measurement and series
+    /// the metric reads (a sample without one gets no frame, see
+    /// [`Selected::load`]). Counted from the rows of the measurements and
+    /// series, without reading any point.
+    pub async fn frames(&self, conn: &mut PgConnection) -> ApiResult<usize> {
+        let evaluator = self.prepared.evaluator();
+        let refs = evaluator.inputs();
+        if refs.metrics.is_empty() && refs.series.is_empty() {
+            return Ok(self.samples());
+        }
+        let metrics: Vec<&String> = refs.metrics.iter().collect();
+        let series: Vec<&String> = refs.series.iter().collect();
+        let mut frames = 0;
+        for chunk in self.ds.samples.chunks(CHUNK) {
+            let ids: Vec<Uuid> = chunk.iter().map(|s| s.sample_id).collect();
+            // A sample has at most one measurement and one series per metric.
+            let (n,): (i64,) = sqlx::query_as(
+                "SELECT count(*) FROM unnest($1::uuid[]) AS s(id) \
+                 WHERE (SELECT count(*) FROM measurement m \
+                        JOIN metric mt ON mt.id = m.metric_id \
+                        WHERE m.sample_id = s.id AND mt.name = ANY($2)) = cardinality($2::text[]) \
+                   AND (SELECT count(*) FROM series se \
+                        JOIN metric mt ON mt.id = se.metric_id \
+                        WHERE se.sample_id = s.id AND mt.name = ANY($3)) = cardinality($3::text[])",
+            )
+            .bind(&ids)
+            .bind(&metrics)
+            .bind(&series)
+            .fetch_one(&mut *conn)
+            .await?;
+            frames += usize::try_from(n).unwrap_or(0);
+        }
+        Ok(frames)
+    }
+
     /// Loads the frames of the selected samples (the second phase of
     /// [`load`]), charging their points to `budget`. `progress` gets the
     /// samples done after every batch and returns whether anyone still

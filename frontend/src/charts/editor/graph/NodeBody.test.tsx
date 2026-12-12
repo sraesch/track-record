@@ -69,12 +69,12 @@ function show(initial: EditorSpec, problems?: ReadonlyMap<string, ChartProblem[]
 
 const node = (id: string) => within(screen.getByRole('region', { name: id }))
 
-const startOf = (samples: number) => [
+const startOf = (frames: number, samples = frames) => [
   {
     type: 'start',
     node: 'runs',
-    partial: false,
-    sources: [{ id: 'runs', samples }],
+    partial: true,
+    sources: [{ id: 'runs', samples, frames }],
     total_samples: samples,
   },
   { type: 'done' },
@@ -82,7 +82,8 @@ const startOf = (samples: number) => [
 
 describe('NodeBody', () => {
   it('shows how many frames a source provides on its output row', async () => {
-    mockApi({ '/ui/api/v1/charts/run': () => ndjson(startOf(10)) })
+    // 12 samples, of which 2 lack the metric and give no frame.
+    mockApi({ '/ui/api/v1/charts/run': () => ndjson(startOf(10, 12)) })
     show({ format: 1, nodes: [{ id: 'runs', type: 'source', metric: 'load_time' }] })
     expect(await node('runs').findByText('10 frames')).toBeInTheDocument()
     expect(node('runs').getByText('Output')).toBeInTheDocument()
