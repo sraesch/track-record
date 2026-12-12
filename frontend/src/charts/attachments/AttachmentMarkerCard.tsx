@@ -2,8 +2,9 @@ import { FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { AttachmentMeta } from '../../api/client'
 import { AttachmentThumbnail } from '../../attachments/AttachmentThumbnail'
-import { attachmentKind } from '../../attachments/kind'
+import { attachmentKind, mediaType } from '../../attachments/kind'
 import { metadataEntries } from '../../attachments/metadata'
+import { formatBytes } from '../../format'
 import './attachments.css'
 
 /** Entries of the metadata a card shows; the dialog shows all. */
@@ -42,6 +43,12 @@ export function AttachmentMarkerCard({
         <FileText aria-hidden className="tr-chart-attachment-icon" />
       )}
       <div className="tr-chart-attachment-name small">{attachment.file_name}</div>
+      <div className="small ui-secondary">
+        {t('attachments.info', {
+          type: mediaType(attachment.content_type),
+          size: formatBytes(attachment.size_bytes),
+        })}
+      </div>
       {entries.length > 0 && (
         <ul className="tr-chart-attachment-metadata">
           {entries.map((e) => (

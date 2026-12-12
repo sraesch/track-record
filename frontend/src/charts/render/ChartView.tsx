@@ -79,8 +79,8 @@ export function ChartView({
     default: {
       const shown =
         (viz.type === 'line' || viz.type === 'scatter') && viz.attachments
-          ? (attachments ?? [])
-          : []
+          ? (attachments ?? noAttachments)
+          : noAttachments
       return (
         <>
           <Panels
@@ -106,6 +106,9 @@ export function ChartView({
     }
   }
 }
+
+/** No attachments: one list, so the charts are not built again (useMemo). */
+const noAttachments: readonly ChartAttachment[] = []
 
 /**
  * The attachments a line or scatter shows (ADR 0030), with their places

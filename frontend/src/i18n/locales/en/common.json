@@ -444,6 +444,9 @@
       "series": "Attachments",
       "title": "Attachments",
       "place": "{{dimension}} {{value}}",
+      "near": "Attachments near here",
+      "marked_one": "{{count}} attachment marked",
+      "marked_other": "{{count}} attachments marked",
       "open": "Open {{file}}"
     },
     "keyPart": "{{name}}: {{value}}",

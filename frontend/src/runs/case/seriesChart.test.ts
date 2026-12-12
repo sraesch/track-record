@@ -140,9 +140,47 @@ describe('seriesChartOption', () => {
     const result = option([line(0)])
     expect(result.xAxis).toMatchObject({ type: 'value', name: 'time (s)' })
     expect(result.yAxis).toMatchObject({ type: 'value', name: 'fps' })
-    const tooltip = result.tooltip as {
-      valueFormatter: (value: number) => string
-    }
-    expect(tooltip.valueFormatter(58)).toBe('58 fps')
+    expect(tooltipOf(result)([point('Repetition 0', 0.5, 58)])).toBe(
+      '<div>0.5 s</div><div>Repetition 0: <b>58 fps</b></div>',
+    )
   })
+
+  it('lists the attachments near x in the tooltip, nearest first', () => {
+    const result = seriesChartOption({
+      lines: [line(0, { x: [0, 10, 20, 40], y: [1, 2, 3, 4] })],
+      xName: 'time (s)',
+      yName: 'fps',
+      formatTick: String,
+      formatX: (value) => `${value} s`,
+      formatY: (value) => `${value} fps`,
+      colors,
+      attachments: {
+        markers: [
+          { id: 'a', x: 5.5, y: 1, label: 'far.png' },
+          { id: 'b', x: 5.1, y: 1, label: '<b>near</b>.png' },
+          { id: 'c', x: 4.6, y: 1, label: 'close.png' },
+        ],
+        name: 'Attachments',
+        near: 'Attachments near here',
+      },
+    })
+    // 2.5 % of 40 s: within 1 s of the mouse.
+    const html = tooltipOf(result)([point('Repetition 0', 5, 1.5)])
+    expect(html).toContain('Attachments near here')
+    expect(html.indexOf('&lt;b&gt;near&lt;/b&gt;.png')).toBeLessThan(html.indexOf('close.png'))
+    expect(html.indexOf('close.png')).toBeLessThan(html.indexOf('far.png'))
+    expect(tooltipOf(result)([point('Repetition 0', 20, 3)])).not.toContain('near here')
+  })
+})
+
+/** The tooltip formatter of an option. */
+const tooltipOf = (result: ReturnType<typeof option>) =>
+  (result.tooltip as { formatter: (params: unknown[]) => string }).formatter
+
+/** What ECharts passes the formatter for a line at x. */
+const point = (seriesName: string, x: number, y: number) => ({
+  seriesType: 'line',
+  seriesName,
+  axisValue: x,
+  value: [x, y],
 })

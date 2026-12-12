@@ -7,7 +7,8 @@
   You see it under the file name and when you open the file.
 - A file taken at a moment of a series sits on the series chart of its
   sample as a pin. Point at a pin to see the screenshot and what was
-  stored with it; click it to open the file. The case execution page,
+  stored with it; click it to open the file. Pointing at the chart also
+  lists the files near that moment. The case execution page,
   **Series** with a line per sample and line charts and scatter plots with
   **Show attachments** show the pins, and list the files under the chart.
 

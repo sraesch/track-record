@@ -4,7 +4,13 @@
 // the lines or dots of their sample, at the height those have there.
 import type { ChartColors } from '../colors'
 import type { ScatterSeriesOption } from '../echarts'
-import { attachmentSeries, type Marker, yAt } from '../attachments/markers'
+import {
+  attachmentSeries,
+  type Marker,
+  nearShare,
+  xSpan,
+  yAt,
+} from '../attachments/markers'
 import type { ChartAttachment } from '../run/stream'
 import { type AxisInfo, place } from './axes'
 import { type ChartFrame, pointAttribute } from './data'
@@ -45,10 +51,25 @@ export function attachmentMarkers(
       )
       if (!at || (x.log && at.x <= 0)) continue
       const y = yAt(points, at.x)
-      if (y !== null) out.push({ id: attachment.id, x: at.x, y })
+      if (y !== null) out.push({ id: attachment.id, x: at.x, y, label: attachment.file_name })
     }
   }
   return out
+}
+
+/**
+ * How far from the mouse on x a marker of the panel counts as near: a share
+ * of the range of x the panel draws.
+ */
+export function nearTolerance(
+  panel: Panel,
+  xRole: string,
+  x: AxisInfo,
+): number {
+  const xs = panel.series.flatMap(({ frame }) =>
+    frame.points.map((_, i) => place(x, frame, i, xRole).at ?? Number.NaN),
+  )
+  return nearShare * xSpan(xs)
 }
 
 /** The series of the markers of a panel, if it has any. */

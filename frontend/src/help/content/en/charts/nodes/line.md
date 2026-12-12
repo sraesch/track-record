@@ -124,6 +124,8 @@ taken at second 5.1 of a series over time.
 
 - Point at a pin to see the picture, the file name and what the harness
   stored with it. Click it to open the file.
+- The tooltip of the chart lists, under the values of the lines, the
+  files near the place on x the mouse points at.
 - Every file with a place is also listed under the chart under
   **Attachments**, with its place; click a name to open it.
 

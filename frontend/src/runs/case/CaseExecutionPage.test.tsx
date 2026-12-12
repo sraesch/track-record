@@ -221,7 +221,14 @@ describe('Case execution', () => {
     })
     const run = runDetail()
     const s1 = sample(1)
-    const fps = { ...s1.series[0]!, attachments: [{ attachment_id: 'f2', x: 0.75 }] }
+    // An attachment that the run's list does not have gets no marker.
+    const fps = {
+      ...s1.series[0]!,
+      attachments: [
+        { attachment_id: 'f2', x: 0.75 },
+        { attachment_id: 'gone', x: 1 },
+      ],
+    }
     mockApi({
       [runPath]: () => ({
         ...run,
@@ -250,6 +257,7 @@ describe('Case execution', () => {
 
     const series = within(await section('Series'))
     const marker = await series.findByRole('button', { name: 'marker f2' })
+    expect(series.queryByRole('button', { name: 'marker gone' })).not.toBeInTheDocument()
     expect(within(series.getByTestId('chart')).getAllByRole('listitem').at(-1))
       .toHaveTextContent('Attachments: 1 points')
     expect(

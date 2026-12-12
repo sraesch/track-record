@@ -1,11 +1,19 @@
 import type { SampleDetail } from '../../api/client'
-import { attachmentSeries, type Marker } from '../../charts/attachments/markers'
+import {
+  attachmentSeries,
+  type Marker,
+  nearAttachmentsHtml,
+  nearMarkers,
+  nearShare,
+  xSpan,
+} from '../../charts/attachments/markers'
 import type { ChartColors } from '../../charts/colors'
 import type {
   ChartOption,
   LineSeriesOption,
   ScatterSeriesOption,
 } from '../../charts/echarts'
+import { tooltipHtml } from '../../charts/render/labels'
 import { byRepetition } from './samples'
 
 /**
@@ -36,8 +44,11 @@ type Params = {
   formatX: (value: number) => string
   formatY: (value: number) => string
   colors: ChartColors
-  /** Markers of the attachments on the lines (ADR 0030), and their name. */
-  attachments?: { markers: readonly Marker[]; name: string }
+  /**
+   * Markers of the attachments on the lines (ADR 0030), the name of their
+   * series, and the heading of those near the mouse in the tooltip.
+   */
+  attachments?: { markers: readonly Marker[]; name: string; near: string }
 }
 
 /** Dims warmup samples: they are not part of the aggregation (FR-12). */
@@ -90,9 +101,12 @@ export function seriesChartOption({
       z: line.warmup ? 1 : 2,
     }
   })
-  if (attachments && attachments.markers.length > 0) {
-    series.push(attachmentSeries(attachments.markers, colors, attachments.name))
+  const markers = attachments?.markers ?? []
+  if (attachments && markers.length > 0) {
+    series.push(attachmentSeries(markers, colors, attachments.name))
   }
+  // Attachments count as near the mouse within a share of the x range.
+  const tolerance = nearShare * xSpan(lines.flatMap((line) => line.x))
 
   return {
     animation: false,
@@ -112,8 +126,29 @@ export function seriesChartOption({
       backgroundColor: colors.surface,
       borderColor: colors.divider,
       textStyle: { color: colors.text },
-      valueFormatter: (value) =>
-        typeof value === 'number' ? formatY(value) : String(value ?? ''),
+      // The values of the lines at x, then the attachments near it.
+      formatter: (params) => {
+        const list = [params].flat().filter((p) => p.seriesType === 'line')
+        const first = list[0]
+        if (!first) return ''
+        const x = Number((first as { axisValue?: unknown }).axisValue)
+        const values = list.map((p) => {
+          const y = (p.value as number[])[1]
+          return {
+            marker: typeof p.marker === 'string' ? p.marker : undefined,
+            name: p.seriesName ?? '',
+            value: y !== undefined && Number.isFinite(y) ? formatY(y) : '-',
+          }
+        })
+        return (
+          tooltipHtml(formatX(x), values) +
+          nearAttachmentsHtml(
+            nearMarkers(markers, x, tolerance),
+            attachments?.near ?? '',
+            formatX,
+          )
+        )
+      },
     },
     xAxis: {
       ...axis,

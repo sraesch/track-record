@@ -6,7 +6,8 @@ import type {
   LineSeriesOption,
   ScatterSeriesOption,
 } from '../echarts'
-import { attachmentLayer, attachmentMarkers } from './attachments'
+import { nearAttachmentsHtml, nearMarkers } from '../attachments/markers'
+import { attachmentLayer, attachmentMarkers, nearTolerance } from './attachments'
 import {
   type AxisInfo,
   type Skipped,
@@ -295,13 +296,15 @@ export function lineOption(
     })
   }
 
-  if (viz.attachments && attachments && attachments.length > 0) {
-    const markers = attachmentMarkers(panel, viz.x, axes.x, attachments, (frame, i) => {
-      const y = columnValue(frame, i, viz.y)
-      return y === null || (axes.y.log && y <= 0) ? null : y
-    })
-    series.push(...attachmentLayer(markers, colors, t('charts.attachments.series')))
-  }
+  const markers =
+    viz.attachments && attachments && attachments.length > 0
+      ? attachmentMarkers(panel, viz.x, axes.x, attachments, (frame, i) => {
+          const y = columnValue(frame, i, viz.y)
+          return y === null || (axes.y.log && y <= 0) ? null : y
+        })
+      : []
+  series.push(...attachmentLayer(markers, colors, t('charts.attachments.series')))
+  const tolerance = markers.length > 0 ? nearTolerance(panel, viz.x, axes.x) : 0
 
   const names = new Set(panel.series.map((s) => s.name))
   const base = baseOption(colors, names.size > 1 || [...names][0] !== '')
@@ -342,7 +345,17 @@ export function lineOption(
                 ),
               }
             })
-          return tooltipHtml(header, lines)
+          // The attachments near the mouse (ADR 0030), where x is a number.
+          const near =
+            markers.length > 0 && typeof x === 'number'
+              ? nearMarkers(markers, x, tolerance)
+              : []
+          return (
+            tooltipHtml(header, lines) +
+            nearAttachmentsHtml(near, t('charts.attachments.near'), (at) =>
+              formatPosition(axes.x, at, t, unitAt(axes.x, xUnit)),
+            )
+          )
         },
       },
       xAxis: echartsAxis(axes.x, colors, 'x'),

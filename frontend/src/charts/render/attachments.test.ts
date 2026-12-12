@@ -114,4 +114,21 @@ describe('attachments on charts', () => {
     )
     expect(markers(chart!.option)).toEqual([{ name: 'a6', value: [500, 80] }])
   })
+
+  it('lists the attachments near the mouse in the tooltip of a line', () => {
+    const [chart] = buildCharts(
+      viz({ type: 'line', x: 'x', y: 'y', attachments: true }),
+      tree,
+      { ...ctx, attachments },
+    )
+    const formatter = (chart!.option.tooltip as { formatter: (p: unknown) => string }).formatter
+    const at = (x: number) => [
+      { seriesId: 'line:0', seriesName: 's1', value: [x, 30, null, null, 30, 'ms'] },
+    ]
+    // 2.5 % of 2,000 ms: within 50 ms.
+    expect(formatter(at(1480))).toContain('a1.png')
+    expect(formatter(at(1480))).not.toContain('a2.png')
+    expect(formatter(at(1000))).not.toContain('a1.png')
+    expect(chart!.label).toContain('2 attachments marked')
+  })
 })

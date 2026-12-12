@@ -447,6 +447,11 @@ On a sample whose `fps` series is over `time` in `ms`, this screenshot is
 at `5100`; on a series over `transferred` in `kB` at `1048.576`. `frame`
 places it on a series over `frame` without a unit.
 
+A plain number is dimensionless, and units convert as in the catalogue:
+dimensionless converts to `%` (×100). On a series over `loaded` in `%`,
+`{"loaded": 33.37}` is at `3337`; write `{"loaded": {"value": 33.37,
+"unit": "%"}}` for 33.37 %.
+
 **Retry semantics.** Identical when run, case execution, sample, file
 name, content type, size, SHA-256 and metadata are equal. Metadata is
 compared as JSON: the order of keys and the spelling of numbers (`1.0`,

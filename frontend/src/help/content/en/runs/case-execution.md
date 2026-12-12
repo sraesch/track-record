@@ -114,7 +114,8 @@ of each repetition.
 - The x axis is what the series was measured over, with its unit, such as
   `time (s)`; the y axis has the unit of the metric.
 - Warmup samples are dashed and paler.
-- Point at the chart to read the values of every line at that x.
+- Point at the chart to read the values of every line at that x, and the
+  attachments taken near that moment.
 - Click a repetition in the legend above the chart to hide or show its
   line.
 - A **pin** on a line marks a file of that sample, such as a screenshot,

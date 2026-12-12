@@ -82,8 +82,10 @@ that place of the series:
 
 - On the [page of a case execution](case-execution.md#series), the chart
   of each series marks the file with a **pin** on the line of its sample.
-  Point at the pin to see the picture, the file name and its metadata;
-  click it to open the file in the dialog.
+  Point at the pin to see the picture (or the type of another file), the
+  file name and its metadata; click it to open the file in the dialog.
+  Pointing anywhere on the chart also lists, under the values of the
+  lines, the attachments near that place on x.
 
   ![The fps chart of a case execution with two pins on the lines; the mouse is on the pin at 7.5 s, and a card shows the screenshot frame-0075.svg with camera: overview, loaded: 33.37 % and time: 7.5 s, and Click to open](images/attachments-on-chart.png)
 

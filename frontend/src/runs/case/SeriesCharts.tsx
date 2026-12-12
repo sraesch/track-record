@@ -127,8 +127,9 @@ function SeriesChart({
       if (!data) return []
       const drawn = data.x.map((x, j) => ({ x, y: data.y[j] ?? null }))
       return series.attachments.flatMap(({ attachment_id: id, x }) => {
-        const y = find(id) ? yAt(drawn, x) : null
-        return y === null ? [] : [{ id, x, y }]
+        const file = find(id)
+        const y = file ? yAt(drawn, x) : null
+        return y === null ? [] : [{ id, x, y, label: file?.file_name }]
       })
     })
     return {
@@ -141,7 +142,11 @@ function SeriesChart({
         formatX: withUnit(group.xUnit),
         formatY: withUnit(group.unit),
         colors,
-        attachments: { markers, name: t('charts.attachments.series') },
+        attachments: {
+          markers,
+          name: t('charts.attachments.series'),
+          near: t('charts.attachments.near'),
+        },
       }),
     }
   }, [group, points, xName, colors, t, find])

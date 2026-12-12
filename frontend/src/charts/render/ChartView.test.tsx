@@ -151,8 +151,13 @@ describe('ChartView', () => {
     const list = within(screen.getByRole('region', { name: 'Attachments' }))
     expect(list.getByText('time 1,500 ms · camera: front')).toBeInTheDocument()
 
+    expect(
+      screen.getByText(/Line chart of y .*; 1 series; 1 attachment marked/),
+    ).toBeInTheDocument()
     await user.hover(marker)
     expect(screen.getByText('Click to open')).toBeInTheDocument()
+    // Not an image: its type and size instead of a picture.
+    expect(screen.getByText('text/plain · 10 bytes')).toBeInTheDocument()
     await user.click(marker)
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('camera: front · time: 1.5 s')).toBeInTheDocument()

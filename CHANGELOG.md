@@ -42,8 +42,11 @@ change that they can see.
   `<ChartView>` marks them on line charts and scatter plots with the
   setting, with a list under the chart (`src/charts/attachments/`:
   markers as an ECharts scatter series that tooltips skip, a card with the
-  file and its metadata on hover, a click opens the preview; `EChart`
-  passes `click`, `mouseover` and `mouseout`). The list of attachments and
+  file, its type and its metadata on hover while the axis tooltip is
+  hidden, a click opens the preview; the axis tooltip of the case page and
+  of line charts lists the attachments within 2.5 % of the x range of the
+  mouse; `EChart` passes `click`, `mouseover` and `mouseout`, and gives the
+  tooltip the class `tr-chart-tooltip`). The list of attachments and
   the preview show the metadata (`src/attachments/metadata.ts`). The
   editor has **Show attachments** under Marks. Help: "What a file can
   carry" and "Attachments on a chart" in `runs/attachments.md`, the line,

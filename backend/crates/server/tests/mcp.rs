@@ -564,7 +564,8 @@ async fn annotate_tools_write_tags_and_annotations() {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
-/// The mean of `load_time` per run.
+/// The read tools return the metadata of attachments and their places on
+/// series and in chart runs (ADR 0030).
 #[tokio::test]
 async fn read_tools_return_attachment_metadata_and_places() {
     let app = app!();
@@ -624,6 +625,7 @@ async fn read_tools_return_attachment_metadata_and_places() {
     );
 }
 
+/// The mean of `load_time` per run.
 fn trend_spec() -> Value {
     json!({
         "format": 1,

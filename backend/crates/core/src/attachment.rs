@@ -173,4 +173,14 @@ mod tests {
         assert_eq!(at("codec", "triangles"), Some(1.0));
         assert_eq!(at("codec", "s"), None);
     }
+
+    #[test]
+    fn a_plain_number_is_dimensionless_also_on_a_percent_series() {
+        // As the catalogue converts: 33.37 without a unit is 3337 %.
+        let c = catalogue();
+        let m = json!({"loaded": 33.37, "shown": {"value": 33.37, "unit": "%"}});
+        let at = |dimension| position(&m, dimension, "%", &c).unwrap();
+        assert!((at("loaded") - 3337.0).abs() < 1e-9);
+        assert!((at("shown") - 33.37).abs() < 1e-9);
+    }
 }
