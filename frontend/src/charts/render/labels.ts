@@ -68,18 +68,29 @@ function same(a: unknown, b: unknown): boolean {
 
 /**
  * Names of frames: the attributes in which they differ, in the order of
- * their names. Frames that differ in none are numbered (by `numbers`, e.g.
- * within their panel); a frame that is the only one (of its panel, with
- * `numbers`) has no name, as there is nothing to tell apart.
+ * their names. Attributes that every frame has come first: a frame lacks
+ * an attribute where its points differ in it (a line across runs has no
+ * `run.status`), so a missing value tells nothing about the frame. Those
+ * that only some frames have are added only where the others leave two
+ * frames of a panel with the same name. Frames that differ in none are
+ * numbered within their panel; a frame that is the only one of its panel
+ * has no name, as there is nothing to tell apart.
  */
 export function frameNames(
   frames: readonly ChartFrame[],
   t: TFunction,
   /** Attributes the frames are named by elsewhere, e.g. in a panel title. */
   except: ReadonlySet<string> = new Set(),
-  /** The number of each frame where it needs one; by default its position. */
-  numbers?: readonly number[],
+  /** The panel of each frame (any id); by default all are in one. */
+  panels?: readonly string[],
 ): string[] {
+  const panelOf = (i: number) => panels?.[i] ?? ''
+  const counter = new Map<string, number>()
+  const numbers = frames.map((_, i) => {
+    const n = (counter.get(panelOf(i)) ?? 0) + 1
+    counter.set(panelOf(i), n)
+    return n
+  })
   const names = new Set<string>()
   for (const f of frames) Object.keys(f.attributes).forEach((n) => names.add(n))
   const differing = [...names]
@@ -99,17 +110,11 @@ export function frameNames(
       )
     })
     .sort()
-  // Every frame is the only one of its panel: e.g. one bar frame per panel.
-  const alone = numbers
-    ? numbers.every((n) => n === 1)
-    : frames.length === 1
-  return frames.map((frame, i) => {
-    if (differing.length === 0) {
-      return alone
-        ? ''
-        : t('charts.frameNumber', { number: numbers?.[i] ?? i + 1 })
-    }
-    return differing
+  const inAll = differing.filter((name) =>
+    frames.every((f) => name in f.attributes),
+  )
+  const label = (frame: ChartFrame, by: readonly string[]) =>
+    by
       .map((name) => {
         const attr = frame.attributes[name]
         return t('charts.keyPart', {
@@ -118,6 +123,23 @@ export function frameNames(
         })
       })
       .join(t('charts.keySeparator'))
+  // Each frame by the attributes that every frame has, if that tells the
+  // frames of each panel apart.
+  const seen = new Set<string>()
+  const apart = frames.every((frame, i) => {
+    const key = JSON.stringify([panelOf(i), label(frame, inAll)])
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  const by = inAll.length > 0 && apart ? inAll : differing
+  // Every frame is the only one of its panel: e.g. one bar frame per panel.
+  const alone = numbers.every((n) => n === 1)
+  return frames.map((frame, i) => {
+    if (by.length === 0) {
+      return alone ? '' : t('charts.frameNumber', { number: numbers[i] })
+    }
+    return label(frame, by)
   })
 }
 

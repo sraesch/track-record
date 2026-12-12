@@ -66,20 +66,13 @@ export function layoutPanels(
   // Frames are named by the same attributes in every panel, and numbered
   // within their panel, so the n-th line has the same name and color in
   // each.
-  const counter = new Map<string, number>()
-  const numbers = placed.map((p) => {
-    const id = JSON.stringify(p.panel)
-    const n = (counter.get(id) ?? 0) + 1
-    counter.set(id, n)
-    return n
-  })
   const names = hasColor
     ? placed.map((p) => keyLabel(p.color ?? [], t))
     : frameNames(
         placed.map((p) => p.frame),
         t,
         new Set(placed.flatMap((p) => p.panel.map((k) => k.name))),
-        numbers,
+        placed.map((p) => JSON.stringify(p.panel)),
       )
   const colorOf = new Map<string, number>()
   const panels = new Map<string, Panel>()

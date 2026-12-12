@@ -198,7 +198,12 @@ row of bars. Its name in the legend and tooltips is
 
 - the key of its color group, where there is a color level;
 - else the attributes in which the frames differ, such as
-  `device.name: pixel-8-lab-1`;
+  `device.name: pixel-8-lab-1`. A frame that merged frames with different
+  values of an attribute (a line across runs in several environments)
+  has none for it, so it is named by the attributes that every frame
+  has; one that only some have is added, shown as `—` where a frame lacks
+  it, only where the others would give two frames of a panel the same
+  name;
 - else a number, `#1`, `#2`, ...; a single frame has no name and no legend.
 
 Colors come from the palette of the theme, in the order the names first

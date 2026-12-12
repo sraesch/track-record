@@ -156,7 +156,12 @@ change that they can see.
   and list them under the chart, and tooltips read the counts of a match
   input for its columns (`a.n` for `a.mean`). Metric variables suggest
   names that are not plain DSL names quoted (`` `frame-time` ``,
-  `` derived.`load time` ``).
+  `` derived.`load time` ``). The legend of `trends` names a line by
+  what sets it apart, such as `scenario.version: 1`, not by attributes
+  that vary within another line (`run.status: —`): `frameNames`
+  (`src/charts/render/labels.ts`) names frames of every chart by the
+  differing attributes that all frames have, and adds the ones only some
+  frames have where those leave two frames of a panel with one name.
 - Node graph editor for charts in the web UI (FR-23, FR-25, FR-26,
   [#33](https://github.com/sraesch/track-record/issues/33),
   [ADR 0024](docs/adr/0024-node-graph-editor.md), React Flow):

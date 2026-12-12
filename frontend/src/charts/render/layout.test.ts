@@ -121,4 +121,23 @@ describe('layoutPanels', () => {
       ['param.codec: h264'],
     ])
   })
+
+  it('names lines without the attributes that vary within one of them', () => {
+    // The built-in Trends: one line per case and device, one point per
+    // run. Version 1 spans runs in other environments; version 2 one run.
+    const line = (attributes: Record<string, unknown>) =>
+      frame({ 'device.name': 'pixel-8', ...attributes }, ['a.mean'], [[1]])
+    const panels = layoutPanels(
+      frames(
+        line({ 'scenario.version': 1 }),
+        line({ 'scenario.version': 2, 'environment.id': 404, 'run.status': 'completed' }),
+      ),
+      ['panel', 'color'],
+      { t },
+    )
+    expect(panels[0]!.series.map((s) => [s.name, s.colorIndex])).toEqual([
+      ['scenario.version: 1', 0],
+      ['scenario.version: 2', 1],
+    ])
+  })
 })
