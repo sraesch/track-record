@@ -159,10 +159,15 @@ pub async fn create_series(
 /// Upload an attachment (raw body).
 ///
 /// `Content-Type` is stored for download. With `X-Content-SHA256` (hex) the
-/// body is checked. Same id and content again returns 200.
+/// body is checked. `X-Attachment-Metadata` is a JSON object stored with the
+/// file (ADR 0030). Same id, content and metadata again returns 200.
 #[utoipa::path(put, path = "/runs/{run_id}/attachments/{attachment_id}", tag = "ingestion",
     params(("run_id" = Uuid, Path), ("attachment_id" = Uuid, Path), UploadAttachment,
-           ("X-Content-SHA256" = Option<String>, Header, description = "Expected SHA-256, hex")),
+           ("X-Content-SHA256" = Option<String>, Header, description = "Expected SHA-256, hex"),
+           ("X-Attachment-Metadata" = Option<String>, Header,
+            description = "Metadata of the file, a JSON object of at most 4096 bytes, e.g. \
+                           `{\"time\": {\"value\": 5.1, \"unit\": \"s\"}}`. A quantity under the \
+                           name of a series' x-dimension places the file on that series of its sample")),
     request_body(content = Vec<u8>, content_type = "application/octet-stream"),
     responses(
         (status = 201, body = IngestResponse),
@@ -188,6 +193,10 @@ pub async fn upload_attachment(
         content_type: header(header::CONTENT_TYPE.as_str())
             .unwrap_or_else(|| "application/octet-stream".to_owned()),
         expected_sha256: header("x-content-sha256"),
+        // Bytes, not `to_str`: JSON may hold UTF-8 beyond visible ASCII.
+        metadata: headers
+            .get("x-attachment-metadata")
+            .map(|v| v.as_bytes().to_vec()),
     };
     let was_created = attachments::upload(
         &state,

@@ -25,6 +25,6 @@
      "functions": [{"function": "percentile", "p": 50}, {"function": "percentile", "p": 25},
                    {"function": "percentile", "p": 75}]},
     {"id": "chart", "type": "line", "input": "band", "x": "x", "y": "p50",
-     "low": "p25", "high": "p75"}
+     "low": "p25", "high": "p75", "attachments": true}
   ]
 }

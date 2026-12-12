@@ -271,7 +271,10 @@ unit. Boolean measurements are returned as `0` or `1`.
           "unit": "fps",
           "x_dimension": "time",
           "x_unit": "s",
-          "point_count": 5
+          "point_count": 5,
+          "attachments": [
+            {"attachment_id": "7e4a2b19-c5d8-4f36-9b0e-6a1c3d8f5e42", "x": 5.1}
+          ]
         }
       ]
     }
@@ -300,6 +303,20 @@ Response `SeriesMeta`:
 | `x_dimension` | string | What x measures |
 | `x_unit` | string | Unit of x |
 | `point_count` | integer | Number of points |
+| `attachments` | `SeriesAttachment`[] | The attachments of the sample that sit on this series, by `x` (see below) |
+
+`SeriesAttachment`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `attachment_id` | UUID | The attachment ([metadata](#get-attachment-metadata)) |
+| `x` | number | Where on the x-axis, in `x_unit` |
+
+An attachment of the series' sample sits on it where its `metadata` has a
+**quantity** under the name of `x_dimension` whose unit converts to
+`x_unit` (see [Upload an attachment](ingestion.md#upload-an-attachment)):
+`"time": {"value": 5.1, "unit": "s"}` is at `5100` on a series over `time`
+in `ms`. Attachments of the case execution or the run sit on no series.
 
 ```json
 {
@@ -310,7 +327,8 @@ Response `SeriesMeta`:
   "unit": "fps",
   "x_dimension": "time",
   "x_unit": "s",
-  "point_count": 5
+  "point_count": 5,
+  "attachments": []
 }
 ```
 
@@ -370,6 +388,7 @@ samples, by upload time. Response: `AttachmentMeta`[]:
 | `size_bytes` | integer | Size |
 | `sha256` | string | SHA-256 of the content, hex |
 | `created_at` | timestamp | Upload time |
+| `metadata` | object | What the uploader stored with the file, `{}` for nothing ([Upload an attachment](ingestion.md#upload-an-attachment)) |
 
 A run that does not exist has no attachments: the response is `[]`.
 

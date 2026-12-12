@@ -12,6 +12,7 @@ use utoipa::openapi::{Ref, RefOr};
 use utoipa::{PartialSchema, ToSchema};
 
 use crate::service::annotations::Annotation;
+use crate::service::charts::attachments::ChartAttachment;
 use crate::service::dataset::Excluded;
 use crate::service::table::ExportFormat;
 
@@ -531,6 +532,10 @@ pub enum ChartEvent {
         /// cases and time range its points cover (FR-18).
         #[serde(skip_serializing_if = "Option::is_none")]
         annotations: Option<Vec<Annotation>>,
+        /// For a line or scatter with `attachments`: the attachments of its
+        /// samples with their places on `x` (ADR 0030).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        attachments: Option<Vec<ChartAttachment>>,
     },
     /// With `view`: a page of a level, in place of `result`.
     Level {

@@ -3160,7 +3160,8 @@
           "content_type",
           "size_bytes",
           "sha256",
-          "created_at"
+          "created_at",
+          "metadata"
         ],
         "properties": {
           "case_execution_id": {
@@ -3184,6 +3185,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "metadata": {
+            "type": "object",
+            "description": "What the uploader stored with the file (ADR 0030), `{}` for nothing.\nA quantity (`{\"value\": 5.1, \"unit\": \"s\"}`) under the name of a\nseries' x-dimension places a sample's file on that series."
+          },
           "run_id": {
             "type": "string",
             "format": "uuid"
@@ -3202,6 +3207,29 @@
           "size_bytes": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "AttachmentPlace": {
+        "type": "object",
+        "description": "A place on the x-axis: on the lines or dots of the attachment's sample\nwhose `x` column has this dimension and unit.",
+        "required": [
+          "dimension",
+          "unit",
+          "x"
+        ],
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "description": "The x-dimension of the column (`time`, `bytes`, ...)."
+          },
+          "unit": {
+            "type": "string",
+            "description": "The unit of the column, the axis unit."
+          },
+          "x": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -3358,6 +3386,26 @@
         ],
         "description": "A saved chart: its current revision, whether it can run, and the\ndashboards that place it."
       },
+      "ChartAttachment": {
+        "type": "object",
+        "description": "An attachment with its places on the x-axis of a chart.",
+        "required": [
+          "attachment",
+          "places"
+        ],
+        "properties": {
+          "attachment": {
+            "$ref": "#/components/schemas/AttachmentMeta"
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttachmentPlace"
+            },
+            "description": "One per x column of its sample's frames that it sits on."
+          }
+        }
+      },
       "ChartColumn": {
         "type": "object",
         "description": "A column of a frame.",
@@ -3461,6 +3509,16 @@
                   "$ref": "#/components/schemas/Annotation"
                 },
                 "description": "For a line with `annotations`: the annotations of the runs, test\ncases and time range its points cover (FR-18)."
+              },
+              "attachments": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/components/schemas/ChartAttachment"
+                },
+                "description": "For a line or scatter with `attachments`: the attachments of its\nsamples with their places on `x` (ADR 0030)."
               },
               "excluded": {
                 "type": "object",
@@ -5718,6 +5776,25 @@
           }
         ]
       },
+      "SeriesAttachment": {
+        "type": "object",
+        "description": "An attachment on a series: its metadata has a quantity under the\nseries' x-dimension, here converted to the series' x unit.",
+        "required": [
+          "attachment_id",
+          "x"
+        ],
+        "properties": {
+          "attachment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "x": {
+            "type": "number",
+            "format": "double",
+            "description": "Where on the x-axis, in the series' x unit."
+          }
+        }
+      },
       "SeriesMeta": {
         "type": "object",
         "required": [
@@ -5728,9 +5805,17 @@
           "unit",
           "x_dimension",
           "x_unit",
-          "point_count"
+          "point_count",
+          "attachments"
         ],
         "properties": {
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeriesAttachment"
+            },
+            "description": "The attachments of the sample that sit on this series (ADR 0030),\nordered by `x`."
+          },
           "id": {
             "type": "string",
             "format": "uuid"

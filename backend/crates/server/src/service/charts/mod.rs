@@ -7,6 +7,8 @@
 //!   [`export`]).
 //! - [`view`] cuts the output of a node into the parts a preview loads
 //!   (ADR 0027).
+//! - [`annotations`] and [`attachments`] add what a line or scatter shows
+//!   besides its data, read after the sources.
 //! - [`model`] holds the requests and responses of the endpoints.
 //! - [`saved`] stores charts with their history, and follows the metrics
 //!   they use.
@@ -17,6 +19,7 @@
 //! from the same data, whatever is uploaded or invalidated meanwhile.
 
 pub mod annotations;
+pub mod attachments;
 pub mod env;
 pub mod export;
 pub mod model;

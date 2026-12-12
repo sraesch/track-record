@@ -97,7 +97,7 @@ a `type`:
 |---|---|---|
 | `start` | First | `node` (whose output the result is), `partial`, `sources` (`[{id, samples, frames}]`), `total_samples` |
 | `progress` | While the sources load | `done`, `total` (samples over all sources) |
-| `result` | Once, on success | `node`, `partial`, `tree` (`ChartTree`), `excluded` (`Excluded` per source id), and for a `line` with `annotations: true` the `annotations` (`Annotation`[]) of the runs, test cases and time range its points cover |
+| `result` | Once, on success | `node`, `partial`, `tree` (`ChartTree`), `excluded` (`Excluded` per source id), for a `line` with `annotations: true` the `annotations` (`Annotation`[]) of the runs, test cases and time range its points cover, and for a `line` or `scatter` with `attachments: true` the `attachments` (`ChartAttachment`[], below) |
 | `level` | Once, on success of a `view` of a level, in place of `result` | `node`, `fingerprint`, `level` (`ChartLevel`), `excluded` |
 | `points` | Once, on success of a `view` of a frame's points, in place of `result` | `node`, `fingerprint`, `points` (`ChartPoints`) |
 | `done` | Last, on success | |
@@ -105,6 +105,21 @@ a `type`:
 
 `partial` is `true` for a preview, and when `until` names a node other than
 the visualization.
+
+`ChartAttachment` is an attachment of a sample that the chart shows, with
+its places on the x-axis ([ADR 0030](../adr/0030-attachment-metadata.md)):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `attachment` | `AttachmentMeta` | The attachment, with its `metadata` ([runs.md](runs.md#list-the-attachments-of-a-run)) |
+| `places` | `[{dimension, unit, x}]` | One per `x` column of its sample's frames that it sits on: the x-dimension of the column, its unit (the axis unit) and the place in it |
+
+An attachment sits on the lines or dots of its sample (the attribute
+`sample.id` of a frame or point) where the role `x` names a column that
+keeps the x-dimension of a series and the attachment's metadata has a
+quantity under that name that converts to the column's unit. Lines that
+merged samples, such as a median over them, have no `sample.id` and show
+none. The list is ordered by sample and upload time.
 
 `frames` is given only for the source that `until` names, and not with
 `view`: the samples it selects that have every measurement and series its

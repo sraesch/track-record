@@ -1,8 +1,11 @@
 //! Attachment upload (FR-5, ADR 0003): file first, then the metadata row.
+//! The uploader's metadata (ADR 0030) comes in `X-Attachment-Metadata`.
 
 use bytes::Bytes;
 use futures::Stream;
 use serde::Deserialize;
+use serde_json::Value;
+use track_record_core::attachment::{MAX_METADATA_BYTES, check_metadata};
 use utoipa::IntoParams;
 use uuid::Uuid;
 
@@ -28,6 +31,25 @@ pub struct UploadHeaders {
     pub content_type: String,
     /// `X-Content-SHA256`: expected SHA-256 of the body, hex.
     pub expected_sha256: Option<String>,
+    /// `X-Attachment-Metadata`: a JSON object, as sent.
+    pub metadata: Option<Vec<u8>>,
+}
+
+/// The metadata of an upload: `{}` without the header.
+fn metadata(raw: Option<&[u8]>) -> ApiResult<Value> {
+    let Some(raw) = raw else {
+        return Ok(Value::Object(Default::default()));
+    };
+    if raw.len() > MAX_METADATA_BYTES {
+        return Err(ApiError::invalid(format!(
+            "X-Attachment-Metadata must not be longer than {MAX_METADATA_BYTES} bytes"
+        )));
+    }
+    let value: Value = serde_json::from_slice(raw).map_err(|e| {
+        ApiError::bad_request(format!("X-Attachment-Metadata is not valid JSON: {e}"))
+    })?;
+    check_metadata(&value).map_err(ApiError::invalid)?;
+    Ok(value)
 }
 
 /// Stores an attachment. Same id and content again is a no-op (returns
@@ -60,6 +82,7 @@ where
         .map(|h| hex::decode(h.trim()).ok().filter(|b| b.len() == 32))
         .map(|b| b.ok_or_else(|| ApiError::bad_request("X-Content-SHA256 must be 64 hex digits")))
         .transpose()?;
+    let metadata = metadata(headers.metadata.as_deref())?;
 
     // Check the owners before writing, so a bad request leaves no file.
     let owner_ok: bool = sqlx::query_scalar(
@@ -104,6 +127,8 @@ where
         .bind(attachment_id)
         .execute(&mut *tx)
         .await?;
+    // Metadata compares as jsonb does: the order of keys and the spelling
+    // of numbers (`1.0`, `1.00`) do not matter.
     let stored: Option<(
         Uuid,
         Option<Uuid>,
@@ -112,11 +137,14 @@ where
         String,
         i64,
         Vec<u8>,
+        bool,
     )> = sqlx::query_as(
-        "SELECT run_id, case_execution_id, sample_id, file_name, content_type, size_bytes, sha256 \
+        "SELECT run_id, case_execution_id, sample_id, file_name, content_type, size_bytes, sha256, \
+                metadata = $2 \
              FROM attachment WHERE id = $1",
     )
     .bind(attachment_id)
+    .bind(&metadata)
     .fetch_optional(&mut *tx)
     .await?;
     let size = i64::try_from(temp.size).map_err(|_| ApiError::invalid("file too large"))?;
@@ -128,6 +156,7 @@ where
         headers.content_type.clone(),
         size,
         temp.sha256.to_vec(),
+        true,
     );
     if let Some(stored) = stored {
         return if stored == wanted {
@@ -147,8 +176,8 @@ where
         .map_err(|e| ApiError::Internal(e.into()))?;
     sqlx::query(
         "INSERT INTO attachment (id, run_id, case_execution_id, sample_id, file_name, content_type, \
-                                 size_bytes, sha256) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+                                 size_bytes, sha256, metadata) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(attachment_id)
     .bind(run_id)
@@ -158,6 +187,7 @@ where
     .bind(&headers.content_type)
     .bind(size)
     .bind(sha256.as_slice())
+    .bind(&metadata)
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;

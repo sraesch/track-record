@@ -37,7 +37,7 @@ This system stores, manages and supports the analysis of benchmark results.
 | **Series** | Ordered (x, y) points of a metric for one sample, with an x-dimension and unit (e.g. time [s], transferred [bytes]). One series per metric per sample. Only raw, measured series are uploaded; a curve over another x-dimension is a derived metric (FR-17). x never decreases but may repeat. Up to ~10k points. |
 | **Derived Metric** | Expression over metrics and series, evaluated at query time (see FR-17). It is not versioned: it has one definition, which can be changed. |
 | **Alias** | Globally stored, versioned mapping that renames or merges dimension values (e.g. two device names → one device). Dimension values include the values of a case parameter, which keep their JSON type (e.g. a renamed pipeline keeps its trend). Applies to UI, API and MCP alike. |
-| **Attachment** | File (screenshot, log, trace, profile) linked to a run, case execution or sample. |
+| **Attachment** | File (screenshot, log, trace, profile) linked to a run, case execution or sample, with metadata from the uploader (e.g. the time code of a screenshot) that can place it on a series of its sample. |
 | **Annotation / Tag** | Free-text note or label on a run, case or point in time (e.g. "switched to new compression"). |
 | **Frame** | The unit of data in a chart (FR-22): an ordered list of points with named values and their units. One series of one sample is a frame; a scalar of one sample is a frame with one point. Frames and points carry the attributes of what they come from: run, SUT version, shared environment, case, client device and sample. |
 | **Group** | An ordered list of frames, or of groups, in the graph of a chart. The attribute values that its members share define it (FR-22). |
@@ -63,7 +63,11 @@ This system stores, manages and supports the analysis of benchmark results.
   duplicates.
 - **FR-4** Uploads are validated against a documented schema (OpenAPI / JSON Schema).
 - **FR-5** Attachments are uploaded alongside results and stored as files on a
-  shared volume (see [ADR 0003](adr/0003-attachment-storage.md)).
+  shared volume (see [ADR 0003](adr/0003-attachment-storage.md)). Each can carry
+  **metadata**, a JSON object the uploader fills and that never changes, e.g. the
+  time code of a screenshot. A quantity in it under the name of a series'
+  x-dimension places an attachment of a sample on that series, where the web UI
+  and charts show it ([ADR 0030](adr/0030-attachment-metadata.md)).
 
 ### Data integrity, versioning & lifecycle
 - **FR-6** Uploaded results are immutable. Corrections create new revisions.

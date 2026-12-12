@@ -21,7 +21,23 @@ change that they can see.
   a quantity `{"value": <number>, "unit": "<unit>"}`, at most 4 KiB) and
   places an attachment of a sample on a series of that sample where its
   metadata has a quantity under the series' x-dimension in a unit that
-  converts to the series' x unit.
+  converts to the series' x unit
+  ([ADR 0030](docs/adr/0030-attachment-metadata.md), proposed).
+  `PUT /api/v1/runs/{run_id}/attachments/{id}` takes it in the header
+  `X-Attachment-Metadata` (400 `bad_request` if it is not JSON, 422
+  `validation_failed` for the rules); a retry compares it as jsonb.
+  `AttachmentMeta` has `metadata`, and `SeriesMeta` lists the
+  `attachments` that sit on a series with their `x` (`GET /case-executions/{id}`,
+  `GET /series/{id}`), on both ports and in MCP. `line` and `scatter` have
+  the setting `attachments`; a chart run then returns `attachments`
+  (`ChartAttachment`: the attachment and its places on `x` in the axis
+  unit) for the samples of its frames and points, read after the sources
+  (`service::charts::attachments`), also from the MCP tool `run_chart`.
+  The built-in `series` chart sets it. Tests in `tests/attachment_metadata.rs`
+  and `tests/mcp.rs`; documented in [docs/rest/ingestion.md](docs/rest/ingestion.md),
+  [runs.md](docs/rest/runs.md), [charts.md](docs/rest/charts.md) and the
+  [chart spec](docs/rest/chart-spec.md). FR-5 and the glossary describe
+  the metadata.
 - Token scope `delete` for invalidating, validating and hard-deleting runs
   through the machine API and MCP (FR-9, FR-10, NFR-2,
   [ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md),

@@ -48,7 +48,9 @@ may repeat (a jump). A sample has at most one series per metric.
 
 **Attachment.** A file belonging to a run, and optionally to one of its
 case executions or samples: logs, screenshots, traces. Stored as uploaded,
-downloaded under its original file name.
+downloaded under its original file name. Its **metadata**, a JSON object
+the uploader fills, can place a file of a sample on the series of that
+sample, e.g. a screenshot at second 5.1.
 
 **Immutability** (FR-6): uploaded results never change. A correction is a
 new case execution that **supersedes** the old one; the old one is kept and

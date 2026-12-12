@@ -414,13 +414,43 @@ Headers:
 |---|---|---|
 | `Content-Type` | no | Stored and sent back on download. Default `application/octet-stream` |
 | `X-Content-SHA256` | no | Expected SHA-256 of the body as 64 hex digits. The upload is rejected if the body does not match |
+| `X-Attachment-Metadata` | no | Metadata of the file: a JSON object of at most 4096 bytes. Default `{}` |
 
 The file is written atomically and stored under its id. Attachments can be
 uploaded whatever the run's status, also after it was closed. The JSON body
 limit does not apply to them.
 
+**Metadata** ([ADR 0030](../adr/0030-attachment-metadata.md)). What the
+uploader wants to keep with the file, such as when a screenshot was taken
+or how many bytes had arrived by then. It is stored with the file and never
+changes. Values keep their JSON type. Keys must not be empty or start or
+end with white space.
+
+- A number, or an object `{"value": <number>, "unit": "<unit>"}` with
+  nothing else, is a **quantity**. An object with `unit` must be one.
+  Units are those of the catalogue ([units](definitions.md#units)); others
+  are allowed but convert only to themselves.
+- A file of a **sample** sits on every series of that sample whose
+  `x_dimension` is the name of a quantity whose unit converts to the
+  series' `x_unit`. The web UI marks it there, and charts that ask for it
+  get its place ([`SeriesMeta`](runs.md#get-series-metadata),
+  [charts](charts.md)). Other keys are information only.
+- Header values are best kept ASCII: write other characters as JSON
+  escapes (`"\u00f6"`). Raw UTF-8 is accepted where the client and every
+  proxy pass it on.
+
+```http
+X-Attachment-Metadata: {"time": {"value": 5.1, "unit": "s"}, "transferred": {"value": 1048576, "unit": "B"}, "frame": 312, "camera": "front"}
+```
+
+On a sample whose `fps` series is over `time` in `ms`, this screenshot is
+at `5100`; on a series over `transferred` in `kB` at `1048.576`. `frame`
+places it on a series over `frame` without a unit.
+
 **Retry semantics.** Identical when run, case execution, sample, file
-name, content type, size and SHA-256 are equal.
+name, content type, size, SHA-256 and metadata are equal. Metadata is
+compared as JSON: the order of keys and the spelling of numbers (`1.0`,
+`1.00`) do not matter.
 
 ```bash
 curl -s -X PUT "$TR_URL/api/v1/runs/0f8b6f2e-4d1a-4c3e-9a57-2b8f3c1d9e01/attachments/7e4a2b19-c5d8-4f36-9b0e-6a1c3d8f5e41?file_name=frames.csv&case_execution_id=5c2d7a10-8e3f-4b6a-b1c9-7d4e2f0a6b11" \
@@ -437,11 +467,11 @@ curl -s -X PUT "$TR_URL/api/v1/runs/0f8b6f2e-4d1a-4c3e-9a57-2b8f3c1d9e01/attachm
 | Status | Code | When |
 |---|---|---|
 | `201` / `200` | | Created / already existed |
-| `400` | `bad_request` | `X-Content-SHA256` is not 64 hex digits, or the body could not be read |
+| `400` | `bad_request` | `X-Content-SHA256` is not 64 hex digits, `X-Attachment-Metadata` is not JSON, or the body could not be read |
 | `404` | `not_found` | The run, case execution or sample does not exist or they do not belong together |
 | `409` | `conflict` | The attachment id exists with other content or metadata |
 | `422` | `checksum_mismatch` | The body does not match `X-Content-SHA256` |
-| `422` | `validation_failed` | Empty `file_name` or `Content-Type`; `sample_id` without `case_execution_id` |
+| `422` | `validation_failed` | Empty `file_name` or `Content-Type`; `sample_id` without `case_execution_id`; metadata that is not an object, longer than 4096 bytes, with an empty key or an object with `unit` that is no quantity |
 
 Use `--data-binary` (not `-d`) with curl, so the file is sent unchanged.
 

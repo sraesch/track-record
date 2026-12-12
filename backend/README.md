@@ -102,7 +102,8 @@ Ingestion on the machine port needs a `write` token, created on the UI port
 3. `PUT .../samples/{id}` and `PUT .../samples/{id}/series/{id}` add samples
    and series incrementally.
 4. `PUT /api/v1/runs/{run_id}/attachments/{id}?file_name=...` uploads an
-   attachment as the raw body.
+   attachment as the raw body, with optional metadata in
+   `X-Attachment-Metadata` (a JSON object, ADR 0030).
 5. `POST /api/v1/runs/{run_id}/close` sets `completed` or `failed`.
 
 All ids are client-generated UUIDs. The first write returns 201. Repeating it

@@ -200,6 +200,13 @@ and attributes to **roles**:
   next (`sut.id`, `environment.id`, `device.details`) and show the
   **annotations** of the runs, test cases and time range it covers (FR-18).
   The service adds the annotations to the result; nodes do no I/O.
+- `line` and `scatter` can show the **attachments** of their samples at
+  their place on `x` ([ADR 0030](../adr/0030-attachment-metadata.md)):
+  where `x` is a column that keeps the x-dimension of a series and an
+  attachment of the frame's or point's `sample.id` has a quantity of that
+  name in its metadata, in a unit that converts to the column's. Lines
+  that merged samples have no `sample.id` and show none. The service adds
+  them to the result ([charts.md](charts.md)).
 - `table` can mark where an attribute differs from the same attribute of a
   matched partner (`sut.id` and `b.sut.id`, FR-16).
 
@@ -291,7 +298,8 @@ The settings that the sections above leave open, as
 - **Visualizations** assign group levels with `levels` (outermost first;
   `["panel", "color"]` by default, `["panel"]` for a heatmap), convert units and use log scales with
   `axes` (`{"y": {"unit": "s", "log": true}}`). `line` marks changes with
-  `marks` and shows annotations with `annotations`; `table` marks
+  `marks` and shows annotations with `annotations`; `line` and `scatter`
+  show the attachments of their samples with `attachments`; `table` marks
   differences to matched partners with `differs`.
 - **Units of axes** are converted by the run, so that the picture, the
   export and `run_chart` show the same numbers: the visualization node
@@ -583,7 +591,8 @@ The settings that the sections above leave open, as
   - **`series`**: per case, device and run a grid (`points`, `from`, `to`,
     `interp`), then the median with a band from p25 to p75 per value of
     `split`: `["run.id"]` for the aggregate, `["sample.id"]` for the
-    overlay.
+    overlay. It shows attachments; only the lines of the overlay have a
+    sample to place them on.
 - Where they differ from the views they replace:
   - The trend is not anchored on one test case and device: it draws a
     line for each in the filter, and another scenario version is another

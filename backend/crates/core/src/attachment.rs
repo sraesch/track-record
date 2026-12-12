@@ -136,8 +136,14 @@ mod tests {
     #[test]
     fn reads_quantities() {
         assert_eq!(quantity(&json!(3)), Some((3.0, "")));
-        assert_eq!(quantity(&json!({"value": 5.1, "unit": "s"})), Some((5.1, "s")));
-        assert_eq!(quantity(&json!({"unit": "s", "value": 2})), Some((2.0, "s")));
+        assert_eq!(
+            quantity(&json!({"value": 5.1, "unit": "s"})),
+            Some((5.1, "s"))
+        );
+        assert_eq!(
+            quantity(&json!({"unit": "s", "value": 2})),
+            Some((2.0, "s"))
+        );
         assert_eq!(quantity(&json!("5")), None);
         assert_eq!(quantity(&json!({"value": 5})), None);
         assert_eq!(quantity(&json!(true)), None);
