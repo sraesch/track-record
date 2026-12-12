@@ -36,6 +36,8 @@
   version or environment was used. The series view shows the median of
   each run with a band, or every sample. They are listed first under
   **Charts**; duplicate one to change it. Dashboards can show them too.
+  The legend names each line by what sets it apart, such as its scenario
+  version.
 - A metric or derived metric that saved charts or dashboards use cannot
   be deleted; its dialog links them. Renaming it says that they get a new
   revision with the new name.

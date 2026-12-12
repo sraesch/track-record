@@ -45,4 +45,61 @@ describe('frameNames', () => {
     ]
     expect(frameNames(frames, t)).toEqual(['b.run.id: r0, run.id: r1', 'b.run.id: r1, run.id: r2'])
   })
+
+  it('names frames by the attributes every frame has', () => {
+    // A trend line across runs that differ in environment and status lacks
+    // those attributes; the line of a single run has them.
+    const across = frame(
+      { 'device.name': 'pixel-8', 'scenario.version': 1 },
+      ['a.mean'],
+      [[1], [2]],
+    )
+    const single = frame(
+      {
+        'device.details': 545,
+        'device.name': 'pixel-8',
+        'environment.id': 404,
+        'run.status': 'completed',
+        'scenario.version': 2,
+        'test_case.id': 609,
+      },
+      ['a.mean'],
+      [[3]],
+    )
+    expect(frameNames([across, single], t)).toEqual([
+      'scenario.version: 1',
+      'scenario.version: 2',
+    ])
+  })
+
+  it('adds attributes only some frames have where the others tell no frames apart', () => {
+    const frames = [
+      frame({ 'param.size': 1 }, ['y'], [[1]]),
+      frame({ 'param.size': 1, 'param.codec': 'av1' }, ['y'], [[2]]),
+      frame({ 'param.size': 2 }, ['y'], [[3]]),
+    ]
+    expect(frameNames(frames, t)).toEqual([
+      'param.codec: —, param.size: 1',
+      'param.codec: av1, param.size: 1',
+      'param.codec: —, param.size: 2',
+    ])
+  })
+
+  it('tells frames apart within their panel', () => {
+    const frames = [
+      frame({ 'param.size': 1 }, ['y'], [[1]]),
+      frame({ 'param.size': 2 }, ['y'], [[2]]),
+      frame({ 'param.size': 1, 'run.status': 'completed' }, ['y'], [[3]]),
+      frame({ 'param.size': 2 }, ['y'], [[4]]),
+    ]
+    const names = ['param.size: 1', 'param.size: 2', 'param.size: 1', 'param.size: 2']
+    expect(frameNames(frames, t, new Set(), ['a', 'a', 'b', 'b'])).toEqual(names)
+    // In one panel, the first and the third need run.status.
+    expect(frameNames(frames, t)).toEqual([
+      'param.size: 1, run.status: —',
+      'param.size: 2, run.status: —',
+      'param.size: 1, run.status: completed',
+      'param.size: 2, run.status: —',
+    ])
+  })
 })
