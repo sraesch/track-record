@@ -13,6 +13,15 @@ change that they can see.
 
 ### Added
 
+- Metadata on attachments and attachments on series charts (FR-5, FR-19,
+  FR-22, [#68](https://github.com/sraesch/track-record/issues/68)).
+  Migration `0016_attachment_metadata.sql` adds `attachment.metadata`, a
+  JSON object (`{}` by default) that never changes. `track-record-core::attachment`
+  checks it (keys without surrounding white space, an object with `unit` is
+  a quantity `{"value": <number>, "unit": "<unit>"}`, at most 4 KiB) and
+  places an attachment of a sample on a series of that sample where its
+  metadata has a quantity under the series' x-dimension in a unit that
+  converts to the series' x unit.
 - Token scope `delete` for invalidating, validating and hard-deleting runs
   through the machine API and MCP (FR-9, FR-10, NFR-2,
   [ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md),
