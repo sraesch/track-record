@@ -368,9 +368,11 @@ case, and every aggregate has `n` and `n_no_value`.
 Each point has the columns `a.n`, `a.n_no_value`, `a.mean`, `a.median`,
 `a.stddev`, `a.min`, `a.max`, `a.p5`, `a.p25`, `a.p75`, `a.p95`,
 `a.ci_low`, `a.ci_high`, `b.mean` (the reference) and the relative values.
-Each case and client device is a line in a panel of its own. Set `y`,
-`low` and `high` together: `relative`, `relative_low` and `relative_high`
-have no unit, the others the metric's. The line marks changes of
+All cases and client devices are lines of one chart, without panels
+(no group level reaches the line chart); narrow the filter to the cases
+to follow. Set `y`, `low` and `high` together: `relative`,
+`relative_low` and `relative_high` have no unit, the others the
+metric's. The line marks changes of
 `sut.id`, `environment.id` and `device.details`, and the result carries the `annotations` of the runs, test cases and time
 range it shows.
 

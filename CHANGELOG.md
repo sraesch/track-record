@@ -149,9 +149,9 @@ change that they can see.
   `409 builtin_chart`, and they have no revisions. They never pool runs,
   keep scenario versions apart and count samples without a value; tests
   hold them to the numbers of the analysis endpoints. Their variables are
-  in `docs/rest/charts.md`; `docs/rest/chart-spec.md` says that all
-  cases and devices of `trends` are lines of one chart (no group level
-  reaches it), not a panel each. In the web UI, `/trends`, `/compare` and
+  in `docs/rest/charts.md`; both it and `docs/rest/chart-spec.md` say
+  that all cases and devices of `trends` are lines of one chart (no
+  group level reaches it), not a panel each. In the web UI, `/trends`, `/compare` and
   `/series` show them: lines draw the annotations of their runs as marks
   and list them under the chart, and tooltips read the counts of a match
   input for its columns (`a.n` for `a.mean`). Metric variables suggest
