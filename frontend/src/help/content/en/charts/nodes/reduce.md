@@ -124,7 +124,7 @@ Select the reduce to see its result in the **Preview**. In the chart
 above it gives 2 frames, one per bandwidth, each with one point per
 pipeline:
 
-![The preview of the reduce stats: Partial, 2 frames; frame 1 with 2 points, its attributes such as param.bandwidth 20 Mbit/s, and a table with the columns mean s, ci_low s, ci_high s, n, n_no_value and case_execution.id](images/reduce-preview.png)
+![The preview of the reduce stats: Shared by all 2 frames, then Frame 1 with its attribute param.bandwidth 20 Mbit/s and 2 points with the columns mean s, ci_low s, ci_high s, n and n_no_value, each point with its case_execution.id](images/reduce-preview.png)
 
 - The **columns** are the functions, then `n` and `n_no_value`.
 - The new frame keeps the **attributes that all its frames share**, here
@@ -142,7 +142,7 @@ Without a group and a concatenate, a reduce summarizes each frame on its
 own. On a series that gives one statistic per sample: here the mean and the
 highest frame rate of each of the 12 series, in one frame.
 
-![The preview of a reduce of series.fps: 1 frame with 12 points and the columns mean fps, max fps, n and n_no_value, each point with its case execution and bandwidth](images/reduce-per-sample.png)
+![The preview of a reduce of series.fps: 1 frame with 12 points and the columns mean fps, max fps, n and n_no_value, each point with its case execution](images/reduce-per-sample.png)
 
 > **Tip:** For one number per sample, a function in the source's metric,
 > such as `mean(series.fps)`, is cheaper than a reduce: the source then
@@ -182,6 +182,9 @@ A function is a name, or an object with a parameter for `percentile`:
 ```
 
 A reduce without `functions` in the JSON adds only `n` and `n_no_value`.
+
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
 
 ## Next steps
 

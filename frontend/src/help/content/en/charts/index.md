@@ -4,14 +4,24 @@ order: 10
 
 # Charts
 
-A chart reads stored results and draws them. You build it in the **chart
-editor** as a graph of **nodes**: [sources](nodes/source.md) read the
-results, other nodes filter, group, merge and compare them, and the chart
-at the end draws what reaches it.
+A chart reads stored results and draws them. You build it in the
+[chart editor](editor.md) as a graph of **nodes**:
+[sources](nodes/source.md) read the results, other nodes filter, group,
+merge and compare them, and the chart at the end draws what reaches it.
+Saved charts are listed under **Charts** in the side menu; each has a
+[page of its own](saved-charts.md) that runs it on the latest results,
+exports its data and keeps its history.
 
 Data flows through the graph as [frames](../glossary.md#frame): a source
 gives one frame per [sample](../glossary.md#sample), and every later node
 takes frames and gives frames.
+
+## Work with charts
+
+- [The chart editor](editor.md): the workspace, a first chart step by
+  step, adding and connecting nodes, problems, the preview and saving.
+- [Saved charts](saved-charts.md): the list of charts, a chart's page,
+  export, history and deleting a chart.
 
 ## Nodes
 
@@ -73,3 +83,11 @@ The node at the end of a chart draws what reaches it. See
 
 A chart can leave settings open and get their values when it runs, for
 example the device to show. See [Variables](variables.md).
+
+## Charts outside the web UI
+
+Scripts and AI assistants run saved and built-in charts too, and send
+their own specs: through the REST API ([Charts](../../../../../../docs/rest/charts.md)) or
+through MCP ([API tokens and MCP](../api-tokens.md#what-an-assistant-can-do)).
+Charts saved through MCP appear here with the others. The format of a
+chart is the [chart spec](../../../../../../docs/rest/chart-spec.md).

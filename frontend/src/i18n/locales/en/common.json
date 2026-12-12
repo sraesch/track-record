@@ -92,7 +92,7 @@
       "description": "Define derived metrics in the DSL and change them when needed. They are computed at query time, also for historical runs."
     },
     "aliases": {
-      "description": "Rename or merge device names, parameter values and other dimension values. Aliases apply everywhere."
+      "description": "Rename or merge client device names and parameter values. Aliases apply everywhere, to old and new results."
     },
     "tokens": {
       "description": "API tokens for the benchmark harness and MCP clients. Create and revoke them here."
@@ -195,6 +195,7 @@
     "allShown_other": "All {{count}} runs",
     "loadMore": "Load more",
     "empty": "No runs yet. Runs appear here once the benchmark harness uploads them.",
+    "emptyHelp": "How to connect the harness",
     "noMatch": "No runs match these filters.",
     "error": "The runs could not be loaded: {{message}}",
     "moreError": "More runs could not be loaded: {{message}}"
@@ -712,7 +713,9 @@
       "dimensionless": "dimensionless",
       "known": "{{name}} ({{quantity}})",
       "custom": "Custom",
-      "customHint": "Not in the unit catalogue: values in this unit are not converted."
+      "customHint": "Contains a unit outside the catalogue: values in this unit convert only to units made of the same custom units.",
+      "combined": "Made of units of the catalogue: {{quantity}}",
+      "combinedNoQuantity": "Made of units of the catalogue"
     },
     "runs": "Runs with this metric",
     "runsNamed": "Runs with metric {{name}}",
@@ -726,7 +729,7 @@
       "named": "Edit metric {{name}}",
       "title": "Edit {{name}}",
       "text": "A metric has one definition. A change applies to all its results, also those of earlier runs.",
-      "unitHelp": "Leave empty for a dimensionless metric. Units outside the catalogue are not converted.",
+      "unitHelp": "Leave empty for a dimensionless metric. Units made of catalogue units, such as kB/ms, convert too; other units are not converted.",
       "reinterprets": "The stored values are not converted: they are read in the new unit and value type from now on. Uploads have to send the new unit and value type; others are rejected.",
       "users_one": "The new unit also applies to the derived metric that uses this metric:",
       "users_other": "The new unit also applies to the derived metrics that use this metric:"
@@ -760,12 +763,15 @@
         "symbol": "Symbol",
         "name": "Name",
         "inBase": "In base unit",
+        "quantity": "Quantity",
         "usedBy": "Used by"
       },
       "base": "Base unit",
       "baseUnit": "Base unit: {{unit}}",
       "customTitle": "Custom units",
-      "customText": "Metrics use these units, but they are not in the catalogue. Their values are shown as uploaded and not converted.",
+      "customText": "Metrics use these units, which contain units outside the catalogue. Their values are shown as uploaded and convert only to units made of the same custom units.",
+      "combinedTitle": "Combined units",
+      "combinedText": "Metrics use these units, made of units of the catalogue. They convert like their parts.",
       "showMetric": "Show metric {{name}}",
       "count_one": "{{count}} unit",
       "count_other": "{{count}} units",
@@ -829,6 +835,7 @@
       "open": "Reference",
       "title": "Reference",
       "close": "Close the reference",
+    "help": "Expression language",
       "search": "Search the reference",
       "searchPlaceholder": "Search metrics, functions, syntax",
       "tabs": {
@@ -894,7 +901,7 @@
       "changeUsers_one": "It also changes {{count}} derived metric built on it: {{names}}.",
       "changeUsers_other": "It also changes {{count}} derived metrics built on it: {{names}}.",
       "name": "Name",
-      "nameHelp": "How expressions refer to it: derived.<name>. It cannot be changed later.",
+      "nameHelp": "How expressions refer to it: derived.<name>. Change it later with “Rename”.",
       "nameInvalid": "A name must not be empty, start or end with spaces, or contain a backtick (`).",
       "nameExists": "A derived metric with this name exists. Select it in the list and use “Edit” to change it.",
       "expression": "Expression",
@@ -1007,6 +1014,7 @@
       "copy": "Copy token",
       "usage": "Clients send it with every request to the REST API and MCP (scope: {{scope}}):",
       "header": "Authorization: Bearer <token>",
+      "connectHelp": "Connect a client",
       "done": "Done"
     },
     "revoke": {
@@ -1112,6 +1120,7 @@
     "newTitle": "New chart",
     "editTitle": "Edit {{title}}",
     "backToChart": "Chart",
+    "helpSubject": "Chart editor",
     "notEditable": "This chart's spec cannot be shown as a graph.",
     "discardText": "The changes to this chart are not saved and will be lost.",
     "saveNeedsTitle": "Give the chart a title to save it.",
@@ -1382,6 +1391,7 @@
       "action": "Edit as JSON",
       "title": "Spec as JSON",
       "help": "The graph as the server reads it (ADR 0022). Apply puts it into the editor; save there.",
+      "specHelp": "Chart spec",
       "apply": "Apply",
       "notChart": "This is not a chart: it needs nodes, each with an id and a known type.",
       "duplicateId": "Two nodes have the id {{id}}. Give each node its own id."

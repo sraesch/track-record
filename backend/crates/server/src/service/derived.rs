@@ -656,6 +656,13 @@ pub struct DerivedMetric {
     pub name: String,
     pub expression: String,
     pub unit: String,
+    /// True if the unit is or contains a custom unit (`triangles/s`), as
+    /// for uploaded metrics.
+    pub unit_custom: bool,
+    /// The quantity of the unit catalogue that the unit measures (`data
+    /// rate` for `kB/ms`); `null` for a custom unit and for a product that
+    /// no quantity has (`B*s`).
+    pub unit_quantity: Option<String>,
     pub description: String,
     pub created_at: DateTime<Utc>,
     /// When the definition was last changed.
@@ -759,6 +766,7 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Deriv
         let (charts, dashboards) = saved::users(&mut *pool.acquire().await?).await?;
         (charts.derived, dashboards.derived)
     };
+    let catalogue = catalog::unit_catalogue(pool).await?;
     Ok(rows
         .into_iter()
         .map(
@@ -769,6 +777,8 @@ async fn metrics_where(pool: &PgPool, name: Option<&str>) -> ApiResult<Vec<Deriv
                     id,
                     name,
                     expression,
+                    unit_custom: catalogue.is_custom(&unit),
+                    unit_quantity: catalogue.quantity_of(&unit).map(str::to_owned),
                     unit,
                     description,
                     created_at,

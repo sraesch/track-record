@@ -4,14 +4,18 @@ import {
   around,
   box,
   chartImages,
+  closeFirstFrame,
   dock,
   dockUntil,
+  groupRows,
   growPreview,
   inspector,
+  latestRunFilter,
   openEditor,
-  seededFilter,
+  previewReady,
   spec,
   tight,
+  treeUntil,
   type Shot,
 } from '../lib.ts'
 
@@ -20,7 +24,7 @@ const fps = {
   id: 'fps',
   type: 'source',
   metric: 'series.fps',
-  filter: { ...seededFilter, asset: 'engine-block.glb' },
+  filter: { ...latestRunFilter, asset: 'engine-block.glb' },
 }
 
 /** Two levels, pipeline and bandwidth (and more groups to add), drawn as lines. */
@@ -38,7 +42,7 @@ function chart(more: unknown[] = [], viz: Record<string, unknown> = {}) {
 /** The Group levels setting of a visualization, with its help or problem. */
 const levelsField = (page: Page) =>
   inspector(page)
-    .locator('.g-field', { has: page.locator('.g-label', { hasText: 'Group levels' }) })
+    .locator('.tr-editor-helped', { has: page.locator('.g-label', { hasText: 'Group levels' }) })
     .last()
 
 /** The preview of the visualization, from its top to the bottom of its panels. */
@@ -55,9 +59,9 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1300 },
     take: async (page) => {
       await openEditor(page, chart(), { select: 'by_bandwidth' })
-      await dock(page).getByText('2 groups', { exact: true }).first().waitFor({ timeout: 30_000 })
-      await growPreview(page)
-      return dockUntil(page, dock(page).getByText(/^\d+ frames?$/).first())
+      await previewReady(page)
+      await closeFirstFrame(page)
+      return treeUntil(page, groupRows(page).last())
     },
   },
   {

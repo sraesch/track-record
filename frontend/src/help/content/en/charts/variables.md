@@ -16,7 +16,7 @@ Typical uses:
 
 - **One chart for many cases.** A trend of `load_time` whose client device
   is a variable shows every device, one at a time.
-- **A chart for any metric.** The built-in charts **Trends**, **Compare**
+- **A chart for any metric.** The [built-in charts](../built-in-charts/index.md) **Trends**, **Compare**
   and **Series** are charts like this: their metric, run filter, units, the
   confidence and which statistic is drawn are all variables.
 - **Dashboards.** A dashboard has variables of its own and passes their
@@ -54,7 +54,7 @@ The trash icon next to a variable removes it.
 | **number** | A number. | `0.95` |
 | **yes or no** | A checkbox: on or off. | `true` |
 | **time** | A date and time, typed in your local time. | `2026-11-01T00:00:00Z` |
-| **metric** | A metric expression, as in the metric of a [source](nodes/source.md). The field suggests the names of metrics and derived metrics. | `load_time`, `max(series.fps)` |
+| **metric** | A metric expression in the [expression language](../expression-language.md), as in the metric of a [source](nodes/source.md). The field suggests the names of metrics and derived metrics. | `load_time`, `max(series.fps)` |
 | **run filter** | A whole run filter: a list of conditions, as in a source. | Suite `streaming-nightly`, Latest runs `10` |
 | **attribute** | The name of an attribute or a column. | `device.name`, `mean` |
 
@@ -192,7 +192,7 @@ asks for a value under **Values for the preview** and shows `Enter values
 for the variables without a default to preview.` until you give one.
 These values are only for the preview; they are not saved with the chart.
 
-![The preview with Values for the preview: metric set to load_time, and the result, Partial, 19 frames](images/variables-preview.png)
+![The preview with Values for the preview: metric set to load_time, and below it the result: Shared by all 203 frames, then Frame 1](images/variables-preview.png)
 
 To preview with a value other than a default, change the default for a
 moment.
@@ -244,12 +244,14 @@ the chart does not run until you correct it: `These values in the URL do
 not fit their variable: confidence. Correct them in the form above.`
 
 A link always shows the **current** definition of the chart with these
-values. A chart that is not saved yet has no address.
+values. A chart that is not saved yet has no address. How each type of
+value is written is in the chart spec, under
+[Values in the URL](../../../../../../docs/rest/chart-spec.md#values-in-the-url).
 
 ## Variables on a dashboard
 
-A dashboard has variables of its own, defined while you edit
-it: a name, a type, **List** and an optional **Default**, as for a chart
+[Dashboards](../dashboards.md) explains dashboards as a whole. A
+dashboard has variables of its own, defined while you edit it: a name, a type, **List** and an optional **Default**, as for a chart
 (dashboard variables cannot be optional). Their form appears at the top of
 the dashboard and works like the one of a chart: **Apply** runs every chart
 again, and the values are kept in the address of the dashboard in the same
@@ -315,10 +317,14 @@ this page:
 }
 ```
 
+The [chart spec](../../../../../../docs/rest/chart-spec.md#variables) describes the JSON of
+variables, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Source](nodes/source.md) is where most variables are used: the metric,
   the run filter and its conditions.
-- [Charts](index.md) explains the chart editor and lists every node.
+- [Charts](index.md) lists every node; [the chart editor](editor.md)
+  explains the workspace they are built in.
 - [Visualizations](visualizations.md) describes the roles and axes that
   variables can choose.

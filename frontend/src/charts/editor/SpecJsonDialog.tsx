@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { HelpLink } from '../../help/HelpLink'
 import { useDebouncedValue } from '../../pages/useDebouncedValue'
 import { Alert, Button, Dialog, Spinner, TextArea } from '../../ui'
 import { useChartValidation } from '../pages/queries'
@@ -76,6 +77,8 @@ export function SpecJsonDialog({ open, spec, onClose, onExited, onApply }: Props
       }}
       actions={
         <>
+          {/* A new tab: the text in the dialog would be lost. */}
+          <HelpLink topic="chartSpec" subject={t('chartEditor.json.specHelp')} newTab />
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>

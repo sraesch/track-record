@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import type { ApiToken, CreatedToken } from '../api/client'
+import { HelpLink } from '../help/HelpLink'
 import { EmptyState } from '../pages/EmptyState'
 import { ErrorAlert } from '../pages/ErrorAlert'
 import { PageHeader } from '../pages/PageHeader'
@@ -62,13 +63,18 @@ export function TokensPage() {
         title={t('nav.items.tokens')}
         description={t('pages.tokens.description')}
         actions={
-          <Button
-            variant="primary"
-            icon={Plus}
-            onClick={() => setCreating((c) => ({ open: true, key: c.key + 1 }))}
-          >
-            {t('tokens.create.action')}
-          </Button>
+          <span className="ui-inline-row">
+            <HelpLink topic="apiTokens" subject={t('nav.items.tokens')} />
+            <Button
+              variant="primary"
+              icon={Plus}
+              onClick={() =>
+                setCreating((c) => ({ open: true, key: c.key + 1 }))
+              }
+            >
+              {t('tokens.create.action')}
+            </Button>
+          </span>
         }
       />
 

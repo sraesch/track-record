@@ -40,6 +40,10 @@ describe('DashboardsPage', () => {
       'href',
       '/dashboards/5',
     )
+    expect(screen.getByRole('link', { name: 'Help: Dashboards' })).toHaveAttribute(
+      'href',
+      '/help/dashboards',
+    )
     await user.click(screen.getByRole('button', { name: 'New dashboard' }))
     const dialog = screen.getByRole('dialog', { name: 'New dashboard' })
     await enterText(user, within(dialog).getByLabelText(/^Title/), 'Weekly')

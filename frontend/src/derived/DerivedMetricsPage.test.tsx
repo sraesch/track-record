@@ -36,6 +36,7 @@ const metric = (
   uses: [],
   used_by_charts: [],
   used_by_dashboards: [],
+  unit_custom: false,
   ...overrides,
 })
 
@@ -114,6 +115,14 @@ describe('Derived metrics', () => {
       '/derived-metrics?name=throughput&edit=change',
     )
     expect(detail.queryByText(/version/i)).toBeNull()
+  })
+
+  it('links to the help on derived metrics', async () => {
+    mockApi({ [listPath]: derivedMetrics })
+    renderApp('/derived-metrics')
+    expect(
+      await screen.findByRole('link', { name: 'Help: Derived metrics' }),
+    ).toHaveAttribute('href', '/help/derived-metrics')
   })
 
   it('links to the derived metrics a metric uses', async () => {

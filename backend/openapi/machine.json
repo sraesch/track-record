@@ -4017,6 +4017,7 @@
           "name",
           "expression",
           "unit",
+          "unit_custom",
           "description",
           "created_at",
           "updated_at",
@@ -4044,6 +4045,17 @@
           },
           "unit": {
             "type": "string"
+          },
+          "unit_custom": {
+            "type": "boolean",
+            "description": "True if the unit is or contains a custom unit (`triangles/s`), as\nfor uploaded metrics."
+          },
+          "unit_quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The quantity of the unit catalogue that the unit measures (`data\nrate` for `kB/ms`); `null` for a custom unit and for a product that\nno quantity has (`B*s`)."
           },
           "updated_at": {
             "type": "string",
@@ -4572,6 +4584,7 @@
           "id",
           "name",
           "unit",
+          "unit_custom",
           "value_type",
           "direction",
           "description",
@@ -4620,6 +4633,17 @@
           "unit": {
             "type": "string",
             "description": "Unit symbol; `\"\"` for dimensionless (FR-13a)."
+          },
+          "unit_custom": {
+            "type": "boolean",
+            "description": "True if the unit is or contains a custom unit, one outside the unit\ncatalogue (`triangles`, `triangles/s`): it converts only to units\nbuilt from the same custom units. A unit built from catalogue units\n(`kB/ms`) is not custom and converts like its parts."
+          },
+          "unit_quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The quantity of the unit catalogue that the unit measures, also for\na unit built from catalogue units (`data rate` for `kB/ms`); `null`\nfor a custom unit and for a product that no quantity has (`B*s`)."
           },
           "updated_at": {
             "type": "string",

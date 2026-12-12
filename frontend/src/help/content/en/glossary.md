@@ -4,7 +4,22 @@ order: 90
 
 # Glossary
 
-The terms that track-record uses, in alphabetical order.
+The terms that track-record uses, in alphabetical order. How the REST
+API names the stored results (runs, case executions, samples, series) is
+in its [Concepts](../../../../../docs/rest/concepts.md).
+
+## Alias
+
+Another name for an uploaded client device name or parameter value, which
+all results show instead, for example after a device was renamed. Results
+of both names then form one device or one value. See
+[Aliases](aliases.md).
+
+## Attachment
+
+A file that the harness uploaded with a [run](#run), such as a log or a
+screenshot, belonging to the run, a [case execution](#case-execution) or
+a [sample](#sample). See [Attachments](runs/attachments.md).
 
 ## Attribute
 
@@ -14,12 +29,34 @@ A [source](charts/nodes/source.md#what-a-source-produces) sets them, and a
 [Derive](charts/nodes/derive.md) adds new ones as `attr.<name>`. Nodes
 filter, group, sort and match frames by their attributes.
 
+## Case execution
+
+One [test case](#test-case) executed on one client device within a
+[run](#run), with its [samples](#sample). A harness can replace one with a
+**correction**; the replaced one is kept but left out of analysis. See
+[A case execution](runs/case-execution.md).
+
 ## Column
 
 A named value with a unit that every point of a [frame](#frame) has,
 such as `x`, `y` or `mean`. A source gives `y` (and `x` for a series);
 [Reduce](charts/nodes/reduce.md) and [Combine](charts/nodes/combine.md)
 compute new columns.
+
+## Derived metric
+
+A value computed from the uploaded results of a sample, such as
+`bytes_transferred / load_time`: an [expression](#expression) with a name,
+which you refer to as `derived.<name>`. It is computed when it is read, so
+it applies to every stored run, and it can have [no value](#no-value). See
+[Derived metrics](derived-metrics.md).
+
+## Expression
+
+A formula that computes a value from the measurements and series of one
+[sample](#sample), such as `max(series.fps)`. [Derived metrics](#derived-metric)
+and the metric of a [source](charts/nodes/source.md) are expressions. See
+[Expression language](expression-language.md).
 
 ## Frame
 
@@ -75,7 +112,7 @@ A metric has **one definition** that all its results share:
 | Part | Meaning |
 |---|---|
 | **Name** | How expressions and charts refer to it, for example `load_time`. |
-| **Unit** | The unit of all its values, for example `s` or `fps`. Units of the catalogue can be converted, for example from `s` to `ms`; other units are allowed but not converted. |
+| **Unit** | The unit of all its values, for example `s` or `fps`. Units of the [catalogue](metrics.md#the-unit-catalogue), and units made of them such as `kB/ms`, can be converted, for example from `s` to `ms`; other units are allowed but not converted. |
 | **Value type** | A decimal number, a whole number or true/false. |
 | **Direction** | Whether higher or lower values are better. |
 | **Description** | What it measures, in words. |
@@ -83,14 +120,16 @@ A metric has **one definition** that all its results share:
 - A metric is created by the first upload that sends it. Later uploads
   never change it, and one that sends another unit or value type is
   rejected.
-- A metric has **no versions**. On the **Metrics** page you can change,
-  rename or delete it; a change applies to all its results. Stored values
+- A metric has **no versions**. On the [Metrics](metrics.md) page you
+  can change, rename or delete it; a change applies to all its results. Stored values
   are never rewritten: after a change of unit they are read in the new
   unit. A rename also rewrites the derived metrics that use it. A metric
   that has results or that derived metrics use cannot be deleted.
 - Only **raw, measured** values are uploaded. A value computed from them,
   such as `bytes_transferred / load_time`, is a **derived metric**: an
-  expression with a name, which you refer to as `derived.<name>`. An
+  expression with a name, which you refer to as `derived.<name>`, written
+  in the [expression language](expression-language.md) (see
+  [Derived metrics](derived-metrics.md)). An
   uploaded value is always there, but a derived metric can have **no
   value**, for example the time until a threshold that was never reached.
 
@@ -104,7 +143,16 @@ A value that does not exist, as opposed to one that is missing: for
 example a [derived metric](#metric) whose threshold was never reached, or a
 difference to a partner that a [match](#partner) did not find. It is shown
 and counted (`n_no_value`), but never computed with. See
-[Counts and no value](charts/nodes/reduce.md#counts-and-no-value).
+[No value, missing and errors](expression-language.md#no-value-missing-and-errors)
+and [Counts and no value](charts/nodes/reduce.md#counts-and-no-value).
+
+## Node
+
+A step of a chart: a [source](charts/nodes/source.md) that reads results,
+a node that arranges or merges [frames](#frame), or the
+[visualization](#visualization) at the end. A chart is a graph of nodes,
+built in the [chart editor](charts/editor.md). See
+[Charts](charts/index.md#nodes).
 
 ## Panel
 
@@ -119,6 +167,19 @@ same **key** as a frame of input `a`: the [attributes](#attribute) chosen
 under [Key](charts/nodes/match.md#key) are equal. Frames without a partner
 are dropped unless the match keeps them.
 
+## Revision
+
+One saved state of a chart or dashboard. Every save adds a revision;
+revisions never change, and restoring an old one saves it again as the
+newest. See [History](charts/saved-charts.md#history).
+
+## Run
+
+One execution of a benchmark [suite](#suite) against one version of the
+system under test (SUT), with its status, tags and [case
+executions](#case-execution). A run can be marked **invalid**, which keeps
+it but leaves it out of analysis. See [Runs](runs/index.md).
+
 ## Sample
 
 One **repetition** of a case execution. A harness often runs the same test
@@ -132,11 +193,32 @@ that repetition, such as one load time and one frame rate series.
   leaves them out unless you include them (`sample.warmup`).
 - All samples are kept. Statistics such as the mean or a percentile are
   computed across samples, but samples of different runs are never mixed in
-  the built-in charts.
+  the [built-in charts](built-in-charts/index.md#rules-these-charts-keep).
 
-The levels above a sample are: a **run** contains **case executions** (one
-test case on one client device), and a case execution contains its
-**samples**.
+The levels above a sample are: a [run](#run) contains [case
+executions](#case-execution) (one [test case](#test-case) on one client
+device), and a case execution contains its **samples**.
+
+## Scenario
+
+One benchmark, such as opening a model and orbiting the camera. The
+harness uploads its definition; a changed definition is a new **version**,
+and the results of different versions are never mixed in the built-in
+charts. See [Suites and scenarios](suites-and-scenarios.md).
+
+## Suite
+
+A set of [scenarios](#scenario) that runs together, such as a nightly
+suite. Every run executes one version of a suite. See
+[Suites and scenarios](suites-and-scenarios.md).
+
+## Test case
+
+A [scenario](#scenario) version with its assets and parameter values, such
+as `progressive-load` v2 with `city-block.glb` at `bandwidth=20 Mbit/s`.
+A case execution runs one test case on one client device. Test cases have
+tags and annotations, which every execution of them shows. See
+[Test cases](suites-and-scenarios.md#test-cases).
 
 ## Variable
 

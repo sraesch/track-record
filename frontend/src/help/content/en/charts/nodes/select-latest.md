@@ -139,6 +139,9 @@ variable:
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Reduce](reduce.md) turns the frames of each group into statistics such

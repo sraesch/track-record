@@ -2,8 +2,10 @@
 # proxies /ui/api to the backend's UI port. Behind the ingress/auth proxy
 # the UI and its API share one origin, so the app uses relative URLs.
 #
-# Build from frontend/:
-#   docker build --tag track-record-frontend frontend
+# Build from the repository root, as the help shows the REST API
+# documentation from docs/rest/ (ADR 0025); Dockerfile.dockerignore next to
+# this file keeps the context to what the build needs:
+#   docker build --file frontend/Dockerfile --tag track-record-frontend .
 #
 # TR_UI_API_UPSTREAM is the backend UI port (default http://server:8081).
 #
@@ -11,10 +13,11 @@
 # the same for every platform, so the build stage runs on the build
 # machine's own platform; only the nginx stage differs per target.
 FROM --platform=$BUILDPLATFORM node:24-trixie-slim AS build
-WORKDIR /src
-COPY package.json package-lock.json ./
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY . .
+COPY docs/rest/ /src/docs/rest/
+COPY frontend/ ./
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1-alpine
@@ -24,6 +27,6 @@ LABEL org.opencontainers.image.title="track-record-frontend" \
 ENV TR_UI_API_UPSTREAM=http://server:8081
 # Only TR_ variables are substituted, so nginx's own $uri etc. stay intact.
 ENV NGINX_ENVSUBST_FILTER=^TR_
-COPY nginx.conf.template /etc/nginx/templates/default.conf.template
-COPY --from=build /src/dist /usr/share/nginx/html
+COPY frontend/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /src/frontend/dist /usr/share/nginx/html
 EXPOSE 8080

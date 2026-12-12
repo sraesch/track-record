@@ -345,12 +345,25 @@ describe('chart editor', () => {
     expect(screen.getByText('runs → stats')).toBeInTheDocument()
   })
 
+  it('links to its help in a new tab', async () => {
+    mockApi({ [validate]: validates() })
+    renderApp('/charts/new')
+    // A new tab, so that the work in the editor stays.
+    const help = await screen.findByRole('link', { name: 'Help: Chart editor' })
+    expect(help).toHaveAttribute('href', '/help/charts/editor')
+    expect(help).toHaveAttribute('target', '_blank')
+  })
+
   it('refuses JSON that is not a chart', async () => {
     mockApi({ [validate]: validates() })
     const user = userEvent.setup()
     renderApp('/charts/new')
     await user.click(await screen.findByRole('button', { name: 'Edit as JSON' }))
     const dialog = screen.getByRole('dialog', { name: 'Spec as JSON' })
+    // The format is in the chart spec, opened in a new tab to keep the text.
+    const help = within(dialog).getByRole('link', { name: 'Help: Chart spec' })
+    expect(help).toHaveAttribute('href', '/help/rest-api/chart-spec')
+    expect(help).toHaveAttribute('target', '_blank')
     const text = within(dialog).getByLabelText(/^Spec/)
     await user.clear(text)
     await enterText(user, text, '{"nodes": [{"id": "a", "type": "nope"}]}')

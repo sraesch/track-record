@@ -8,5 +8,7 @@
 
 /* Scope choice: the scope's name with what it allows below it */
 .tr-tokens-scopes .g-check { align-items: flex-start; }
+/* Keeps the circle round when the description wraps */
+.tr-tokens-scopes .g-check input { flex-shrink: 0; }
 .tr-tokens-scope { display: flex; flex-direction: column; }
 .tr-tokens-secret textarea { overflow-wrap: anywhere; word-break: break-all; }

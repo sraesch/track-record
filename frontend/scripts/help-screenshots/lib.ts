@@ -40,6 +40,12 @@ export const seededFilter = {
   client_device: 'pixel-8-lab-1',
 }
 
+/**
+ * Only the latest of these runs. The examples of the nodes read one run, so
+ * that their previews and charts stay small enough to follow.
+ */
+export const latestRunFilter = { ...seededFilter, latest_runs: 1 }
+
 /** A source of `load_time` in the seeded nightly runs, with settings to change. */
 export function source(id = 'loads', settings: Record<string, unknown> = {}) {
   return { id, type: 'source', metric: 'load_time', filter: seededFilter, ...settings }
@@ -86,9 +92,74 @@ export async function selectNode(page: Page, id: string) {
 export const inspector = (page: Page) => page.locator('aside.tr-workspace-inspector')
 export const dock = (page: Page) => page.locator('section.tr-dock')
 
-/** Waits until the preview of the selected node has this many frames. */
-export async function previewReady(page: Page, frames: number) {
-  await dock(page).getByText(`${frames} frames`, { exact: true }).waitFor({ timeout: 30_000 })
+/**
+ * Waits until the preview of the selected node shows its tree of groups and
+ * frames. It reads all runs (ADR 0027), so the counts follow the seeded data.
+ */
+export async function previewReady(page: Page) {
+  await dock(page).getByRole('treeitem').first().waitFor({ timeout: 60_000 })
+  await treeLoaded(page)
+}
+
+/** Waits until no row of the preview tree is still loading. */
+export async function treeLoaded(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await dock(page).locator('.tr-tree-pending').first().waitFor({ state: 'detached', timeout: 60_000 })
+}
+
+/** A row of the preview tree, by its text (the first that has it). */
+export const treeRow = (page: Page, text: string | RegExp) =>
+  dock(page).getByRole('treeitem').filter({ hasText: text }).first()
+
+/** A point of the open frames of the preview tree (the first by default). */
+export const pointRow = (page: Page, n = 0) => dock(page).locator('[role="treeitem"][data-kind="point"]').nth(n)
+
+/** The preview down to the last point of the first open frame. */
+export async function firstFramePoints(page: Page): Promise<Box> {
+  await pointRow(page).waitFor({ timeout: 30_000 })
+  await treeLoaded(page)
+  const count = await dock(page)
+    .getByRole('treeitem')
+    .evaluateAll((rows) => {
+      const first = rows.findIndex((r) => r.getAttribute('data-kind') === 'point')
+      let n = 0
+      while (rows[first + n]?.getAttribute('data-kind') === 'point') n++
+      return n
+    })
+  return treeUntil(page, pointRow(page, count - 1))
+}
+
+/** The groups of a level of the preview tree (1 is the outermost). */
+export const groupRows = (page: Page, level = 1) =>
+  dock(page).locator(`[role="treeitem"][data-kind="group"][aria-level="${level}"]`)
+
+/**
+ * Closes the first frame, which the tree opens with all its attributes and
+ * points, so that the groups and frames around it fit into a picture.
+ */
+export async function closeFirstFrame(page: Page) {
+  await growPreview(page)
+  await toggleRow(page, treeRow(page, /^Frame 1\b/))
+}
+
+/** Opens or closes a row of the preview tree and waits for what it shows. */
+export async function toggleRow(page: Page, row: Locator) {
+  await row.click()
+  await treeLoaded(page)
+}
+
+/**
+ * The preview dock down to a row of its tree: a locator, or the index of a
+ * row among those drawn.
+ */
+export async function treeUntil(page: Page, row: Locator | number): Promise<Box> {
+  const last = typeof row === 'number' ? dock(page).getByRole('treeitem').nth(row) : row
+  await last.waitFor({ timeout: 30_000 })
+  await treeLoaded(page)
+  // Rows follow each other without a gap: end at the row, not after it.
+  const d = await box(dock(page))
+  const l = await box(last)
+  return { ...d, height: Math.min(page.viewportSize()!.height, l.y + l.height + 2) - d.y }
 }
 
 /** Makes the preview as tall as the editor allows. */
@@ -114,10 +185,15 @@ export const settingField = (page: Page, label: string) =>
 
 /** The box of an element, scrolled into view. */
 export async function box(locator: Locator): Promise<Box> {
-  await locator.scrollIntoViewIfNeeded()
-  const b = await locator.boundingBox()
-  if (!b) throw new Error(`not visible: ${locator}`)
-  return b
+  // A form can draw an element again while it is measured; try a few times.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await locator.waitFor({ state: 'visible', timeout: 30_000 })
+    await locator.scrollIntoViewIfNeeded()
+    const b = await locator.boundingBox()
+    if (b) return b
+    await locator.page().waitForTimeout(500)
+  }
+  throw new Error(`not visible: ${locator}`)
 }
 
 export type Pad = number | { x: number; y: number }

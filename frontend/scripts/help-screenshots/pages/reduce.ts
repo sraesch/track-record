@@ -2,13 +2,17 @@
 import {
   dock,
   dockUntil,
+  firstFramePoints,
   growPreview,
   inspector,
   inspectorRows,
+  latestRunFilter,
   nodeImages,
   openEditor,
-  seededFilter,
+  previewReady,
   spec,
+  toggleRow,
+  treeRow,
   type Shot,
 } from '../lib.ts'
 
@@ -17,7 +21,7 @@ const loads = {
   id: 'loads',
   type: 'source',
   metric: 'load_time',
-  filter: { ...seededFilter, asset: 'engine-block.glb' },
+  filter: { ...latestRunFilter, asset: 'engine-block.glb' },
 }
 
 const functions = ['mean', 'ci_low', 'ci_high']
@@ -65,9 +69,9 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1400 },
     take: async (page) => {
       await openEditor(page, chart, { select: 'stats' })
-      await dock(page).getByText('2 frames', { exact: true }).waitFor({ timeout: 30_000 })
+      await previewReady(page)
       await growPreview(page)
-      return dockUntil(page, dock(page).locator('table').first())
+      return firstFramePoints(page)
     },
   },
   {
@@ -85,9 +89,10 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1400 },
     take: async (page) => {
       await openEditor(page, perSample, { select: 'per_sample' })
-      await dock(page).getByText('1 frame', { exact: true }).waitFor({ timeout: 30_000 })
+      await previewReady(page)
       await growPreview(page)
-      return dockUntil(page, dock(page).locator('table').first())
+      await toggleRow(page, treeRow(page, /^Attributes/))
+      return firstFramePoints(page)
     },
   },
 ]

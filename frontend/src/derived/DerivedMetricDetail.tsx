@@ -114,7 +114,14 @@ export function DerivedMetricDetail({ metric, metrics, view, setView }: Props) {
           items={[
             {
               label: t('derived.detail.unit'),
-              value: <UnitLabel symbol={metric.unit} catalogue={catalogue} />,
+              value: (
+                <UnitLabel
+                  symbol={metric.unit}
+                  custom={metric.unit_custom}
+                  quantity={metric.unit_quantity}
+                  catalogue={catalogue}
+                />
+              ),
             },
             {
               label: t('derived.detail.reference'),

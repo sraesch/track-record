@@ -59,8 +59,9 @@ Each expression adds a column of its **name** to the result. Add one with
 
 ![Combine with Expressions, and two expressions: difference = a - b.mean without a unit, and relative = (a - b.mean) / b.mean with the unit %](images/combine-expressions.png)
 
-An expression uses the grammar, the operators and the units of
-[derived metrics](../../derived-metrics/dsl.md), but it computes with the
+An expression uses the grammar, the operators and the units of the
+[expression language](../../expression-language.md#in-the-chart-editor),
+but it computes with the
 **inputs of the match** instead of metrics:
 
 | Name | Means |
@@ -157,7 +158,7 @@ need the values of each frame, belong to [Reduce](reduce.md).
 - The level of the match disappears; groups that `a` had before the match
   stay.
 
-![The preview of the combine: 22 frames; frame 1 with the attributes of the experiment sample and those of the baseline as b.run.id, b.sut.branch and so on, and the columns a 9.006 s, b.mean 8.376 s, b.n 3, b.n_no_value 0, difference 0.630 s and relative 7.53 %](images/combine-preview.png)
+![The preview of the combine: Shared by all 22 frames, then Frame 1 with the attributes of the experiment sample and those of the baseline as b.case_execution.id, b.param.bandwidth and so on, and the columns a 9.006 s, b.mean 8.376 s, b.n 3, b.n_no_value 0, difference 0.630 s and relative 7.53 %](images/combine-preview.png)
 
 A partner that is missing (after **Keep** in the match) or a value that is
 missing gives **no value** in every expression that needs it: a
@@ -240,6 +241,9 @@ of each case and run into a median with a band:
 `column` names the column for the functions, for example
 `"column": "mean"`. The whole example of the comparison is on the page
 [Match](match.md).
+
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
 
 ## Next steps
 

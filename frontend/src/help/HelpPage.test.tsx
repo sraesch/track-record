@@ -1,9 +1,14 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { renderApp } from '../test/render'
 
 describe('help', () => {
+  // HelpPage loads HelpView lazily, and with it every page and image of the
+  // help. Transforming them on the first import took over the 3 s of
+  // findBy in a full run; load them first, so the tests wait for rendering.
+  beforeAll(() => import('./HelpView'))
+
   it('opens from the app bar with the start page and the page tree', async () => {
     const user = userEvent.setup()
     const router = renderApp('/runs')
@@ -90,10 +95,16 @@ describe('help', () => {
     expect(await screen.findByRole('heading', { name: 'Nothing found for “zzzzqqq”. Try fewer or shorter words.' })).toBeInTheDocument()
   })
 
-  it('marks links to pages not written yet', async () => {
-    renderApp('/help/charts/nodes/source')
-    const link = (await screen.findAllByRole('link', { name: 'derived metrics' }))[0]!
-    expect(link).toHaveClass('tr-help-missing')
+  it('shows the REST API documentation from docs/rest', async () => {
+    renderApp('/help/rest-api/lifecycle')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Invalidating and deleting runs' }),
+    ).toBeInTheDocument()
+    const breadcrumbs = screen.getByRole('navigation', { name: 'Where this page is in the help' })
+    expect(within(breadcrumbs).getByRole('link', { name: 'REST API' })).toHaveAttribute(
+      'href',
+      '/help/rest-api',
+    )
   })
 
   it('says when a page is not written yet', async () => {

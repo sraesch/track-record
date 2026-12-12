@@ -107,7 +107,7 @@ the same groups. Each frame has new points, one per grid point:
 On the seeded data, the resample of the screenshots puts the 24 series of
 `series.loaded` in the latest run onto 11 points from 0 to 10 s:
 
-![The preview of the resample: 24 frames, frame 1 with 11 points, x from 0 to 10 s and y from 0 to 39.36 %](images/resample-preview.png)
+![The preview of the resample: Shared by all 24 frames, then Frame 1 with 11 points, x from 0 to 10 s and y from 0 to 39.36 %](images/resample-preview.png)
 
 Select the [line chart](line.md) after it to see the series on the grid,
 with one point per second:
@@ -152,6 +152,9 @@ The resample of the screenshots; `interp` is left out for linear:
   "points": 11
 }
 ```
+
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
 
 ## Next steps
 

@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, useParams } from 'react-router'
 import { isNotFound } from '../api/client'
 import { formatBytes } from '../format'
+import { HelpLink } from '../help/HelpLink'
 import { EmptyState } from '../pages/EmptyState'
 import { ErrorAlert } from '../pages/ErrorAlert'
 import { PageHeader } from '../pages/PageHeader'
 import { attachmentPath, runPath } from '../runs/paths'
-import { AnchorButton, LinkButton, ProgressBar, Surface } from '../ui'
+import { AnchorButton, LinkButton, ProgressBar, Stack, Surface } from '../ui'
 import { AttachmentView } from './AttachmentView'
 import { attachmentContentUrl, mediaType } from './kind'
 import { useAttachment } from './queries'
@@ -76,13 +77,19 @@ export function AttachmentPage() {
         })}
         before={back}
         actions={
-          <AnchorButton
-            icon={Download}
-            href={attachmentContentUrl(meta.id)}
-            download={meta.file_name}
-          >
-            {t('attachments.download')}
-          </AnchorButton>
+          <Stack row gap={2} align="center">
+            <HelpLink
+              topic="attachments"
+              subject={t('runDetail.attachments.title')}
+            />
+            <AnchorButton
+              icon={Download}
+              href={attachmentContentUrl(meta.id)}
+              download={meta.file_name}
+            >
+              {t('attachments.download')}
+            </AnchorButton>
+          </Stack>
         }
       />
       <Surface className="tr-attachments-page">

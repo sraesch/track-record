@@ -89,6 +89,9 @@ units of the axes take a text variable. See [Variables](../variables.md).
 }
 ```
 
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#visualizations)
+describes the JSON of all visualizations, as the server, the REST API and MCP read it.
+
 ## Next steps
 
 - [Bar chart](bar.md) shows one statistic per category, with error bars.

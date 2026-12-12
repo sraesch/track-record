@@ -121,19 +121,56 @@ export function metricsPerUnit(
   return perUnit
 }
 
+/** A unit that metrics use and the catalogue does not list. */
+export type UsedUnit = {
+  symbol: string
+  /** The quantity it measures, if the server knows one. */
+  quantity?: string | null
+  /** The names of the metrics with this unit. */
+  metrics: string[]
+}
+
 /**
- * Units used by a metric that are not in the catalogue. They are allowed,
- * but values in them are not converted (FR-13a).
+ * The units of metrics that are not symbols of the catalogue, as the
+ * server tells them apart (FR-13a): `custom` ones are or contain a custom
+ * unit and convert only to units built from the same custom units;
+ * `combined` ones are built from catalogue units (`kB/ms`) and convert like
+ * their parts. Each sorted by symbol.
  */
-export function customUnits(
+export function unlistedUnits(
   metrics: readonly Metric[],
   units: readonly Unit[],
-): { symbol: string; metrics: string[] }[] {
+): { custom: UsedUnit[]; combined: UsedUnit[] } {
   const known = new Set(units.map((u) => u.symbol))
-  return [...metricsPerUnit(metrics).entries()]
-    .filter(([symbol]) => !known.has(symbol))
-    .map(([symbol, metrics]) => ({ symbol, metrics }))
-    .sort((a, b) => a.symbol.localeCompare(b.symbol))
+  const custom = new Map<string, UsedUnit>()
+  const combined = new Map<string, UsedUnit>()
+  for (const metric of sortMetrics(metrics)) {
+    if (known.has(metric.unit)) continue
+    const into = metric.unit_custom ? custom : combined
+    const unit = into.get(metric.unit)
+    if (unit) unit.metrics.push(metric.name)
+    else
+      into.set(metric.unit, {
+        symbol: metric.unit,
+        quantity: metric.unit_quantity,
+        metrics: [metric.name],
+      })
+  }
+  const sorted = (map: Map<string, UsedUnit>) =>
+    [...map.values()].sort((a, b) => a.symbol.localeCompare(b.symbol))
+  return { custom: sorted(custom), combined: sorted(combined) }
+}
+
+/** The units whose symbol, quantity or metrics contain `search`. */
+export function filterUsedUnits(
+  used: readonly UsedUnit[],
+  search: string | undefined,
+): UsedUnit[] {
+  const needle = search?.trim().toLowerCase()
+  if (!needle) return [...used]
+  return used.filter((unit) =>
+    matches(needle, unit.symbol, unit.quantity ?? '', ...unit.metrics),
+  )
 }
 
 /** Whether saved charts or dashboards use a metric (FR-26). */

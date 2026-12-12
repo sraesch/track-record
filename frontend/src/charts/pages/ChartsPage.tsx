@@ -2,6 +2,7 @@ import { Copy, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
+import { HelpLink } from '../../help/HelpLink'
 import { EmptyState } from '../../pages/EmptyState'
 import { ErrorAlert } from '../../pages/ErrorAlert'
 import { PageHeader } from '../../pages/PageHeader'
@@ -67,9 +68,12 @@ export function ChartsPage() {
         title={t('nav.items.charts')}
         description={t('pages.charts.description')}
         actions={
-          <LinkButton variant="primary" icon={Plus} to={newChartPath}>
-            {t('chartPages.create')}
-          </LinkButton>
+          <span className="ui-inline-row">
+            <HelpLink topic="savedCharts" subject={t('nav.items.charts')} />
+            <LinkButton variant="primary" icon={Plus} to={newChartPath}>
+              {t('chartPages.create')}
+            </LinkButton>
+          </span>
         }
       />
       <div className="tr-chart-list-toolbar">

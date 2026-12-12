@@ -26,8 +26,10 @@ change that they can see.
   `confirm_run_id`. Tests in `tests/access.rs`, `tests/mcp.rs` and
   `tests/lifecycle.rs` (a delete on the machine port removes the run's
   attachment files and rows and keeps those of other runs). Documented in
-  [docs/rest/lifecycle.md](docs/rest/lifecycle.md); the token page offers the
-  new scope.
+  [docs/rest/lifecycle.md](docs/rest/lifecycle.md) and in the MCP and
+  UI-only sections of [backend/README.md](backend/README.md); the token page offers the
+  new scope (`tokens.css` keeps the radio circles round when a scope's
+  longer description wraps).
 - Relative run selection in the run filter (FR-11,
   [#25](https://github.com/sraesch/track-record/issues/25)):
   `started_within_days`, `latest_runs`, `since_tag` and `since_sut_tag`, so
@@ -147,7 +149,9 @@ change that they can see.
   `409 builtin_chart`, and they have no revisions. They never pool runs,
   keep scenario versions apart and count samples without a value; tests
   hold them to the numbers of the analysis endpoints. Their variables are
-  in `docs/rest/charts.md`. In the web UI, `/trends`, `/compare` and
+  in `docs/rest/charts.md`; `docs/rest/chart-spec.md` says that all
+  cases and devices of `trends` are lines of one chart (no group level
+  reaches it), not a panel each. In the web UI, `/trends`, `/compare` and
   `/series` show them: lines draw the annotations of their runs as marks
   and list them under the chart, and tooltips read the counts of a match
   input for its columns (`a.n` for `a.mean`). Metric variables suggest
@@ -208,7 +212,174 @@ change that they can see.
   deep links to every page and section (`/help/<path>#<section>`, FR-21),
   a page per chart node and on groups and levels, visualizations and
   variables, and help links from every node form and every setting in it
-  (FR-11, FR-22). Settings link to their section through a map from node
+  (FR-11, FR-22) and from the titles of the charts page and of a chart
+  (`charts/pages/ChartsPage.tsx`, `ChartPage.tsx`, topic `charts`). A page
+  on dashboards (`dashboards.md`, FR-25, FR-26: the list, creating,
+  viewing, variables, placing charts and where they take their values
+  from, saving, history) is linked from the list of dashboards, a
+  dashboard and its editor (topics `dashboards` and `editDashboard`, in a
+  new tab while editing); its screenshots come from
+  `scripts/help-screenshots/pages/dashboards.ts`, which answers the
+  dashboard request with a fixed dashboard of built-in charts and so
+  saves nothing (typed as the API's `Dashboard`, so a change to it fails
+  `tsc`). A page on API tokens and MCP (`api-tokens.md`, NFR-2,
+  ADR 0028, ADR 0029: the scopes, creating, copying and revoking tokens,
+  the machine address, connecting Claude Code and other MCP clients over
+  streamable HTTP, the tools per scope) is linked from the start page,
+  the title of the API tokens page (topic `apiTokens`) and, in a new tab,
+  the dialog that shows a new token (topic `connectClient`, section
+  `connect-a-client`); its screenshots
+  (`scripts/help-screenshots/pages/api-tokens.ts`) answer the token
+  requests with a fixed list and a made-up secret and so create no
+  token. The REST API documentation is part of the help, without a copy:
+  `docs/rest/` is shown at `/help/rest-api` (`mountedFolders` in
+  `frontend/src/help/content.ts`), ordered as its `README.md` links its
+  pages, and links are resolved in the repository as on GitHub, so help
+  pages and REST pages link each other by relative path and links to
+  other files (ADRs) open on GitHub; a test checks that those files
+  exist ([ADR 0025](docs/adr/0025-in-app-help.md) updated). The chart node
+  pages link the chart spec from "In the chart's JSON", and their links
+  to a DSL page that was never written now lead to the expression
+  language of `derived-metrics.md`; the start page, charts, variables,
+  dashboards, glossary and API tokens pages link the REST pages that
+  belong to them, and the REST README, chart spec and concepts link back.
+  The **Edit as JSON** dialog of the chart editor links the chart spec
+  (topic `chartSpec`, new tab). A page on aliases (`aliases.md`, FR-14,
+  FR-7: the list, adding, changing, removing and setting again, the types
+  of parameter values, what an alias changes in names, filters, cases,
+  trends and charts, chains, the REST API) is linked from the title of the
+  Aliases page (topic `aliases`), the start page, the glossary (new entry
+  Alias), the source node and the API tokens page, and from
+  `docs/rest/definitions.md`; its screenshots
+  (`scripts/help-screenshots/pages/aliases.ts`) answer the alias list
+  with the two seeded aliases and save nothing. The description of the
+  Aliases page no longer promises "other dimension values": aliases cover
+  client devices and parameters. A page on derived metrics
+  (`derived-metrics.md`, FR-17, FR-17a, FR-12a, ADR 0017: the list, a
+  metric's facts, creating one with the check and **Try it**, changing,
+  renaming and deleting, the case execution section, no value and missing,
+  the REST API) is linked from the title of the Derived metrics page
+  (topic `derivedMetrics`), and a page on the expression language
+  (`expression-language.md`, ADR 0009: names, numbers and operators,
+  scalars and series, the functions and their named arguments, units, no
+  value, missing and errors, writing in the app, the problems the check
+  reports, the names of the derive and combine nodes, limits, examples) from
+  the **Reference** panel of every expression field (topic
+  `expressionLanguage`, new tab). The start page, the glossary (new entries
+  Derived metric and Expression), source, derive, combine and variables
+  link them instead of the REST reference, and `docs/rest/derived-metrics.md`
+  links back. Their screenshots (`scripts/help-screenshots/pages/derived-metrics.ts`,
+  `expression-language.ts`) fill in the editor on the seeded data and save
+  nothing. A page on metrics and the unit catalogue (`metrics.md`, FR-7,
+  FR-13a, ADR 0018: the list, where metrics come from and the upload
+  conflict, changing the unit, value type, direction and description and
+  what a new unit does to stored values and derived metrics, renaming,
+  deleting, the quantities of the catalogue, where units are converted and
+  custom units) is linked from the title of the Metrics page, at the
+  section of the tab in view (topics `metrics` and `unitCatalogue`). The
+  start page, the glossary, source, visualizations, the expression
+  language and derived metrics link it, and `docs/rest/definitions.md`
+  links back from Metrics and Units. Its screenshots
+  (`scripts/help-screenshots/pages/metrics.ts`) open the Edit dialog
+  without saving. A page on suites and scenarios
+  (`suites-and-scenarios.md`, FR-7, FR-14: suites, scenarios and test
+  cases, how versions come about and that a new scenario version is a
+  different case, the list, the versions and what each changed, the
+  definition of a version, the test cases with parameters after aliases,
+  their tags and annotations, the REST API) is linked from the title of
+  the Suites & scenarios page (topic `suites`). The start page, the
+  glossary (new entries Scenario, Suite and Test case), source and aliases
+  link it, and `docs/rest/definitions.md` links back; the help pages
+  Metrics, Derived metrics and Expression language move one place down to
+  follow the side menu. Its screenshots
+  (`scripts/help-screenshots/pages/suites-and-scenarios.ts`) refuse every
+  write, so tags and annotations stay as seeded. Pages on runs
+  (`runs/`, FR-1, FR-2, FR-5, FR-6, FR-9 to FR-12, FR-21): `index.md`
+  (what a run contains, as a Mermaid diagram, status and stale timeout, valid and invalid runs,
+  the run list, every filter and More filters, parameter values with their
+  JSON type, links), `run.md` (overview, tags, annotations, shared
+  environment, case executions with their filters and corrections,
+  marking a run invalid and valid, deleting it with the run ID),
+  `case-execution.md` (overview, parameters after aliases, test case tags
+  and annotations, device details, measurements and warmup, derived
+  metrics, attachments, series charts) and `attachments.md` (which files
+  are shown and how, the 1 MB limit of text, HTML only as a download,
+  the page of a file) are linked from the titles of the Runs, run, case
+  execution and attachment pages (topics `runs`, `run`, `caseExecution`,
+  `attachments`). The start page, the glossary (new entries Attachment,
+  Case execution and Run), suites and scenarios, aliases, metrics, derived
+  metrics and source link them, and `docs/rest/runs.md` and
+  `docs/rest/lifecycle.md` link back. Their screenshots
+  (`scripts/help-screenshots/pages/runs.ts`) refuse every write, so the
+  dialogs to mark a run invalid and to delete it change nothing. The
+  built-in charts (FR-16, FR-18, FR-19, FR-27) get the folder
+  `built-in-charts/`: `index.md` (the variables they share, the run
+  filter with validity and aliases, the rules they keep, Duplicate,
+  Export, the REST API and MCP), `trends.md` (statistics for y, low and
+  high, marks and annotations, x over SUT versions, relative values
+  against `reference_run`), `compare.md` (`along`, the reference run
+  filter and the error of a reference with several values, the columns
+  and differences, not computable, the ⇆ marks of `sut.id` and
+  `environment.id`, `exclude`) and `series.md` (series only, the grid,
+  `split`). The pages of Trends, Compare and Series link to them (topics
+  `trends`, `compare`, `series`), the start
+  page, glossary, aliases, derived metrics, expression language, suites
+  and scenarios, runs, variables, line and table link them, and
+  `docs/rest/charts.md` links back. Their screenshots
+  (`scripts/help-screenshots/pages/built-in-charts.ts`) open the charts
+  with their values in the address; the wide comparison table is shown
+  in two pictures. The saved charts (FR-20, FR-21, FR-26) and the chart
+  editor (FR-23, ADR 0024) get `charts/saved-charts.md` (the list, a
+  chart's page with its run, the reasons it cannot run and the values in
+  the address, Export with its formats and file names, Duplicate,
+  History and Restore, revisions saved by metric renames and MCP,
+  deleting and what keeps a chart from it) and `charts/editor.md` (the
+  workspace, building a first chart step by step, adding, connecting,
+  moving, renaming and removing nodes with the pointer and the keyboard,
+  a node on the canvas, the inspector tabs, the problems as complete and
+  valid, the preview, saving, the conflict of `chart_changed`, Edit as
+  JSON). The list of charts links to the first (topic `savedCharts`), a
+  saved chart's page to its section "A chart's page" (`chartPage`), and
+  the editor's bar gets a **?** that opens the second in a new tab
+  (`chartEditor`, key `chartEditor.helpSubject`), so that leaving the
+  editor does not ask to discard the work. The start page, the charts
+  overview, visualizations, variables and dashboards link to them; the
+  glossary gets node and revision. Their screenshots
+  (`scripts/help-screenshots/pages/saved-charts.ts`, `editor.ts`) show a
+  saved chart that the app gets from fake answers (the list keeps the
+  server's built-in charts); its runs go to `POST /charts/run` with its
+  spec, and saves, restores and deletes are aborted or answered with a
+  fake `409 chart_changed`. `getting-started.md` (first in the tree)
+  tours the app: how the harness uploads (FR-1) and how to connect it
+  with a Write token, a Mermaid diagram of the ways in and out, the side
+  menu and top bar, view state in the address (FR-21), looking at runs,
+  the built-in charts, own charts and dashboards, the definitions pages,
+  MCP and the main terms. The help's start page points to it, and the
+  empty run list links to its section on connecting the harness (topic
+  `connectHarness`, key `runs.emptyHelp`; its screenshot in
+  `scripts/help-screenshots/pages/getting-started.ts`). The screenshots of
+  the chart help are retaken for the preview tree (ADR 0027): the scripts
+  wait for the tree and crop at its rows (`treeUntil`, `closeFirstFrame`,
+  `firstFramePoints` in `lib.ts`), and the examples of the nodes and
+  visualizations read the latest run (`latestRunFilter`), as the old
+  preview did, so their counts in the text still hold; the source page
+  keeps 10 runs and gives their counts. The descriptions of the pictures
+  say what the tree shows. `troubleshooting.md` lists what to check by
+  symptom and links to the sections that explain it: runs not in the list
+  (FR-9), running and aborted runs (FR-2), refused uploads (`401
+  unauthorized`, `403 forbidden`, `409 conflict`,
+  `metric_definition_conflict`, `run_not_running`; FR-3, FR-13a), runs
+  missing from a trend, split trends (scenario versions, aliases; FR-7),
+  Compare without a reference, no value (FR-12a), fewer samples, charts
+  that do not save or run, the limits of a source, and metrics that cannot
+  be deleted. The start page and Getting started link to it.
+  `HelpPage.test.tsx` loads the help's chunk in a
+  `beforeAll`, since transforming every page on the first import took
+  over the 3 s of `findBy` in a full run. Vite may read `docs/rest/`
+  (`server.fs.allow`), and the frontend image is built from the
+  repository root (`docker build --file frontend/Dockerfile .`,
+  `frontend/Dockerfile.dockerignore` instead of `frontend/.dockerignore`;
+  CI, `deploy/local/up.sh` and the docs follow). Settings link to their section through a map from node
   type and setting (`frontend/src/charts/editor/forms/help.ts`), which a
   test holds to the help's sections and to the editor's catalogue; the
   Variables tab and a setting bound to a variable link to the page on
@@ -366,6 +537,8 @@ change that they can see.
 
 ### Fixed
 
+- The help of the name of a new derived metric said that it cannot be
+  changed later; it now points to **Rename** (FR-17).
 - A chart whose panels each hold one frame no longer names it `#1` in the
   legend (FR-24): frames that differ in no attribute are numbered only when
   a panel holds more than one.
@@ -426,6 +599,20 @@ change that they can see.
 - Units are read to a nesting of 64 parentheses or square roots; a deeper
   unit from the data is a custom unit as it is instead of exhausting the
   server's stack (FR-13a).
+- The Metrics page marked every unit that is not a symbol of the catalogue
+  as **Custom** and "not converted", also units built from catalogue units
+  such as `kB/ms`, which convert like their parts (FR-13a). The server now
+  decides: `Metric` and `DerivedMetric` have `unit_custom` (the unit is or
+  contains a custom unit) and `unit_quantity` (the catalogue quantity it
+  measures, also for `kB/ms`), from `UnitCatalogue::is_custom` and
+  `quantity_of` in `track-record-core::units`. The unit label on the
+  Metrics and Derived metrics pages marks only custom units and names the
+  quantity of combined ones, the Unit catalogue tab lists combined units
+  under **Combined units** apart from **Custom units**, and the texts of
+  the Edit dialog and of custom units say what converts. Tests in
+  `tests/metrics.rs`, `metricModel.test.ts` and `MetricsPage.test.tsx`;
+  `docs/rest/definitions.md`, `docs/rest/derived-metrics.md` and
+  `metrics.md` in the help describe it.
 
 ## [0.1.0] - 2026-11-23
 

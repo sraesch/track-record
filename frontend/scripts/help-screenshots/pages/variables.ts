@@ -6,13 +6,15 @@ import {
   box,
   chartImages,
   dock,
-  dockUntil,
   inspector,
   openEditor,
+  previewReady,
   seededFilter,
   settingField,
   spec,
   tight,
+  treeRow,
+  treeUntil,
   type Shot,
 } from '../lib.ts'
 
@@ -111,9 +113,8 @@ export const shots: Shot[] = [
       await metric.fill('load_time')
       await page.keyboard.press('Escape')
       await metric.blur()
-      const frames = dock(page).getByText(/^\d+ frames$/)
-      await frames.waitFor({ timeout: 30_000 })
-      return dockUntil(page, frames)
+      await previewReady(page)
+      return treeUntil(page, treeRow(page, /^Frame 1\b/))
     },
   },
   {

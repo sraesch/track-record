@@ -4,20 +4,22 @@ import {
   around,
   box,
   deviceVariable,
-  dock,
-  dockUntil,
   fitGraph,
   growPreview,
   inspector,
   inspectorRows,
   nodeImages,
   openEditor,
+  pointRow,
   previewReady,
   seededFilter,
   settingField,
   source,
   spec,
   tight,
+  toggleRow,
+  treeRow,
+  treeUntil,
   type Box,
   type Shot,
 } from '../lib.ts'
@@ -63,7 +65,7 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1000 },
     take: async (page) => {
       await openEditor(page, chart())
-      await previewReady(page, 19)
+      await previewReady(page)
       await fitGraph(page)
       return undefined
     },
@@ -85,7 +87,7 @@ export const shots: Shot[] = [
       await openEditor(page, chart())
       await typeMetric(page, 'load_t')
       const suggestions = page.locator('.cm-tooltip-autocomplete')
-      await suggestions.getByText('load_time').waitFor()
+      await suggestions.getByText('load_time').first().waitFor()
       return metricCrop(page, [await box(suggestions)])
     },
   },
@@ -132,10 +134,10 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1300 },
     take: async (page) => {
       await openEditor(page, chart({ unit: 'ms' }))
-      await previewReady(page, 19)
-      await dock(page).locator('th', { hasText: 'ms' }).first().waitFor()
+      await previewReady(page)
       await growPreview(page)
-      return dockUntil(page, dock(page).locator('table').first())
+      await toggleRow(page, treeRow(page, /^Attributes/))
+      return treeUntil(page, pointRow(page))
     },
   },
   {
@@ -143,9 +145,9 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1300 },
     take: async (page) => {
       await openEditor(page, chart())
-      await previewReady(page, 19)
+      await previewReady(page)
       await growPreview(page)
-      return dockUntil(page, dock(page).locator('table').nth(1))
+      return treeUntil(page, treeRow(page, /^Frame 3\b/))
     },
   },
   {
@@ -153,9 +155,10 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1300 },
     take: async (page) => {
       await openEditor(page, chart({ metric: 'series.fps' }))
-      await previewReady(page, 24)
+      await previewReady(page)
       await growPreview(page)
-      return dockUntil(page, dock(page).getByText(/^and \d+ more$/).first())
+      await toggleRow(page, treeRow(page, /^Attributes/))
+      return treeUntil(page, pointRow(page, 7))
     },
   },
   {

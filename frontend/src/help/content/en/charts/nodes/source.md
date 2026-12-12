@@ -56,8 +56,10 @@ gets the value when it runs instead of storing it (see
 
 ### Metric
 
-The metric is an expression of stored [metrics](../../glossary.md#metric) in the same language as
-[derived metrics](../../derived-metrics/dsl.md). It is evaluated **within
+The metric is an expression of stored [metrics](../../glossary.md#metric) in the
+[expression language](../../expression-language.md), the same as of
+[derived metrics](../../derived-metrics.md).
+It is evaluated **within
 one sample**: it can combine the measurements and series of that sample, but
 never values of other samples or runs. Typical metrics:
 
@@ -67,7 +69,7 @@ never values of other samples or runs. Typical metrics:
 | `series.fps` | The whole series: one point per value, with the columns `x` and `y`. |
 | `max(series.fps)` | One value: the highest frame rate of the series. |
 | `bytes_transferred / load_time` | One value computed from two measurements. |
-| `derived.steady_fps` | One value: a derived metric, by its name. |
+| `derived.steady_fps` | One value: a [derived metric](../../derived-metrics.md), by its name. |
 
 While you type, the field suggests what fits at the cursor, grouped into
 series, metrics, derived metrics and functions, with the unit of each name.
@@ -99,8 +101,9 @@ be saved with a problem, but it cannot run until you fix it.
 ### Run filter
 
 The run filter is a list of **conditions**. A run, and a sample in it, is
-read only if it meets **all** of them. Choose a field under **Add a
-condition** to add one, and remove it again with **×**.
+read only if it meets **all** of them, as in the filters of the
+[run list](../../runs/index.md#filter-the-list). Choose a field under
+**Add a condition** to add one, and remove it again with **×**.
 
 ![The run filter of the source with four conditions: Latest runs 10, Suite streaming-nightly, Triggered by Nightly and Client device pixel-8-lab-1](images/source-run-filter.png)
 
@@ -117,7 +120,7 @@ only offers the fields that are not used yet.
 | Field | Reads |
 |---|---|
 | **Suite** | Runs of the suite with this name. |
-| **Scenario** | Case executions of the scenario with this name. All its versions match; group by `case` or `scenario.version` to keep them apart. |
+| **Scenario** | Case executions of the [scenario](../../suites-and-scenarios.md) with this name. All its [versions](../../suites-and-scenarios.md#versions) match; group by `case` or `scenario.version` to keep them apart. |
 | **Asset** | Case executions that use the asset with this name. |
 | **Parameters (name=value)** | Case executions whose parameter has this value, for example `bandwidth=20`. The value keeps its type: `bandwidth=20` is a number, `mode="20"` a text, and `pipeline=draco` a text too. Add several to require all of them. Aliases apply. |
 | **Metric** | Case executions in which this [metric](../../glossary.md#metric) was measured. |
@@ -176,14 +179,16 @@ meet the other conditions, so the source in the screenshots above reads the
 - **Corrected case executions**: when a case execution was measured again,
   only the latest measurement counts.
 
-Device names and parameter values are read **after aliases**, so a renamed
-device is one device in the chart.
+Device names and parameter values are read **after
+[aliases](../../aliases.md)**, so a renamed device is one device in the
+chart.
 
 ### Unit and unit of x
 
 **Unit** converts the values of the [metric](../../glossary.md#metric), for example from seconds to
 milliseconds. **Unit of x** does the same for the x values of a series.
-Both only convert between units of the catalogue that measure the same
+Both only convert between units of the
+[catalogue](../../metrics.md#the-unit-catalogue) that measure the same
 thing; a unit that does not fit is a problem of the node. Leave them empty
 to keep the units of the metric.
 
@@ -192,7 +197,7 @@ to keep the units of the metric.
 The preview shows the unit next to each column: here `y ms` instead of
 `y s`.
 
-![The preview of the source with the column "y ms"](images/source-preview-unit.png)
+![The preview of the source with Frame 1 open, its attributes closed and its one point under the column "y ms": 32,649](images/source-preview-unit.png)
 
 **Unit of x** only applies to series. A metric with one value per sample
 has no x, and setting a unit of x for it is a problem.
@@ -209,7 +214,7 @@ too; the attribute `sample.warmup` tells them apart.
 Select the source to see its result in the **Preview** below the graph. The
 preview reads all runs of the source's filter.
 
-![The preview of the source: Partial, 19 frames, and frame 1 with one point and its attributes](images/source-preview.png)
+![The preview of the source: Shared by all 203 frames with 14 attributes, then Frame 1 open with its 14 attributes, such as param.bandwidth 20 Mbit/s and run.started_at, and its one point, y 32.649 s, then Frame 2 and Frame 3 closed](images/source-preview.png)
 
 The preview is a tree: groups by their key, then the frames, each named
 by the attributes that set it apart from the others (`run.id: …`). The
@@ -232,21 +237,22 @@ For each [frame](../../glossary.md#frame), the preview shows its **attributes** 
   point with the column `y`. A series has one point per value with the
   columns `x` and `y`.
 
-![The preview of a source with the metric series.fps: 24 frames, frame 1 with 161 points and the columns "x s" and "y fps"](images/source-preview-series.png)
+![The preview of a source with the metric series.fps: Shared by all 240 frames, then Frame 1 with 161 points under the columns "x s" and "y fps", from 0 s on](images/source-preview-series.png)
 
 The frames come in the order of the runs' measured start, then by run, case
 execution and repetition.
 
 ### Samples without a value
 
-Not every sample has every [metric](../../glossary.md#metric). In the example above, the same run gives
-24 frames for `series.fps` but only 19 for `load_time`: the load time was
+Not every sample has every [metric](../../glossary.md#metric). In the example above, the same 10 runs give
+240 frames for `series.fps` but only 203 for `load_time`: the load time was
 not measured where loading did not finish.
 
 - A sample that **lacks an input** of the expression, or whose inputs do
   not fit it, gives **no frame**. When the chart runs, it tells you how many
   samples each source left out and why.
-- A derived metric can have **no value** on purpose, for example the time
+- A derived metric can have **no value** on purpose (see
+  [No value, missing and errors](../../expression-language.md#no-value-missing-and-errors)), for example the time
   until a threshold that was never reached. Such a sample still gives a
   frame: one point with no value, or a series without points. No value is
   not missing data; later nodes count it.
@@ -302,6 +308,9 @@ screenshots, with the device as a variable, looks like this:
   }
 }
 ```
+
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#sources)
+describes the JSON of all sources, as the server, the REST API and MCP read it.
 
 ## Next steps
 

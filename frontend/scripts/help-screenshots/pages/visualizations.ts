@@ -11,8 +11,8 @@ import {
   growPreview,
   inspector,
   inspectorRows,
+  latestRunFilter,
   openEditor,
-  seededFilter,
   settingField,
   spec,
   tight,
@@ -24,11 +24,14 @@ import {
 // ---------------------------------------------------------------------------
 // Shared with the modules of the visualization nodes
 
-/** The nightly runs of all three lab devices (the preview reads the latest). */
-export const nightly = { latest_runs: 10, suite: 'streaming-nightly', triggered_by: 'nightly' }
+/**
+ * The latest nightly run, which covers all three lab devices. The preview
+ * reads all runs of a filter; one run keeps the pictures readable.
+ */
+export const nightly = { latest_runs: 1, suite: 'streaming-nightly', triggered_by: 'nightly' }
 
 /** The latest nightly run of the seeded device, as a full run reads it too. */
-export const latestRun = { ...seededFilter, latest_runs: 1 }
+export const latestRun = latestRunFilter
 
 /** A source of `metric` in the nightly runs of all lab devices. */
 export function nightlySource(id: string, metric: string, settings: Record<string, unknown> = {}) {
@@ -134,9 +137,12 @@ export async function suggestions(page: Page, label: string, text: string): Prom
   return around([await box(roleField(page, label)), await box(list)], tight, page)
 }
 
-/** A field of the inspector without a Variable switch (Group levels). */
+/**
+ * A field of the inspector without a Variable switch (Group levels), with
+ * its help: the field itself (display: contents) has no box to measure.
+ */
 export const plainField = (page: Page, label: string) =>
-  inspector(page).locator('.g-field', { has: page.getByText(label, { exact: true }) }).last()
+  inspector(page).locator('.tr-editor-helped', { has: page.getByText(label, { exact: true }) }).last()
 
 /**
  * Keeps the mouse where it is: main.ts moves it away before the picture

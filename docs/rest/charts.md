@@ -337,7 +337,9 @@ curl -s -X POST "$TR_URL/api/v1/charts/validate" \
 
 Three charts ship with the server and are addressed by their names
 instead of an id (FR-27): `trends` (FR-18), `compare` (FR-16) and
-`series` (FR-19). They are listed first, read and run like saved charts
+`series` (FR-19; in the web UI:
+[Trends, Compare and Series](../../frontend/src/help/content/en/built-in-charts/index.md)).
+They are listed first, read and run like saved charts
 (`GET /api/v1/charts/trends`, `POST /api/v1/charts/trends/run`), and
 cannot be changed, restored or deleted (`409 builtin_chart` on the UI
 port); they have no revisions. A copy saved as an own chart can be

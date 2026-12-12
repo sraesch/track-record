@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { HelpLink } from '../help/HelpLink'
+import { topicUrl } from '../help/helpTopics'
 import { EmptyState } from '../pages/EmptyState'
 import { ErrorAlert } from '../pages/ErrorAlert'
 import { PageHeader } from '../pages/PageHeader'
@@ -55,6 +57,7 @@ export function RunListPage() {
       <PageHeader
         title={t('nav.items.runs')}
         description={t('pages.runs.description')}
+        actions={<HelpLink topic="runs" subject={t('nav.items.runs')} />}
       />
       <RunFilterBar filters={filters} onChange={setFilters} />
 
@@ -70,7 +73,16 @@ export function RunListPage() {
         errorAlert
       ) : loaded.length === 0 ? (
         <EmptyState>
-          {filtered ? t('runs.noMatch') : t('runs.empty')}
+          {filtered ? (
+            t('runs.noMatch')
+          ) : (
+            <>
+              {t('runs.empty')}{' '}
+              <Link className="ui-link" to={topicUrl('connectHarness')}>
+                {t('runs.emptyHelp')}
+              </Link>
+            </>
+          )}
         </EmptyState>
       ) : (
         <>

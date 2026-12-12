@@ -79,6 +79,14 @@ describe('Run list', () => {
     expect(screen.getByText('All 3 runs')).toBeInTheDocument()
   })
 
+  it('links to the help on runs', async () => {
+    mockApi({ '/ui/api/v1/runs': () => ({ runs, next_cursor: null }) })
+    renderApp('/runs')
+    expect(
+      await screen.findByRole('link', { name: 'Help: Runs' }),
+    ).toHaveAttribute('href', '/help/runs')
+  })
+
   it('links every run to its page', async () => {
     const user = userEvent.setup()
     mockApi({ '/ui/api/v1/runs': () => ({ runs, next_cursor: null }) })
@@ -367,13 +375,15 @@ describe('Run list', () => {
     ).toEqual([null, 'page-2', 'page-2'])
   })
 
-  it('says when there are no runs at all', async () => {
+  it('says when there are no runs at all and how to connect the harness', async () => {
     renderApp('/runs')
     expect(
-      await screen.findByText(
-        'No runs yet. Runs appear here once the benchmark harness uploads them.',
-      ),
+      await screen.findByText(/^No runs yet\. Runs appear here once the benchmark harness uploads them\./),
     ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'How to connect the harness' })).toHaveAttribute(
+      'href',
+      '/help/getting-started#connect-the-benchmark-harness',
+    )
   })
 
   it('shows API errors and retries', async () => {

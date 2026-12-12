@@ -2,10 +2,12 @@
 import {
   dock,
   dockUntil,
+  firstFramePoints,
   growPreview,
+  latestRunFilter,
   nodeImages,
   openEditor,
-  seededFilter,
+  previewReady,
   spec,
   type Shot,
 } from '../lib.ts'
@@ -15,7 +17,7 @@ const loads = {
   id: 'loads',
   type: 'source',
   metric: 'load_time',
-  filter: { ...seededFilter, asset: 'engine-block.glb' },
+  filter: { ...latestRunFilter, asset: 'engine-block.glb' },
 }
 
 /** Load times by bandwidth and pipeline, concatenated per pipeline, as one box per pipeline. */
@@ -42,9 +44,9 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1400 },
     take: async (page) => {
       await openEditor(page, chart, { select: 'samples' })
-      await dock(page).getByText('2 groups', { exact: true }).waitFor({ timeout: 30_000 })
+      await previewReady(page)
       await growPreview(page)
-      return dockUntil(page, dock(page).locator('table').first())
+      return firstFramePoints(page)
     },
   },
   {

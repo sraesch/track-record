@@ -153,7 +153,7 @@ is not computable. For this picture, the baseline also has the condition
 **Parameters** `bandwidth=100`, so the group of a case at 20 Mbit/s holds
 only the frame from input `a`:
 
-![The preview of the match with Keep: 22 groups, the first of a case at 20 Mbit/s with 1 frame, from input a](images/match-keep.png)
+![The preview of the match with Keep: Shared by all 34 frames, then the first group with 1 frame, from input a](images/match-keep.png)
 
 Frames of the other inputs that no frame of `a` chooses are not in the
 output either way.
@@ -165,7 +165,7 @@ The output is the tree of input `a`, in which every frame is replaced by a
 made of the attributes that the frames had to share, with their values.
 Each frame in it says which input it comes from.
 
-![The preview of the match: 22 groups; the first group's key with the asset, device.details 4, device.name macbook-m3-lab-1, param.bandwidth 20 Mbit/s, param.pipeline meshopt, scenario.name progressive-load and scenario.version 2; 2 frames: frame 1 from input a with its attributes and the value 9.006 s, frame 2 from input b with the attributes of the baseline run and the columns mean 8.376 s, n 3 and n_no_value 0](images/match-preview.png)
+![The preview of the match: Shared by all 44 frames, then the first of its 22 groups, keyed by the case, open with its shared attribute and 2 frames: Frame 1 from input a and Frame 2 from input b; below it the next groups, each with 2 frames](images/match-preview.png)
 
 - The frames keep their columns, points and attributes. The partner from
   `b` in the example still has its own `run.id` and `sut.branch`.
@@ -235,6 +235,9 @@ attributes then join the fixed ones. The inputs and
   ]
 }
 ```
+
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
 
 ## Next steps
 

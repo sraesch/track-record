@@ -112,7 +112,8 @@ draws its bars in milliseconds, and the axis says so:
 
 ![The bar chart of the mean load time per device, blue for draco and orange for meshopt, with the value axis "mean of load_time (ms)" from 0 to 12,000](images/visualizations-unit.png)
 
-The unit must measure the same thing as the values. One that does not fit
+The unit must measure the same thing as the values: both belong to one
+quantity of the [unit catalogue](../metrics.md#the-unit-catalogue). One that does not fit
 is a problem of the setting, and the chart cannot run:
 
 ![The field Unit of value with MB, outlined in red, and the problem mean is in "s", which cannot be converted to "MB"](images/visualizations-unit-problem.png)
@@ -224,8 +225,9 @@ chart.
 ## In the editor and on the chart page
 
 In the editor, select the visualization to see the chart in the
-**Preview**. The preview reads all runs, as the chart page, a dashboard
-and an export do.
+[**Preview**](editor.md#the-preview). The preview reads all runs, as the
+[chart's page](saved-charts.md#a-charts-page), a dashboard and an
+[export](saved-charts.md#export-the-data) do.
 
 ## In the chart's JSON
 

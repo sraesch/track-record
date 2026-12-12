@@ -215,6 +215,14 @@ describe('Suites & scenarios', () => {
     expect(table.getByRole('link', { name: 'Test case 22' })).toBeInTheDocument()
   })
 
+  it('links to the help on suites and scenarios', async () => {
+    mockApi({ [suitesPath]: suites })
+    renderApp('/suites')
+    expect(
+      await screen.findByRole('link', { name: 'Help: Suites & scenarios' }),
+    ).toHaveAttribute('href', '/help/suites-and-scenarios')
+  })
+
   it('searches the list and keeps the search across the tabs', async () => {
     mockApi({ [suitesPath]: suites, [scenariosPath]: scenarios })
     const router = renderApp('/suites?name=smoke')

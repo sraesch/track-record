@@ -218,7 +218,12 @@ what the text is about; show the window only to give an overview. The alt
 text says what the picture shows, values included, for readers who cannot
 see it. Check both themes before committing.
 
-**Links.** Relative `.md` links, which work on GitHub too. Views of the
+**Links.** Relative `.md` links, which work on GitHub too. The REST API
+documentation in `docs/rest/` is part of the help (`/help/rest-api`):
+link it by its path in the repository, e.g.
+`../../../../../docs/rest/derived-metrics.md#expression-language` from a
+page in `content/en/`. Links to other files of the repository, such as
+ADRs, open on GitHub. Views of the
 app link to a page or section through a topic in `src/help/helpTopics.ts`;
 renaming a heading changes its anchor, and `npx vitest run src/help` finds
 links, sections and images that no longer exist.
@@ -248,13 +253,16 @@ committing them.
 ## Image
 
 ```bash
-docker build --tag track-record-frontend frontend
+docker build --file frontend/Dockerfile --tag track-record-frontend .   # from the repository root
 ```
 
 CI publishes it for `linux/amd64` and `linux/arm64` as
 `ghcr.io/<owner>/track-record-frontend`
 ([ADR 0014](../docs/adr/0014-server-and-frontend-images.md)). The app is
 built once on the build machine's platform; only the nginx stage differs.
+The build context is the repository root, because the help shows the REST
+API documentation from `docs/rest/`; `Dockerfile.dockerignore` sends only
+`frontend/` and `docs/rest/`.
 
 nginx on port 8080 serves the app and proxies `/ui/api` to
 `TR_UI_API_UPSTREAM` (default `http://server:8081`). The upstream host must

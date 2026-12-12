@@ -19,7 +19,7 @@ any other: a [filter](filter.md) can test it, a [group](group.md) or
 A derive computes with **attributes**, not with
 [metrics](../../glossary.md#metric). To compute with measured values,
 write the expression into the metric of the [source](source.md), or use a
-derived metric.
+[derived metric](../../derived-metrics.md).
 
 ## Add a derive
 
@@ -55,8 +55,10 @@ Letters, digits and `_`, starting with a letter, such as `usable` or
 
 ### Expression
 
-The expression uses the same language as [derived
-metrics](../../derived-metrics/dsl.md): numbers, `+`, `-`, `*`, `/`, `^`,
+The expression uses the [expression
+language](../../expression-language.md#in-the-chart-editor) of derived
+metrics:
+numbers, `+`, `-`, `*`, `/`, `^`,
 parentheses and a few functions. Its names are **numeric attributes** of
 the frame:
 
@@ -157,7 +159,7 @@ On the seeded data, the derive of the screenshots reads the 19 load times
 of the latest run. The frames at 100 Mbit/s get `attr.usable` 10.625 MB/s,
 those at 20 Mbit/s 2.125 MB/s.
 
-![The preview of the derive: 19 frames, frame 1 with the attributes attr.usable 10.625 MB/s and param.bandwidth 100 Mbit/s](images/derive-preview.png)
+![The preview of the derive: Shared by all 19 frames, then Frame 1 with the attributes attr.usable 10.625 MB/s and param.bandwidth 100 Mbit/s, and its one point, y 8.15 s](images/derive-preview.png)
 
 ## Use variables
 
@@ -175,6 +177,9 @@ The settings of a derive take no variables.
   "unit": "MB/s"
 }
 ```
+
+The [chart spec](../../../../../../../docs/rest/chart-spec.md#nodes)
+describes the JSON of all nodes, as the server, the REST API and MCP read it.
 
 ## Next steps
 

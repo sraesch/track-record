@@ -33,6 +33,7 @@ describe('ChartsPage', () => {
       'href',
       '/charts/new',
     )
+    expect(screen.getByRole('link', { name: 'Help: Charts' })).toHaveAttribute('href', '/help/charts/saved-charts')
     expect(await screen.findByRole('link', { name: 'Duplicate Load time' })).toHaveAttribute(
       'href',
       '/charts/new?from=1',

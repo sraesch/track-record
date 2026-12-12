@@ -3,15 +3,19 @@ import type { Page } from 'playwright'
 import {
   around,
   box,
+  closeFirstFrame,
   dock,
   dockUntil,
   fitGraph,
-  growPreview,
+  groupRows,
   inspector,
   inspectorRows,
   nodeImages,
   openEditor,
+  previewReady,
   spec,
+  treeRow,
+  treeUntil,
   type Shot,
 } from '../lib.ts'
 
@@ -64,9 +68,9 @@ async function openMatch(page: Page, match: Record<string, unknown> = {}, baseli
   await openEditor(page, comparison(match, baseline), { select: 'pairs' })
 }
 
-/** Waits until the preview of the match has this many groups. */
-async function groupsReady(page: Page, groups: number) {
-  await dock(page).getByText(`${groups} groups`, { exact: true }).waitFor({ timeout: 30_000 })
+/** Waits until the preview of the match shows its groups. */
+async function groupsReady(page: Page) {
+  await previewReady(page)
 }
 
 export const shots: Shot[] = [
@@ -75,7 +79,7 @@ export const shots: Shot[] = [
     viewport: { width: 1800, height: 1000 },
     take: async (page) => {
       await openMatch(page)
-      await groupsReady(page, 22)
+      await groupsReady(page)
       await fitGraph(page)
       return undefined
     },
@@ -116,9 +120,10 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 2000 },
     take: async (page) => {
       await openMatch(page)
-      await groupsReady(page, 22)
-      await growPreview(page)
-      return dockUntil(page, dock(page).locator('table').nth(1))
+      await groupsReady(page)
+      // The first group with its two frames, one from each input, and the next groups.
+      await closeFirstFrame(page)
+      return treeUntil(page, groupRows(page).nth(2))
     },
   },
   {
@@ -126,12 +131,10 @@ export const shots: Shot[] = [
     viewport: { width: 1600, height: 1600 },
     take: async (page) => {
       await openMatch(page, { unmatched: 'keep' }, { param: ['bandwidth=100'] })
-      await groupsReady(page, 22)
-      await growPreview(page)
-      // Down to the heading of the frame, which says where it comes from.
-      const heading = dock(page).getByText('from input a').first()
-      const [d, h] = [await box(dock(page)), await box(heading)]
-      return { ...d, height: h.y + h.height + 8 - d.y }
+      await groupsReady(page)
+      // Down to the row of the frame, which says where it comes from.
+      await closeFirstFrame(page)
+      return treeUntil(page, treeRow(page, 'from input a'))
     },
   },
   {

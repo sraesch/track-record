@@ -16,6 +16,7 @@ import {
   useParams,
 } from 'react-router'
 import { isNotFound } from '../../api/client'
+import { HelpLink } from '../../help/HelpLink'
 import { EmptyState } from '../../pages/EmptyState'
 import { ErrorAlert } from '../../pages/ErrorAlert'
 import { Facts } from '../../pages/Facts'
@@ -179,6 +180,12 @@ function ChartDetail({
         before={back}
         actions={
           <Stack row gap={1} wrap>
+            {typeof key === 'string' ? (
+              // A built-in chart has a help page of its own.
+              <HelpLink topic={key} subject={title} />
+            ) : (
+              <HelpLink topic="chartPage" subject={t('nav.items.charts')} />
+            )}
             {saved && (
               <LinkButton icon={Pencil} to={chartEditHref(saved.id)}>
                 {t('chartPages.edit')}

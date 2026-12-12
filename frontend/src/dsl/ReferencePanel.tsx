@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { HelpLink } from '../help/HelpLink'
 import { IconButton, Portal } from '../ui'
 import {
   type DslCompletionKind,
@@ -171,12 +172,19 @@ export function ReferencePanel({ names, anchor, onInsert, onClose }: Props) {
             <h3 id={titleId} className="title-3 ui-heading">
               {t('dsl.referencePanel.title')}
             </h3>
-            <IconButton
-              icon={X}
-              size="sm"
-              label={t('dsl.referencePanel.close')}
-              onClick={onClose}
-            />
+            <span className="ui-inline-row">
+              <HelpLink
+                topic="expressionLanguage"
+                subject={t('dsl.referencePanel.help')}
+                newTab
+              />
+              <IconButton
+                icon={X}
+                size="sm"
+                label={t('dsl.referencePanel.close')}
+                onClick={onClose}
+              />
+            </span>
           </div>
           <input
             ref={search}

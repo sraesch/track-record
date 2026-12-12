@@ -4,13 +4,14 @@ import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import type { RunDetail } from '../../api/client'
+import { HelpLink } from '../../help/HelpLink'
 import { ConfirmDialog } from '../../pages/ConfirmDialog'
 import { Button, Stack, TextArea } from '../../ui'
 import { useDeleteRun, useInvalidateRun } from './mutations'
 
 /**
- * Actions on a whole run, only in the web UI (no token reaches them): mark
- * it invalid (FR-9) and delete it (FR-10). Marking it valid again is next
+ * Actions on a whole run: mark it invalid (FR-9) and delete it (FR-10),
+ * with the help on runs in front. Marking it valid again is next
  * to the notice that it is invalid.
  */
 export function RunActions({ run }: { run: RunDetail }) {
@@ -18,7 +19,8 @@ export function RunActions({ run }: { run: RunDetail }) {
   const [dialog, setDialog] = useState<'invalidate' | 'delete' | null>(null)
   const close = () => setDialog(null)
   return (
-    <Stack row gap={2}>
+    <Stack row gap={2} align="center">
+      <HelpLink topic="run" subject={t('runDetail.titleLoading')} />
       {run.is_valid && (
         <Button
           className="ui-nowrap"

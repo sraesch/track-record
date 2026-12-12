@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
+import { searchForWorkspaceRoot } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 // The Graphite design system is vendored in graphite/ (ADR 0019) and
@@ -79,6 +80,14 @@ export default defineConfig({
     },
   },
   server: {
+    // The help shows the REST API documentation from docs/rest/ (ADR 0025),
+    // outside the app's folder, which Vite serves only when allowed.
+    fs: {
+      allow: [
+        searchForWorkspaceRoot(process.cwd()),
+        fileURLToPath(new URL('../docs/rest', import.meta.url)),
+      ],
+    },
     proxy: {
       '/ui/api': { target: uiApiTarget, changeOrigin: true },
     },

@@ -119,6 +119,58 @@
   canvas opens. It opens the help at the section about it in a new tab, so
   your chart stays open. **Variables** and a setting that uses a variable
   link to the help on variables.
+- The **?** next to the title of **Charts** and of a chart opens the help
+  on charts.
+- A help page on **dashboards**: creating one, choosing its values,
+  placing and arranging charts and deciding where each chart takes its
+  values from. The **?** on the dashboards, on a dashboard and while
+  editing one opens it.
+- A help page on **API tokens and MCP**: which scope to choose, creating
+  and revoking tokens, and connecting the harness, scripts and AI
+  assistants such as Claude Code. The **?** on the API tokens page and in
+  the dialog that shows a new token opens it.
+- A help page on **aliases**: renaming and merging client devices and
+  parameter values, and what changes in runs, filters, trends and charts.
+  The **?** on the Aliases page opens it.
+- Help pages on **derived metrics** and the **expression language**:
+  creating, trying, changing, renaming and deleting derived metrics, no
+  value and missing values, and every function with examples. The **?** on
+  the Derived metrics page and in the **Reference** beside an expression
+  opens them.
+- A help page on **metrics** and the **unit catalogue**: where metrics
+  come from, what changing a unit does to stored values, renaming and
+  deleting a metric, and which units convert into each other. The **?**
+  on the Metrics page opens it.
+- A help page on **suites and scenarios**: what a version is, why a
+  changed scenario starts its trends over, what each version changed, and
+  tagging and annotating test cases. The **?** on the Suites & scenarios
+  page opens it.
+- Help pages on **runs**: the run list and all its filters, what the
+  statuses mean, invalid runs, the page of a run with its case
+  executions and corrections, deleting a run, the measurements and series
+  of a case execution, and which attachments can be shown. The **?** on
+  the Runs page, on a run, on a case execution and on an attachment
+  opens them.
+- Help pages on **Trends**, **Compare** and **Series**: choosing runs and
+  a metric, the rules that keep their numbers trustworthy, a trend over
+  SUT versions or relative to a reference run, reading the comparison
+  table and its marks, and the grid of a series. The **?** on each of the
+  three opens its page.
+- Help pages on **saved charts** and the **chart editor**: the list of
+  charts, a chart's page with export and history, and the editor's
+  workspace with a first chart step by step, connecting nodes, problems,
+  the preview and saving. The **?** in the editor opens its page in a new
+  tab, so your work stays.
+- A **Getting started** page in the help: how results get into Track
+  Record, how to connect the benchmark harness, and a first tour of the
+  app. While there are no runs yet, the run list links to it.
+- A **Troubleshooting** page in the help: what to check when a run is
+  missing, the harness's uploads are refused, a trend splits into two
+  lines or a chart does not run.
+- The **REST API** documentation is part of the help: every endpoint,
+  the expression language of derived metrics and the format of charts.
+  The help on charts links to it where it explains the JSON of a node,
+  and the **?** in **Edit as JSON** opens the chart format.
 
 ### Administration
 
@@ -132,6 +184,8 @@
 
 ### Fixes
 
+- The name field of a new derived metric no longer says that the name
+  cannot be changed later: **Rename** changes it.
 - **Units:** dividing two values in seconds gives no unit instead of
   `s/s`, and the square root of a squared value is in the unit of the
   value.
@@ -145,6 +199,10 @@
 - A derived metric is checked again for each combination of units its
   inputs come in, also when a unit contains `|` or `;`; it no longer
   borrows the check of another result.
+- **Metrics:** a unit made of units of the catalogue, such as `kB/ms`, is
+  no longer marked **Custom**: it converts like its parts. Point at it to
+  see what it measures, such as a data rate; the unit catalogue lists such
+  units under **Combined units**.
 
 ## 0.1.0 — 2026-11-23
 
