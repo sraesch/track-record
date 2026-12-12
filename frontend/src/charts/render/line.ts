@@ -1,7 +1,12 @@
 // The line chart (docs/rest/chart-spec.md, "Visualizations"; FR-18, FR-19,
 // FR-24): one line per frame, an optional band between `low` and `high`, and
 // marks where chosen attributes change from one point to the next.
-import type { ChartOption, LineSeriesOption } from '../echarts'
+import type {
+  ChartOption,
+  LineSeriesOption,
+  ScatterSeriesOption,
+} from '../echarts'
+import { attachmentLayer, attachmentMarkers } from './attachments'
 import {
   type AxisInfo,
   type Skipped,
@@ -155,10 +160,10 @@ export function lineOption(
   panel: Panel,
   viz: Line,
   axes: LineAxes,
-  { colors, t, annotations }: RenderContext,
+  { colors, t, annotations, attachments }: RenderContext,
 ): PanelOption {
   const skipped = noneSkipped()
-  const series: LineSeriesOption[] = []
+  const series: (LineSeriesOption | ScatterSeriesOption)[] = []
   // The unit of y of each line, for its tooltip.
   const yUnits: string[] = []
   panel.series.forEach((s, index) => {
@@ -288,6 +293,14 @@ export function lineOption(
         })),
       },
     })
+  }
+
+  if (viz.attachments && attachments && attachments.length > 0) {
+    const markers = attachmentMarkers(panel, viz.x, axes.x, attachments, (frame, i) => {
+      const y = columnValue(frame, i, viz.y)
+      return y === null || (axes.y.log && y <= 0) ? null : y
+    })
+    series.push(...attachmentLayer(markers, colors, t('charts.attachments.series')))
   }
 
   const names = new Set(panel.series.map((s) => s.name))

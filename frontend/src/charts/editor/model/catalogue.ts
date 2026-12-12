@@ -75,6 +75,7 @@ export type SettingName =
   | 'high'
   | 'marks'
   | 'annotations'
+  | 'attachments'
   | 'axes'
   | 'category'
   | 'value'
@@ -198,6 +199,13 @@ const levels: FieldSpec = {
   required: false,
   field: { kind: 'levels' },
   section: 'layout',
+}
+/** Show the attachments of the samples on a line or scatter (ADR 0030). */
+const attachments: FieldSpec = {
+  name: 'attachments',
+  required: false,
+  field: { kind: 'boolean' },
+  section: 'marks',
 }
 const axes = (roles: SettingName[], categories: SettingName[] = []): FieldSpec => ({
   name: 'axes',
@@ -423,6 +431,7 @@ const types: readonly NodeTypeInfo[] = [
         section: 'marks',
       },
       { name: 'annotations', required: false, field: { kind: 'boolean' }, section: 'marks' },
+      attachments,
       levels,
       axes(['x', 'y']),
     ],
@@ -432,7 +441,7 @@ const types: readonly NodeTypeInfo[] = [
     family: 'visualization',
     inputs: 'one',
     initial: () => ({ x: '', y: '' }),
-    fields: [role('x', true, 'any'), role('y', true, 'any'), levels, axes(['x', 'y'])],
+    fields: [role('x', true, 'any'), role('y', true, 'any'), attachments, levels, axes(['x', 'y'])],
   },
   {
     type: 'bar',

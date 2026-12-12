@@ -15,6 +15,7 @@ export type ExportFormat = Schemas['ExportFormat']
 export type Excluded = Schemas['Excluded']
 export type ChartTree = Schemas['ChartTree']
 export type Annotation = Schemas['Annotation']
+export type ChartAttachment = Schemas['ChartAttachment']
 
 /** What a finished run returns: the tree that reaches the visualization. */
 export type ChartResult = {
@@ -23,6 +24,11 @@ export type ChartResult = {
   partial: boolean
   /** For a line that shows them: the annotations it covers (FR-18). */
   annotations?: Annotation[]
+  /**
+   * For a line or scatter that shows them: the attachments of its samples
+   * with their places on x (ADR 0030).
+   */
+  attachments?: ChartAttachment[]
 }
 
 /** How far a run is: samples of its sources read, of all it selected. */
@@ -163,6 +169,7 @@ export async function runChart(
           excluded: event.excluded,
           partial: event.partial,
           ...(event.annotations ? { annotations: event.annotations } : {}),
+          ...(event.attachments ? { attachments: event.attachments } : {}),
         }
         break
       case 'error':

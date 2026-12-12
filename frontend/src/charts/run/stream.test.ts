@@ -65,6 +65,30 @@ describe('runChart', () => {
     ])
   })
 
+  it('returns the annotations and attachments of the result', async () => {
+    const attachments = [{ attachment: { id: 'a1' }, places: [] }]
+    const annotations = [{ id: 'n1', body: 'note' }]
+    mockApi({
+      [path]: () =>
+        ndjson([
+          { type: 'start', node: 'chart', partial: false, sources: [], total_samples: 0 },
+          {
+            type: 'result',
+            node: 'chart',
+            partial: false,
+            tree: { frames: [] },
+            excluded: {},
+            annotations,
+            attachments,
+          },
+          { type: 'done' },
+        ]),
+    })
+    const result = await runChart(path, { variables: {} })
+    expect(result.attachments).toEqual(attachments)
+    expect(result.annotations).toEqual(annotations)
+  })
+
   it('sends the values of the variables', async () => {
     let body: unknown
     mockApi({

@@ -32,6 +32,7 @@ describe('Attachment preview', () => {
               size_bytes: 20,
               sha256: 'ab',
               created_at: '2026-11-20T03:44:00Z',
+              metadata: {},
             },
           ],
         }),

@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useLocation, useParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import {
   type AttachmentMeta,
   type CaseExecutionDetail,
@@ -153,6 +153,14 @@ function CaseExecutionView({
     [run?.attachments, ce.id],
   )
   const preview = useAttachmentPreview(attachments)
+  const navigate = useNavigate()
+  const { previewHref } = preview
+  // As a click on the file's name in the list: the back button closes it.
+  const openAttachment = useCallback(
+    (attachment: AttachmentMeta) =>
+      navigate(previewHref(attachment.id), { state: { preview: true } }),
+    [navigate, previewHref],
+  )
   const repetitions = useMemo(
     () => new Map(ce.samples.map((s) => [s.id, s.repetition])),
     [ce.samples],
@@ -229,7 +237,12 @@ function CaseExecutionView({
           </div>
         )}
         <div className="tr-case-wide">
-          <SampleSeries runId={ce.run_id} samples={ce.samples} />
+          <SampleSeries
+            runId={ce.run_id}
+            samples={ce.samples}
+            attachments={attachments}
+            openAttachment={openAttachment}
+          />
         </div>
       </div>
       <AttachmentPreview

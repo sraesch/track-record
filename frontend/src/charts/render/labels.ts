@@ -10,7 +10,7 @@ import {
   type KeyValue,
   sharedAttribute,
 } from './data'
-import type { Annotation } from '../run/stream'
+import type { Annotation, ChartAttachment } from '../run/stream'
 
 /** What every builder needs besides the data. */
 export type RenderContext = {
@@ -18,6 +18,11 @@ export type RenderContext = {
   t: TFunction
   /** For a line that shows them: the annotations it covers (FR-18). */
   annotations?: readonly Annotation[]
+  /**
+   * For a line or scatter that shows them: the attachments of its samples
+   * with their places on x (ADR 0030).
+   */
+  attachments?: readonly ChartAttachment[]
 }
 
 /** A value with its unit, numbers rounded (`formatRounded`). */

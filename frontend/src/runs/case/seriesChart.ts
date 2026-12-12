@@ -1,6 +1,11 @@
 import type { SampleDetail } from '../../api/client'
+import { attachmentSeries, type Marker } from '../../charts/attachments/markers'
 import type { ChartColors } from '../../charts/colors'
-import type { ChartOption, LineSeriesOption } from '../../charts/echarts'
+import type {
+  ChartOption,
+  LineSeriesOption,
+  ScatterSeriesOption,
+} from '../../charts/echarts'
 import { byRepetition } from './samples'
 
 /**
@@ -31,6 +36,8 @@ type Params = {
   formatX: (value: number) => string
   formatY: (value: number) => string
   colors: ChartColors
+  /** Markers of the attachments on the lines (ADR 0030), and their name. */
+  attachments?: { markers: readonly Marker[]; name: string }
 }
 
 /** Dims warmup samples: they are not part of the aggregation (FR-12). */
@@ -49,6 +56,7 @@ export function seriesChartOption({
   formatX,
   formatY,
   colors,
+  attachments,
 }: Params): ChartOption {
   const axis = {
     type: 'value' as const,
@@ -59,7 +67,7 @@ export function seriesChartOption({
     axisLabel: { color: colors.secondaryText, formatter: formatTick },
     nameTextStyle: { color: colors.secondaryText },
   }
-  const series = lines.map((line): LineSeriesOption => {
+  const series: (LineSeriesOption | ScatterSeriesOption)[] = lines.map((line): LineSeriesOption => {
     const color = colors.lines[line.colorIndex % colors.lines.length]
     const style = line.warmup
       ? 'dashed'
@@ -82,6 +90,9 @@ export function seriesChartOption({
       z: line.warmup ? 1 : 2,
     }
   })
+  if (attachments && attachments.markers.length > 0) {
+    series.push(attachmentSeries(attachments.markers, colors, attachments.name))
+  }
 
   return {
     animation: false,

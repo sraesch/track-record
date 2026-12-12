@@ -5,7 +5,8 @@
 // pixel-8-lab-1. Every write is refused, so the dialogs to mark a run
 // invalid and to delete it are filled in but change nothing.
 import type { Page } from 'playwright'
-import { app, around, box, settle, type Shot } from '../lib.ts'
+import { app, around, box, settle, type Box, type Shot } from '../lib.ts'
+import { keepMouse } from './visualizations.ts'
 
 /** Where the images of the pages in runs/ go. */
 const images = 'runs/images'
@@ -59,6 +60,30 @@ async function cityBlockCase(page: Page): Promise<string> {
   )
   if (!found) throw new Error('no case execution of city-block.glb at 20 Mbit/s')
   return `/runs/${run}/cases/${found.id}`
+}
+
+/**
+ * Moves the mouse over the first series chart of the case until the card of
+ * an attachment's marker shows (the screenshot at 7.5 s), and returns the
+ * chart with it.
+ */
+async function hoverAttachment(page: Page): Promise<Box> {
+  const charts = section(page, 'Series').locator('.tr-case-charts')
+  const chart = charts.locator('.tr-case-chart').first()
+  const canvas = await box(chart.locator('canvas').first())
+  const card = chart.locator('.tr-chart-attachment-card')
+  for (let x = canvas.x + canvas.width * 0.2; x < canvas.x + canvas.width * 0.26; x += 3) {
+    for (let y = canvas.y + canvas.height * 0.15; y < canvas.y + canvas.height * 0.6; y += 3) {
+      await page.mouse.move(x, y)
+      if (await card.isVisible()) {
+        await card.locator('img').waitFor()
+        await page.waitForTimeout(400)
+        keepMouse(page)
+        return around([await box(chart)], 8, page)
+      }
+    }
+  }
+  throw new Error('no attachment marker found under the mouse')
 }
 
 /** The section with this title. */
@@ -226,6 +251,18 @@ export const shots: Shot[] = [
       await dialog.getByRole('heading', { name: 'Nightly summary' }).waitFor()
       await settle(page)
       return around([await box(dialog)], 16, page)
+    },
+  },
+  {
+    file: `${images}/attachments-on-chart.png`,
+    viewport: { width: 1400, height: 1400 },
+    take: async (page) => {
+      await open(page, await cityBlockCase(page))
+      const series = section(page, 'Series')
+      await series.locator('canvas').first().waitFor()
+      await settle(page)
+      await series.evaluate((element) => element.scrollIntoView({ block: 'start' }))
+      return hoverAttachment(page)
     },
   },
 ]

@@ -80,7 +80,7 @@
       "description": "A metric across runs, over time or over SUT versions: one line per case and client device, with changes of SUT version, shared environment and device details marked, and the annotations."
     },
     "series": {
-      "description": "The series of a metric on a common grid: the median with a band from the 25th to the 75th percentile per run, or one line per sample."
+      "description": "The series of a metric on a common grid: the median with a band from the 25th to the 75th percentile per run, or one line per sample with its attachments."
     },
     "suites": {
       "description": "The suites and scenarios the harness uploads, with all their versions, and the test cases of a scenario. Look up what a version changed, and tag or annotate test cases."
@@ -385,6 +385,8 @@
       "lineWarmup": "Repetition {{repetition}} (warmup)",
       "chartLabel_one": "{{metric}} over {{x}}: {{count}} line, one per sample",
       "chartLabel_other": "{{metric}} over {{x}}: {{count}} lines, one per sample",
+      "attachmentsMarked_one": "{{count}} attachment marked on the lines",
+      "attachmentsMarked_other": "{{count}} attachments marked on the lines",
       "pointsError": "The series could not be loaded: {{message}}"
     },
     "attachments": {
@@ -437,6 +439,12 @@
       "run": "Run",
       "testCase": "Test case",
       "time": "Time"
+    },
+    "attachments": {
+      "series": "Attachments",
+      "title": "Attachments",
+      "place": "{{dimension}} {{value}}",
+      "open": "Open {{file}}"
     },
     "keyPart": "{{name}}: {{value}}",
     "keySeparator": ", ",
@@ -497,6 +505,9 @@
     }
   },
   "attachments": {
+    "metadataEntry": "{{key}}: {{value}}",
+    "metadataSeparator": " · ",
+    "clickToOpen": "Click to open",
     "info": "{{type}} · {{size}}",
     "download": "Download",
     "openInNewTab": "Open in new tab",
@@ -1266,6 +1277,7 @@
       "high": "High",
       "marks": "Mark changes of",
       "annotations": "Show annotations",
+      "attachments": "Show attachments",
       "axes": "Axes",
       "category": "Category",
       "value": "Value",

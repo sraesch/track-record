@@ -42,11 +42,15 @@ export type LineNode = Common & {
   high?: Setting<string>
   marks?: AttrList
   annotations?: boolean
+  /** Show the attachments of the samples at their place on x (ADR 0030). */
+  attachments?: boolean
 }
 export type ScatterNode = Common & {
   type: 'scatter'
   x: Setting<string>
   y: Setting<string>
+  /** Show the attachments of the samples at their place on x (ADR 0030). */
+  attachments?: boolean
 }
 export type BarNode = Common & {
   type: 'bar'

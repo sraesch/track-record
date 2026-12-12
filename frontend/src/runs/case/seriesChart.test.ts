@@ -48,6 +48,7 @@ describe('groupSeries', () => {
       x_dimension: xDimension,
       x_unit: 's',
       point_count: 10,
+      attachments: [],
     })
     const samples = [
       sample(2, { series: [...sample(2).series, memory(2)] }),

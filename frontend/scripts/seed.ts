@@ -508,15 +508,49 @@ function loadProgressSvg(): string {
   ].join('\n')
 }
 
-async function attach(runId: string, name: string, contentType: string, text: string) {
+/**
+ * A screenshot of the viewer during a load, as a harness takes it: the
+ * scene drawn up to `loaded` percent, with the time in the corner.
+ */
+function screenshotSvg(time: number, loaded: number): string {
+  const blocks = Array.from({ length: 24 }, (_, i) => {
+    const col = i % 6
+    const row = Math.floor(i / 6)
+    const shown = i / 24 < loaded / 100
+    const h = 30 + ((i * 37) % 70)
+    return `<rect x="${30 + col * 58}" y="${190 - h - row * 8}" width="44" height="${h}" fill="${shown ? '#6b8fbf' : '#d9dee5'}" stroke="#ffffff"/>`
+  })
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">',
+    '<rect width="400" height="240" fill="#eef2f6"/>',
+    '<rect y="190" width="400" height="50" fill="#9aa5b1"/>',
+    ...blocks,
+    `<text x="12" y="22" font-family="monospace" font-size="13" fill="#333">t = ${time.toFixed(1)} s  loaded ${Math.round(loaded)} %</text>`,
+    '</svg>',
+    '',
+  ].join('\n')
+}
+
+async function attach(
+  runId: string,
+  name: string,
+  contentType: string,
+  text: string,
+  to: { caseExecution: string; sample: string; metadata: Json } | undefined = undefined,
+) {
   const id = uuid(`${runId}:attachment:${name}`)
   const bytes = new TextEncoder().encode(text)
-  await call(
-    'PUT',
-    `${API}/runs/${runId}/attachments/${id}?file_name=${encodeURIComponent(name)}`,
-    bytes,
-    { ...auth(), 'content-type': contentType, 'x-content-sha256': sha('sha256', text) },
-  )
+  const query = new URLSearchParams({ file_name: name })
+  if (to) {
+    query.set('case_execution_id', to.caseExecution)
+    query.set('sample_id', to.sample)
+  }
+  await call('PUT', `${API}/runs/${runId}/attachments/${id}?${query}`, bytes, {
+    ...auth(),
+    'content-type': contentType,
+    'x-content-sha256': sha('sha256', text),
+    ...(to ? { 'x-attachment-metadata': JSON.stringify(to.metadata) } : {}),
+  })
 }
 
 function nightlyPlan(day: number, options: { partial?: number } = {}): RunPlan {
@@ -749,6 +783,37 @@ async function seed() {
     '# Nightly summary\n\nAll 24 case executions passed. City block on the Pixel at 20 Mbit/s did not finish loading in some samples.\n',
   )
   await attach(latestRun, 'load-progress.svg', 'image/svg+xml', loadProgressSvg())
+  // Screenshots of a sample of city-block.glb at 20 Mbit/s with meshopt on
+  // the Pixel, placed on its series by the time they were taken (ADR 0030).
+  const cityKey = `nightly-${DAYS - 1}:ce:city-block.glb:20:meshopt:pixel-8-lab-1`
+  const city = loadCaseExecution(
+    `nightly-${DAYS - 1}`,
+    0,
+    nightlyMatrix().find(
+      (c) =>
+        c.asset.name === 'city-block.glb' &&
+        c.bandwidth === 20 &&
+        c.pipeline === 'meshopt' &&
+        c.device.name === 'pixel-8-lab-1',
+    )!,
+    { day: DAYS - 1 },
+    new Date(0),
+  )
+  if (city.id !== uuid(cityKey)) throw new Error('the case of the screenshots moved')
+  const shotSample = (city.body.samples as { id: string; series: { metric: string; x: number[]; y: number[] }[] }[])[1]!
+  const loadedSeries = shotSample.series.find((s) => s.metric === 'loaded')!
+  for (const time of [2.5, 7.5, 15]) {
+    const loaded = loadedSeries.y[loadedSeries.x.indexOf(time)] ?? 0
+    await attach(latestRun, `frame-${String(time * 10).padStart(4, '0')}.svg`, 'image/svg+xml', screenshotSvg(time, loaded), {
+      caseExecution: city.id,
+      sample: shotSample.id,
+      metadata: {
+        time: { value: time, unit: 's' },
+        loaded: { value: loaded, unit: '%' },
+        camera: 'overview',
+      },
+    })
+  }
   console.log('  attachments')
 
   // UI-only operations: invalidation, aliases, derived metrics.

@@ -212,6 +212,68 @@ describe('Case execution', () => {
     ).toBe('1000')
   })
 
+  it('marks the attachments of a sample on its line and opens them', async () => {
+    const user = userEvent.setup()
+    const points = (id: string) => () => ({
+      id,
+      x: [0, 0.5, 1, 1.5],
+      y: [60, 58, 59, 61],
+    })
+    const run = runDetail()
+    const s1 = sample(1)
+    const fps = { ...s1.series[0]!, attachments: [{ attachment_id: 'f2', x: 0.75 }] }
+    mockApi({
+      [runPath]: () => ({
+        ...run,
+        attachments: run.attachments.map((a) =>
+          a.id === 'f2'
+            ? {
+                ...a,
+                metadata: json({ time: { value: 0.75, unit: 's' }, camera: 'front' }),
+              }
+            : a,
+        ),
+      }),
+      [caseExecutionPath('ce2')]: () =>
+        caseExecutionDetail('ce2', {
+          samples: [sample(0), { ...s1, series: [fps] }, sample(2)],
+        }),
+      '/ui/api/v1/series/fps-s0/points': points('fps-s0'),
+      '/ui/api/v1/series/fps-s1/points': points('fps-s1'),
+      '/ui/api/v1/series/fps-s2/points': points('fps-s2'),
+      '/ui/api/v1/attachments/f2/content': () =>
+        new Response(new Blob(['png']), {
+          headers: { 'content-type': 'image/png' },
+        }),
+    })
+    const router = renderApp(pagePath('ce2'))
+
+    const series = within(await section('Series'))
+    const marker = await series.findByRole('button', { name: 'marker f2' })
+    expect(within(series.getByTestId('chart')).getAllByRole('listitem').at(-1))
+      .toHaveTextContent('Attachments: 1 points')
+    expect(
+      series.getByText(
+        'fps over time (s): 3 lines, one per sample; 1 attachment marked on the lines',
+      ),
+    ).toBeInTheDocument()
+    // The metadata is in the list of attachments too.
+    expect(
+      within(await section('Attachments')).getByText('camera: front · time: 0.75 s'),
+    ).toBeInTheDocument()
+
+    await user.hover(marker)
+    expect(series.getByText('Click to open')).toBeInTheDocument()
+    expect(series.getByText('frame.png')).toBeInTheDocument()
+    expect(series.getByText('time: 0.75 s')).toBeInTheDocument()
+    await user.unhover(marker)
+    expect(series.queryByText('Click to open')).not.toBeInTheDocument()
+
+    await user.click(marker)
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?attachment=f2')
+  })
+
   it('shows an error with a retry when series points fail to load', async () => {
     const user = userEvent.setup()
     let fail = true

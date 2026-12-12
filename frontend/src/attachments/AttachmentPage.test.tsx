@@ -19,6 +19,7 @@ function attachment(
     size_bytes: 127,
     sha256: 'ab',
     created_at: '2026-11-20T03:44:00Z',
+    metadata: {},
   }
 }
 

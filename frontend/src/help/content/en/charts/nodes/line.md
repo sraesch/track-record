@@ -8,7 +8,8 @@ A line chart draws **one line per [frame](../../glossary.md#frame)**: the
 points of the frame, joined in their order. Use it for what changes along
 an axis: a series over time, a trend over runs, a value over a parameter.
 It can draw a **band** around each line, mark where the system under test
-or the environment **changed**, and show the **annotations** of the runs.
+or the environment **changed**, and show the **annotations** of the runs
+and the **attachments** of the samples, such as screenshots.
 
 ![A line chart of the median of series.loaded over time: a blue line for param.pipeline: draco and an orange one for meshopt, rising from 0 to 100 % within 40 seconds, each in a light band of its color from the slowest to the fastest sample](images/line-chart.png)
 
@@ -38,6 +39,7 @@ A line needs frames whose points lie along x. Two shapes are typical:
 | **Low**, **High** | no | Columns for a band from low to high around each line, for example a confidence interval. |
 | **Mark changes of** | no | Attributes whose changes from one point to the next are marked. |
 | **Show annotations** | no | Shows the annotations of the runs, test cases and time the line covers. |
+| **Show attachments** | no | Marks the files of each sample, such as screenshots, where they belong on x. |
 | **Group levels** | no | What the group levels become: panels, colors. See [Visualizations](../visualizations.md). |
 | **Axes** | no | Unit and log scale of x and y. See [Visualizations](../visualizations.md). |
 
@@ -111,6 +113,31 @@ Here it shows the load time of one case on `pixel-8-lab-1` in early
 November, with the band of the confidence interval:
 
 ![A trend of the mean load time from 7.8 to 9.9 s over the start of the runs, with dashed marks labelled sut.id changed, sut.id, environment.id changed and sut.id, device.details changed, and dotted annotations "meshopt decoder 0.21 merged", "Streaming backend upgraded to hub 2.4.0." and "meshopt decoder regression fixed."](images/line-marks.png)
+
+### Show attachments
+
+With **Show attachments**, the chart marks the
+[attachments](../../runs/attachments.md#attachments-on-a-chart) of the
+samples its lines come from: a pin on the line of a sample, at the place
+on x that the harness stored with the file, for example a screenshot
+taken at second 5.1 of a series over time.
+
+- Point at a pin to see the picture, the file name and what the harness
+  stored with it. Click it to open the file.
+- Every file with a place is also listed under the chart under
+  **Attachments**, with its place; click a name to open it.
+
+A file has a place on a line if:
+
+- the line is the frames of **one sample**: a median over samples has no
+  sample, so it shows no files. Show one line per sample instead, for
+  example with `sample.id` in the group levels;
+- **x** is the column `x` of a series (also after [Resample](resample.md));
+- the harness stored a value under the name of the series' x-dimension,
+  such as `time`, in a unit that converts to that of x.
+
+The built-in chart [**Series**](../../built-in-charts/series.md) shows
+attachments when it draws one line per sample.
 
 ## What a line chart draws
 

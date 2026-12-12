@@ -28,3 +28,4 @@
 /* Annotations under a line (FR-18) */
 .tr-charts-annotations > ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); }
 .tr-charts-annotation-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-charts-attachment { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }

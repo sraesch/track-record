@@ -992,6 +992,12 @@ export interface components {
             file_name: string;
             /** Format: uuid */
             id: string;
+            /**
+             * @description What the uploader stored with the file (ADR 0030), `{}` for nothing.
+             *     A quantity (`{"value": 5.1, "unit": "s"}`) under the name of a
+             *     series' x-dimension places a sample's file on that series.
+             */
+            metadata: Record<string, never>;
             /** Format: uuid */
             run_id: string;
             /** Format: uuid */
@@ -1000,6 +1006,18 @@ export interface components {
             sha256: string;
             /** Format: int64 */
             size_bytes: number;
+        };
+        /**
+         * @description A place on the x-axis: on the lines or dots of the attachment's sample
+         *     whose `x` column has this dimension and unit.
+         */
+        AttachmentPlace: {
+            /** @description The x-dimension of the column (`time`, `bytes`, ...). */
+            dimension: string;
+            /** @description The unit of the column, the axis unit. */
+            unit: string;
+            /** Format: double */
+            x: number;
         };
         /**
          * @description The value of an attribute and its unit (absent for none). Times are
@@ -1061,6 +1079,12 @@ export interface components {
              */
             valid: boolean;
         };
+        /** @description An attachment with its places on the x-axis of a chart. */
+        ChartAttachment: {
+            attachment: components["schemas"]["AttachmentMeta"];
+            /** @description One per x column of its sample's frames that it sits on. */
+            places: components["schemas"]["AttachmentPlace"][];
+        };
         /** @description A column of a frame. */
         ChartColumn: {
             /** @description The x-dimension of a series' `x` (`time`, `bytes`, ...). */
@@ -1096,6 +1120,11 @@ export interface components {
              *     cases and time range its points cover (FR-18).
              */
             annotations?: components["schemas"]["Annotation"][] | null;
+            /**
+             * @description For a line or scatter with `attachments`: the attachments of its
+             *     samples with their places on `x` (ADR 0030).
+             */
+            attachments?: components["schemas"]["ChartAttachment"][] | null;
             /**
              * @description Samples left out per source because its metric does not apply
              *     to them.
@@ -1921,7 +1950,25 @@ export interface components {
              */
             created: boolean;
         };
+        /**
+         * @description An attachment on a series: its metadata has a quantity under the
+         *     series' x-dimension, here converted to the series' x unit.
+         */
+        SeriesAttachment: {
+            /** Format: uuid */
+            attachment_id: string;
+            /**
+             * Format: double
+             * @description Where on the x-axis, in the series' x unit.
+             */
+            x: number;
+        };
         SeriesMeta: {
+            /**
+             * @description The attachments of the sample that sit on this series (ADR 0030),
+             *     ordered by `x`.
+             */
+            attachments: components["schemas"]["SeriesAttachment"][];
             /** Format: uuid */
             id: string;
             metric: string;

@@ -37,7 +37,18 @@ change that they can see.
   and `tests/mcp.rs`; documented in [docs/rest/ingestion.md](docs/rest/ingestion.md),
   [runs.md](docs/rest/runs.md), [charts.md](docs/rest/charts.md) and the
   [chart spec](docs/rest/chart-spec.md). FR-5 and the glossary describe
-  the metadata.
+  the metadata. In the web UI, the case execution page marks the
+  attachments of a sample on its series charts (`SeriesCharts.tsx`), and
+  `<ChartView>` marks them on line charts and scatter plots with the
+  setting, with a list under the chart (`src/charts/attachments/`:
+  markers as an ECharts scatter series that tooltips skip, a card with the
+  file and its metadata on hover, a click opens the preview; `EChart`
+  passes `click`, `mouseover` and `mouseout`). The list of attachments and
+  the preview show the metadata (`src/attachments/metadata.ts`). The
+  editor has **Show attachments** under Marks. Help: "What a file can
+  carry" and "Attachments on a chart" in `runs/attachments.md`, the line,
+  scatter, series and case execution pages. The seed uploads three
+  screenshots with time codes to a sample of the baseline run.
 - Token scope `delete` for invalidating, validating and hard-deleting runs
   through the machine API and MCP (FR-9, FR-10, NFR-2,
   [ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md),

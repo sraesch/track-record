@@ -11,6 +11,7 @@ import {
   place,
   seriesColor,
 } from './axes'
+import { attachmentLayer, attachmentMarkers } from './attachments'
 import { type RenderContext, tooltipHtml } from './labels'
 import type { Panel } from './layout'
 import type { PanelOption } from './line'
@@ -23,7 +24,7 @@ export function scatterOption(
   panel: Panel,
   viz: Scatter,
   axes: { x: AxisInfo; y: AxisInfo },
-  { colors, t }: RenderContext,
+  { colors, t, attachments }: RenderContext,
 ): PanelOption {
   const skipped = noneSkipped()
   const series: ScatterSeriesOption[] = panel.series.map((s) => {
@@ -47,6 +48,16 @@ export function scatterOption(
       emphasis: { focus: 'series' },
     }
   })
+  if (viz.attachments && attachments && attachments.length > 0) {
+    const markers = attachmentMarkers(
+      panel,
+      viz.x,
+      axes.x,
+      attachments,
+      (frame, i) => place(axes.y, frame, i, viz.y).at,
+    )
+    series.push(...attachmentLayer(markers, colors, t('charts.attachments.series')))
+  }
   const names = new Set(panel.series.map((s) => s.name))
   const base = baseOption(colors, names.size > 1 || [...names][0] !== '')
   const option: ChartOption = {

@@ -27,9 +27,10 @@ and validate a spec, export, the built-in trends, compare and series,
 saved charts and dashboards with their history) and the MCP server. The frontend
 ([frontend/](frontend/README.md)) is built on the Graphite design system and
 has the shell (title bar, side menu, routes for every view, color modes), the run list and the run detail (tags,
-annotations, case executions, attachments with previews, invalidation,
-deletion) and the case execution page (measurements per sample, a chart
-per series metric with a line per sample, device details, test case tags and annotations, derived metric values,
+annotations, case executions, attachments with previews and their
+metadata, invalidation, deletion) and the case execution page
+(measurements per sample, a chart per series metric with a line per
+sample and the sample's attachments marked on it, device details, test case tags and annotations, derived metric values,
 attachments), the suites & scenarios page (versions of a suite or scenario
 with what each changed, the test cases of a scenario version with their tags
 and annotations), the aliases page (add, change, remove and set again device
@@ -226,6 +227,10 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   in a dialog or on their own page (`/runs/:runId/attachments/:id`):
   images in `<img>`, Markdown without its HTML, JSON and text as React
   text. Never render uploaded HTML, and keep the download for every file.
+  Their metadata ([ADR 0030](docs/adr/0030-attachment-metadata.md)) is
+  placed on series by the server (`SeriesMeta.attachments`, the chart
+  run's `attachments`); the frontend only draws the markers
+  (`src/charts/attachments/`) and never computes places itself.
 - Charts are Apache ECharts ([ADR 0015](docs/adr/0015-charting-library.md)),
   tree-shaken in `src/charts/echarts.ts` and loaded lazily through
   `<Chart>` (`src/charts/Chart.tsx`, own chunk). Build options in pure,
@@ -438,6 +443,8 @@ and dashboards through MCP with `write` tokens is
 Invalidating and deleting runs through REST and MCP with tokens of scope
 `delete` is
 [ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md).
+Attachment metadata and attachments on series charts are
+[ADR 0030](docs/adr/0030-attachment-metadata.md).
 
 Still open: cache strategy.
 Record design decisions as ADRs in `docs/adr/` (numbered `NNNN-title.md`), not
