@@ -67,9 +67,9 @@
   the right edge of a node to make it wider or narrower; double-click the
   edge to fit the node to its content again.
 - The output row of a source shows how many frames it provides, one per
-  sample its run filter selects. It counts again while you change the
-  source, and says so when there is no metric yet. A sample the metric
-  does not apply to gets no frame, so the number is the most it provides.
+  sample its run filter selects that has what the metric reads, the same
+  number as in the preview of the source. It counts again while you
+  change the source, and says so when there is no metric yet.
 - **Preview:** the selected node shows what it produces on all runs, as a
   tree of groups, frames, attributes and points that opens and closes by
   click or with the arrow keys. Frames are named by what sets them apart,

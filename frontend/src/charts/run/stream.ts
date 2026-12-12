@@ -237,13 +237,13 @@ export async function runChartPart(
 const enoughRead = Symbol('enough')
 
 /**
- * How many samples a source selects with its filter, as the `start` event
- * of a run up to that source says. The run is cancelled right after it,
- * before any point is read. Each sample gives one frame, unless the metric
- * does not apply to it (`excluded` of the result), so this is the most
- * frames the source provides.
+ * How many frames a source provides, as the `start` event of a run up to
+ * that source says (`frames`): the samples its run filter selects that
+ * have every measurement and series its metric reads, counted by the
+ * server without reading points. The run is cancelled right after the
+ * event, before any point is read.
  */
-export async function sourceSamples(
+export async function sourceFrames(
   path: string,
   body: RunChart,
   source: string,
@@ -252,21 +252,21 @@ export async function sourceSamples(
   const response = await postJson(path, body, signal)
   await throwIfFailed(response)
   if (!response.body) throw new Error(i18n.t('chartRun.cutOff'))
-  let samples: number | undefined
+  let frames: number | undefined
   try {
     await network(() =>
       readNdjson(response.body!, (line) => {
         const event = line as ChartEvent
         if (event.type !== 'start') return
-        samples = event.sources.find((s) => s.id === source)?.samples
+        frames = event.sources.find((s) => s.id === source)?.frames ?? undefined
         throw enoughRead
       }),
     )
   } catch (error) {
     if (error !== enoughRead) throw error
   }
-  if (samples === undefined) throw new Error(i18n.t('chartRun.cutOff'))
-  return samples
+  if (frames === undefined) throw new Error(i18n.t('chartRun.cutOff'))
+  return frames
 }
 
 const extensions: Record<ExportFormat, string> = {

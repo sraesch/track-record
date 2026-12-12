@@ -95,7 +95,7 @@ a `type`:
 
 | `type` | When | Fields |
 |---|---|---|
-| `start` | First | `node` (whose output the result is), `partial`, `sources` (`[{id, samples}]`), `total_samples` |
+| `start` | First | `node` (whose output the result is), `partial`, `sources` (`[{id, samples, frames}]`), `total_samples` |
 | `progress` | While the sources load | `done`, `total` (samples over all sources) |
 | `result` | Once, on success | `node`, `partial`, `tree` (`ChartTree`), `excluded` (`Excluded` per source id), and for a `line` with `annotations: true` the `annotations` (`Annotation`[]) of the runs, test cases and time range its points cover |
 | `level` | Once, on success of a `view` of a level, in place of `result` | `node`, `fingerprint`, `level` (`ChartLevel`), `excluded` |
@@ -105,6 +105,13 @@ a `type`:
 
 `partial` is `true` for a preview, and when `until` names a node other than
 the visualization.
+
+`frames` is given only for the source that `until` names, and not with
+`view`: the samples it selects that have every measurement and series its
+metric reads, counted without reading points. Each gives a frame unless
+its data does not fit the metric (an x unit that does not convert, say),
+which only loading finds; those are in `excluded`. The chart editor shows
+it on the node.
 
 ### Parts of a node's output
 

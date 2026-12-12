@@ -492,6 +492,12 @@ impl ToSchema for ChartLine {
 pub struct SourceSamples {
     pub id: String,
     pub samples: usize,
+    /// Only for the source the run stops at (`until`): the samples that
+    /// have every measurement and series its metric reads, counted without
+    /// reading points. Each gives a frame unless its data does not fit the
+    /// metric (`excluded` of the result).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frames: Option<usize>,
 }
 
 /// One line of the NDJSON stream of a chart run: `start`, `progress`, one

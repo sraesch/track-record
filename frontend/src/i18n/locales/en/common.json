@@ -1484,7 +1484,7 @@
         "counting": "Counting…",
         "noMetric": "No metric",
         "failed": "Not counted",
-        "hint": "Frames this source provides: one per sample its run filter selects. A sample the metric does not apply to gets no frame."
+        "hint": "Frames this source provides: one per sample its run filter selects that has every measurement and series the metric reads."
       },
       "disconnect": "Disconnect the input of {{id}}",
       "disconnectNamed": "Disconnect input {{name}} of {{id}}",

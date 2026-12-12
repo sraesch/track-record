@@ -5845,6 +5845,14 @@
           "samples"
         ],
         "properties": {
+          "frames": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Only for the source the run stops at (`until`): the samples that\nhave every measurement and series its metric reads, counted without\nreading points. Each gives a frame unless its data does not fit the\nmetric (`excluded` of the result).",
+            "minimum": 0
+          },
           "id": {
             "type": "string"
           },
