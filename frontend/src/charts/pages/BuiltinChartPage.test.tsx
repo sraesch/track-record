@@ -104,7 +104,7 @@ describe('built-in charts', () => {
     renderApp('/series?v.metric=series.fps')
     const marker = await screen.findByRole('button', { name: 'marker shot' })
     const list = within(screen.getByRole('region', { name: 'Attachments' }))
-    expect(list.getByText('time 5.1 s')).toBeInTheDocument()
+    expect(list.getByText('time: 5.1 s')).toBeInTheDocument()
     await user.click(marker)
     expect(await screen.findByRole('dialog', { name: 'frame-0051.png' })).toBeInTheDocument()
   })

@@ -35,8 +35,8 @@ the upload.
 - **It is sent in the header `X-Attachment-Metadata` of the upload**, at most 4096 bytes, so the
   file and its metadata are stored in one request and one transaction. The limit keeps it within
   the header sizes of common proxies.
-- **A quantity is a number or `{"value": <number>, "unit": "<unit>"}`.** An object with `unit` must
-  be one, so a misspelt quantity is rejected instead of being silently ignored. Everything else is
+- **A quantity is a number or `{"value": <number>, "unit": "<unit>"}`.** An object with `value` or
+  `unit` must be one, so a misspelt quantity is rejected instead of being silently ignored. Everything else is
   information.
 - **The place is found by name:** a file of a sample sits on a series of that sample where its
   metadata has a quantity under the series' x-dimension whose unit converts to the series' x unit.

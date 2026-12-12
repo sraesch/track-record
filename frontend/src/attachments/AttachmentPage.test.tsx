@@ -27,6 +27,21 @@ const metaPath = (id: string) => `/ui/api/v1/attachments/${id}`
 const contentPath = (id: string) => `/ui/api/v1/attachments/${id}/content`
 
 describe('Attachment page', () => {
+  it('shows what was stored with the file under its name', async () => {
+    mockApi({
+      [metaPath('png')]: () => ({
+        ...attachment('png', 'frame.png', 'image/png'),
+        metadata: { time: { value: 5.1, unit: 's' }, camera: 'front' },
+      }),
+      [contentPath('png')]: () =>
+        new Response(new Blob(['png']), { headers: { 'content-type': 'image/png' } }),
+    })
+    renderApp(`/runs/${runId}/attachments/png`)
+    expect(
+      await screen.findByText('image/png · 127 bytes · camera: front · time: 5.1 s'),
+    ).toBeInTheDocument()
+  })
+
   it('shows an attachment on its own page', async () => {
     mockApi({
       [metaPath('md')]: () =>

@@ -149,7 +149,7 @@ describe('ChartView', () => {
     )
     const marker = await screen.findByRole('button', { name: 'marker a1' })
     const list = within(screen.getByRole('region', { name: 'Attachments' }))
-    expect(list.getByText('time 1,500 ms · camera: front')).toBeInTheDocument()
+    expect(list.getByText('time: 1,500 ms · camera: front')).toBeInTheDocument()
 
     expect(
       screen.getByText(/Line chart of y .*; 1 series; 1 attachment marked/),

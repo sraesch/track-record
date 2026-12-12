@@ -67,7 +67,7 @@ be downloaded, also those that Track Record shows.
 With each file, the harness can store a few values of its own choice,
 its **metadata**: when a screenshot was taken, how many bytes had arrived
 by then, the frame number, the camera. Track Record shows them under the
-file's name in the list and in the dialog, and keeps them unchanged with
+file's name in the list, in the dialog and on the file's own page, and keeps them unchanged with
 the file.
 
 A value with a unit is written as `{"value": 5.1, "unit": "s"}`; numbers

@@ -423,11 +423,13 @@ limit does not apply to them.
 **Metadata** ([ADR 0030](../adr/0030-attachment-metadata.md)). What the
 uploader wants to keep with the file, such as when a screenshot was taken
 or how many bytes had arrived by then. It is stored with the file and never
-changes. Values keep their JSON type. Keys must not be empty or start or
-end with white space.
+changes. Values keep their JSON type. Its keys (the top level) must not
+be empty or start or end with white space.
 
 - A number, or an object `{"value": <number>, "unit": "<unit>"}` with
-  nothing else, is a **quantity**. An object with `unit` must be one.
+  nothing else, is a **quantity**. An object with `value` or `unit`, at
+  any depth, must be one, so a misspelt quantity such as
+  `{"value": 5.1, "units": "s"}` is rejected.
   Units are those of the catalogue ([units](definitions.md#units)); others
   are allowed but convert only to themselves.
 - A file of a **sample** sits on every series of that sample whose
@@ -476,7 +478,7 @@ curl -s -X PUT "$TR_URL/api/v1/runs/0f8b6f2e-4d1a-4c3e-9a57-2b8f3c1d9e01/attachm
 | `404` | `not_found` | The run, case execution or sample does not exist or they do not belong together |
 | `409` | `conflict` | The attachment id exists with other content or metadata |
 | `422` | `checksum_mismatch` | The body does not match `X-Content-SHA256` |
-| `422` | `validation_failed` | Empty `file_name` or `Content-Type`; `sample_id` without `case_execution_id`; metadata that is not an object, longer than 4096 bytes, with an empty key or an object with `unit` that is no quantity |
+| `422` | `validation_failed` | Empty `file_name` or `Content-Type`; `sample_id` without `case_execution_id`; metadata that is not an object, longer than 4096 bytes, with an empty key or an object with `value` or `unit` that is no quantity |
 
 Use `--data-binary` (not `-d`) with curl, so the file is sent unchanged.
 

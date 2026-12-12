@@ -17,9 +17,11 @@ use crate::units::UnitCatalogue;
 /// Largest metadata in bytes of its JSON text, as uploaded.
 pub const MAX_METADATA_BYTES: usize = 4096;
 
-/// Checks uploaded metadata: an object whose keys are not empty and have
-/// no surrounding white space, and where every object with a `unit` (at
-/// any depth) is a quantity: exactly `value`, a number, and `unit`, a text.
+/// Checks uploaded metadata: an object whose own keys are not empty and
+/// have no surrounding white space, and where every object with a `value`
+/// or a `unit` (at any depth) is a quantity: exactly `value`, a number, and
+/// `unit`, a text. So `{"value": 5.1, "units": "s"}` is rejected instead of
+/// never finding its place.
 /// Returns what is wrong.
 pub fn check_metadata(metadata: &Value) -> Result<(), String> {
     let Value::Object(map) = metadata else {
@@ -42,12 +44,12 @@ pub fn check_metadata(metadata: &Value) -> Result<(), String> {
 fn check_value(path: &str, value: &Value) -> Result<(), String> {
     match value {
         Value::Object(map) => {
-            if map.contains_key("unit") {
+            if map.contains_key("value") || map.contains_key("unit") {
                 return match quantity(value) {
                     Some(_) => Ok(()),
                     None => Err(format!(
-                        "metadata {path:?}: an object with \"unit\" is a quantity and has \
-                         exactly \"value\" (a number) and \"unit\" (a text)"
+                        "metadata {path:?}: an object with \"value\" or \"unit\" is a quantity \
+                         and has exactly \"value\" (a number) and \"unit\" (a text)"
                     )),
                 };
             }
@@ -128,6 +130,9 @@ mod tests {
             json!({"time": {"unit": "s"}}),
             json!({"time": {"value": 5, "unit": "s", "note": "x"}}),
             json!({"list": [{"unit": "s"}]}),
+            // Misspelt quantities, which would never find their place.
+            json!({"time": {"value": 5.1, "units": "s"}}),
+            json!({"time": {"value": 5.1}}),
         ] {
             assert!(check_metadata(&bad).is_err(), "{bad}");
         }
