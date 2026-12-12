@@ -170,6 +170,7 @@ export function ChartRunView({
         tree={run.data.tree}
         height={height}
         annotations={run.data.annotations}
+        attachments={run.data.attachments}
       />
       <ExcludedNote excluded={run.data.excluded} />
     </Stack>

@@ -7,6 +7,7 @@ import { barOption } from './bar'
 import { boxOption, frameBox } from './box'
 import { type ChartFrame, type ChartTree, framesOf } from './data'
 import { colorRange, heatmapOption } from './heatmap'
+import { attachmentSeriesId } from '../attachments/markers'
 import type { RenderContext } from './labels'
 import { type Panel, layoutPanels } from './layout'
 import { type PanelOption, lineOption } from './line'
@@ -135,10 +136,16 @@ export function buildCharts(
   }
   return panels.map((panel) => {
     const { option, skipped } = build(panel)
+    // The markers of attachments (ADR 0030), which only the eye sees.
+    const layer = [option.series ?? []]
+      .flat()
+      .find((s) => s.id === attachmentSeriesId)
+    const marked = Array.isArray(layer?.data) ? layer.data.length : 0
     const parts = [
       label,
       panel.title,
       t('charts.seriesCount', { count: panel.series.length }),
+      marked > 0 && t('charts.attachments.marked', { count: marked }),
     ]
     return {
       id: panel.id,

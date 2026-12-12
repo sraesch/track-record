@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { SampleDetail } from '../../api/client'
+import type { AttachmentMeta, SampleDetail } from '../../api/client'
 import { formatNumber } from '../../format'
 import { Section } from '../../pages/Section'
 import { Table } from '../../ui'
@@ -17,9 +17,14 @@ import './case.css'
 export function SampleSeries({
   runId,
   samples,
+  attachments,
+  openAttachment,
 }: {
   runId: string
   samples: readonly SampleDetail[]
+  /** The attachments of the case execution, marked on the lines. */
+  attachments?: readonly AttachmentMeta[]
+  openAttachment?: (attachment: AttachmentMeta) => void
 }) {
   const { t } = useTranslation()
   const rows = useMemo(
@@ -48,7 +53,12 @@ export function SampleSeries({
         </p>
       ) : (
         <>
-          <SeriesCharts runId={runId} samples={samples} />
+          <SeriesCharts
+            runId={runId}
+            samples={samples}
+            attachments={attachments}
+            openAttachment={openAttachment}
+          />
           <Table aria-label={t('caseExecution.series.title')}>
             <thead>
               <tr>

@@ -35,6 +35,7 @@ from the frames of a [Source](source.md) to the statistics of a
 |---|---|---|
 | **x** | yes | The position along the x-axis: a column or an attribute. |
 | **y** | yes | The position along the y-axis: a column or an attribute. |
+| **Show attachments** | no | Marks the files of each sample, such as screenshots, where they belong on x. |
 | **Group levels** | no | What the group levels become: panels, colors. See [Visualizations](../visualizations.md). |
 | **Axes** | no | Unit and log scale of x and y. See [Visualizations](../visualizations.md). |
 
@@ -57,6 +58,17 @@ To plot two metrics against each other, read each with its own
 [Source](source.md), pair the frames of each sample with [Match](match.md)
 and put them side by side with [Combine](combine.md) without expressions:
 the result has the columns `a` and `b`.
+
+### Show attachments
+
+With **Show attachments**, the chart marks the
+[attachments](../../runs/attachments.md#attachments-on-a-chart) of the
+samples its dots come from, as a [line chart](line.md#show-attachments)
+does: a pin at the place on x the harness stored with the file, at the
+height of the sample's dots there. Point at a pin to see the file, click
+it to open it; the list **Attachments** under the chart has them all. x
+must be the column `x` of a series, and the dots of a file's sample must
+still have their `sample.id`.
 
 ## What a scatter plot draws
 

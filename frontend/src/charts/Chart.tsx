@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ErrorBoundary } from '../pages/ErrorBoundary'
 import { Alert, Button, Skeleton, VisuallyHidden } from '../ui'
@@ -13,6 +13,11 @@ const EChart = lazy(() =>
 type Props = EChartProps & {
   /** What the chart shows, for screen readers. */
   label: string
+  /**
+   * Drawn over the chart, e.g. a card where the mouse is; positioned
+   * absolutely within it.
+   */
+  overlay?: ReactNode
 }
 
 /**
@@ -21,15 +26,16 @@ type Props = EChartProps & {
  * button instead of breaking the page if it cannot be loaded (e.g. after a
  * new release replaced it).
  */
-export function Chart({ label, ...chart }: Props) {
+export function Chart({ label, overlay, ...chart }: Props) {
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="tr-chart-frame" style={{ position: 'relative' }}>
       <VisuallyHidden>{label}</VisuallyHidden>
       <ErrorBoundary fallback={() => <ChartFailed />}>
         <Suspense fallback={<ChartPlaceholder height={chart.height} />}>
           <EChart {...chart} />
         </Suspense>
       </ErrorBoundary>
+      {overlay}
     </div>
   )
 }

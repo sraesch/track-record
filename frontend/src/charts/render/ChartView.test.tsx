@@ -1,5 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import type { AttachmentMeta } from '../../api/client'
 import { ChartView } from './ChartView'
 import { frame, frames, group, groups, trendFrame, viz } from './testData'
 
@@ -114,5 +117,66 @@ describe('ChartView', () => {
   it('says when there is no data', () => {
     render(<ChartView viz={viz({ type: 'scatter', x: 'x', y: 'y' })} tree={frames()} />)
     expect(screen.getByText('The chart has no data.')).toBeInTheDocument()
+  })
+
+  it('marks the attachments of samples and opens them from the pin or the list', async () => {
+    const user = userEvent.setup()
+    const attachment = {
+      id: 'a1',
+      run_id: 'r1',
+      case_execution_id: 'ce1',
+      sample_id: 's1',
+      file_name: 'frame-0051.log',
+      content_type: 'text/plain',
+      size_bytes: 10,
+      sha256: 'ab',
+      created_at: '2026-11-20T03:44:00Z',
+      metadata: { time: { value: 1.5, unit: 's' }, camera: 'front' },
+    } as unknown as AttachmentMeta
+    const tree = frames(
+      frame({ 'sample.id': 's1' }, ['x:ms:time', 'y:fps'], [[0, 10], [2000, 30]]),
+    )
+    render(
+      <MemoryRouter>
+        <ChartView
+          viz={viz({ type: 'line', x: 'x', y: 'y', attachments: true })}
+          tree={tree}
+          attachments={[
+            { attachment, places: [{ dimension: 'time', unit: 'ms', x: 1500 }] },
+          ]}
+        />
+      </MemoryRouter>,
+    )
+    const marker = await screen.findByRole('button', { name: 'marker a1' })
+    const list = within(screen.getByRole('region', { name: 'Attachments' }))
+    expect(list.getByText('time: 1,500 ms · camera: front')).toBeInTheDocument()
+
+    expect(
+      screen.getByText(/Line chart of y .*; 1 series; 1 attachment marked/),
+    ).toBeInTheDocument()
+    await user.hover(marker)
+    expect(screen.getByText('Click to open')).toBeInTheDocument()
+    // Not an image: its type and size instead of a picture.
+    expect(screen.getByText('text/plain · 10 bytes')).toBeInTheDocument()
+    await user.click(marker)
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('camera: front · time: 1.5 s')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+    await user.click(list.getByRole('button', { name: 'Open frame-0051.log' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('lists no attachments for a chart without the setting', async () => {
+    const tree = frames(frame({ 'sample.id': 's1' }, ['x:ms:time', 'y:fps'], [[0, 10]]))
+    render(
+      <ChartView
+        viz={viz({ type: 'line', x: 'x', y: 'y' })}
+        tree={tree}
+        attachments={[]}
+      />,
+    )
+    await screen.findByTestId('chart')
+    expect(screen.queryByRole('region', { name: 'Attachments' })).not.toBeInTheDocument()
   })
 })

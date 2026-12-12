@@ -7,6 +7,8 @@
 .tr-attachments-thumb { flex-shrink: 0; width: 56px; height: 40px; box-sizing: border-box; border-radius: var(--radius-xs); border: 1px solid var(--border-200); background: var(--bg-300); }
 img.tr-attachments-thumb { display: block; object-fit: cover; }
 div.tr-attachments-thumb { display: flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+.tr-attachments-thumb-large { width: 100%; height: 120px; }
+img.tr-attachments-thumb-large { object-fit: contain; }
 
 /* An image preview; a checkerboard shows where the image is transparent. */
 .tr-attachments-image-frame { display: flex; justify-content: center; }
@@ -55,3 +57,6 @@ div.tr-attachments-thumb { display: flex; align-items: center; justify-content: 
 .tr-attachments-markdown :is(th, td) { border: 1px solid var(--border-200); padding: var(--space-1) var(--space-3); }
 .tr-attachments-markdown th { font-weight: 600; background: var(--bg-300); }
 .tr-attachments-markdown hr { border: 0; border-top: 1px solid var(--border-200); margin: var(--space-6) 0; }
+
+/* What the uploader stored with a file (ADR 0030). */
+.tr-attachments-metadata { overflow-wrap: anywhere; }

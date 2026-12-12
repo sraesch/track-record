@@ -99,8 +99,9 @@ It also names the derived metrics that do not apply here, and why. See
 ## Attachments
 
 **Attachments** lists the files uploaded for this case execution or for
-one of its samples; **Attached to** names the repetition of a sample. See
-[Attachments](attachments.md).
+one of its samples; **Attached to** names the repetition of a sample.
+What the harness stored with a file, such as when a screenshot was taken,
+is under its name. See [Attachments](attachments.md).
 
 ## Series
 
@@ -108,14 +109,20 @@ one of its samples; **Attached to** names the repetition of a sample. See
 its own, with one line per sample, such as the frame rate over the time
 of each repetition.
 
-![The series of a case execution: a chart of fps and one of loaded in % over time in s, each with a line per repetition; repetition 0 (warmup) is dashed and paler](images/case-execution-series.png)
+![The series of a case execution: a chart of fps and one of loaded in % over time in s, each with a line per repetition; repetition 0 (warmup) is dashed and paler, and three pins on the lines of repetition 1 mark its screenshots at 2.5, 7.5 and 15 s](images/case-execution-series.png)
 
 - The x axis is what the series was measured over, with its unit, such as
   `time (s)`; the y axis has the unit of the metric.
 - Warmup samples are dashed and paler.
-- Point at the chart to read the values of every line at that x.
+- Point at the chart to read the values of every line at that x, and the
+  attachments taken near that moment.
 - Click a repetition in the legend above the chart to hide or show its
   line.
+- A **pin** on a line marks a file of that sample, such as a screenshot,
+  at the moment the harness stored with it (see
+  [Attachments on a chart](attachments.md#attachments-on-a-chart)). Point
+  at it to see the picture and what was stored with it; click it to open
+  the file. **Attachments** in the legend hides or shows the pins.
 - A long series is drawn with up to 1,000 points; the highest and lowest
   values of every stretch are kept, so peaks and drops stay visible.
 

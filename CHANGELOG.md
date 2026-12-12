@@ -13,6 +13,45 @@ change that they can see.
 
 ### Added
 
+- Metadata on attachments and attachments on series charts (FR-5, FR-19,
+  FR-22, [#68](https://github.com/sraesch/track-record/issues/68)).
+  Migration `0016_attachment_metadata.sql` adds `attachment.metadata`, a
+  JSON object (`{}` by default) that never changes. `track-record-core::attachment`
+  checks it (keys without surrounding white space, an object with `value` or `unit` is
+  a quantity `{"value": <number>, "unit": "<unit>"}`, at most 4 KiB) and
+  places an attachment of a sample on a series of that sample where its
+  metadata has a quantity under the series' x-dimension in a unit that
+  converts to the series' x unit
+  ([ADR 0030](docs/adr/0030-attachment-metadata.md), proposed).
+  `PUT /api/v1/runs/{run_id}/attachments/{id}` takes it in the header
+  `X-Attachment-Metadata` (400 `bad_request` if it is not JSON, 422
+  `validation_failed` for the rules); a retry compares it as jsonb.
+  `AttachmentMeta` has `metadata`, and `SeriesMeta` lists the
+  `attachments` that sit on a series with their `x` (`GET /case-executions/{id}`,
+  `GET /series/{id}`), on both ports and in MCP. `line` and `scatter` have
+  the setting `attachments`; a chart run then returns `attachments`
+  (`ChartAttachment`: the attachment and its places on `x` in the axis
+  unit) for the samples of its frames and points, read after the sources
+  (`service::charts::attachments`), also from the MCP tool `run_chart`.
+  The built-in `series` chart sets it. Tests in `tests/attachment_metadata.rs`
+  and `tests/mcp.rs`; documented in [docs/rest/ingestion.md](docs/rest/ingestion.md),
+  [runs.md](docs/rest/runs.md), [charts.md](docs/rest/charts.md) and the
+  [chart spec](docs/rest/chart-spec.md). FR-5 and the glossary describe
+  the metadata. In the web UI, the case execution page marks the
+  attachments of a sample on its series charts (`SeriesCharts.tsx`), and
+  `<ChartView>` marks them on line charts and scatter plots with the
+  setting, with a list under the chart (`src/charts/attachments/`:
+  markers as an ECharts scatter series that tooltips skip, a card with the
+  file, its type and its metadata on hover while the axis tooltip is
+  hidden, a click opens the preview; the axis tooltip of the case page and
+  of line charts lists the attachments within 2.5 % of the x range of the
+  mouse; `EChart` passes `click`, `mouseover` and `mouseout`, and gives the
+  tooltip the class `tr-chart-tooltip`). The list of attachments and
+  the preview show the metadata (`src/attachments/metadata.ts`). The
+  editor has **Show attachments** under Marks. Help: "What a file can
+  carry" and "Attachments on a chart" in `runs/attachments.md`, the line,
+  scatter, series and case execution pages. The seed uploads three
+  screenshots with time codes to a sample of the baseline run.
 - Token scope `delete` for invalidating, validating and hard-deleting runs
   through the machine API and MCP (FR-9, FR-10, NFR-2,
   [ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md),

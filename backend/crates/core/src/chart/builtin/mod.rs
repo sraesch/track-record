@@ -68,7 +68,8 @@ pub static BUILTINS: [Builtin; 3] = [
         name: "series",
         title: "Series",
         description: "The series of a metric on a common grid: the median with a band from \
-                      the 25th to the 75th percentile per run, or one line per sample (FR-19).",
+                      the 25th to the 75th percentile per run, or one line per sample with the \
+                      attachments placed on it (FR-19).",
         json: include_str!("series.json"),
     },
 ];

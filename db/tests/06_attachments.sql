@@ -1,7 +1,8 @@
--- Attachment metadata (ADR 0003): ownership consistency and immutability.
+-- Attachment metadata (ADR 0003, ADR 0030): ownership consistency,
+-- metadata objects and immutability.
 BEGIN;
 \ir lib/fixtures.sql
-SELECT plan(7);
+SELECT plan(11);
 
 SELECT fx_new_run() AS run \gset
 SELECT fx_new_case_execution(:'run') AS ce \gset
@@ -35,9 +36,29 @@ SELECT throws_ok(
 SELECT throws_ok(
     format($$ SELECT fx_attach(%L, NULL, NULL, '\x00'::bytea) $$, :'run'),
     '23514', NULL, 'sha256 must be 32 bytes');
+SELECT fx_attach(:'run', NULL, NULL) AS plain \gset
+SELECT is(
+    (SELECT metadata FROM attachment WHERE id = :'plain'),
+    '{}'::jsonb, 'metadata is an empty object by default');
+SELECT lives_ok(
+    format($$ INSERT INTO attachment (id, run_id, case_execution_id, sample_id, file_name,
+                                      content_type, size_bytes, sha256, metadata)
+              VALUES (gen_random_uuid(), %L, %L, %L, 'shot.png', 'image/png', 1, sha256('x'),
+                      '{"time": {"value": 5.1, "unit": "s"}, "camera": "front"}') $$,
+           :'run', :'ce', :'sample'),
+    'an attachment can have metadata');
+SELECT throws_ok(
+    format($$ INSERT INTO attachment (id, run_id, file_name, content_type, size_bytes, sha256,
+                                      metadata)
+              VALUES (gen_random_uuid(), %L, 'shot.png', 'image/png', 1, sha256('x'), '[1]') $$,
+           :'run'),
+    '23514', NULL, 'metadata must be an object');
 SELECT throws_ok(
     $$ UPDATE attachment SET file_name = 'other.txt' $$,
     'TR001', NULL, 'attachments cannot be updated');
+SELECT throws_ok(
+    $$ UPDATE attachment SET metadata = '{"time": 1}' $$,
+    'TR001', NULL, 'metadata cannot be updated');
 
 SELECT * FROM finish();
 ROLLBACK;

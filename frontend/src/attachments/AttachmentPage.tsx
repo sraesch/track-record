@@ -11,6 +11,7 @@ import { attachmentPath, runPath } from '../runs/paths'
 import { AnchorButton, LinkButton, ProgressBar, Stack, Surface } from '../ui'
 import { AttachmentView } from './AttachmentView'
 import { attachmentContentUrl, mediaType } from './kind'
+import { metadataEntries } from './metadata'
 import { useAttachment } from './queries'
 import './attachments.css'
 
@@ -71,10 +72,16 @@ export function AttachmentPage() {
     <>
       <PageHeader
         title={meta.file_name}
-        description={t('attachments.info', {
-          type: mediaType(meta.content_type),
-          size: formatBytes(meta.size_bytes),
-        })}
+        description={[
+          t('attachments.info', {
+            type: mediaType(meta.content_type),
+            size: formatBytes(meta.size_bytes),
+          }),
+          // What the uploader stored with it (ADR 0030).
+          ...metadataEntries(meta.metadata, t).map((e) =>
+            t('attachments.metadataEntry', e),
+          ),
+        ].join(t('attachments.metadataSeparator'))}
         before={back}
         actions={
           <Stack row gap={2} align="center">

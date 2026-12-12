@@ -16,12 +16,15 @@ use sqlx::{PgConnection, PgPool, Postgres, QueryBuilder};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
+use track_record_core::attachment;
 use track_record_core::series::Series;
+use track_record_core::units::UnitCatalogue;
 
 use crate::db::{RunStatus, RunTrigger};
 use crate::error::{ApiError, ApiResult};
 use crate::series_store;
 use crate::service::annotations::{self, Annotation};
+use crate::service::catalog;
 use crate::service::query::{Aliases, parameter_dimension};
 
 // Run list ----------------------------------------------------------------------
@@ -538,11 +541,16 @@ pub struct AttachmentMeta {
     /// SHA-256 of the content, hex.
     pub sha256: String,
     pub created_at: DateTime<Utc>,
+    /// What the uploader stored with the file (ADR 0030), `{}` for nothing.
+    /// A quantity (`{"value": 5.1, "unit": "s"}`) under the name of a
+    /// series' x-dimension places a sample's file on that series.
+    #[schema(value_type = Object)]
+    pub metadata: Value,
 }
 
 const ATTACHMENT_SELECT: &str = "\
     SELECT id, run_id, case_execution_id, sample_id, file_name, content_type, size_bytes, \
-           encode(sha256, 'hex') AS sha256, created_at FROM attachment";
+           encode(sha256, 'hex') AS sha256, created_at, metadata FROM attachment";
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct RunDetail {
@@ -814,6 +822,18 @@ pub struct SeriesMeta {
     pub x_dimension: String,
     pub x_unit: String,
     pub point_count: i32,
+    /// The attachments of the sample that sit on this series (ADR 0030),
+    /// ordered by `x`.
+    pub attachments: Vec<SeriesAttachment>,
+}
+
+/// An attachment on a series: its metadata has a quantity under the
+/// series' x-dimension, here converted to the series' x unit.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct SeriesAttachment {
+    pub attachment_id: Uuid,
+    /// Where on the x-axis, in the series' x unit.
+    pub x: f64,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -910,6 +930,22 @@ pub async fn get_case_execution(pool: &PgPool, ce_id: Uuid) -> ApiResult<CaseExe
 }
 
 async fn series_meta_where(pool: &PgPool, condition: &str, id: Uuid) -> ApiResult<Vec<SeriesMeta>> {
+    // The attachments with metadata of the samples these series belong to.
+    let attached: Vec<(Uuid, Uuid, Value)> = sqlx::query_as(&format!(
+        "SELECT a.id, a.sample_id, a.metadata FROM attachment a \
+         WHERE a.metadata <> '{{}}' AND a.sample_id IN ( \
+             SELECT se.sample_id FROM series se JOIN sample sa ON sa.id = se.sample_id \
+             WHERE {condition}) \
+         ORDER BY a.created_at, a.id"
+    ))
+    .bind(id)
+    .fetch_all(pool)
+    .await?;
+    let catalogue = if attached.is_empty() {
+        UnitCatalogue::default()
+    } else {
+        catalog::unit_catalogue(pool).await?
+    };
     let rows: Vec<(Uuid, Uuid, String, i64, String, String, String, i32)> =
         sqlx::query_as(&format!(
             "SELECT se.id, se.sample_id, mt.name, mt.id, mt.unit, se.x_dimension, \
@@ -925,6 +961,19 @@ async fn series_meta_where(pool: &PgPool, condition: &str, id: Uuid) -> ApiResul
         .into_iter()
         .map(
             |(id, sample_id, metric, metric_id, unit, x_dimension, x_unit, point_count)| {
+                let mut attachments: Vec<SeriesAttachment> = attached
+                    .iter()
+                    .filter(|(_, sample, _)| *sample == sample_id)
+                    .filter_map(|(attachment_id, _, metadata)| {
+                        attachment::position(metadata, &x_dimension, &x_unit, &catalogue).map(|x| {
+                            SeriesAttachment {
+                                attachment_id: *attachment_id,
+                                x,
+                            }
+                        })
+                    })
+                    .collect();
+                attachments.sort_by(|a, b| a.x.total_cmp(&b.x));
                 SeriesMeta {
                     id,
                     sample_id,
@@ -934,6 +983,7 @@ async fn series_meta_where(pool: &PgPool, condition: &str, id: Uuid) -> ApiResul
                     x_dimension,
                     x_unit,
                     point_count,
+                    attachments,
                 }
             },
         )

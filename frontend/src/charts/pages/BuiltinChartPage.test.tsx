@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { chartRunEvents, mockApi, ndjson } from '../../test/api'
 import { builtinChart, chart, summary, trendTree } from '../../test/charts'
 import { currentQuery, renderApp } from '../../test/render'
+import { frame, frames } from '../render/testData'
 
 const trends = builtinChart('trends')
 
@@ -60,6 +61,52 @@ describe('built-in charts', () => {
       'href',
       '/help/built-in-charts/trends',
     )
+  })
+
+  it('mark the attachments of the samples on Series and open them', async () => {
+    const user = userEvent.setup()
+    const series = builtinChart('series')
+    const spec = {
+      ...series.spec,
+      nodes: [
+        { id: 'samples', type: 'source', metric: { var: 'metric' } },
+        { id: 'chart', type: 'line', input: 'samples', x: 'x', y: 'y', attachments: true },
+      ],
+    }
+    const tree = frames(
+      frame({ 'sample.id': 's1' }, ['x:s:time', 'y:fps'], [[0, 50], [10, 60]]),
+    )
+    const attachment = {
+      id: 'shot',
+      run_id: 'r1',
+      case_execution_id: 'ce1',
+      sample_id: 's1',
+      file_name: 'frame-0051.png',
+      content_type: 'image/png',
+      size_bytes: 10,
+      sha256: 'ab',
+      created_at: '2026-11-20T03:44:00Z',
+      metadata: { time: { value: 5.1, unit: 's' } },
+    }
+    mockApi({
+      '/ui/api/v1/charts/series': () => ({ ...series, spec }),
+      '/ui/api/v1/charts/series/run': () =>
+        ndjson(
+          chartRunEvents(tree).map((e) =>
+            e.type === 'result'
+              ? { ...e, attachments: [{ attachment, places: [{ dimension: 'time', unit: 's', x: 5.1 }] }] }
+              : e,
+          ),
+        ),
+      '/ui/api/v1/attachments/shot/content': () =>
+        new Response(new Blob(['png']), { headers: { 'content-type': 'image/png' } }),
+    })
+    renderApp('/series?v.metric=series.fps')
+    const marker = await screen.findByRole('button', { name: 'marker shot' })
+    const list = within(screen.getByRole('region', { name: 'Attachments' }))
+    expect(list.getByText('time: 5.1 s')).toBeInTheDocument()
+    await user.click(marker)
+    expect(await screen.findByRole('dialog', { name: 'frame-0051.png' })).toBeInTheDocument()
   })
 
   it('asks for the values a run needs before it runs', async () => {

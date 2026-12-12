@@ -564,6 +564,67 @@ async fn annotate_tools_write_tags_and_annotations() {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
+/// The read tools return the metadata of attachments and their places on
+/// series and in chart runs (ADR 0030).
+#[tokio::test]
+async fn read_tools_return_attachment_metadata_and_places() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    let (run, ce) = seed_run(&write, &app, "pixel-8", "2026-11-01T10:00:00Z").await;
+    let (_, detail) = write.get(&app.m(&format!("/case-executions/{ce}"))).await;
+    let sample = detail["samples"][0]["id"].as_str().unwrap().to_owned();
+    let id = Uuid::new_v4();
+    let response = write
+        .raw(
+            app.client
+                .put(app.m(&format!(
+                    "/runs/{run}/attachments/{id}?file_name=shot.png\
+                     &case_execution_id={ce}&sample_id={sample}"
+                )))
+                .header("content-type", "image/png")
+                .header(
+                    "x-attachment-metadata",
+                    r#"{"time": {"value": 0.5, "unit": "s"}}"#,
+                )
+                .body("png"),
+        )
+        .await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let client = mcp(&app, TokenScope::Read).await;
+
+    let got = call(&client, "get_run", json!({"run_id": run})).await;
+    assert_eq!(
+        got["attachments"][0]["metadata"],
+        json!({"time": {"value": 0.5, "unit": "s"}})
+    );
+    let got = call(
+        &client,
+        "get_case_execution",
+        json!({"case_execution_id": ce}),
+    )
+    .await;
+    assert_eq!(
+        got["samples"][0]["series"][0]["attachments"],
+        json!([{"attachment_id": id, "x": 0.5}])
+    );
+    let got = call(
+        &client,
+        "run_chart",
+        json!({"chart_id": "series",
+               "variables": {"metric": "series.fps", "split": ["run.id", "sample.id"]}}),
+    )
+    .await;
+    assert_eq!(
+        got["attachments"][0]["attachment"]["id"],
+        json!(id),
+        "{got}"
+    );
+    assert_eq!(
+        got["attachments"][0]["places"],
+        json!([{"dimension": "time", "unit": "s", "x": 0.5}])
+    );
+}
+
 /// The mean of `load_time` per run.
 fn trend_spec() -> Value {
     json!({

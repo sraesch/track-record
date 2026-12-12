@@ -355,8 +355,9 @@ pub struct RunChartTool {
 }
 
 /// Runs a chart and collects its stream into one result: the sources with
-/// their samples, then the node, `partial`, the tree, `excluded` and the
-/// `annotations` (of a line that shows them) of the result. MCP has no streamed tool results; the REST endpoints stream the
+/// their samples, then the node, `partial`, the tree, `excluded`, the
+/// `annotations` (of a line that shows them) and the `attachments` (of a
+/// line or scatter that shows them) of the result. MCP has no streamed tool results; the REST endpoints stream the
 /// same events (NFR-7).
 async fn collect_chart_run(state: &AppState, p: RunChartTool) -> Result<CallToolResult, ErrorData> {
     let run = RunSavedChart {
@@ -405,6 +406,7 @@ async fn collect_chart_run(state: &AppState, p: RunChartTool) -> Result<CallTool
                 tree,
                 excluded,
                 annotations,
+                attachments,
             } => {
                 result["node"] = json!(node);
                 result["partial"] = json!(partial);
@@ -417,6 +419,10 @@ async fn collect_chart_run(state: &AppState, p: RunChartTool) -> Result<CallTool
                 if let Some(annotations) = annotations {
                     result["annotations"] =
                         serde_json::to_value(&annotations).expect("annotations serialize");
+                }
+                if let Some(attachments) = attachments {
+                    result["attachments"] =
+                        serde_json::to_value(&attachments).expect("attachments serialize");
                 }
             }
             // Only a run with `view` answers in parts, and MCP sends none.

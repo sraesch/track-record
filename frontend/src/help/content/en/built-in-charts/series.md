@@ -68,6 +68,13 @@ and gaps are treated.
 | `run.id` (the default) | A line per run: the median of its samples, with the band from the 25th to the 75th percentile. A wide band means the samples of the run differ. |
 | `sample.id` | A line per sample of the run, to see each repetition on its own. |
 
+With a line per sample, the chart also marks the
+[attachments](../runs/attachments.md#attachments-on-a-chart) of each
+sample, such as screenshots, at the moment stored with them, and lists
+them under the chart. Use `run.id` and `sample.id` together to keep the
+runs apart in the legend. A median over samples belongs to no single
+sample and shows none.
+
 Warmup samples are left out of both, unless you turn on
 **include_warmup**. To see every sample of a single case execution as it
 was measured, without a grid, open the

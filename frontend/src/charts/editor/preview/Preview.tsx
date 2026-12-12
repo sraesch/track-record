@@ -111,7 +111,15 @@ export function Preview({ spec, node, checked, height = previewHeight }: Props) 
     const viz = safeVisualization(target as unknown as VisualizationNode, values, variables, spec)
     body = (
       <Stack gap={2}>
-        {viz && <ChartView viz={viz} tree={result.tree} height={height} annotations={result.annotations} />}
+        {viz && (
+          <ChartView
+            viz={viz}
+            tree={result.tree}
+            height={height}
+            annotations={result.annotations}
+            attachments={result.attachments}
+          />
+        )}
         <ExcludedNote excluded={result.excluded} />
         {run.isFetching && (
           <p className="ui-text ui-secondary ui-inline-row">

@@ -19,16 +19,16 @@ use bytes::Bytes;
 use sqlx::{PgPool, Postgres, Transaction};
 use tokio::sync::mpsc;
 use track_record_core::chart::display;
-use track_record_core::chart::spec::LineChart;
+use track_record_core::chart::spec::{LineChart, ScatterChart};
 use track_record_core::chart::{self, Graph, NodeKind, Problem, Spec, Tree, eval};
 use track_record_core::units::UnitCatalogue;
 
-use super::annotations;
 use super::env::ChartEnv;
 use super::export;
 use super::model::{ChartEvent, RunChart, SourceSamples, ViewRequest};
 use super::source::{Budget, Limits, Selected, select};
 use super::view::{self, Part};
+use super::{annotations, attachments};
 use crate::error::{ApiError, ApiResult};
 use crate::service::dataset::Excluded;
 use crate::service::table::ExportFormat;
@@ -377,6 +377,20 @@ async fn stream(
         NodeKind::Line(LineChart { y, annotations, .. }) => (y.value().cloned(), *annotations),
         _ => (None, false),
     };
+    // The role `x` of a line or scatter that shows attachments.
+    let attached_x = match &prepared.spec.nodes[prepared.target].kind {
+        NodeKind::Line(LineChart {
+            x,
+            attachments: true,
+            ..
+        })
+        | NodeKind::Scatter(ScatterChart {
+            x,
+            attachments: true,
+            ..
+        }) => x.value().cloned(),
+        _ => None,
+    };
     let progress_tx = tx.clone();
     let result = evaluate(prepared, &mut |done| {
         // Progress is best effort: a slow reader skips some. A closed
@@ -427,6 +441,16 @@ async fn stream(
             } else {
                 None
             };
+            let attachments = match &attached_x {
+                Some(x) => match attachments::placed(&pool, &tree, x).await {
+                    Ok(a) => Some(a),
+                    Err(e) => {
+                        let _ = tx.send(Failure::Api(e).event()).await;
+                        return;
+                    }
+                },
+                None => None,
+            };
             // Downsampling and converting a large result take a while:
             // off the async runtime, like the evaluation.
             let converted = tokio::task::spawn_blocking(move || {
@@ -451,6 +475,7 @@ async fn stream(
                 tree,
                 excluded,
                 annotations,
+                attachments,
             }
         }
         (Err(Failure::Cancelled), _) => return,

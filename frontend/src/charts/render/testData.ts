@@ -46,8 +46,9 @@ function attrs(list: Record<string, Attr>): Record<string, AttrJson> {
 }
 
 /**
- * A frame: `columns` as `name` or `name:unit`, one row of values per
- * point, and attributes of points where they differ from the frame.
+ * A frame: `columns` as `name`, `name:unit` or `name:unit:dimension`, one
+ * row of values per point, and attributes of points where they differ from
+ * the frame.
  */
 export function frame(
   attributes: Record<string, Attr>,
@@ -58,8 +59,8 @@ export function frame(
   return {
     attributes: attrs(attributes),
     columns: columns.map((c) => {
-      const [name, unit = ''] = c.split(':')
-      return { name: name!, unit }
+      const [name, unit = '', dimension] = c.split(':')
+      return { name: name!, unit, ...(dimension ? { dimension } : {}) }
     }),
     points: rows.map((values, i) => ({
       values,

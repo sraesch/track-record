@@ -600,6 +600,10 @@ settings! {
         /// Show the annotations of the runs, test cases and time range.
         #[serde(default, skip_serializing_if = "Not::not")]
         pub annotations: bool,
+        /// Show the attachments of the samples at their place on `x`
+        /// (ADR 0030).
+        #[serde(default, skip_serializing_if = "Not::not")]
+        pub attachments: bool,
     }
 }
 
@@ -612,6 +616,10 @@ settings! {
         pub levels: Option<Vec<LevelRole>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub axes: Option<Axes>,
+        /// Show the attachments of the samples at their place on `x`
+        /// (ADR 0030).
+        #[serde(default, skip_serializing_if = "Not::not")]
+        pub attachments: bool,
     }
 }
 

@@ -9,6 +9,7 @@ import {
   attachmentKind,
   mediaType,
 } from '../../attachments/kind'
+import { metadataEntries } from '../../attachments/metadata'
 import { formatBytes } from '../../format'
 import { Section } from '../../pages/Section'
 import { Time } from '../../pages/Time'
@@ -72,6 +73,7 @@ export function RunAttachments({
                     attachment={attachment}
                     previewHref={previewHref(attachment.id)}
                   />
+                  <Metadata attachment={attachment} />
                 </td>
                 <td>{attachedTo(attachment)}</td>
                 <td>
@@ -153,6 +155,20 @@ function FileName({
       {kind === 'image' && <AttachmentThumbnail attachment={attachment} />}
       {attachment.file_name}
     </TextLink>
+  )
+}
+
+/** What the uploader stored with the file (ADR 0030), in a line. */
+function Metadata({ attachment }: { attachment: AttachmentMeta }) {
+  const { t } = useTranslation()
+  const entries = metadataEntries(attachment.metadata, t)
+  if (entries.length === 0) return null
+  return (
+    <div className="small ui-secondary tr-runs-file-metadata">
+      {entries
+        .map((e) => t('attachments.metadataEntry', e))
+        .join(t('attachments.metadataSeparator'))}
+    </div>
   )
 }
 
