@@ -4,15 +4,22 @@ import { Chip, Tooltip } from '../ui'
 
 type Props = {
   symbol: string
+  /**
+   * What the server says of the unit (FR-13a): whether it is or contains a
+   * custom unit, and the quantity it measures.
+   */
+  custom: boolean
+  quantity?: string | null
   /** The catalogue by symbol; undefined while it loads. */
   catalogue: ReadonlyMap<string, Unit> | undefined
 }
 
 /**
- * A unit symbol. Catalogue units name their unit and quantity on hover;
- * others are marked as custom units, which are not converted (FR-13a).
+ * A unit symbol. Catalogue units name their unit and quantity on hover,
+ * units built from them (`kB/ms`) the quantity; custom units, which convert
+ * only to units built from the same custom units, are marked.
  */
-export function UnitLabel({ symbol, catalogue }: Props) {
+export function UnitLabel({ symbol, custom, quantity, catalogue }: Props) {
   const { t } = useTranslation()
   const unit = catalogue?.get(symbol)
   const text =
@@ -22,28 +29,26 @@ export function UnitLabel({ symbol, catalogue }: Props) {
       <code className="ui-code">{symbol}</code>
     )
 
-  if (unit) {
+  if (custom) {
     return (
-      <Tooltip
-        title={t('metrics.unit.known', {
-          name: unit.name,
-          quantity: unit.quantity,
-        })}
-      >
-        <span>{text}</span>
-      </Tooltip>
-    )
-  }
-  return (
-    <span className="ui-inline-row" style={{ gap: 'var(--space-2)' }}>
-      {text}
-      {catalogue && (
+      <span className="ui-inline-row" style={{ gap: 'var(--space-2)' }}>
+        {text}
         <Tooltip title={t('metrics.unit.customHint')}>
           <Chip tone="warning" outlined>
             {t('metrics.unit.custom')}
           </Chip>
         </Tooltip>
-      )}
-    </span>
+      </span>
+    )
+  }
+  const title = unit
+    ? t('metrics.unit.known', { name: unit.name, quantity: unit.quantity })
+    : quantity
+      ? t('metrics.unit.combined', { quantity })
+      : t('metrics.unit.combinedNoQuantity')
+  return (
+    <Tooltip title={title}>
+      <span>{text}</span>
+    </Tooltip>
   )
 }

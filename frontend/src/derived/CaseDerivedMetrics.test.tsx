@@ -28,6 +28,9 @@ const metric = (name: string, expression: string, unit = ''): DerivedMetric => (
   created_at: '2026-11-01T08:00:00Z',
   updated_at: '2026-11-01T08:00:00Z',
   uses: [],
+  used_by_charts: [],
+  used_by_dashboards: [],
+  unit_custom: false,
 })
 
 const metrics = [

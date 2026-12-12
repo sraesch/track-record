@@ -44,3 +44,4 @@ p.tr-runs-note { margin: 0; padding: var(--space-3) var(--space-4) var(--space-4
 .tr-runs-back { margin-bottom: var(--space-2); margin-left: calc(-1 * var(--space-2)); }
 .tr-runs-notice { margin-bottom: var(--space-4); }
 .tr-runs-notice-error { margin-top: var(--space-2); color: var(--danger); }
+.tr-runs-file-metadata { margin-top: var(--space-1); overflow-wrap: anywhere; }

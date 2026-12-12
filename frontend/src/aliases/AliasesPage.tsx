@@ -3,6 +3,7 @@ import { ArrowRight, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
+import { HelpLink } from '../help/HelpLink'
 import { ConfirmDialog } from '../pages/ConfirmDialog'
 import { EmptyState } from '../pages/EmptyState'
 import { ErrorAlert } from '../pages/ErrorAlert'
@@ -85,13 +86,16 @@ export function AliasesPage() {
         title={t('nav.items.aliases')}
         description={t('pages.aliases.description')}
         actions={
-          <Button
-            variant="primary"
-            icon={Plus}
-            onClick={() => openDialog({ kind: 'add' })}
-          >
-            {t('aliases.add')}
-          </Button>
+          <span className="ui-inline-row">
+            <HelpLink topic="aliases" subject={t('nav.items.aliases')} />
+            <Button
+              variant="primary"
+              icon={Plus}
+              onClick={() => openDialog({ kind: 'add' })}
+            >
+              {t('aliases.add')}
+            </Button>
+          </span>
         }
       />
 

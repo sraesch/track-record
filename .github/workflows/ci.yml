@@ -71,7 +71,7 @@ jobs:
       - name: Run lint, type check, tests and build
         run: frontend/test.sh
       - name: Build the frontend image
-        run: docker build --tag track-record-frontend frontend
+        run: docker build --file frontend/Dockerfile --tag track-record-frontend .
 
   helm:
     name: Helm chart (lint, template, kubeconform)
@@ -142,7 +142,9 @@ jobs:
     uses: ./.github/workflows/publish-image.yml
     with:
       image: track-record-frontend
-      context: frontend
+      # The help shows docs/rest/, so the context is the repository.
+      context: .
+      dockerfile: frontend/Dockerfile
       description: Track Record web UI
 
   # Release tags only: the chart goes to oci://ghcr.io/<owner>/charts as

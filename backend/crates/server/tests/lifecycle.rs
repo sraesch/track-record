@@ -121,6 +121,74 @@ async fn hard_delete_needs_confirmation_and_removes_everything() {
     );
 }
 
+/// The same hard delete through the machine port with a `delete` token
+/// (ADR 0029): rows, points and attachment files go, the other run stays.
+#[tokio::test]
+async fn hard_delete_on_the_machine_port_removes_attachments() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    let delete = app.as_scope(TokenScope::Delete).await;
+    let (run_id, _) = seed_run(&write, &app, "dev", "2026-11-20T22:00:00Z").await;
+    let (keep_id, _) = seed_run(&write, &app, "dev", "2026-11-20T23:00:00Z").await;
+    let attach = |run: Uuid, attachment: Uuid| {
+        app.client
+            .put(app.m(&format!(
+                "/runs/{run}/attachments/{attachment}?file_name=log.txt"
+            )))
+            .header("content-type", "text/plain")
+            .body("log")
+    };
+    let gone = Uuid::new_v4();
+    let kept = Uuid::new_v4();
+    assert_eq!(
+        write.raw(attach(run_id, gone)).await.status(),
+        StatusCode::CREATED
+    );
+    assert_eq!(
+        write.raw(attach(keep_id, kept)).await.status(),
+        StatusCode::CREATED
+    );
+    let run_dir = |run: Uuid| app.attachment_dir.path().join("runs").join(run.to_string());
+    assert!(run_dir(run_id).exists());
+
+    let (status, _) = delete
+        .post(
+            &app.m(&format!("/runs/{run_id}/delete")),
+            &json!({"confirm_run_id": run_id}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+
+    // The files and the metadata of the deleted run are gone.
+    assert!(!run_dir(run_id).exists());
+    assert_eq!(
+        delete.get(&app.m(&format!("/attachments/{gone}"))).await.0,
+        StatusCode::NOT_FOUND
+    );
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM attachment WHERE run_id = $1")
+        .bind(run_id)
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(rows, 0);
+    let points: i64 = sqlx::query_scalar("SELECT count(*) FROM series_point")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(points, 10, "only the other run's points remain");
+
+    // The other run keeps its attachment, file included.
+    assert!(run_dir(keep_id).exists());
+    let response = delete
+        .raw(
+            app.client
+                .get(app.m(&format!("/attachments/{kept}/content"))),
+        )
+        .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.text().await.unwrap(), "log");
+}
+
 #[tokio::test]
 async fn stale_runs_are_aborted_by_server_time_only() {
     let app = app!();

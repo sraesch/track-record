@@ -1,8 +1,0 @@
-**/node_modules
-.vite
-dist
-*.log
-test.sh
-README.md
-Dockerfile
-.dockerignore

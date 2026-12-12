@@ -2910,15 +2910,18 @@ dependencies = [
 
 [[package]]
 name = "track-record-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "chrono",
  "proptest",
+ "serde",
+ "serde_json",
  "thiserror",
 ]
 
 [[package]]
 name = "track-record-server"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "arrow-array",

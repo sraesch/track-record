@@ -16,6 +16,8 @@
     },
     "items": {
       "runs": "Runs",
+      "dashboards": "Dashboards",
+      "charts": "Charts",
       "compare": "Compare",
       "trends": "Trends",
       "series": "Series",
@@ -33,6 +35,28 @@
     "loadFailed": "The changes could not be loaded. Reload the page to try again.",
     "reload": "Reload"
   },
+  "help": {
+    "label": "Help",
+    "title": "Help",
+    "navLabel": "Help pages",
+    "breadcrumbs": "Where this page is in the help",
+    "searchLabel": "Search the help",
+    "searchPlaceholder": "Search the help",
+    "searchTitle": "Search the help",
+    "results_one": "{{count}} result for “{{query}}”",
+    "results_other": "{{count}} results for “{{query}}”",
+    "noResults": "Nothing found for “{{query}}”. Try fewer or shorter words.",
+    "notWrittenTitle": "Not written yet",
+    "notWritten": "This help page is not written yet.",
+    "notWrittenLink": "This help page is not written yet",
+    "backToStart": "Go to the start page of the help.",
+    "linkToSection": "Link to this section",
+    "expand": "Show the pages of {{title}}",
+    "collapse": "Hide the pages of {{title}}",
+    "loadFailed": "The help could not be loaded. Reload the page to try again.",
+    "reload": "Reload",
+    "open": "Help: {{topic}}"
+  },
   "colorMode": {
     "label": "Color mode",
     "system": "System",
@@ -43,14 +67,20 @@
     "runs": {
       "description": "All benchmark runs with their status, SUT version, environment and tags. Filter by any dimension and open a run for its details."
     },
+    "dashboards": {
+      "description": "Dashboards arrange charts on a grid and pass their variables to them. A link to a dashboard shows the same view again."
+    },
+    "charts": {
+      "description": "Saved charts, shared by everyone. Open one to see it with the values of its variables, export its data or restore an earlier revision."
+    },
     "compare": {
-      "description": "Compare runs, client devices or parameter values side by side, with absolute and relative differences against a reference."
+      "description": "A metric side by side along runs, client devices or case parameters: one value per run in each cell, and the differences to the latest run of a reference. Columns from another SUT version or shared environment are marked."
     },
     "trends": {
-      "description": "Follow a metric of one case on one client device across runs, over time or over SUT versions."
+      "description": "A metric across runs, over time or over SUT versions: one line per case and client device, with changes of SUT version, shared environment and device details marked, and the annotations."
     },
     "series": {
-      "description": "Overlay series from different samples and runs, resample and aggregate them."
+      "description": "The series of a metric on a common grid: the median with a band from the 25th to the 75th percentile per run, or one line per sample with its attachments."
     },
     "suites": {
       "description": "The suites and scenarios the harness uploads, with all their versions, and the test cases of a scenario. Look up what a version changed, and tag or annotate test cases."
@@ -62,7 +92,7 @@
       "description": "Define derived metrics in the DSL and change them when needed. They are computed at query time, also for historical runs."
     },
     "aliases": {
-      "description": "Rename or merge device names, parameter values and other dimension values. Aliases apply everywhere."
+      "description": "Rename or merge client device names and parameter values. Aliases apply everywhere, to old and new results."
     },
     "tokens": {
       "description": "API tokens for the benchmark harness and MCP clients. Create and revoke them here."
@@ -165,6 +195,7 @@
     "allShown_other": "All {{count}} runs",
     "loadMore": "Load more",
     "empty": "No runs yet. Runs appear here once the benchmark harness uploads them.",
+    "emptyHelp": "How to connect the harness",
     "noMatch": "No runs match these filters.",
     "error": "The runs could not be loaded: {{message}}",
     "moreError": "More runs could not be loaded: {{message}}"
@@ -354,6 +385,8 @@
       "lineWarmup": "Repetition {{repetition}} (warmup)",
       "chartLabel_one": "{{metric}} over {{x}}: {{count}} line, one per sample",
       "chartLabel_other": "{{metric}} over {{x}}: {{count}} lines, one per sample",
+      "attachmentsMarked_one": "{{count}} attachment marked on the lines",
+      "attachmentsMarked_other": "{{count}} attachments marked on the lines",
       "pointsError": "The series could not be loaded: {{message}}"
     },
     "attachments": {
@@ -397,9 +430,87 @@
   },
   "charts": {
     "failed": "The chart could not be loaded. Reload the page to try again.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "empty": "The chart has no data.",
+    "noValue": "no value",
+    "notComputable": "not computable",
+    "annotations": {
+      "title": "Annotations",
+      "run": "Run",
+      "testCase": "Test case",
+      "time": "Time"
+    },
+    "attachments": {
+      "series": "Attachments",
+      "title": "Attachments",
+      "place": "{{dimension}}: {{value}}",
+      "near": "Attachments near here",
+      "marked_one": "{{count}} attachment marked",
+      "marked_other": "{{count}} attachments marked",
+      "open": "Open {{file}}"
+    },
+    "keyPart": "{{name}}: {{value}}",
+    "keySeparator": ", ",
+    "labelSeparator": "; ",
+    "frameNumber": "#{{number}}",
+    "columnOf": "{{column}} of {{metric}}",
+    "withUnit": "{{name}} ({{unit}})",
+    "withCounts": "{{value}} (n = {{n}}, no value: {{noValue}})",
+    "changed": "{{names}} changed",
+    "seriesCount_one": "{{count}} series",
+    "seriesCount_other": "{{count}} series",
+    "noValueGaps_one": "{{count}} point has no value: the line has a gap there.",
+    "noValueGaps_other": "{{count}} points have no value: the lines have gaps there.",
+    "noValueNotDrawn_one": "{{count}} point has no value and is not drawn.",
+    "noValueNotDrawn_other": "{{count}} points have no value and are not drawn.",
+    "noValueCells_one": "{{count}} cell has no value.",
+    "noValueCells_other": "{{count}} cells have no value.",
+    "missing_one": "{{count}} point has no value on an axis, or one the axis cannot show, and is not drawn.",
+    "missing_other": "{{count}} points have no value on an axis, or one the axis cannot show, and are not drawn.",
+    "offScale_one": "{{count}} point is 0 or below and cannot be shown on the log scale.",
+    "offScale_other": "{{count}} points are 0 or below and cannot be shown on the log scale.",
+    "offScaleBox_one": "{{count}} box has values of 0 or below and cannot be shown on the log scale.",
+    "offScaleBox_other": "{{count}} boxes have values of 0 or below and cannot be shown on the log scale.",
+    "offScaleBand_one": "{{count}} point's band reaches 0 or below: the band has a gap there on the log scale.",
+    "offScaleBand_other": "{{count}} points' bands reach 0 or below: the bands have gaps there on the log scale.",
+    "offScaleErrorBar_one": "{{count}} error bar reaches 0 or below and cannot be shown on the log scale.",
+    "offScaleErrorBar_other": "{{count}} error bars reach 0 or below and cannot be shown on the log scale.",
+    "offScaleCell": "not on the log scale",
+    "label": {
+      "line": "Line chart of {{y}} over {{x}}",
+      "scatter": "Scatter plot of {{y}} against {{x}}",
+      "bar": "Bar chart of {{value}} per {{category}}",
+      "box": "Box plot of {{value}} per {{category}}",
+      "heatmap": "Heatmap of {{value}} over {{x}} and {{y}}",
+      "table": "Table of the chart's data",
+      "value": "Values of the chart"
+    },
+    "box": {
+      "max": "Maximum",
+      "q3": "Upper quartile",
+      "median": "Median",
+      "q1": "Lower quartile",
+      "min": "Minimum",
+      "n": "n",
+      "noValue": "No value"
+    },
+    "table": {
+      "group": "Group",
+      "pivotColumn": "{{value}}: {{column}}",
+      "differs": "{{name}} is {{value}} here and {{partnerValue}} in {{partner}}.",
+      "differsSeparator": " "
+    },
+    "value": {
+      "percent": "{{value}} %",
+      "difference": "{{absolute}} ({{relative}}) against {{compare}}",
+      "differenceAbsolute": "{{absolute}} against {{compare}}",
+      "notComputable": "Not computable against {{compare}}"
+    }
   },
   "attachments": {
+    "metadataEntry": "{{key}}: {{value}}",
+    "metadataSeparator": " · ",
+    "clickToOpen": "Click to open",
     "info": "{{type}} · {{size}}",
     "download": "Download",
     "openInNewTab": "Open in new tab",
@@ -616,7 +727,9 @@
       "dimensionless": "dimensionless",
       "known": "{{name}} ({{quantity}})",
       "custom": "Custom",
-      "customHint": "Not in the unit catalogue: values in this unit are not converted."
+      "customHint": "Contains a unit outside the catalogue: values in this unit convert only to units made of the same custom units.",
+      "combined": "Made of units of the catalogue: {{quantity}}",
+      "combinedNoQuantity": "Made of units of the catalogue"
     },
     "runs": "Runs with this metric",
     "runsNamed": "Runs with metric {{name}}",
@@ -630,7 +743,7 @@
       "named": "Edit metric {{name}}",
       "title": "Edit {{name}}",
       "text": "A metric has one definition. A change applies to all its results, also those of earlier runs.",
-      "unitHelp": "Leave empty for a dimensionless metric. Units outside the catalogue are not converted.",
+      "unitHelp": "Leave empty for a dimensionless metric. Units made of catalogue units, such as kB/ms, convert too; other units are not converted.",
       "reinterprets": "The stored values are not converted: they are read in the new unit and value type from now on. Uploads have to send the new unit and value type; others are rejected.",
       "users_one": "The new unit also applies to the derived metric that uses this metric:",
       "users_other": "The new unit also applies to the derived metrics that use this metric:"
@@ -647,7 +760,7 @@
       "users_one": "The expression of this derived metric is changed to the new name:",
       "users_other": "The expressions of these derived metrics are changed to the new name:",
       "harness": "The results stay with the renamed metric. The harness has to upload under the new name from now on: an upload under the old name creates a new metric called",
-      "views": "Analysis views, links and other expressions that still use the old name stop working:",
+      "views": "Links and other expressions that still use the old name stop working:",
       "confirm": "Rename"
     },
     "delete": {
@@ -664,12 +777,15 @@
         "symbol": "Symbol",
         "name": "Name",
         "inBase": "In base unit",
+        "quantity": "Quantity",
         "usedBy": "Used by"
       },
       "base": "Base unit",
       "baseUnit": "Base unit: {{unit}}",
       "customTitle": "Custom units",
-      "customText": "Metrics use these units, but they are not in the catalogue. Their values are shown as uploaded and not converted.",
+      "customText": "Metrics use these units, which contain units outside the catalogue. Their values are shown as uploaded and convert only to units made of the same custom units.",
+      "combinedTitle": "Combined units",
+      "combinedText": "Metrics use these units, made of units of the catalogue. They convert like their parts.",
       "showMetric": "Show metric {{name}}",
       "count_one": "{{count}} unit",
       "count_other": "{{count}} units",
@@ -684,8 +800,26 @@
       "series": "series",
       "derived": "derived metric",
       "keyword": "prefix",
-      "value": "value"
+      "value": "value",
+      "attribute": "attribute",
+      "column": "column"
     },
+    "sections": {
+      "series": "Series",
+      "metric": "Metrics",
+      "derived": "Derived metrics",
+      "function": "Functions",
+      "keyword": "Prefixes",
+      "value": "Values",
+      "attribute": "Attributes",
+      "column": "Columns"
+    },
+    "units": {
+      "label": "Unit",
+      "none": "no unit",
+      "series": "{{y}} over {{x}}"
+    },
+    "placeholder": "Type a name, or press Ctrl+Space for suggestions",
     "functions": {
       "abs": "Absolute value, of a scalar or point by point.",
       "log10": "Base-10 logarithm; the result is dimensionless.",
@@ -703,16 +837,36 @@
       "rekey": "y over another series of the same sample as x, e.g. quality over bytes received."
     },
     "reference": {
-      "title": "DSL reference",
-      "syntax": "Syntax",
       "metric": "An uploaded scalar metric of the same sample.",
       "series": "An uploaded series of the same sample.",
       "derived": "Another derived metric. A later change to it applies here too.",
       "quoted": "A name with other characters, in backticks.",
       "unit": "A number with a unit. Without one it takes the unit its context needs.",
       "operators": "Arithmetic; units must fit (+ and − need convertible units).",
-      "functions": "Functions",
       "noValue": "Bounds (from=, to=) are constants or scalars of the same sample. interp=linear (default) or interp=step. A result that cannot be computed is no value, which is not missing data."
+    },
+    "referencePanel": {
+      "open": "Reference",
+      "title": "Reference",
+      "close": "Close the reference",
+    "help": "Expression language",
+      "search": "Search the reference",
+      "searchPlaceholder": "Search metrics, functions, syntax",
+      "tabs": {
+        "metrics": "Metrics",
+        "series": "Series",
+        "derived": "Derived",
+        "functions": "Functions",
+        "syntax": "Syntax"
+      },
+      "insert": "Insert {{code}} at the cursor",
+      "empty": "Nothing matches “{{query}}”.",
+      "none": "None yet.",
+      "hint": "Click an entry to insert it at the cursor. Ctrl+Space in the field shows what fits there."
+    },
+    "fix": {
+      "series": "{{name}} is stored as a series and is written as series.{{name}}.",
+      "apply": "Use {{replacement}}"
     }
   },
   "derived": {
@@ -761,7 +915,7 @@
       "changeUsers_one": "It also changes {{count}} derived metric built on it: {{names}}.",
       "changeUsers_other": "It also changes {{count}} derived metrics built on it: {{names}}.",
       "name": "Name",
-      "nameHelp": "How expressions refer to it: derived.<name>. It cannot be changed later.",
+      "nameHelp": "How expressions refer to it: derived.<name>. Change it later with “Rename”.",
       "nameInvalid": "A name must not be empty, start or end with spaces, or contain a backtick (`).",
       "nameExists": "A derived metric with this name exists. Select it in the list and use “Edit” to change it.",
       "expression": "Expression",
@@ -811,13 +965,13 @@
       "taken": "Another derived metric has this name.",
       "users_one": "The expression of this derived metric is changed to the new name:",
       "users_other": "The expressions of these derived metrics are changed to the new name:",
-      "views": "Analysis views, links and other expressions that still use the old name stop working:",
+      "views": "Links and other expressions that still use the old name stop working:",
       "confirm": "Rename"
     },
     "delete": {
       "action": "Delete",
       "title": "Delete {{name}}?",
-      "text": "The definition is removed for good. Uploaded results are not affected. Analysis views and links that use it stop working.",
+      "text": "The definition is removed for good. Uploaded results are not affected. Links and expressions that use it stop working.",
       "inUse_one": "It cannot be deleted while another derived metric uses it. Change or delete this one first:",
       "inUse_other": "It cannot be deleted while other derived metrics use it. Change or delete these first:",
       "confirm": "Delete",
@@ -837,12 +991,14 @@
     "scope": {
       "read": "Read",
       "annotate": "Annotate",
-      "write": "Write"
+      "write": "Write",
+      "delete": "Delete"
     },
     "scopeHelp": {
       "read": "Read results and analyses through the REST API and MCP.",
       "annotate": "Read, and add or remove tags and annotations. For MCP clients.",
-      "write": "Read, and upload results, including the tags a run is created with. For the benchmark harness."
+      "write": "Read, and upload results, including the tags a run is created with. Through MCP also create, change and delete charts and dashboards. For the benchmark harness and AI agents that design charts.",
+      "delete": "Read, and mark runs invalid or valid again and delete runs with all their results, through the REST API and MCP. Deleted runs can only be restored from backup. For cleanup jobs; give it out sparingly."
     },
     "status": {
       "active": "Active",
@@ -863,7 +1019,7 @@
       "confirm": "Create",
       "nameHelp": "What the token is for, e.g. the client that uses it.",
       "nameInUse": "An active token already has this name. The list cannot tell them apart.",
-      "limits": "A scope cannot be changed later. No token can invalidate or delete runs; that is only possible in this web UI."
+      "limits": "A scope cannot be changed later. Only tokens with scope Delete can invalidate or delete runs; no other scope includes it."
     },
     "created": {
       "title": "Token {{name}} created",
@@ -872,6 +1028,7 @@
       "copy": "Copy token",
       "usage": "Clients send it with every request to the REST API and MCP (scope: {{scope}}):",
       "header": "Authorization: Bearer <token>",
+      "connectHelp": "Connect a client",
       "done": "Done"
     },
     "revoke": {
@@ -890,5 +1047,645 @@
     "loading": "Loading…",
     "noOptions": "No options",
     "remove": "Remove {{item}}"
+  },
+  "chartRun": {
+    "running": "Running the chart…",
+    "progress": "Read {{done}} of {{total}} samples…",
+    "cannotRun": "The chart cannot run",
+    "failed": "The chart run failed",
+    "problemsIntro": "Its definition has problems, for example after a metric it uses was changed. Edit the chart to fix them:",
+    "invalidValues": "These values in the URL do not fit their variable: {{names}}. Correct them in the form above.",
+    "needsValues": "Values needed",
+    "missingValues_one": "Enter a value for {{names}} above and Apply to run the chart.",
+    "missingValues_other": "Enter values for {{names}} above and Apply to run the chart.",
+    "atNode": "At node {{node}}:",
+    "cutOff": "The connection to the server ended before the chart was done. Try again.",
+    "badStream": "The server sent a run result that cannot be read.",
+    "noVisualization": "The visualization of the chart cannot be drawn with these values. Check the visualization node of the spec.",
+    "excluded": "Source {{source}} left out samples: {{missing}} without the metric, {{errors}} whose values did not fit it.",
+    "firstError": "First error: {{error}}",
+    "missingDashboardVariable_one": "The chart takes a value from dashboard variable {{names}}, which the dashboard does not have. Add it, or edit the dashboard to give the chart another value.",
+    "missingDashboardVariable_other": "The chart takes values from dashboard variables {{names}}, which the dashboard does not have. Add them, or edit the dashboard to give the chart other values.",
+    "missingFromDashboard_one": "The chart needs a value for {{names}}. Edit the dashboard to give it one, or add a dashboard variable of that name.",
+    "missingFromDashboard_other": "The chart needs values for {{names}}. Edit the dashboard to give it them, or add dashboard variables of those names.",
+    "network": "The server could not be reached, or the connection broke off. Try again."
+  },
+  "chartPages": {
+    "builtin": "Built-in",
+    "kind": "Kind",
+    "create": "New chart",
+    "search": "Search charts",
+    "noMatch": "No chart matches the search.",
+    "loadFailed": "The charts could not be loaded: {{message}}",
+    "loadOneFailed": "The chart could not be loaded: {{message}}",
+    "refreshFailed": "The chart could not be refreshed: {{message}}",
+    "notFound": "There is no such chart. It may have been deleted.",
+    "titleLoading": "Chart",
+    "back": "Charts",
+    "count_one": "{{count}} chart",
+    "count_other": "{{count}} charts",
+    "columns": {
+      "title": "Title",
+      "description": "Description",
+      "revision": "Revision",
+      "updated": "Changed",
+      "actions": "Actions"
+    },
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "duplicateNamed": "Duplicate {{title}}",
+    "deleteNamed": "Delete {{title}}",
+    "copyOf": "Copy of {{title}}",
+    "dashboards": "Used by",
+    "noDashboards": "No dashboard",
+    "result": "Chart",
+    "delete": {
+      "title": "Delete {{title}}?",
+      "text": "The chart and all its revisions are deleted. Results are not affected.",
+      "inUse": "A dashboard places this chart, so it cannot be deleted. Remove it from these dashboards first: {{message}}"
+    },
+    "export": {
+      "action": "Export",
+      "title": "Export the data of {{title}}",
+      "text": "One row per point that reaches the visualization, with its attributes and columns, for the values the page shows.",
+      "format": "Format",
+      "download": "Download",
+      "formats": {
+        "csv": "CSV",
+        "json": "JSON (one object per line)",
+        "parquet": "Parquet"
+      },
+      "downloading": "Downloading the export",
+      "received": "Received {{size}}…"
+    },
+    "spec": {
+      "label": "Spec (JSON)",
+      "notJson": "This is not JSON: {{message}}",
+      "checking": "Checking the spec…",
+      "malformed": "The spec cannot be saved",
+      "invalid": "The spec can be saved, but the chart cannot run until these are fixed",
+      "valid": "The spec is valid.",
+      "checkFailed": "The spec could not be checked: {{message}}. Saving checks it again.",
+      "discardTitle": "Discard your changes?",
+      "discard": "Discard"
+    }
+  },
+  "chartEditor": {
+    "newTitle": "New chart",
+    "editTitle": "Edit {{title}}",
+    "backToChart": "Chart",
+    "helpSubject": "Chart editor",
+    "notEditable": "This chart's spec cannot be shown as a graph.",
+    "discardText": "The changes to this chart are not saved and will be lost.",
+    "saveNeedsTitle": "Give the chart a title to save it.",
+    "titleMissing": "Enter a title: a chart is saved under its title.",
+    "saveNeedsWellFormed": "The graph cannot be saved until it is complete: see the problems.",
+    "specProblems": "Problems of the chart",
+    "nodes": "Nodes",
+    "paletteLabel": "Nodes and node types",
+    "findNode": "Find a node",
+    "noNodeMatches": "No node of the chart matches.",
+    "noTypeMatches": "No node type matches.",
+    "emptyGraph": "The graph is empty. Add a source to start.",
+    "addNode": "Add node",
+    "addType": "Add {{type}}",
+    "addNodeHelp": "Click a type to add it, or drag it onto the canvas.",
+    "addNodeAfter": "The new node reads {{id}}; a source reads nothing.",
+    "nodeTitle": "{{type}} {{id}}",
+    "nodeOption": "{{id}} ({{type}})",
+    "problemCount_one": "{{count}} problem",
+    "problemCount_other": "{{count}} problems",
+    "removeNode": "Remove {{id}}",
+    "id": "Id",
+    "idHelp": "Names the node in the graph; nodes that read it follow a rename.",
+    "idProblem": {
+      "empty": "An id cannot be empty.",
+      "taken": "Another node has this id."
+    },
+    "input": "Input",
+    "inputHelp": "The node whose result this node reads.",
+    "noInput": "None",
+    "inputs": "Inputs",
+    "inputsHelp": "Each frame of input a gets the frames of the other inputs with the same key.",
+    "inputName": "Name of input {{name}}",
+    "inputNode": "Node of input {{name}}",
+    "inputNameProblem": {
+      "identifier": "A name starts with a letter or _ and has letters, digits and _.",
+      "reserved": "This name is taken by attributes (x, run, sut, param, …).",
+      "taken": "Another input has this name."
+    },
+    "addInput": "Add input",
+    "removeInput": "Remove input {{name}}",
+    "variable": "Variable",
+    "useVariable": "Use a variable for {{setting}}",
+    "chooseVariable": "Choose a variable…",
+    "noFittingVariable": "No variable of this type yet; add one under Variables.",
+    "variableEntry": "variable {{name}}",
+    "emptyList": "None yet.",
+    "addTo": "Add to {{setting}}",
+    "addEntry": "Add the typed name to {{setting}}",
+    "addVariableTo": "Add a variable to {{setting}}",
+    "removeEntry": "Remove {{entry}} from {{setting}}",
+    "number": "Enter a number.",
+    "wholeNumber": "Enter a whole number of at least {{min}}.",
+    "wholeNumberBetween": "Enter a whole number from {{min}} to {{max}}.",
+    "numberBetween": "Enter a number from {{min}} to {{max}}.",
+    "defaultChoice": "Default ({{value}})",
+    "allLevels": "All levels",
+    "flattenHelp": "Levels to remove, innermost first; 1 by default.",
+    "columnHelp": "By default the only column that is not x or a count.",
+    "metricHelp": "A metric expression of one sample, e.g. load_time or max(series.fps).",
+    "deriveHelp": "Computes with numeric attributes, e.g. param.width * param.height.",
+    "deriveNameHelp": "The new attribute is attr.<name>.",
+    "functionsHelp": "Each function adds a column of its name; n and n_no_value are always added.",
+    "noConditions": "No conditions: every frame is kept.",
+    "noSortKeys": "No keys yet.",
+    "families": {
+      "source": "Source",
+      "arrange": "Arrange",
+      "merge": "Merge",
+      "visualization": "Visualization"
+    },
+    "types": {
+      "source": "Source",
+      "filter": "Filter",
+      "derive": "Derive",
+      "group": "Group",
+      "flatten": "Flatten",
+      "sort": "Sort",
+      "select_latest": "Select latest",
+      "resample": "Resample",
+      "match": "Match",
+      "reduce": "Reduce",
+      "concatenate": "Concatenate",
+      "combine": "Combine",
+      "line": "Line chart",
+      "scatter": "Scatter plot",
+      "bar": "Bar chart",
+      "box": "Box plot",
+      "heatmap": "Heatmap",
+      "value": "Single value",
+      "table": "Table"
+    },
+    "typeHelp": {
+      "source": "One frame per sample: the values of a metric in the runs of a filter.",
+      "filter": "Keeps the frames, or the points, that meet all conditions.",
+      "derive": "Adds an attribute computed from other attributes.",
+      "group": "Splits the frames of each innermost group by a key: one more level.",
+      "flatten": "Removes the innermost level (or several, or all).",
+      "sort": "Orders frames, groups or points by attributes or columns.",
+      "select_latest": "Keeps the frames, or points, of the latest runs.",
+      "resample": "Puts frames with an x column onto a common grid.",
+      "match": "Pairs each frame of input a with the frames of the other inputs that have the same key.",
+      "reduce": "Turns every frame into one point; the frames of each innermost group become one frame.",
+      "concatenate": "The frames of each innermost group become one frame with all their points.",
+      "combine": "The frames of each innermost group become one frame, point by point.",
+      "line": "One line per frame.",
+      "scatter": "One dot per point.",
+      "bar": "One bar per point.",
+      "box": "One box per frame, from its points.",
+      "heatmap": "One cell per point.",
+      "value": "One number.",
+      "table": "One row per point."
+    },
+    "settings": {
+      "metric": "Metric",
+      "filter": "Run filter",
+      "unit": "Unit",
+      "x_unit": "Unit of x",
+      "include_warmup": "Include warmup samples",
+      "on": "Applies to",
+      "conditions": "Conditions",
+      "name": "Name",
+      "expression": "Expression",
+      "by": "By",
+      "except": "Except",
+      "only": "Only",
+      "levels": "Group levels",
+      "target": "Target",
+      "runs": "Runs",
+      "points": "Points",
+      "from": "From",
+      "to": "To",
+      "interp": "Interpolation",
+      "key": "Key",
+      "unmatched": "Frames without a partner",
+      "column": "Column",
+      "functions": "Functions",
+      "confidence": "Confidence",
+      "combine": "Combine",
+      "x": "x",
+      "y": "y",
+      "low": "Low",
+      "high": "High",
+      "marks": "Mark changes of",
+      "annotations": "Show annotations",
+      "attachments": "Show attachments",
+      "axes": "Axes",
+      "category": "Category",
+      "value": "Value",
+      "compare": "Compare with",
+      "columns": "Columns",
+      "across": "Across",
+      "differs": "Mark differences to the partner in"
+    },
+    "options": {
+      "frames": "Frames",
+      "points": "Points",
+      "groups": "Groups",
+      "linear": "Linear",
+      "step": "Step",
+      "drop": "Drop",
+      "keep": "Keep"
+    },
+    "ops": {
+      "=": "= equals",
+      "!=": "≠ differs from",
+      "in": "in one of",
+      "not in": "not in",
+      "<": "< less than",
+      "<=": "≤ at most",
+      ">": "> greater than",
+      ">=": "≥ at least",
+      "exists": "exists"
+    },
+    "condition": {
+      "attribute": "Attribute or column {{n}}",
+      "op": "Operator {{n}}",
+      "value": "Value {{n}}",
+      "valueHelp": "JSON keeps its type: 10 is a number, \"10\" a text, [\"a\", \"b\"] a list.",
+      "add": "Add condition",
+      "remove": "Remove condition {{n}}"
+    },
+    "sortKey": {
+      "key": "Key {{n}}",
+      "desc": "Descending ({{n}})",
+      "add": "Add key",
+      "remove": "Remove key {{n}}"
+    },
+    "function": {
+      "name": "Function {{n}}",
+      "p": "Percentile of function {{n}}",
+      "column": "Adds the column {{column}}.",
+      "add": "Add function",
+      "remove": "Remove function {{n}}"
+    },
+    "combine": {
+      "mode": "Combine with",
+      "functions": "Functions",
+      "expressions": "Expressions",
+      "functionsHelp": "A function across all frames of a group, point by point.",
+      "expressionsHelp": "Expressions over the frames of a match, named by their inputs: a - b, a.mean / b.mean.",
+      "noMatch": "The input has no match yet: expressions name the inputs of a match."
+    },
+    "expression": {
+      "name": "Name of expression {{n}}",
+      "expression": "Expression {{n}}",
+      "unit": "Unit of expression {{n}}",
+      "help": "Inputs (a, b), their columns (a.mean) and attributes (b.run.id).",
+      "unitHelp": "Needed where the unit depends on parameters or derived attributes.",
+      "add": "Add expression",
+      "remove": "Remove expression {{n}}"
+    },
+    "match": {
+      "mode": "Key",
+      "except": "All attributes except",
+      "only": "Only the attributes",
+      "help": "The attributes that must be equal for frames to be partners; source never counts."
+    },
+    "axis": {
+      "unit": "Unit of {{role}}",
+      "unitHelp": "Converts the values to this unit; empty keeps them.",
+      "log": "Log scale for {{role}}",
+      "roles": {
+        "x": "x",
+        "y": "y",
+        "category": "category",
+        "value": "value"
+      }
+    },
+    "levels": {
+      "default": "Default (panel, color)",
+      "defaultPanel": "Default (panel)",
+      "panel,color": "Panel, then color",
+      "color,panel": "Color, then panel",
+      "panel": "Panel only",
+      "color": "Color only",
+      "none": "None",
+      "help": "What the group levels that reach the chart become, outermost first."
+    },
+    "variables": {
+      "title": "Variables",
+      "help": "Values a chart gets when it runs, e.g. a branch or a metric. Settings of nodes use them through their Variable switch.",
+      "add": "Add variable",
+      "name": "Name of variable {{n}}",
+      "nameInvalid": "Letters, digits, _ and - only.",
+      "nameTaken": "Another variable has this name.",
+      "type": "Type of {{name}}",
+      "list": "A list ({{name}})",
+      "optional": "Optional ({{name}})",
+      "default": "Default of {{name}}",
+      "remove": "Remove variable {{name}}"
+    },
+    "status": {
+      "valid": "The chart is valid.",
+      "invalid_one": "{{count}} problem: the chart can be saved but not run.",
+      "invalid_other": "{{count}} problems: the chart can be saved but not run.",
+      "notWellFormed_one": "{{count}} problem: the graph is not complete.",
+      "notWellFormed_other": "{{count}} problems: the graph is not complete.",
+      "failed": "The chart could not be checked."
+    },
+    "conflict": {
+      "title": "Someone else saved this chart in the meantime",
+      "text": "Your changes are still here. Save them as a new chart, or copy the spec and apply it to the latest revision.",
+      "saveAsNew": "Save as a new chart",
+      "openLatest": "Open the latest revision",
+      "copy": "Copy the spec as JSON"
+    },
+    "json": {
+      "action": "Edit as JSON",
+      "title": "Spec as JSON",
+      "help": "The graph as the server reads it (ADR 0022). Apply puts it into the editor; save there.",
+      "specHelp": "Chart spec",
+      "apply": "Apply",
+      "notChart": "This is not a chart: it needs nodes, each with an id and a known type.",
+      "duplicateId": "Two nodes have the id {{id}}. Give each node its own id."
+    },
+    "graph": {
+      "label": "Graph of the chart",
+      "failed": "The graph could not be drawn. Build the chart with the list of nodes and their forms.",
+      "nodeLabel_one": "{{type}} {{id}}, {{count}} problem",
+      "nodeLabel_other": "{{type}} {{id}}, {{count}} problems",
+      "nodeLabel_zero": "{{type}} {{id}}",
+      "nodeHelp": "Press Enter or Space to select the node and open its form. Use the arrow keys to move it and Delete to remove it.",
+      "moved": "Moved the node {{direction}}, now at x {{x}}, y {{y}}.",
+      "edgeHelp": "A connection; change it in the form of the node it leads to.",
+      "controls": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fitView": "Fit the graph",
+      "interactive": "Lock the graph",
+      "handle": "Connection point",
+      "resize": "Drag to resize the node; double-click to fit it to its content again"
+    },
+    "preview": {
+      "title": "Preview",
+      "select": "Select a node to see what it produces.",
+      "checkFailed": "The graph could not be checked, so it cannot be previewed.",
+      "notWellFormed": "Fix the problems of the graph to preview its nodes.",
+      "blocked": "Fix the problems of {{node}} and of the nodes it reads to preview it.",
+      "needsValues": "Enter values for the variables without a default to preview.",
+      "values": "Values for the preview",
+      "empty": "The node produces no frames.",
+      "groups_one": "{{count}} group",
+      "groups_other": "{{count}} groups",
+      "frames_one": "{{count}} frame",
+      "frames_other": "{{count}} frames",
+      "tree": "Groups and frames the node produces",
+      "frameName": "Frame {{n}}",
+      "shared_one": "Shared by the frame",
+      "shared_other": "Shared by all {{count}} frames",
+      "attributes": "Attributes",
+      "attributeCount_one": "{{count}} attribute",
+      "attributeCount_other": "{{count}} attributes",
+      "pointsTitle": "Points",
+      "pointCount_one": "{{count}} point",
+      "pointCount_other": "{{count}} points",
+      "loading": "Loading…",
+      "partFailed": "This part could not be loaded.",
+      "retry": "Try again",
+      "input": "from input {{input}}",
+      "points": "Points of frame {{n}}",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more",
+      "noKey": "(no key)",
+      "resize": "Resize the preview",
+      "collapse": "Hide the preview",
+      "expand": "Show the preview"
+    },
+    "inspectorLabel": "Settings",
+    "inspector": {
+      "collapse": "Collapse settings",
+      "expand": "Expand settings",
+      "open": "Open {{tab}}"
+    },
+    "tabs": {
+      "node": "Node",
+      "chart": "Chart",
+      "variables": "Variables"
+    },
+    "selectNode": "Select a node on the canvas or in the list of nodes to change its settings.",
+    "sections": {
+      "runs": "Runs",
+      "units": "Units",
+      "scope": "Scope",
+      "key": "Key",
+      "levels": "Levels",
+      "range": "Range",
+      "grid": "Grid",
+      "matching": "Matching",
+      "statistics": "Statistics",
+      "band": "Error band",
+      "marks": "Marks",
+      "comparison": "Comparison",
+      "layout": "Layout"
+    },
+    "node": {
+      "newInput": "New input",
+      "output": "Output",
+      "frames": {
+        "count_one": "{{count}} frame",
+        "count_other": "{{count}} frames",
+        "counting": "Counting…",
+        "noMetric": "No metric",
+        "failed": "Not counted",
+        "hint": "Frames this source provides: one per sample its run filter selects that has every measurement and series the metric reads."
+      },
+      "disconnect": "Disconnect the input of {{id}}",
+      "disconnectNamed": "Disconnect input {{name}} of {{id}}",
+      "rename": "Rename {{id}}",
+      "remove": "Remove",
+      "removeTitle": "Remove {{id}}?",
+      "removeText": "The node {{id}} is removed, and the nodes that read it lose that input. Nothing is saved until you save the chart.",
+      "notSet": "Not set",
+      "default": "Default",
+      "edit": "Edit {{setting}}",
+      "dialogTitle": "{{setting}} of {{id}}",
+      "variable": "${{name}}",
+      "functionsOf": "{{functions}} of {{column}}",
+      "except": "All except {{list}}",
+      "only": "Only {{list}}",
+      "log": "log",
+      "oneLevel": "Default (1)",
+      "setCount_one": "{{count}} setting set",
+      "setCount_other": "{{count}} settings set",
+      "sectionProblems": "Has problems"
+    }
+  },
+  "dashboards": {
+    "create": "New dashboard",
+    "createTitle": "New dashboard",
+    "createConfirm": "Create",
+    "search": "Search dashboards",
+    "empty": "There are no dashboards yet. Create one and place charts on it.",
+    "noMatch": "No dashboard matches the search.",
+    "loadFailed": "The dashboards could not be loaded: {{message}}",
+    "loadOneFailed": "The dashboard could not be loaded: {{message}}",
+    "refreshFailed": "The dashboard could not be refreshed: {{message}}",
+    "notFound": "There is no such dashboard. It may have been deleted.",
+    "titleLoading": "Dashboard",
+    "back": "Dashboards",
+    "count_one": "{{count}} dashboard",
+    "count_other": "{{count}} dashboards",
+    "duplicateNamed": "Duplicate {{title}}",
+    "deleteNamed": "Delete {{title}}",
+    "duplicateFailed": "The dashboard could not be duplicated: {{message}}",
+    "copyOf": "Copy of {{title}}",
+    "delete": {
+      "title": "Delete {{title}}?",
+      "text": "The dashboard and all its revisions are deleted. The charts it places stay."
+    },
+    "edit": "Edit",
+    "editTitle": "Edit {{title}}",
+    "details": "Title and description",
+    "titleRequired": "Enter a title.",
+    "charts": "Charts",
+    "noCharts": "This dashboard has no charts yet.",
+    "noChartsYet": "Add a chart to place it on the dashboard.",
+    "addChart": "Chart to add",
+    "addChartPlaceholder": "Pick a chart…",
+    "add": "Add",
+    "dragHelp": "Drag a chart by its title to move it, and by its lower right corner to resize it. The settings of the selected chart do the same with the keyboard.",
+    "changed": "Someone else saved this dashboard in the meantime. Cancel to see the latest revision, then make your changes again.",
+    "fixErrors": "Some settings are not complete. Fix the marked fields to save.",
+    "discardTitle": "Discard your changes?",
+    "discardText": "What you changed on this dashboard is lost.",
+    "discard": "Discard",
+    "problems": "Some charts do not get the values they need",
+    "chartNumber": "Chart {{id}}",
+    "chartGone": "Chart {{id}} no longer exists. Remove it from the dashboard.",
+    "chartFailed": "The chart could not be loaded: {{message}}",
+    "variables": {
+      "none": "The dashboard has no variables. Add one to pass the same value to several charts.",
+      "legend": "Variable {{name}}",
+      "name": "Name",
+      "type": "Type",
+      "list": "List",
+      "hasDefault": "Default",
+      "default": "Default value",
+      "add": "Add variable",
+      "remove": "Remove variable {{name}}",
+      "duplicate": "Another variable has this name.",
+      "invalidName": "Use letters, digits, _ and - only."
+    },
+    "placement": {
+      "title": "Settings of {{title}}",
+      "none": "Select a chart to change its place and the values it gets.",
+      "select": "Settings of {{title}}",
+      "remove": "Remove from the dashboard",
+      "removeNamed": "Remove {{title}} from the dashboard",
+      "layout": "Place on the grid",
+      "x": "Column",
+      "y": "Row",
+      "w": "Width",
+      "h": "Height",
+      "noVariables": "The chart has no variables.",
+      "valueOf": "Value of {{name}}",
+      "sameName": "The dashboard variable of the same name",
+      "chartDefault": "The chart's default",
+      "noValue": "None (the chart needs one)",
+      "leftOut": "None (optional: left out)",
+      "fromVariable": "Dashboard variable {{name}}",
+      "fixed": "A fixed value",
+      "hasErrors": "Some values of this chart do not fit. Select it to fix them.",
+      "missingVariable": "Dashboard variable {{name}} (the dashboard has none of that name)"
+    }
+  },
+  "variables": {
+    "title": "Variables",
+    "label": "Variables of {{title}}",
+    "apply": "Apply",
+    "reset": "Reset to defaults",
+    "listOf": "A list of: {{type}}. Press Enter after each value.",
+    "type": {
+      "text": "Text",
+      "number": "Number",
+      "boolean": "Yes or no",
+      "time": "Date and time",
+      "metric": "Metric expression, e.g. load_time or derived.fps_p95",
+      "attribute": "Attribute or column, e.g. device.name",
+      "run_filter": "Run filter"
+    },
+    "typeName": {
+      "text": "text",
+      "number": "number",
+      "boolean": "yes or no",
+      "time": "time",
+      "metric": "metric",
+      "attribute": "attribute",
+      "run_filter": "run filter"
+    },
+    "filterEmpty": "No condition: every run.",
+    "clearFilter": "Clear",
+    "filterListHelp": "One run filter per line, as JSON.",
+    "addField": "Add a condition",
+    "addFieldPlaceholder": "Choose a field…",
+    "removeField": "Remove the condition on {{field}}",
+    "filterFields": {
+      "run_id": "Run IDs",
+      "suite": "Suite",
+      "sut_commit": "Commit",
+      "sut_branch": "Branch",
+      "sut_tag": "SUT tag",
+      "sut_build_config": "Build configuration",
+      "started_after": "Started after",
+      "started_before": "Started before",
+      "started_within_days": "Started within days",
+      "latest_runs": "Latest runs",
+      "since_tag": "Since the run tagged",
+      "since_sut_tag": "Since the SUT tag",
+      "status": "Status",
+      "triggered_by": "Triggered by",
+      "shared_environment_id": "Shared environment",
+      "client_device": "Client device",
+      "scenario": "Scenario",
+      "asset": "Asset",
+      "param": "Parameters (name=value)",
+      "metric": "Metric",
+      "tag": "Tags",
+      "validity": "Validity"
+    },
+    "errors": {
+      "number": "\"{{value}}\" is not a number.",
+      "boolean": "\"{{value}}\" is not true or false.",
+      "time": "\"{{value}}\" is not a date and time.",
+      "empty": "Enter a value.",
+      "json": "This is not a run filter as JSON.",
+      "field": "A run filter has no field {{field}}.",
+      "integer": "\"{{value}}\" is not a whole number that fits.",
+      "option": "\"{{value}}\" is not one of the allowed values.",
+      "uuid": "\"{{value}}\" is not a run ID.",
+      "param": "\"{{value}}\" is not name=value.",
+      "inField": "{{field}}: {{message}}"
+    }
+  },
+  "history": {
+    "action": "History",
+    "title": "History of {{name}}",
+    "revisions": "Revisions",
+    "revision": "Revision {{revision}}",
+    "current": "current",
+    "loadFailed": "The history could not be loaded: {{message}}",
+    "restoreRevision": "Restore revision {{revision}}",
+    "confirm": "Save revision {{revision}} again as revision {{next}}? The revisions in between stay in the history.",
+    "restore": "Restore",
+    "changed": "Someone else saved a new revision in the meantime. The history now shows it; restore again to save from the latest one.",
+    "chartGone": "This revision places a chart that has been deleted since, so it cannot be restored: {{message}}"
+  },
+  "metricUses": {
+    "charts": "Charts:",
+    "dashboards": "Dashboards:",
+    "renamed": "These get a new revision with the new name.",
+    "blocked": "It cannot be deleted while saved charts or dashboards use it. Change them first."
   }
 }

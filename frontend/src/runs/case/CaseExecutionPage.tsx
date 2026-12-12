@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useLocation, useParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import {
   type AttachmentMeta,
   type CaseExecutionDetail,
@@ -11,6 +11,7 @@ import {
 import { AttachmentPreview } from '../../attachments/AttachmentPreview'
 import { useAttachmentPreview } from '../../attachments/useAttachmentPreview'
 import { CaseDerivedMetrics } from '../../derived/CaseDerivedMetrics'
+import { HelpLink } from '../../help/HelpLink'
 import { EmptyState } from '../../pages/EmptyState'
 import { ErrorAlert } from '../../pages/ErrorAlert'
 import { PageHeader } from '../../pages/PageHeader'
@@ -98,6 +99,12 @@ export function CaseExecutionPage() {
           device: ce.client_device.resolved_name,
         })}
         before={back}
+        actions={
+          <HelpLink
+            topic="caseExecution"
+            subject={t('caseExecution.titleLoading')}
+          />
+        }
       />
       {/* A failed refetch keeps the last data on screen, with the error. */}
       {caseExecution.isError && (
@@ -146,6 +153,14 @@ function CaseExecutionView({
     [run?.attachments, ce.id],
   )
   const preview = useAttachmentPreview(attachments)
+  const navigate = useNavigate()
+  const { previewHref } = preview
+  // As a click on the file's name in the list: the back button closes it.
+  const openAttachment = useCallback(
+    (attachment: AttachmentMeta) =>
+      navigate(previewHref(attachment.id), { state: { preview: true } }),
+    [navigate, previewHref],
+  )
   const repetitions = useMemo(
     () => new Map(ce.samples.map((s) => [s.id, s.repetition])),
     [ce.samples],
@@ -222,7 +237,12 @@ function CaseExecutionView({
           </div>
         )}
         <div className="tr-case-wide">
-          <SampleSeries runId={ce.run_id} samples={ce.samples} />
+          <SampleSeries
+            runId={ce.run_id}
+            samples={ce.samples}
+            attachments={attachments}
+            openAttachment={openAttachment}
+          />
         </div>
       </div>
       <AttachmentPreview

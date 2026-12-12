@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "variables": [
+    {"name": "filter", "type": "run_filter", "default": {}},
+    {"name": "metric", "type": "metric"},
+    {"name": "unit", "type": "text", "optional": true},
+    {"name": "include_warmup", "type": "boolean", "default": false},
+    {"name": "x", "type": "attribute", "default": "run.started_at"},
+    {"name": "reference_run", "type": "text", "list": true, "default": []},
+    {"name": "confidence", "type": "number", "default": 0.95},
+    {"name": "y", "type": "attribute", "default": "a.mean"},
+    {"name": "low", "type": "attribute", "default": "a.ci_low"},
+    {"name": "high", "type": "attribute", "default": "a.ci_high"}
+  ],
+  "nodes": [
+    {"id": "runs", "type": "source", "metric": {"var": "metric"},
+     "filter": {"var": "filter"}, "unit": {"var": "unit"},
+     "include_warmup": {"var": "include_warmup"}},
+    {"id": "lines", "type": "group", "input": "runs", "by": ["case", "device.name"]},
+    {"id": "per_run", "type": "group", "input": "lines", "by": ["run.id"]},
+    {"id": "samples", "type": "concatenate", "input": "per_run"},
+    {"id": "in_time", "type": "sort", "input": "samples",
+     "by": [{"key": "run.started_at"}, {"key": "run.id"}]},
+    {"id": "stats", "type": "reduce", "input": "in_time",
+     "functions": ["mean", "median", "stddev", "min", "max",
+                   {"function": "percentile", "p": 5}, {"function": "percentile", "p": 25},
+                   {"function": "percentile", "p": 75}, {"function": "percentile", "p": 95},
+                   "ci_low", "ci_high"],
+     "confidence": {"var": "confidence"}},
+    {"id": "reference", "type": "filter", "input": "runs",
+     "conditions": [{"attribute": "run.id", "op": "in", "value": {"var": "reference_run"}}]},
+    {"id": "ref_lines", "type": "group", "input": "reference", "by": ["case", "device.name"]},
+    {"id": "ref_latest", "type": "select_latest", "input": "ref_lines"},
+    {"id": "ref_per_run", "type": "group", "input": "ref_latest", "by": ["run.id"]},
+    {"id": "ref_samples", "type": "concatenate", "input": "ref_per_run"},
+    {"id": "ref_stats", "type": "reduce", "input": "ref_samples", "functions": ["mean"]},
+    {"id": "pairs", "type": "match", "inputs": {"a": "stats", "b": "ref_stats"},
+     "except": ["run", "sample", "device.details"], "unmatched": "keep"},
+    {"id": "relative", "type": "combine", "input": "pairs",
+     "expressions": [
+       {"name": "relative", "expression": "a.mean / b.mean", "unit": ""},
+       {"name": "relative_low", "expression": "a.ci_low / b.mean", "unit": ""},
+       {"name": "relative_high", "expression": "a.ci_high / b.mean", "unit": ""}
+     ]},
+    {"id": "chart", "type": "line", "input": "relative",
+     "x": {"var": "x"}, "y": {"var": "y"}, "low": {"var": "low"}, "high": {"var": "high"},
+     "marks": ["sut.id", "environment.id", "device.details"], "annotations": true}
+  ]
+}

@@ -31,7 +31,7 @@ k get nodes >/dev/null || { echo "Kubernetes context $context is not reachable" 
 log "Building images"
 docker build --tag track-record-db:local "$root/db"
 docker build --file "$root/backend/Dockerfile" --tag track-record-server:local "$root"
-docker build --tag track-record-frontend:local "$root/frontend"
+docker build --file "$root/frontend/Dockerfile" --tag track-record-frontend:local "$root"
 
 log "Starting the in-cluster registry"
 k apply -f "$here/registry.yaml"

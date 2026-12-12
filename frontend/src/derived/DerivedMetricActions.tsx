@@ -12,6 +12,8 @@ import {
   derivedUsers,
   type SetDerivedView,
 } from './derivedModel'
+import { hasSavedUses } from '../metrics/metricModel'
+import { SavedUses } from '../metrics/SavedUses'
 import { useDeleteDerivedMetric, useRenameDerivedMetric } from './queries'
 import './derived.css'
 
@@ -43,6 +45,10 @@ function RenameAction({ metric, metrics, view, setView }: Props) {
     () => derivedUsers(metrics, metric.name),
     [metrics, metric.name],
   )
+  const saved = {
+    charts: metric.used_by_charts,
+    dashboards: metric.used_by_dashboards,
+  }
 
   const trimmed = newName.trim()
   const error =
@@ -115,6 +121,12 @@ function RenameAction({ metric, metrics, view, setView }: Props) {
             {code(users.join(', '))}
           </p>
         )}
+        {hasSavedUses(saved) && (
+          <p className="ui-text">
+            {t('metricUses.renamed')}
+            <SavedUses {...saved} />
+          </p>
+        )}
         <Alert tone="warning">
           {t('derived.rename.views')} {code(derivedReference(metric.name))}
         </Alert>
@@ -131,6 +143,10 @@ function DeleteAction({ metric, metrics, view, setView }: Props) {
     () => derivedUsers(metrics, metric.name),
     [metrics, metric.name],
   )
+  const saved = {
+    charts: metric.used_by_charts,
+    dashboards: metric.used_by_dashboards,
+  }
 
   return (
     <>
@@ -147,7 +163,7 @@ function DeleteAction({ metric, metrics, view, setView }: Props) {
         title={t('derived.delete.title', { name: metric.name })}
         confirmLabel={t('derived.delete.confirm')}
         destructive
-        canConfirm={users.length === 0}
+        canConfirm={users.length === 0 && !hasSavedUses(saved)}
         pending={remove.isPending}
         error={remove.error}
         onClose={() => setOpen(false)}
@@ -173,6 +189,11 @@ function DeleteAction({ metric, metrics, view, setView }: Props) {
           <Alert tone="info">
             {t('derived.delete.inUse', { count: users.length })}{' '}
             {code(users.join(', '))}
+          </Alert>
+        ) : hasSavedUses(saved) ? (
+          <Alert tone="info">
+            {t('metricUses.blocked')}
+            <SavedUses {...saved} />
           </Alert>
         ) : (
           <p className="ui-text">{t('derived.delete.text')}</p>

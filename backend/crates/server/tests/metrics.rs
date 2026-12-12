@@ -83,6 +83,76 @@ async fn uploads_create_metrics_but_never_change_them() {
 }
 
 #[tokio::test]
+async fn metrics_say_whether_their_unit_converts() {
+    let app = app!();
+    let write = app.as_scope(TokenScope::Write).await;
+    let mut metrics = common::metrics();
+    for (name, unit) in [
+        ("rate", "kB/ms"),
+        ("area_time", "B*s"),
+        ("ratio", ""),
+        ("triangles", "triangles"),
+        ("triangle_rate", "triangles/s"),
+    ] {
+        metrics[name] = json!({"unit": unit, "value_type": "float",
+                               "direction": "higher_is_better"});
+    }
+    let (status, out) = upload(&write, &app, metrics).await;
+    assert_eq!(status, StatusCode::CREATED, "{out}");
+
+    // Units built from catalogue units convert like their parts; a custom
+    // unit in them makes them custom (FR-13a).
+    for (name, custom, quantity) in [
+        ("load_time", false, json!("time")),
+        ("rate", false, json!("data rate")),
+        ("area_time", false, Value::Null),
+        ("ratio", false, json!("ratio")),
+        ("triangles", true, Value::Null),
+        ("triangle_rate", true, Value::Null),
+    ] {
+        let m = metric(&write, &app, name).await;
+        assert_eq!(
+            (&m["unit_custom"], &m["unit_quantity"]),
+            (&json!(custom), &quantity),
+            "{name}: {m}"
+        );
+    }
+
+    // Derived metrics say the same of their units.
+    let ui = app.ui_client();
+    for (name, expression, unit, custom, quantity) in [
+        (
+            "squared",
+            "load_time * load_time",
+            "s^2",
+            false,
+            Value::Null,
+        ),
+        (
+            "per_triangle",
+            "load_time / triangles",
+            "s/triangles",
+            true,
+            Value::Null,
+        ),
+        ("rate_mb", "rate", "MB/s", false, json!("data rate")),
+    ] {
+        let (status, out) = ui
+            .put(
+                &app.u(&format!("/derived-metrics/{name}")),
+                &json!({"expression": expression, "unit": unit}),
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED, "{out}");
+        assert_eq!(
+            (&out["unit_custom"], &out["unit_quantity"]),
+            (&json!(custom), &quantity),
+            "{name}: {out}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn metrics_are_changed_in_the_ui() {
     let app = app!();
     let write = app.as_scope(TokenScope::Write).await;

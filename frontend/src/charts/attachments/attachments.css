@@ -1,0 +1,26 @@
+/* Attachments on charts (ADR 0030): the card of a marker under the mouse. */
+.tr-chart-attachment-card {
+  position: absolute;
+  z-index: 2;
+  /* Beside the marker, at the top of the chart (AttachmentMarkerCard). */
+  top: var(--space-2);
+  width: 220px;
+  max-height: calc(100% - 2 * var(--space-2));
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: var(--space-2);
+  border: 1px solid var(--border-200);
+  border-radius: var(--radius-md);
+  background: var(--bg-300);
+  box-shadow: var(--shadow-popover);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.tr-chart-attachment-icon { color: var(--text-secondary); }
+.tr-chart-attachment-name { font-weight: 600; overflow-wrap: anywhere; }
+.tr-chart-attachment-metadata { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+/* The mouse is on the marker: the file is what it points at, not the
+   values of the lines there (the tooltip of the axis, EChart.tsx). */
+.tr-chart-frame:has(> .tr-chart-attachment-card) .tr-chart-tooltip { visibility: hidden !important; transition: none !important; }

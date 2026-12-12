@@ -88,3 +88,23 @@ async fn committed_openapi_documents_are_current() {
         );
     }
 }
+
+/// Every schema the OpenAPI documents refer to is in them, so clients can
+/// be generated from each document alone.
+#[tokio::test]
+async fn openapi_documents_resolve_every_schema() {
+    for which in ["machine", "ui"] {
+        let text = track_record_server::openapi_json(which).unwrap();
+        let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let schemas = doc["components"]["schemas"].as_object().unwrap();
+        let prefix = "\"#/components/schemas/";
+        for (at, _) in text.match_indices(prefix) {
+            let rest = &text[at + prefix.len()..];
+            let name = &rest[..rest.find('"').unwrap()];
+            assert!(
+                schemas.contains_key(name),
+                "{which}: {name} is referred to but not defined"
+            );
+        }
+    }
+}

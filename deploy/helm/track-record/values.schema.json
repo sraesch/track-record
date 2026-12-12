@@ -330,6 +330,12 @@
                 "integer"
               ]
             },
+            "chartMaxPoints": {
+              "type": [
+                "string",
+                "integer"
+              ]
+            },
             "mcpAllowedHosts": {
               "type": "array",
               "items": {

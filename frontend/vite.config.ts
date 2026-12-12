@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
+import { searchForWorkspaceRoot } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 // The Graphite design system is vendored in graphite/ (ADR 0019) and
@@ -52,12 +53,26 @@ export default defineConfig({
             { name: 'markdown', test: markdownPackages },
             // ECharts is loaded with the first chart (ADR 0015).
             { name: 'charts', test: /node_modules[\\/](echarts|zrender)[\\/]/ },
+            // The grid of dashboards is loaded with the first dashboard
+            // (ADR 0023).
+            {
+              name: 'grid',
+              test: /node_modules[\\/](react-grid-layout|react-draggable|react-resizable|fast-equals|resize-observer-polyfill)[\\/]/,
+            },
+            // React Flow is loaded with the first graph of the chart
+            // editor (ADR 0024).
+            {
+              name: 'graph',
+              test: /node_modules[\\/](@xyflow|d3-[a-z]+|zustand|classcat|react-compiler-runtime)[\\/]/,
+            },
             // CodeMirror is loaded with the first expression editor
             // (ADR 0016).
             {
               name: 'editor',
               test: /node_modules[\\/](@codemirror|@lezer|style-mod|crelt|w3c-keyname)[\\/]/,
             },
+            // The search of the help is loaded with the help (ADR 0025).
+            { name: 'help', test: /node_modules[\\/]minisearch[\\/]/ },
             { name: 'vendor', test: /node_modules[\\/]/ },
           ],
         },
@@ -65,6 +80,14 @@ export default defineConfig({
     },
   },
   server: {
+    // The help shows the REST API documentation from docs/rest/ (ADR 0025),
+    // outside the app's folder, which Vite serves only when allowed.
+    fs: {
+      allow: [
+        searchForWorkspaceRoot(process.cwd()),
+        fileURLToPath(new URL('../docs/rest', import.meta.url)),
+      ],
+    },
     proxy: {
       '/ui/api': { target: uiApiTarget, changeOrigin: true },
     },

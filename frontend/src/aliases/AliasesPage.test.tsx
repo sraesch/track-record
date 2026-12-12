@@ -157,6 +157,14 @@ describe('Aliases page', () => {
     expect(await screen.findByText(/No aliases yet/)).toBeInTheDocument()
   })
 
+  it('links to the help on aliases', async () => {
+    setup({ '/ui/api/v1/aliases': () => [] })
+    renderApp('/aliases')
+    expect(
+      await screen.findByRole('link', { name: 'Help: Aliases' }),
+    ).toHaveAttribute('href', '/help/aliases')
+  })
+
   it('marks sources that are not in the results', async () => {
     setup({
       '/ui/api/v1/aliases': () => [alias(1, 'client_device', 'pixl8', 'x')],

@@ -1,0 +1,13 @@
+# Build context is the repository root; send only what the build needs.
+*
+!frontend
+frontend/**/node_modules
+frontend/.vite
+frontend/dist
+frontend/*.log
+frontend/test.sh
+frontend/README.md
+frontend/Dockerfile
+frontend/Dockerfile.dockerignore
+# The help shows the REST API documentation (ADR 0025).
+!docs/rest

@@ -20,7 +20,12 @@ const metric = (
   created_at: '2026-10-01T08:00:00Z',
   updated_at: '2026-11-01T08:00:00Z',
   has_results: true,
+  has_measurements: true,
+  series_x_units: [],
   used_by: [],
+  used_by_charts: [],
+  used_by_dashboards: [],
+  unit_custom: false,
   ...fields,
 })
 
@@ -32,6 +37,7 @@ const metrics: Metric[] = [
   metric(2, 'fps', { unit: 'fps', direction: 'higher_is_better' }),
   metric(3, 'triangles', {
     unit: 'tris',
+    unit_custom: true,
     value_type: 'integer',
     description: 'Triangles drawn per frame.',
     has_results: false,
@@ -91,6 +97,35 @@ describe('Metrics page', () => {
     const rows = await bodyRows()
     expect(await within(rows[2]!).findByText('Custom')).toBeInTheDocument()
     expect(within(rows[1]!).queryByText('Custom')).not.toBeInTheDocument()
+  })
+
+  it('marks no unit made of catalogue units as custom', async () => {
+    setup({
+      '/ui/api/v1/metrics': () => [
+        metric(1, 'rate', { unit: 'kB/ms', unit_quantity: 'data rate' }),
+        metric(2, 'tri_rate', { unit: 'tris/s', unit_custom: true }),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/metrics')
+    const rows = await bodyRows()
+    expect(await within(rows[1]!).findByText('Custom')).toBeInTheDocument()
+    expect(within(rows[0]!).queryByText('Custom')).not.toBeInTheDocument()
+
+    // The catalogue tab lists them apart: kB/ms converts like its parts.
+    await user.click(screen.getByRole('tab', { name: 'Unit catalogue' }))
+    const combined = await screen.findByRole('table', {
+      name: 'Combined units',
+    })
+    const row = within(combined).getAllByRole('row')[1]!
+    expect(within(row).getByText('kB/ms')).toBeInTheDocument()
+    expect(within(row).getByText('Data rate')).toBeInTheDocument()
+    expect(
+      within(row).getByRole('link', { name: 'Show metric rate' }),
+    ).toBeInTheDocument()
+    const custom = screen.getByRole('table', { name: 'Custom units' })
+    expect(within(custom).getByText('tris/s')).toBeInTheDocument()
+    expect(within(custom).queryByText('kB/ms')).not.toBeInTheDocument()
   })
 
   it('changes the definition of a metric', async () => {
@@ -230,6 +265,45 @@ describe('Metrics page', () => {
     expect(requests.map((r) => r.method)).toEqual(['DELETE'])
   })
 
+  it('names the charts and dashboards that keep a metric from being deleted', async () => {
+    setup({
+      '/ui/api/v1/metrics': () => [
+        metric(4, 'frames', {
+          has_results: false,
+          used_by_charts: [{ id: 12, title: 'Frame budget' }],
+          used_by_dashboards: [{ id: 3, title: 'Release' }],
+        }),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp('/metrics')
+    await table()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Delete metric frames' }),
+    )
+    const blocked = within(await dialog('Delete frames?'))
+    expect(blocked.getByText(/saved charts or dashboards use it/)).toBeVisible()
+    expect(blocked.getByRole('link', { name: 'Frame budget' })).toHaveAttribute(
+      'href',
+      '/charts/12',
+    )
+    expect(blocked.getByRole('link', { name: 'Release' })).toBeVisible()
+    expect(blocked.getByRole('button', { name: 'Delete' })).toBeDisabled()
+    await user.click(blocked.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+
+    // A rename says which of them get a new revision.
+    await user.click(
+      screen.getByRole('button', { name: 'Rename metric frames' }),
+    )
+    const rename = within(await dialog('Rename frames'))
+    expect(rename.getByText(/get a new revision/)).toBeVisible()
+    expect(rename.getByRole('link', { name: 'Frame budget' })).toBeVisible()
+  })
+
   it('links a metric to the runs that measured it', async () => {
     setup()
     renderApp('/metrics')
@@ -237,6 +311,19 @@ describe('Metrics page', () => {
     expect(
       screen.getByRole('link', { name: 'Runs with metric load_time' }),
     ).toHaveAttribute('href', '/runs?metric=load_time')
+  })
+
+  it('links to the help of the tab in view', async () => {
+    setup()
+    const user = userEvent.setup()
+    renderApp('/metrics')
+    expect(
+      await screen.findByRole('link', { name: 'Help: Metrics' }),
+    ).toHaveAttribute('href', '/help/metrics')
+    await user.click(screen.getByRole('tab', { name: 'Unit catalogue' }))
+    expect(
+      await screen.findByRole('link', { name: 'Help: Unit catalogue' }),
+    ).toHaveAttribute('href', '/help/metrics#the-unit-catalogue')
   })
 
   it('searches through the URL', async () => {

@@ -13,6 +13,7 @@ import {
 } from '../ui'
 import { AttachmentView } from './AttachmentView'
 import { attachmentContentUrl, attachmentKind, mediaType } from './kind'
+import { metadataEntries } from './metadata'
 import './attachments.css'
 
 type Props = {
@@ -71,6 +72,13 @@ export function AttachmentPreview({ attachment, onClose }: Props) {
               size: formatBytes(attachment.size_bytes),
             })}
           </p>
+          {metadataEntries(attachment.metadata, t).length > 0 && (
+            <p className="ui-text small ui-secondary tr-attachments-metadata">
+              {metadataEntries(attachment.metadata, t)
+                .map((e) => t('attachments.metadataEntry', e))
+                .join(t('attachments.metadataSeparator'))}
+            </p>
+          )}
           <AttachmentView attachment={attachment} fit="dialog" />
         </>
       )}

@@ -34,6 +34,8 @@ RUN set -eu; \
     fi
 WORKDIR /src
 COPY db/migrations db/migrations
+# The MCP tool get_chart_spec_reference returns it (include_str!).
+COPY docs/rest/chart-spec.md docs/rest/chart-spec.md
 COPY backend backend
 RUN cd backend \
     && target=$(cat /rust-target) \

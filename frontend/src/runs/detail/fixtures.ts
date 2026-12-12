@@ -58,6 +58,7 @@ export function runDetail(overrides: Partial<RunDetail> = {}): RunDetail {
         size_bytes: 1536,
         sha256: 'ab',
         created_at: '2026-11-20T03:44:00Z',
+        metadata: {},
       },
       {
         id: 'f2',
@@ -68,6 +69,7 @@ export function runDetail(overrides: Partial<RunDetail> = {}): RunDetail {
         content_type: 'image/png',
         size_bytes: 2_400_000,
         sha256: 'cd',
+        metadata: {},
         created_at: '2026-11-20T03:20:00Z',
       },
     ],
@@ -150,6 +152,7 @@ export function sample(
         x_dimension: 'time',
         x_unit: 's',
         point_count: 161,
+        attachments: [],
       },
     ],
     ...overrides,

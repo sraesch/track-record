@@ -13,7 +13,8 @@
 use std::fmt;
 
 /// How values between points are obtained (FR-17).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Interp {
     /// Straight line between neighbouring points; no value outside the
     /// series.
@@ -381,50 +382,40 @@ pub fn grid(from: f64, to: f64, points: usize) -> Vec<f64> {
     match points {
         0 => vec![],
         1 => vec![from],
-        _ => (0..points)
-            .map(|i| from + (to - from) * i as f64 / (points - 1) as f64)
-            .collect(),
-    }
-}
-
-/// The x range covered by any of the series, or `None` if all are empty.
-pub fn extent<'a>(series: impl IntoIterator<Item = &'a Series>) -> Option<(f64, f64)> {
-    series
-        .into_iter()
-        .filter_map(|s| Some((*s.x.first()?, *s.x.last()?)))
-        .reduce(|(a, b), (c, d)| (a.min(c), b.max(d)))
-}
-
-/// Aggregate of several resampled series on one grid: per grid point the
-/// number of series with a value and the requested percentiles.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Band {
-    pub n: Vec<usize>,
-    /// One vector per requested percentile, each with one value per grid
-    /// point.
-    pub percentiles: Vec<Vec<Option<f64>>>,
-}
-
-/// Aggregates resampled series across samples (FR-19), e.g. the median
-/// series with a percentile band.
-pub fn aggregate_across(rows: &[Vec<Option<f64>>], percentiles: &[f64]) -> Band {
-    let len = rows.iter().map(Vec::len).max().unwrap_or(0);
-    let mut band = Band {
-        n: Vec::with_capacity(len),
-        percentiles: vec![Vec::with_capacity(len); percentiles.len()],
-    };
-    let mut column = Vec::with_capacity(rows.len());
-    for i in 0..len {
-        column.clear();
-        column.extend(rows.iter().filter_map(|r| r.get(i).copied().flatten()));
-        column.retain(|v| v.is_finite());
-        column.sort_by(f64::total_cmp);
-        band.n.push(column.len());
-        for (k, p) in percentiles.iter().enumerate() {
-            band.percentiles[k].push(crate::stats::percentile_sorted(&column, *p));
+        _ if from == to => vec![from; points],
+        _ => {
+            let (lo, hi) = (from.min(to), from.max(to));
+            let last = (points - 1) as f64;
+            // `to - from` can overflow; then work on the halves, which
+            // only loses precision below the smallest normal numbers.
+            let s = if (to - from).is_finite() { 1.0 } else { 0.5 };
+            let (a, d) = (from * s, to * s - from * s);
+            // `d * i / last` makes every interior point that is exactly
+            // representable exact (a step at 29 on 0..100 stays at 29);
+            // where `d * last` overflows, `d * (i / last)` instead. One
+            // formula for the whole grid, and every step of it rounds
+            // monotonically, so the grid never runs backward.
+            let product = (d * last).is_finite();
+            (0..points)
+                .map(|i| {
+                    // The ends exactly, and never beyond them.
+                    if i == 0 {
+                        return from;
+                    }
+                    if i == points - 1 {
+                        return to;
+                    }
+                    let i = i as f64;
+                    let step = if product {
+                        d * i / last
+                    } else {
+                        d * (i / last)
+                    };
+                    ((a + step) / s).clamp(lo, hi)
+                })
+                .collect()
         }
     }
-    band
 }
 
 #[cfg(test)]
@@ -539,21 +530,45 @@ mod tests {
     }
 
     #[test]
-    fn resample_and_aggregate() {
-        let a = s(&[(0.0, 0.0), (2.0, 2.0)]);
+    fn grid_and_resample() {
         let b = s(&[(0.0, 2.0), (1.0, 4.0)]);
+        // The ends are exact, also where rounding would miss them.
+        let g = grid(0.2, 1.0, 4);
+        assert_eq!((g[0], g[3]), (0.2, 1.0));
+        assert!(g[1] > 0.2 && g[2] < 1.0 && g[1] < g[2]);
+        let g = grid(0.0, 1e308, 3);
+        assert!(g.iter().all(|x| x.is_finite()) && g[2] == 1e308);
+        assert!(grid(100.0, 100.0, 200).iter().all(|x| *x == 100.0));
+        let g = grid(-1e308, 1e308, 3);
+        assert_eq!(g, [-1e308, 0.0, 1e308]);
+        // Representable interior points are exact: a step at 29 stays there.
+        let g = grid(0.0, 100.0, 101);
+        assert!(g.iter().enumerate().all(|(i, x)| *x == i as f64));
+        let step = s(&[(0.0, 0.0), (29.0, 1.0), (100.0, 1.0)]);
+        assert_eq!(step.resample(&g, Interp::Step)[29], Some(1.0));
+        // The grid never runs backward, also on a range of a few ulps and
+        // where the width or its multiples overflow.
+        for (from, to, n) in [
+            (10.0, 10.000000000000002, 8),
+            (0.1, 0.7, 1000),
+            (-f64::MAX, f64::MAX, 1001),
+            (0.0, f64::MAX, 100_000),
+            (1.0, 0.0, 7),
+        ] {
+            let g = grid(from, to, n);
+            assert_eq!((g[0], g[n - 1]), (from, to));
+            let sign = if to >= from { 1.0 } else { -1.0 };
+            assert!(
+                g.windows(2).all(|w| sign * (w[1] - w[0]) >= 0.0),
+                "{from}..{to} ({n}): {g:?}"
+            );
+        }
         let g = grid(0.0, 2.0, 3);
         assert_eq!(g, vec![0.0, 1.0, 2.0]);
-        let rows = vec![
-            a.resample(&g, Interp::Linear),
+        assert_eq!(
             b.resample(&g, Interp::Linear),
-        ];
-        assert_eq!(rows[1], vec![Some(2.0), Some(4.0), None]);
-        let band = aggregate_across(&rows, &[50.0, 100.0]);
-        assert_eq!(band.n, vec![2, 2, 1]);
-        assert_eq!(band.percentiles[0], vec![Some(1.0), Some(2.5), Some(2.0)]);
-        assert_eq!(band.percentiles[1], vec![Some(2.0), Some(4.0), Some(2.0)]);
-        assert_eq!(extent([&a, &b, &Series::default()]), Some((0.0, 2.0)));
+            vec![Some(2.0), Some(4.0), None]
+        );
     }
 
     #[test]

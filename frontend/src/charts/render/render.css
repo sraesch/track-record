@@ -1,0 +1,31 @@
+/* Charts of a chart run: panels, tables and single values (ADR 0022). */
+
+/* Panels: one small chart per group, side by side where there is room. */
+.tr-charts-panels { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.tr-charts-panels-many { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); }
+.tr-charts-panel { margin: 0; min-width: 0; }
+.tr-charts-panel > figcaption { margin-bottom: var(--space-1); overflow-wrap: anywhere; }
+.tr-charts-note { margin: var(--space-1) 0 0; color: var(--text-secondary); }
+
+/* Table */
+.tr-charts-tables { display: grid; gap: var(--space-4); }
+.g-table th.tr-charts-head { height: auto; padding-top: 4px; padding-bottom: 4px; vertical-align: bottom; }
+.tr-charts-head > span { display: block; white-space: nowrap; }
+.tr-charts-unit { font-weight: 400; color: var(--text-muted); }
+.tr-charts-no-value { color: var(--text-secondary); font-style: italic; }
+.tr-charts-differs { display: inline-flex; align-items: center; gap: 4px; color: var(--warning); }
+
+/* Single values */
+.tr-charts-tiles { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.tr-charts-tile { padding: var(--space-3) var(--space-4); min-width: 0; }
+.tr-charts-tile-name { color: var(--text-secondary); overflow-wrap: anywhere; }
+.tr-charts-tile-value { font: 600 28px/36px var(--font-sans); overflow-wrap: anywhere; }
+.tr-charts-tile-compare { color: var(--text-secondary); }
+.tr-charts-differs-mark { display: inline-flex; }
+.tr-charts-differs-mark:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-radius: var(--radius-xs); }
+
+
+/* Annotations under a line (FR-18) */
+.tr-charts-annotations > ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); }
+.tr-charts-annotation-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-charts-attachment { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }

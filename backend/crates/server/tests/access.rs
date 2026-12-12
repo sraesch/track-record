@@ -1,5 +1,6 @@
 //! Access control (NFR-2): token scopes on the machine port, UI-only
-//! endpoints unreachable with any token.
+//! endpoints unreachable with any token, invalidation and deletion of runs
+//! only with scope `delete` (ADR 0029).
 
 mod common;
 
@@ -52,15 +53,16 @@ async fn scopes_limit_what_a_token_can_do() {
     let read = app.as_scope(TokenScope::Read).await;
     let annotate = app.as_scope(TokenScope::Annotate).await;
     let write = app.as_scope(TokenScope::Write).await;
+    let delete = app.as_scope(TokenScope::Delete).await;
 
     // Everyone can read.
-    for api in [&read, &annotate, &write] {
+    for api in [&read, &annotate, &write, &delete] {
         assert_eq!(api.get(&app.m("/runs")).await.0, StatusCode::OK);
     }
 
     // Only write can ingest.
     let body = run_body("2026-11-20T22:00:00Z");
-    for api in [&read, &annotate] {
+    for api in [&read, &annotate, &delete] {
         let (status, problem) = api
             .put(&app.m(&format!("/runs/{}", Uuid::new_v4())), &body)
             .await;
@@ -73,6 +75,7 @@ async fn scopes_limit_what_a_token_can_do() {
     let tag_url = app.m(&format!("/runs/{run_id}/tags/regression"));
     assert_eq!(read.put_empty(&tag_url).await.0, StatusCode::FORBIDDEN);
     assert_eq!(write.put_empty(&tag_url).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(delete.put_empty(&tag_url).await.0, StatusCode::FORBIDDEN);
     assert_eq!(annotate.put_empty(&tag_url).await.0, StatusCode::NO_CONTENT);
     let note = json!({"run_id": run_id, "body": "slow network"});
     assert_eq!(
@@ -132,22 +135,11 @@ async fn ui_only_endpoints_do_not_exist_on_the_machine_port() {
     let app = app!();
     let write = app.as_scope(TokenScope::Write).await;
     let annotate = app.as_scope(TokenScope::Annotate).await;
+    let delete = app.as_scope(TokenScope::Delete).await;
     let (run_id, _) = seed_run(&write, &app, "dev", "2026-11-20T22:00:00Z").await;
 
-    for api in [&write, &annotate] {
+    for api in [&write, &annotate, &delete] {
         let calls = [
-            api.post(
-                &app.m(&format!("/runs/{run_id}/invalidate")),
-                &json!({"reason": "x"}),
-            )
-            .await,
-            api.post(&app.m(&format!("/runs/{run_id}/validate")), &json!(null))
-                .await,
-            api.post(
-                &app.m(&format!("/runs/{run_id}/delete")),
-                &json!({"confirm_run_id": run_id}),
-            )
-            .await,
             api.delete(&app.m(&format!("/runs/{run_id}"))).await,
             api.get(&app.m("/tokens")).await,
             api.post(&app.m("/tokens"), &json!({"name": "x", "scope": "write"}))
@@ -187,4 +179,74 @@ async fn ui_only_endpoints_do_not_exist_on_the_machine_port() {
         )
         .await;
     assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED);
+}
+
+#[tokio::test]
+async fn only_delete_tokens_invalidate_and_delete_runs() {
+    let app = app!();
+    let read = app.as_scope(TokenScope::Read).await;
+    let annotate = app.as_scope(TokenScope::Annotate).await;
+    let write = app.as_scope(TokenScope::Write).await;
+    let delete = app.as_scope(TokenScope::Delete).await;
+    let (run_id, _) = seed_run(&write, &app, "dev", "2026-11-20T22:00:00Z").await;
+    let invalidate = app.m(&format!("/runs/{run_id}/invalidate"));
+    let validate = app.m(&format!("/runs/{run_id}/validate"));
+    let remove = app.m(&format!("/runs/{run_id}/delete"));
+    let confirm = json!({"confirm_run_id": run_id});
+
+    for api in [&read, &annotate, &write] {
+        let calls = [
+            api.post(&invalidate, &json!({"reason": "x"})).await,
+            api.post(&validate, &json!(null)).await,
+            api.post(&remove, &confirm).await,
+        ];
+        for (status, problem) in calls {
+            assert_eq!(status, StatusCode::FORBIDDEN);
+            assert_eq!(problem["code"], "forbidden");
+        }
+    }
+    let (_, run) = read.get(&app.m(&format!("/runs/{run_id}"))).await;
+    assert_eq!(run["is_valid"], true);
+
+    assert_eq!(
+        delete.post(&invalidate, &json!({"reason": " "})).await.0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(
+        delete
+            .post(&invalidate, &json!({"reason": "wrong build"}))
+            .await
+            .0,
+        StatusCode::NO_CONTENT
+    );
+    let (_, run) = read.get(&app.m(&format!("/runs/{run_id}"))).await;
+    assert_eq!(run["invalid_reason"], "wrong build");
+    assert_eq!(
+        delete.post(&validate, &json!(null)).await.0,
+        StatusCode::NO_CONTENT
+    );
+    let (_, run) = read.get(&app.m(&format!("/runs/{run_id}"))).await;
+    assert_eq!(run["is_valid"], true);
+
+    // Deletion needs the run id as confirmation, as in the web UI.
+    let (status, _) = delete
+        .post(&remove, &json!({"confirm_run_id": Uuid::new_v4()}))
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        delete.post(&remove, &confirm).await.0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        read.get(&app.m(&format!("/runs/{run_id}"))).await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        delete.post(&remove, &confirm).await.0,
+        StatusCode::NOT_FOUND
+    );
+
+    // They are documented in the machine API.
+    let (_, doc) = read.get(&format!("{}/api/openapi.json", app.machine)).await;
+    assert!(doc["paths"]["/api/v1/runs/{run_id}/delete"]["post"].is_object());
 }

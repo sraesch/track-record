@@ -1,11 +1,16 @@
 import type { ApiToken, TokenScope } from '../api/client'
 
 // API tokens (NFR-2) authenticate machine clients on `/api` and `/mcp`.
-// A token has one scope; `annotate` and `write` include `read` but not each
-// other. Revoked tokens are kept, marked by `revoked_at`.
+// A token has one scope; `annotate`, `write` and `delete` include `read` but
+// not each other (`delete`: invalidate and delete runs, ADR 0029). Revoked tokens are kept, marked by `revoked_at`.
 
 /** The scopes, from the least to the most a token may do. */
-export const tokenScopes: readonly TokenScope[] = ['read', 'annotate', 'write']
+export const tokenScopes: readonly TokenScope[] = [
+  'read',
+  'annotate',
+  'write',
+  'delete',
+]
 
 export const isRevoked = (token: ApiToken) => token.revoked_at != null
 

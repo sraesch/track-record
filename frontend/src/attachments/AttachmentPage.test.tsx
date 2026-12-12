@@ -19,6 +19,7 @@ function attachment(
     size_bytes: 127,
     sha256: 'ab',
     created_at: '2026-11-20T03:44:00Z',
+    metadata: {},
   }
 }
 
@@ -26,6 +27,21 @@ const metaPath = (id: string) => `/ui/api/v1/attachments/${id}`
 const contentPath = (id: string) => `/ui/api/v1/attachments/${id}/content`
 
 describe('Attachment page', () => {
+  it('shows what was stored with the file under its name', async () => {
+    mockApi({
+      [metaPath('png')]: () => ({
+        ...attachment('png', 'frame.png', 'image/png'),
+        metadata: { time: { value: 5.1, unit: 's' }, camera: 'front' },
+      }),
+      [contentPath('png')]: () =>
+        new Response(new Blob(['png']), { headers: { 'content-type': 'image/png' } }),
+    })
+    renderApp(`/runs/${runId}/attachments/png`)
+    expect(
+      await screen.findByText('image/png · 127 bytes · camera: front · time: 5.1 s'),
+    ).toBeInTheDocument()
+  })
+
   it('shows an attachment on its own page', async () => {
     mockApi({
       [metaPath('md')]: () =>
@@ -51,6 +67,18 @@ describe('Attachment page', () => {
       'href',
       contentPath('md'),
     )
+  })
+
+  it('links to the help on attachments', async () => {
+    mockApi({
+      [metaPath('md')]: () =>
+        attachment('md', 'summary.md', 'text/markdown; charset=utf-8'),
+      [contentPath('md')]: () => new Response('# Nightly summary'),
+    })
+    renderApp(`/runs/${runId}/attachments/md`)
+    expect(
+      await screen.findByRole('link', { name: 'Help: Attachments' }),
+    ).toHaveAttribute('href', '/help/runs/attachments')
   })
 
   it('shows an image at its own size', async () => {

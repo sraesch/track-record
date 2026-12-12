@@ -1,7 +1,8 @@
-//! Run lifecycle operations of the web UI and the stale-run job.
+//! Run lifecycle operations and the stale-run job.
 //!
-//! Invalidation (FR-9) and hard delete (FR-10) are only reachable from the
-//! UI port, never with an API token (NFR-2).
+//! Invalidation (FR-9) and hard delete (FR-10) are reachable from the UI
+//! port and, on the machine port (REST and MCP), only with a token of scope
+//! `delete` (NFR-2, ADR 0029).
 
 use std::time::Duration;
 

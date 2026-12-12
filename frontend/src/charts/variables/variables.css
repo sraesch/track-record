@@ -1,0 +1,9 @@
+/* The values of the variables of a chart or dashboard (FR-25). */
+.tr-variables { display: grid; gap: var(--space-3); }
+.tr-variables-fields { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); align-items: start; }
+.tr-variables-field { min-width: 0; }
+.tr-variables-filter { grid-column: 1 / -1; display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3); border: 1px solid var(--border-100); border-radius: var(--radius-md); min-width: 0; }
+.tr-variables-filter > legend { padding: 0 var(--space-1); }
+.tr-variables-filter-row { display: flex; gap: var(--space-2); align-items: flex-end; min-width: 0; }
+.tr-variables-error { color: var(--danger); }
+.tr-variables-raw { overflow-wrap: anywhere; white-space: pre-wrap; align-self: center; }

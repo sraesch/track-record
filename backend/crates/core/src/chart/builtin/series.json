@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "variables": [
+    {"name": "filter", "type": "run_filter", "default": {}},
+    {"name": "metric", "type": "metric"},
+    {"name": "unit", "type": "text", "optional": true},
+    {"name": "x_unit", "type": "text", "optional": true},
+    {"name": "include_warmup", "type": "boolean", "default": false},
+    {"name": "points", "type": "number", "default": 200},
+    {"name": "from", "type": "number", "optional": true},
+    {"name": "to", "type": "number", "optional": true},
+    {"name": "interp", "type": "text", "default": "linear"},
+    {"name": "split", "type": "attribute", "list": true, "default": ["run.id"]}
+  ],
+  "nodes": [
+    {"id": "samples", "type": "source", "metric": {"var": "metric"},
+     "filter": {"var": "filter"}, "unit": {"var": "unit"}, "x_unit": {"var": "x_unit"},
+     "include_warmup": {"var": "include_warmup"}},
+    {"id": "cases", "type": "group", "input": "samples", "by": ["case", "device.name"]},
+    {"id": "runs", "type": "group", "input": "cases", "by": ["run.id"]},
+    {"id": "grid", "type": "resample", "input": "runs", "points": {"var": "points"},
+     "from": {"var": "from"}, "to": {"var": "to"}, "interp": {"var": "interp"}},
+    {"id": "lines", "type": "group", "input": "grid", "by": {"var": "split"}},
+    {"id": "band", "type": "combine", "input": "lines",
+     "functions": [{"function": "percentile", "p": 50}, {"function": "percentile", "p": 25},
+                   {"function": "percentile", "p": 75}]},
+    {"id": "chart", "type": "line", "input": "band", "x": "x", "y": "p50",
+     "low": "p25", "high": "p75", "attachments": true}
+  ]
+}

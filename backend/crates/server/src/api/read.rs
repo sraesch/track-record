@@ -24,7 +24,8 @@ use crate::service::runs::{
 
 /// List runs, newest measured start first (FR-11).
 #[utoipa::path(get, path = "/runs", tag = "runs", params(RunFilter),
-    responses((status = 200, body = RunList), (status = 400, body = Problem)))]
+    responses((status = 200, body = RunList),
+              (status = 400, content_type = "application/problem+json", body = Problem)))]
 pub async fn list_runs(
     State(state): State<AppState>,
     ApiQuery(filter): ApiQuery<RunFilter>,
@@ -34,7 +35,8 @@ pub async fn list_runs(
 
 /// Run detail with tags, annotations and attachments.
 #[utoipa::path(get, path = "/runs/{run_id}", tag = "runs", params(("run_id" = Uuid, Path)),
-    responses((status = 200, body = RunDetail), (status = 404, body = Problem)))]
+    responses((status = 200, body = RunDetail),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn get_run(
     State(state): State<AppState>,
     ApiPath(run_id): ApiPath<Uuid>,
@@ -45,7 +47,8 @@ pub async fn get_run(
 /// Case executions of a run. Superseded ones are hidden by default.
 #[utoipa::path(get, path = "/runs/{run_id}/case-executions", tag = "runs",
     params(("run_id" = Uuid, Path), CaseExecutionListQuery),
-    responses((status = 200, body = Vec<CaseExecutionSummary>), (status = 404, body = Problem)))]
+    responses((status = 200, body = Vec<CaseExecutionSummary>),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn list_case_executions(
     State(state): State<AppState>,
     ApiPath(run_id): ApiPath<Uuid>,
@@ -70,7 +73,8 @@ pub async fn list_attachments(
 /// Case execution with samples, measurements and series metadata.
 #[utoipa::path(get, path = "/case-executions/{case_execution_id}", tag = "runs",
     params(("case_execution_id" = Uuid, Path)),
-    responses((status = 200, body = CaseExecutionDetail), (status = 404, body = Problem)))]
+    responses((status = 200, body = CaseExecutionDetail),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn get_case_execution(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -81,7 +85,8 @@ pub async fn get_case_execution(
 /// Series metadata.
 #[utoipa::path(get, path = "/series/{series_id}", tag = "runs",
     params(("series_id" = Uuid, Path)),
-    responses((status = 200, body = SeriesMeta), (status = 404, body = Problem)))]
+    responses((status = 200, body = SeriesMeta),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn get_series(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -92,8 +97,9 @@ pub async fn get_series(
 /// Points of a series, optionally downsampled for display (FR-19).
 #[utoipa::path(get, path = "/series/{series_id}/points", tag = "runs",
     params(("series_id" = Uuid, Path), SeriesPointsQuery),
-    responses((status = 200, body = SeriesPoints), (status = 400, body = Problem),
-              (status = 404, body = Problem)))]
+    responses((status = 200, body = SeriesPoints),
+              (status = 400, content_type = "application/problem+json", body = Problem),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn get_series_points(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -107,7 +113,8 @@ pub async fn get_series_points(
 /// Attachment metadata.
 #[utoipa::path(get, path = "/attachments/{attachment_id}", tag = "runs",
     params(("attachment_id" = Uuid, Path)),
-    responses((status = 200, body = AttachmentMeta), (status = 404, body = Problem)))]
+    responses((status = 200, body = AttachmentMeta),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn get_attachment(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -139,7 +146,7 @@ fn content_disposition(file_name: &str) -> HeaderValue {
 #[utoipa::path(get, path = "/attachments/{attachment_id}/content", tag = "runs",
     params(("attachment_id" = Uuid, Path)),
     responses((status = 200, description = "The file", content_type = "application/octet-stream"),
-              (status = 404, body = Problem)))]
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn download_attachment(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -218,7 +225,8 @@ pub async fn list_client_devices(
 /// An environment (shared environment or device details).
 #[utoipa::path(get, path = "/environments/{environment_id}", tag = "definitions",
     params(("environment_id" = i64, Path)),
-    responses((status = 200, body = Environment), (status = 404, body = Problem)))]
+    responses((status = 200, body = Environment),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn get_environment(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<i64>,
@@ -253,7 +261,8 @@ pub async fn list_test_cases(
 /// A test case.
 #[utoipa::path(get, path = "/test-cases/{test_case_id}", tag = "definitions",
     params(("test_case_id" = i64, Path)),
-    responses((status = 200, body = TestCaseSummary), (status = 404, body = Problem)))]
+    responses((status = 200, body = TestCaseSummary),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn get_test_case(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<i64>,
@@ -281,7 +290,8 @@ pub async fn list_annotations(
 /// An annotation.
 #[utoipa::path(get, path = "/annotations/{annotation_id}", tag = "annotations",
     params(("annotation_id" = Uuid, Path)),
-    responses((status = 200, body = Annotation), (status = 404, body = Problem)))]
+    responses((status = 200, body = Annotation),
+              (status = 404, content_type = "application/problem+json", body = Problem)))]
 pub async fn get_annotation(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,

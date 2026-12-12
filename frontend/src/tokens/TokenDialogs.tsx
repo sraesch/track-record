@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ApiToken, CreatedToken, TokenScope } from '../api/client'
 import { formatDateTime } from '../format'
+import { HelpLink } from '../help/HelpLink'
 import { ConfirmDialog } from '../pages/ConfirmDialog'
 import { CopyButton } from '../pages/CopyButton'
 import { Alert, Button, Dialog, Stack, TextArea } from '../ui'
@@ -130,7 +131,13 @@ export function CreatedTokenDialog({
         {t('tokens.created.usage', {
           scope: t(`tokens.scope.${token.scope}`),
         })}{' '}
-        <code className="ui-code">{t('tokens.created.header')}</code>
+        <code className="ui-code">{t('tokens.created.header')}</code>{' '}
+        {/* A new tab: leaving the page would drop the secret. */}
+        <HelpLink
+          topic="connectClient"
+          subject={t('tokens.created.connectHelp')}
+          newTab
+        />
       </p>
     </Dialog>
   )

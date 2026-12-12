@@ -11,20 +11,27 @@ import './attachments.css'
  */
 export function AttachmentThumbnail({
   attachment,
+  size = 'small',
 }: {
   attachment: AttachmentMeta
+  /** Small in lists, large on the card of a marker on a chart. */
+  size?: 'small' | 'large'
 }) {
   const [failed, setFailed] = useState(false)
+  const className =
+    size === 'large'
+      ? 'tr-attachments-thumb tr-attachments-thumb-large'
+      : 'tr-attachments-thumb'
   if (failed || attachment.size_bytes > maxThumbnailBytes) {
     return (
-      <div className="tr-attachments-thumb">
+      <div className={className}>
         <Image aria-hidden />
       </div>
     )
   }
   return (
     <img
-      className="tr-attachments-thumb"
+      className={className}
       src={attachmentContentUrl(attachment.id)}
       alt=""
       loading="lazy"

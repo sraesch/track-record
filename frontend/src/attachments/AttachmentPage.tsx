@@ -3,13 +3,15 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, useParams } from 'react-router'
 import { isNotFound } from '../api/client'
 import { formatBytes } from '../format'
+import { HelpLink } from '../help/HelpLink'
 import { EmptyState } from '../pages/EmptyState'
 import { ErrorAlert } from '../pages/ErrorAlert'
 import { PageHeader } from '../pages/PageHeader'
 import { attachmentPath, runPath } from '../runs/paths'
-import { AnchorButton, LinkButton, ProgressBar, Surface } from '../ui'
+import { AnchorButton, LinkButton, ProgressBar, Stack, Surface } from '../ui'
 import { AttachmentView } from './AttachmentView'
 import { attachmentContentUrl, mediaType } from './kind'
+import { metadataEntries } from './metadata'
 import { useAttachment } from './queries'
 import './attachments.css'
 
@@ -70,19 +72,31 @@ export function AttachmentPage() {
     <>
       <PageHeader
         title={meta.file_name}
-        description={t('attachments.info', {
-          type: mediaType(meta.content_type),
-          size: formatBytes(meta.size_bytes),
-        })}
+        description={[
+          t('attachments.info', {
+            type: mediaType(meta.content_type),
+            size: formatBytes(meta.size_bytes),
+          }),
+          // What the uploader stored with it (ADR 0030).
+          ...metadataEntries(meta.metadata, t).map((e) =>
+            t('attachments.metadataEntry', e),
+          ),
+        ].join(t('attachments.metadataSeparator'))}
         before={back}
         actions={
-          <AnchorButton
-            icon={Download}
-            href={attachmentContentUrl(meta.id)}
-            download={meta.file_name}
-          >
-            {t('attachments.download')}
-          </AnchorButton>
+          <Stack row gap={2} align="center">
+            <HelpLink
+              topic="attachments"
+              subject={t('runDetail.attachments.title')}
+            />
+            <AnchorButton
+              icon={Download}
+              href={attachmentContentUrl(meta.id)}
+              download={meta.file_name}
+            >
+              {t('attachments.download')}
+            </AnchorButton>
+          </Stack>
         }
       />
       <Surface className="tr-attachments-page">

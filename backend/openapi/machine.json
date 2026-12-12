@@ -7,7 +7,7 @@
       "name": "MIT",
       "identifier": "MIT"
     },
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/api/v1/aliases": {
@@ -27,309 +27,6 @@
                   "items": {
                     "$ref": "#/components/schemas/Alias"
                   }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/analysis/aggregates": {
-      "post": {
-        "tags": [
-          "analysis"
-        ],
-        "summary": "Aggregates across samples per run, case and client device (FR-12).",
-        "operationId": "aggregates",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AggregatesRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AggregatesResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/analysis/compare": {
-      "post": {
-        "tags": [
-          "analysis"
-        ],
-        "summary": "Compare side by side along a dimension (FR-16), streamed (NFR-7).",
-        "description": "The response is NDJSON: a `start` event, `progress` events, one `row`\nevent per matching key, and `done` (or `error`) last.",
-        "operationId": "compare",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CompareRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "NDJSON stream of events",
-            "content": {
-              "application/x-ndjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/CompareEvent"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/analysis/export": {
-      "post": {
-        "tags": [
-          "analysis"
-        ],
-        "summary": "Export per-sample values or aggregates as CSV, NDJSON or Parquet\n(FR-20), streamed.",
-        "operationId": "export",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExportRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The file (text/csv, application/x-ndjson or application/vnd.apache.parquet)",
-            "content": {
-              "application/octet-stream": {}
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/analysis/series/aggregate": {
-      "post": {
-        "tags": [
-          "analysis"
-        ],
-        "summary": "Aggregate series across samples per run, case and device: percentiles\nper grid point, e.g. a median with a band (FR-19).",
-        "operationId": "series_aggregate",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SeriesViewRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SeriesAggregateResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/analysis/series/overlay": {
-      "post": {
-        "tags": [
-          "analysis"
-        ],
-        "summary": "Overlay series of many samples, optionally resampled onto a common grid\n(FR-19).",
-        "operationId": "series_overlay",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SeriesViewRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OverlayResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/analysis/trend": {
-      "post": {
-        "tags": [
-          "analysis"
-        ],
-        "summary": "Trend of a case, metric and client device across runs (FR-18).",
-        "operationId": "trend",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TrendRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TrendResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -430,7 +127,7 @@
           "422": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -472,7 +169,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -505,7 +202,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -555,7 +252,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -621,7 +318,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -659,7 +356,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -701,7 +398,260 @@
           "404": {
             "description": "",
             "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/charts": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "The saved charts, sorted by title (FR-26).",
+        "operationId": "list_charts",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
               "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChartSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/charts/run": {
+      "post": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Run a chart spec (FR-22, FR-23), streamed (NFR-7).",
+        "description": "The response is NDJSON: a `start` event, `progress` events, one\n`result` with the tree that reaches the visualization (or the node\n`until` names), then `done`, or `error` if the run fails after it\nstarted. With `format`, the response is instead the file of the data\nthat reaches the visualization (FR-20): text/csv, application/x-ndjson\nor application/vnd.apache.parquet.",
+        "operationId": "run_chart",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunChart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "NDJSON stream of events; with `format`, the file of the data that reaches the visualization: CSV, NDJSON with one object per row (not events) or Parquet",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartLine"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.apache.parquet": {}
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/charts/validate": {
+      "post": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Check a chart spec: whether it is well-formed and valid, its problems\nper node and setting, and the columns, attributes and group levels of\neach node (docs/rest/chart-spec.md, \"Spec\"). Problems are part of the\nanswer.",
+        "operationId": "validate_chart",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateChart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartValidation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/charts/{chart_id}": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "A saved chart: the current revision with its spec, whether it can run\nwith the current metrics (`valid`, `problems`), and the dashboards that\nplace it.",
+        "operationId": "get_chart",
+        "parameters": [
+          {
+            "name": "chart_id",
+            "in": "path",
+            "description": "The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chart"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/charts/{chart_id}/run": {
+      "post": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "Run the current revision of a saved chart with values for its\nvariables (FR-22, FR-23, FR-25). The response is the same as for\n`POST /charts/run`.",
+        "operationId": "run_saved_chart",
+        "parameters": [
+          {
+            "name": "chart_id",
+            "in": "path",
+            "description": "The id of a saved chart, or the name of a built-in one: `trends`, `compare`, `series`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunSavedChart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "NDJSON stream of events; with `format`, the file of the data that reaches the visualization",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartLine"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.apache.parquet": {}
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -728,6 +678,72 @@
                   "items": {
                     "$ref": "#/components/schemas/ClientDevice"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboards": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "The dashboards, sorted by title (FR-27).",
+        "operationId": "list_dashboards",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DashboardSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboards/{dashboard_id}": {
+      "get": {
+        "tags": [
+          "charts"
+        ],
+        "summary": "A dashboard: the current revision with its variables and placements,\nthe saved charts it places, and what keeps a placed chart from getting\nthe values of its variables (`problems`).",
+        "operationId": "get_dashboard",
+        "parameters": [
+          {
+            "name": "dashboard_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -790,7 +806,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -800,7 +816,7 @@
           "422": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -873,7 +889,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -915,7 +931,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1029,6 +1045,44 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "started_within_days",
+            "in": "query",
+            "description": "Measured start within the last N days (at least 1), counted from the\nserver's time at the request.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "latest_runs",
+            "in": "query",
+            "description": "Of the runs that match all other conditions, only the N (at least 1)\nwith the newest measured start. `limit` and `cursor` page through them.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "since_tag",
+            "in": "query",
+            "description": "Measured start at or after that of the earliest run with this run tag.\nThe marked run is looked up among all runs, whatever the other\nconditions say; 422 if no run has the tag.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since_sut_tag",
+            "in": "query",
+            "description": "Measured start at or after that of the earliest run whose SUT version\nhas this tag, e.g. a release. Looked up among all runs, whatever the\nother conditions say; 422 if no run has the tag.",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -1163,7 +1217,7 @@
           "400": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1205,7 +1259,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1267,7 +1321,7 @@
           "409": {
             "description": "Run exists with other content",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1277,7 +1331,7 @@
           "422": {
             "description": "Invalid request",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1328,7 +1382,7 @@
           "ingestion"
         ],
         "summary": "Upload an attachment (raw body).",
-        "description": "`Content-Type` is stored for download. With `X-Content-SHA256` (hex) the\nbody is checked. Same id and content again returns 200.",
+        "description": "`Content-Type` is stored for download. With `X-Content-SHA256` (hex) the\nbody is checked. `X-Attachment-Metadata` is a JSON object stored with the\nfile (ADR 0030). Same id, content and metadata again returns 200.",
         "operationId": "upload_attachment",
         "parameters": [
           {
@@ -1389,6 +1443,18 @@
                 "null"
               ]
             }
+          },
+          {
+            "name": "X-Attachment-Metadata",
+            "in": "header",
+            "description": "Metadata of the file, a JSON object of at most 4096 bytes, e.g. `{\"time\": {\"value\": 5.1, \"unit\": \"s\"}}`. A quantity under the name of a series' x-dimension places the file on that series of its sample",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         ],
         "requestBody": {
@@ -1430,7 +1496,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1440,7 +1506,7 @@
           "409": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1450,7 +1516,7 @@
           "422": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1504,7 +1570,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1576,7 +1642,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1586,7 +1652,7 @@
           "409": {
             "description": "Conflicting content, the run is not running, or a metric exists with another unit or value type",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1596,7 +1662,7 @@
           "422": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1676,7 +1742,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1686,7 +1752,7 @@
           "409": {
             "description": "Conflicting content, or a metric exists with another unit or value type",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1696,7 +1762,7 @@
           "422": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1785,7 +1851,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1795,7 +1861,7 @@
           "409": {
             "description": "Conflicting content, or a metric exists with another unit or value type",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1805,7 +1871,7 @@
           "422": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1858,7 +1924,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1868,7 +1934,118 @@
           "409": {
             "description": "Run already has another terminal status",
             "content": {
-              "application/json": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/delete": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "Hard-delete a run with all results and attachments (FR-10).",
+        "description": "`confirm_run_id` must repeat the run id. Cannot be undone; deleted runs\ncan only be restored from backup.",
+        "operationId": "delete_run",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Confirmation does not match",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/invalidate": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "Mark a run invalid with a reason (FR-9).",
+        "operationId": "invalidate_run",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvalidateRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1911,7 +2088,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1952,7 +2129,42 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/validate": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "Mark a run valid again (FR-9).",
+        "operationId": "validate_run",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2018,7 +2230,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2070,7 +2282,7 @@
           "400": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2080,7 +2292,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2205,7 +2417,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2248,7 +2460,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2289,7 +2501,7 @@
           "404": {
             "description": "",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2326,105 +2538,6 @@
   },
   "components": {
     "schemas": {
-      "AggregateGroup": {
-        "type": "object",
-        "required": [
-          "run",
-          "case",
-          "client_device",
-          "case_execution_ids",
-          "stats"
-        ],
-        "properties": {
-          "case": {
-            "$ref": "#/components/schemas/CaseInfo"
-          },
-          "case_execution_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "client_device": {
-            "type": "string",
-            "description": "Device name after aliases."
-          },
-          "run": {
-            "$ref": "#/components/schemas/RunRef"
-          },
-          "stats": {
-            "$ref": "#/components/schemas/Stats"
-          }
-        }
-      },
-      "AggregatesRequest": {
-        "type": "object",
-        "required": [
-          "metric"
-        ],
-        "properties": {
-          "confidence": {
-            "type": "number",
-            "format": "double",
-            "description": "Level of the confidence interval; default 0.95."
-          },
-          "filter": {
-            "$ref": "#/components/schemas/RunFilter",
-            "description": "Run filter (FR-11). `limit` and `cursor` do not apply."
-          },
-          "include_warmup": {
-            "type": "boolean",
-            "description": "Include warmup samples (FR-12; excluded by default)."
-          },
-          "metric": {
-            "type": "string",
-            "description": "The metric: an uploaded scalar metric (`load_time`), a derived metric\n(`derived.throughput`) or any scalar DSL expression."
-          },
-          "percentiles": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "number",
-              "format": "double"
-            },
-            "description": "Percentiles in [0, 100]; default 5, 25, 75, 95."
-          },
-          "unit": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Convert values to this unit (FR-13)."
-          }
-        },
-        "additionalProperties": false
-      },
-      "AggregatesResponse": {
-        "type": "object",
-        "required": [
-          "metric",
-          "groups",
-          "excluded"
-        ],
-        "properties": {
-          "excluded": {
-            "$ref": "#/components/schemas/Excluded"
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AggregateGroup"
-            },
-            "description": "One group per run, case and client device, in run order."
-          },
-          "metric": {
-            "$ref": "#/components/schemas/MetricInfo"
-          }
-        }
-      },
       "Alias": {
         "type": "object",
         "required": [
@@ -2603,7 +2716,8 @@
           "content_type",
           "size_bytes",
           "sha256",
-          "created_at"
+          "created_at",
+          "metadata"
         ],
         "properties": {
           "case_execution_id": {
@@ -2627,6 +2741,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "metadata": {
+            "type": "object",
+            "description": "What the uploader stored with the file (ADR 0030), `{}` for nothing.\nA quantity (`{\"value\": 5.1, \"unit\": \"s\"}`) under the name of a\nseries' x-dimension places a sample's file on that series."
+          },
           "run_id": {
             "type": "string",
             "format": "uuid"
@@ -2648,27 +2766,40 @@
           }
         }
       },
-      "BandValues": {
+      "AttachmentPlace": {
         "type": "object",
+        "description": "A place on the x-axis: on the lines or dots of the attachment's sample\nwhose `x` column has this dimension and unit.",
         "required": [
-          "p",
-          "values"
+          "dimension",
+          "unit",
+          "x"
         ],
         "properties": {
-          "p": {
+          "dimension": {
+            "type": "string",
+            "description": "The x-dimension of the column (`time`, `bytes`, ...)."
+          },
+          "unit": {
+            "type": "string",
+            "description": "The unit of the column, the axis unit."
+          },
+          "x": {
             "type": "number",
             "format": "double"
-          },
-          "values": {
-            "type": "array",
-            "items": {
-              "type": [
-                "number",
-                "null"
-              ],
-              "format": "double"
-            }
           }
+        }
+      },
+      "AttrJson": {
+        "type": "object",
+        "description": "The value of an attribute and its unit (absent for none). Times are\nRFC 3339 text; parameters keep their JSON type.",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "unit": {
+            "type": "string"
+          },
+          "value": {}
         }
       },
       "CaseExecutionDetail": {
@@ -2766,73 +2897,702 @@
           }
         }
       },
-      "CaseInfo": {
+      "Chart": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ChartSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "spec",
+              "valid",
+              "problems",
+              "dashboards"
+            ],
+            "properties": {
+              "dashboards": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DashboardRef"
+                },
+                "description": "Dashboards whose current revision places the chart. It cannot be\ndeleted while there are any."
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ChartProblem"
+                },
+                "description": "What keeps it from running, per node and setting."
+              },
+              "spec": {
+                "type": "object",
+                "description": "The spec (format 1, docs/rest/chart-spec.md).",
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                }
+              },
+              "valid": {
+                "type": "boolean",
+                "description": "The chart can run: its spec has no problems with the current\nmetrics and derived metrics."
+              }
+            }
+          }
+        ],
+        "description": "A saved chart: its current revision, whether it can run, and the\ndashboards that place it."
+      },
+      "ChartAttachment": {
         "type": "object",
-        "description": "A case: scenario version, assets and parameters after aliases.",
+        "description": "An attachment with its places on the x-axis of a chart.",
         "required": [
-          "scenario",
-          "scenario_version",
-          "scenario_version_id",
-          "assets",
-          "parameters",
-          "parameter_units",
-          "test_case_ids"
+          "attachment",
+          "places"
         ],
         "properties": {
-          "assets": {
+          "attachment": {
+            "$ref": "#/components/schemas/AttachmentMeta"
+          },
+          "places": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AssetRef"
-            }
-          },
-          "parameter_units": {
-            "type": "object"
-          },
-          "parameters": {
-            "type": "object",
-            "description": "Parameters after aliases (only those in the matching key, for a\ncomparison)."
-          },
-          "scenario": {
-            "type": "string"
-          },
-          "scenario_version": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "scenario_version_id": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "test_case_ids": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int64"
+              "$ref": "#/components/schemas/AttachmentPlace"
             },
-            "description": "Test cases that make up this case; several when aliases merge\nparameter values."
+            "description": "One per x column of its sample's frames that it sits on."
           }
         }
       },
-      "CellRun": {
+      "ChartColumn": {
         "type": "object",
+        "description": "A column of a frame.",
         "required": [
-          "run",
-          "stats",
-          "excluded_parameters"
+          "name",
+          "unit"
         ],
         "properties": {
-          "excluded_parameters": {
+          "dimension": {
+            "type": "string",
+            "description": "The x-dimension of a series' `x` (`time`, `bytes`, ...)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "ChartEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "node",
+              "partial",
+              "sources",
+              "total_samples",
+              "type"
+            ],
+            "properties": {
+              "node": {
+                "type": "string",
+                "description": "The node whose output the result is."
+              },
+              "partial": {
+                "type": "boolean",
+                "description": "The result is not the whole chart: a preview, or a node other\nthan the visualization."
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SourceSamples"
+                },
+                "description": "The sources the run reads, with the samples each selected."
+              },
+              "total_samples": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "start"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Samples of all sources loaded so far.",
+            "required": [
+              "done",
+              "total",
+              "type"
+            ],
+            "properties": {
+              "done": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "progress"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "node",
+              "partial",
+              "tree",
+              "excluded",
+              "type"
+            ],
+            "properties": {
+              "annotations": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/components/schemas/Annotation"
+                },
+                "description": "For a line with `annotations`: the annotations of the runs, test\ncases and time range its points cover (FR-18)."
+              },
+              "attachments": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/components/schemas/ChartAttachment"
+                },
+                "description": "For a line or scatter with `attachments`: the attachments of its\nsamples with their places on `x` (ADR 0030)."
+              },
+              "excluded": {
+                "type": "object",
+                "description": "Samples left out per source because its metric does not apply\nto them.",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Excluded"
+                },
+                "propertyNames": {
+                  "type": "string"
+                }
+              },
+              "node": {
+                "type": "string"
+              },
+              "partial": {
+                "type": "boolean"
+              },
+              "tree": {
+                "$ref": "#/components/schemas/ChartTree"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "result"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "With `view`: a page of a level, in place of `result`.",
+            "required": [
+              "node",
+              "fingerprint",
+              "level",
+              "excluded",
+              "type"
+            ],
+            "properties": {
+              "excluded": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Excluded"
+                },
+                "propertyNames": {
+                  "type": "string"
+                }
+              },
+              "fingerprint": {
+                "type": "string",
+                "description": "A hash of the node's output; name it in the next `view` of\nthis preview."
+              },
+              "level": {
+                "$ref": "#/components/schemas/ChartLevel"
+              },
+              "node": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "level"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "With `view` and `frame`: a page of the points of a frame, in place\nof `result`.",
+            "required": [
+              "node",
+              "fingerprint",
+              "points",
+              "type"
+            ],
+            "properties": {
+              "fingerprint": {
+                "type": "string"
+              },
+              "node": {
+                "type": "string"
+              },
+              "points": {
+                "$ref": "#/components/schemas/ChartPoints"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "points"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "done"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The run failed after it started. `node` and `setting` say where,\nfor an error of a node.",
+            "required": [
+              "status",
+              "code",
+              "detail",
+              "type"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "node": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "setting": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": "integer",
+                "format": "int32",
+                "description": "The HTTP status the same problem has before the stream starts.",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "error"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "One line of the NDJSON stream of a chart run: `start`, `progress`, one\n`result`, then `done` or `error`."
+      },
+      "ChartFrame": {
+        "type": "object",
+        "description": "An ordered list of points with the same columns.",
+        "required": [
+          "attributes",
+          "columns",
+          "points"
+        ],
+        "properties": {
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttrJson"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "columns": {
             "type": "array",
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/ChartColumn"
+            }
+          },
+          "input": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The input of a match the frame came from."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartPoint"
+            }
+          }
+        }
+      },
+      "ChartGroup": {
+        "type": "object",
+        "description": "A group: the attributes it was formed by and its members.",
+        "required": [
+          "key",
+          "tree"
+        ],
+        "properties": {
+          "key": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyValue"
+            }
+          },
+          "tree": {
+            "$ref": "#/components/schemas/ChartTree"
+          }
+        }
+      },
+      "ChartLevel": {
+        "type": "object",
+        "description": "A page of the children of one level of a node's output.",
+        "required": [
+          "total",
+          "offset",
+          "frame_count",
+          "shared"
+        ],
+        "properties": {
+          "frame_count": {
+            "type": "integer",
+            "description": "Frames in the whole level, all groups down.",
+            "minimum": 0
+          },
+          "frames": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LevelFrame"
             },
-            "description": "Values of the parameters taken out of the matching key, as objects."
+            "description": "The frames from `offset`; absent for a level of groups."
           },
-          "run": {
-            "$ref": "#/components/schemas/RunRef"
+          "groups": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LevelGroup"
+            },
+            "description": "The groups from `offset`; absent for a level of frames."
           },
-          "stats": {
-            "$ref": "#/components/schemas/Stats"
+          "offset": {
+            "type": "integer",
+            "description": "The index of the first child returned.",
+            "minimum": 0
+          },
+          "shared": {
+            "type": "object",
+            "description": "Attributes that every frame of the level has with one value, apart\nfrom those of the levels above and the keys of the groups on the\npath. None for fewer than two frames.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttrJson"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Children of the level: groups or frames.",
+            "minimum": 0
+          }
+        }
+      },
+      "ChartLine": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ChartEvent"
+          },
+          {
+            "type": "object",
+            "additionalProperties": true
+          }
+        ],
+        "description": "A `ChartEvent`, or with `format: json` a row of the file: attributes and columns by name."
+      },
+      "ChartPoint": {
+        "type": "object",
+        "description": "A point: one value per column (null for no value), and the attributes\nin which it differs from its frame.",
+        "required": [
+          "values"
+        ],
+        "properties": {
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttrJson"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "format": "double"
+            }
+          }
+        }
+      },
+      "ChartPoints": {
+        "type": "object",
+        "description": "A page of the points of one frame.",
+        "required": [
+          "total",
+          "offset",
+          "columns",
+          "points"
+        ],
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartColumn"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The index of the first point returned.",
+            "minimum": 0
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartPoint"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Points of the frame.",
+            "minimum": 0
+          }
+        }
+      },
+      "ChartProblem": {
+        "type": "object",
+        "description": "One problem of a spec or of a run.",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "end": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "message": {
+            "type": "string"
+          },
+          "node": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id of the node; none for a problem of the whole spec."
+          },
+          "setting": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Path of the setting, e.g. `filter.sut_branch`, `functions[1]` or\n`variables[0].default`."
+          },
+          "start": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Byte offsets of the part of the setting's expression, as the DSL\nreports them.",
+            "minimum": 0
+          }
+        }
+      },
+      "ChartRef": {
+        "type": "object",
+        "description": "A saved chart named by another object.",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the current revision."
+          }
+        }
+      },
+      "ChartSummary": {
+        "type": "object",
+        "description": "A chart in a list: the current revision of a saved chart without the\nspec, or a built-in chart. A saved chart has `id`, `revision` and its\ntimes; a built-in one has `builtin` and none of them.",
+        "required": [
+          "title",
+          "description"
+        ],
+        "properties": {
+          "builtin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of a built-in chart (FR-27), which addresses it:\n`/charts/trends`."
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The id of a saved chart."
+          },
+          "revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Number of the current revision; a change names it as `based_on`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the current revision was saved."
+          }
+        }
+      },
+      "ChartTree": {
+        "type": "object",
+        "description": "What a node returns: a list of frames, or of groups.",
+        "properties": {
+          "frames": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ChartFrame"
+            },
+            "description": "The frames, in order; absent when the tree is a list of groups."
+          },
+          "groups": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ChartGroup"
+            },
+            "description": "The groups, in order; absent when the tree is a list of frames."
+          }
+        }
+      },
+      "ChartValidation": {
+        "type": "object",
+        "description": "The problems of a spec and the output of each node.",
+        "required": [
+          "well_formed",
+          "previewable",
+          "valid",
+          "problems",
+          "nodes"
+        ],
+        "properties": {
+          "nodes": {
+            "type": "object",
+            "description": "The output of each node whose inputs could be checked, by node id.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/NodeShape"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "previewable": {
+            "type": "boolean",
+            "description": "Nodes can be previewed (a run with `until`): well-formed, or only\nwithout a visualization yet. Then `problems` and `nodes` cover the\nnodes there are."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartProblem"
+            }
+          },
+          "valid": {
+            "type": "boolean",
+            "description": "The spec can be run: well-formed and without problems."
+          },
+          "well_formed": {
+            "type": "boolean",
+            "description": "The spec can be saved: known node types and settings, unique ids,\ninputs that exist, no cycle, one visualization, within the limits."
           }
         }
       },
@@ -2907,302 +3667,21 @@
           "failed"
         ]
       },
-      "CompareCell": {
+      "ColumnShape": {
         "type": "object",
         "required": [
-          "value",
-          "is_reference",
-          "runs",
-          "not_computable",
-          "sut_version_differs",
-          "shared_environment_differs"
+          "name"
         ],
         "properties": {
-          "difference": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Difference",
-                "description": "Latest run vs. the reference cell's latest run."
-              }
-            ]
-          },
-          "is_reference": {
-            "type": "boolean"
-          },
-          "not_computable": {
-            "type": "boolean",
-            "description": "True if this cell or the reference has no value, so no difference\ncan be computed (FR-12a)."
-          },
-          "runs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CellRun"
-            },
-            "description": "One aggregate per run, oldest first. The last is the one compared."
-          },
-          "shared_environment_differs": {
-            "type": "boolean",
-            "description": "The latest run has another shared environment than the reference's."
-          },
-          "sut_version_differs": {
-            "type": "boolean",
-            "description": "The latest run has another SUT version than the reference's."
-          },
-          "value": {
-            "type": "object",
-            "description": "The dimension value of this column."
-          }
-        }
-      },
-      "CompareDimension": {
-        "type": "string",
-        "enum": [
-          "run",
-          "client_device",
-          "parameters"
-        ]
-      },
-      "CompareEvent": {
-        "oneOf": [
-          {
-            "type": "object",
-            "description": "First event: what is compared.",
-            "required": [
-              "metric",
-              "dimension",
-              "values",
-              "total_samples",
-              "type"
-            ],
-            "properties": {
-              "dimension": {
-                "$ref": "#/components/schemas/CompareDimension"
-              },
-              "metric": {
-                "$ref": "#/components/schemas/MetricInfo"
-              },
-              "reference": {
-                "type": [
-                  "object",
-                  "null"
-                ]
-              },
-              "total_samples": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "start"
-                ]
-              },
-              "values": {
-                "type": "array",
-                "items": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          {
-            "type": "object",
-            "description": "Samples evaluated so far.",
-            "required": [
-              "done",
-              "total",
-              "type"
-            ],
-            "properties": {
-              "done": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "total": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "progress"
-                ]
-              }
-            }
-          },
-          {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CompareRow"
-              },
-              {
-                "type": "object",
-                "required": [
-                  "type"
-                ],
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "row"
-                    ]
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "type": "object",
-            "description": "Last event on success.",
-            "required": [
-              "rows",
-              "excluded",
-              "type"
-            ],
-            "properties": {
-              "excluded": {
-                "$ref": "#/components/schemas/Excluded"
-              },
-              "rows": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "done"
-                ]
-              }
-            }
-          },
-          {
-            "type": "object",
-            "description": "Last event on failure.",
-            "required": [
-              "code",
-              "detail",
-              "type"
-            ],
-            "properties": {
-              "code": {
-                "type": "string"
-              },
-              "detail": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "error"
-                ]
-              }
-            }
-          }
-        ],
-        "description": "One line of the NDJSON stream."
-      },
-      "CompareRequest": {
-        "type": "object",
-        "required": [
-          "metric",
-          "dimension"
-        ],
-        "properties": {
-          "confidence": {
-            "type": "number",
-            "format": "double"
-          },
-          "dimension": {
-            "$ref": "#/components/schemas/CompareDimension"
-          },
-          "exclude_from_key": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Parameters taken out of the matching key."
-          },
-          "filter": {
-            "$ref": "#/components/schemas/RunFilter",
-            "description": "Runs to compare (FR-11): one run or a filtered set."
-          },
-          "include_warmup": {
-            "type": "boolean"
-          },
-          "metric": {
-            "type": "string",
-            "description": "A scalar metric: uploaded, derived or any DSL expression."
-          },
-          "parameters": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The compared parameters, for `dimension = parameters`."
-          },
-          "percentiles": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "number",
-              "format": "double"
-            }
-          },
-          "reference": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "description": "The reference value; default the first value."
+          "name": {
+            "type": "string"
           },
           "unit": {
             "type": [
               "string",
               "null"
-            ]
-          },
-          "values": {
-            "type": [
-              "array",
-              "null"
             ],
-            "items": {
-              "type": "object"
-            },
-            "description": "Values of the dimension to show, in this order. Default: all values\nfound (runs by start time, others sorted)."
-          }
-        },
-        "additionalProperties": false
-      },
-      "CompareRow": {
-        "type": "object",
-        "required": [
-          "case",
-          "cells"
-        ],
-        "properties": {
-          "case": {
-            "$ref": "#/components/schemas/CaseInfo",
-            "description": "The matching key: the case without compared and excluded parameters."
-          },
-          "cells": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CompareCell"
-            },
-            "description": "Only columns with results, in column order."
-          },
-          "client_device": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Device name after aliases; absent when devices are compared."
+            "description": "`\"\"` for no unit; null if the unit is known only when the chart\nruns."
           }
         }
       },
@@ -3421,6 +3900,146 @@
         },
         "additionalProperties": false
       },
+      "Dashboard": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DashboardSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "variables",
+              "placements",
+              "charts",
+              "problems"
+            ],
+            "properties": {
+              "charts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ChartRef"
+                },
+                "description": "The saved charts the placements name, by id."
+              },
+              "placements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Placement"
+                }
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DashboardProblem"
+                }
+              },
+              "variables": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DashboardVariable"
+                }
+              }
+            }
+          }
+        ],
+        "description": "A dashboard: its current revision, the saved charts it places and the\nproblems of its placements."
+      },
+      "DashboardProblem": {
+        "type": "object",
+        "description": "Something about a placement that keeps a chart from getting the values\nit needs. It does not block a save.",
+        "required": [
+          "setting",
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "setting": {
+            "type": "string",
+            "description": "Path of the setting, e.g. `placements[0].variables.branch`."
+          }
+        }
+      },
+      "DashboardRef": {
+        "type": "object",
+        "description": "A dashboard named by another object.",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the current revision."
+          }
+        }
+      },
+      "DashboardSummary": {
+        "type": "object",
+        "description": "A dashboard in a list: its current revision without the content.",
+        "required": [
+          "id",
+          "revision",
+          "title",
+          "description",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of the current revision; a change names it as `based_on`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the current revision was saved."
+          }
+        }
+      },
+      "DashboardVariable": {
+        "type": "object",
+        "description": "A variable of a dashboard, declared as a chart declares one.",
+        "required": [
+          "name",
+          "type"
+        ],
+        "properties": {
+          "default": {},
+          "list": {
+            "type": "boolean",
+            "description": "A list of values of the type."
+          },
+          "name": {
+            "type": "string",
+            "description": "Letters, digits, `_` and `-`, as in the URL (`?v.<name>=`)."
+          },
+          "type": {
+            "$ref": "#/components/schemas/VariableType"
+          }
+        },
+        "additionalProperties": false
+      },
       "DefinitionVersion": {
         "type": "object",
         "required": [
@@ -3447,6 +4066,19 @@
           }
         }
       },
+      "DeleteRun": {
+        "type": "object",
+        "required": [
+          "confirm_run_id"
+        ],
+        "properties": {
+          "confirm_run_id": {
+            "type": "string",
+            "description": "Must repeat the run id to confirm the deletion."
+          }
+        },
+        "additionalProperties": false
+      },
       "DerivedMetric": {
         "type": "object",
         "description": "A derived metric (FR-17). It has one definition, which can be changed.",
@@ -3455,10 +4087,13 @@
           "name",
           "expression",
           "unit",
+          "unit_custom",
           "description",
           "created_at",
           "updated_at",
-          "uses"
+          "uses",
+          "used_by_charts",
+          "used_by_dashboards"
         ],
         "properties": {
           "created_at": {
@@ -3481,10 +4116,35 @@
           "unit": {
             "type": "string"
           },
+          "unit_custom": {
+            "type": "boolean",
+            "description": "True if the unit is or contains a custom unit (`triangles/s`), as\nfor uploaded metrics."
+          },
+          "unit_quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The quantity of the unit catalogue that the unit measures (`data\nrate` for `kB/ms`); `null` for a custom unit and for a product that\nno quantity has (`B*s`)."
+          },
           "updated_at": {
             "type": "string",
             "format": "date-time",
             "description": "When the definition was last changed."
+          },
+          "used_by_charts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartRef"
+            },
+            "description": "Saved charts whose current revision refers to the derived metric in\nan expression."
+          },
+          "used_by_dashboards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardRef"
+            },
+            "description": "Dashboards whose current revision refers to the derived metric in a\nvariable's default or a placement's value."
           },
           "uses": {
             "type": "array",
@@ -3514,35 +4174,6 @@
           "resolved_name": {
             "type": "string",
             "description": "Name after aliases; trends and comparisons use this."
-          }
-        }
-      },
-      "Difference": {
-        "type": "object",
-        "required": [
-          "absolute"
-        ],
-        "properties": {
-          "absolute": {
-            "type": "number",
-            "format": "double",
-            "description": "Mean minus the reference mean."
-          },
-          "ratio": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "Mean divided by the reference mean (normalization, FR-13)."
-          },
-          "relative": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "`absolute` divided by the absolute reference mean; absent if the\nreference mean is 0."
           }
         }
       },
@@ -3709,60 +4340,6 @@
           "parquet"
         ]
       },
-      "ExportLevel": {
-        "type": "string",
-        "enum": [
-          "samples",
-          "aggregates"
-        ]
-      },
-      "ExportRequest": {
-        "type": "object",
-        "required": [
-          "metric",
-          "format"
-        ],
-        "properties": {
-          "confidence": {
-            "type": "number",
-            "format": "double"
-          },
-          "filter": {
-            "$ref": "#/components/schemas/RunFilter"
-          },
-          "format": {
-            "$ref": "#/components/schemas/ExportFormat"
-          },
-          "include_warmup": {
-            "type": "boolean"
-          },
-          "level": {
-            "$ref": "#/components/schemas/ExportLevel"
-          },
-          "metric": {
-            "type": "string",
-            "description": "A scalar metric: uploaded, derived or any DSL expression."
-          },
-          "percentiles": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "number",
-              "format": "double"
-            },
-            "description": "For `level = aggregates`."
-          },
-          "unit": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
       "ExpressionInputs": {
         "type": "object",
         "required": [
@@ -3786,35 +4363,6 @@
           }
         }
       },
-      "GridSpec": {
-        "type": "object",
-        "description": "A common x grid: `points` evenly spaced values from `from` to `to`.\nWithout `from`/`to` the grid covers the series (per group when\naggregating).",
-        "properties": {
-          "from": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
-          },
-          "points": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "description": "Number of grid points, 2 to 10000 (default 200).",
-            "minimum": 0
-          },
-          "to": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
-          }
-        },
-        "additionalProperties": false
-      },
       "IngestResponse": {
         "type": "object",
         "description": "Result of an idempotent write.",
@@ -3833,12 +4381,233 @@
           }
         }
       },
-      "InterpParam": {
-        "type": "string",
-        "enum": [
-          "linear",
-          "step"
-        ]
+      "InvalidateRun": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the run is invalid."
+          }
+        },
+        "additionalProperties": false
+      },
+      "KeyValue": {
+        "type": "object",
+        "description": "An attribute of a group key; `value` is null for the subgroup of frames\nwithout a value.",
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {}
+        }
+      },
+      "Layout": {
+        "type": "object",
+        "description": "Position and size on the grid of the dashboard page, in grid cells.",
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "properties": {
+          "h": {
+            "type": "integer",
+            "format": "int32",
+            "description": "At least 1.",
+            "minimum": 0
+          },
+          "w": {
+            "type": "integer",
+            "format": "int32",
+            "description": "At least 1.",
+            "minimum": 0
+          },
+          "x": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "y": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "LevelFrame": {
+        "type": "object",
+        "description": "A frame of a level, without its points.",
+        "required": [
+          "index",
+          "attributes",
+          "columns",
+          "points"
+        ],
+        "properties": {
+          "attributes": {
+            "type": "object",
+            "description": "Its attributes that the levels above do not share.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AttrJson"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartColumn"
+            }
+          },
+          "index": {
+            "type": "integer",
+            "description": "Its index in the level.",
+            "minimum": 0
+          },
+          "input": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The input of a match the frame came from."
+          },
+          "points": {
+            "type": "integer",
+            "description": "Number of points.",
+            "minimum": 0
+          }
+        }
+      },
+      "LevelGroup": {
+        "type": "object",
+        "description": "A group of a level, without its members.",
+        "required": [
+          "key",
+          "groups",
+          "frame_count"
+        ],
+        "properties": {
+          "frame_count": {
+            "type": "integer",
+            "description": "Frames in it, all groups down.",
+            "minimum": 0
+          },
+          "groups": {
+            "type": "integer",
+            "description": "Groups directly below it; 0 if its members are frames.",
+            "minimum": 0
+          },
+          "key": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyValue"
+            }
+          },
+          "level": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChartLevel",
+                "description": "The first page of its own level: given for the first group of the\nfirst page, down the tree, where a preview opens at first."
+              }
+            ]
+          }
+        }
+      },
+      "LevelShape": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "by",
+              "except",
+              "kind"
+            ],
+            "properties": {
+              "by": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "except": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "group"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "inputs",
+              "kind"
+            ],
+            "properties": {
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MatchInputShape"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "match"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "A group level: made by a group node (`by`, `except`) or by a match\n(`inputs`)."
+      },
+      "MatchInputShape": {
+        "type": "object",
+        "required": [
+          "name",
+          "columns",
+          "attributes"
+        ],
+        "properties": {
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColumnShape"
+            }
+          },
+          "name": {
+            "type": "string"
+          }
+        }
       },
       "MeasurementOut": {
         "type": "object",
@@ -3885,13 +4654,18 @@
           "id",
           "name",
           "unit",
+          "unit_custom",
           "value_type",
           "direction",
           "description",
           "created_at",
           "updated_at",
           "has_results",
-          "used_by"
+          "has_measurements",
+          "series_x_units",
+          "used_by",
+          "used_by_charts",
+          "used_by_dashboards"
         ],
         "properties": {
           "created_at": {
@@ -3904,6 +4678,10 @@
           "direction": {
             "$ref": "#/components/schemas/MetricDirection"
           },
+          "has_measurements": {
+            "type": "boolean",
+            "description": "True if scalar measurements of the metric are stored (written as\n`name` in an expression)."
+          },
           "has_results": {
             "type": "boolean",
             "description": "True if measurements or series of the metric are stored. Such a\nmetric cannot be deleted."
@@ -3915,9 +4693,27 @@
           "name": {
             "type": "string"
           },
+          "series_x_units": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Units of the x dimension of its stored series, sorted; empty if it\nhas no series. A metric with series is written as `series.name`."
+          },
           "unit": {
             "type": "string",
             "description": "Unit symbol; `\"\"` for dimensionless (FR-13a)."
+          },
+          "unit_custom": {
+            "type": "boolean",
+            "description": "True if the unit is or contains a custom unit, one outside the unit\ncatalogue (`triangles`, `triangles/s`): it converts only to units\nbuilt from the same custom units. A unit built from catalogue units\n(`kB/ms`) is not custom and converts like its parts."
+          },
+          "unit_quantity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The quantity of the unit catalogue that the unit measures, also for\na unit built from catalogue units (`data rate` for `kB/ms`); `null`\nfor a custom unit and for a product that no quantity has (`B*s`)."
           },
           "updated_at": {
             "type": "string",
@@ -3931,6 +4727,20 @@
             },
             "description": "Names of the derived metrics whose expressions refer to the metric."
           },
+          "used_by_charts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartRef"
+            },
+            "description": "Saved charts whose current revision refers to the metric in an\nexpression or a run filter."
+          },
+          "used_by_dashboards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardRef"
+            },
+            "description": "Dashboards whose current revision names the metric in a variable's\ndefault or a placement's value."
+          },
           "value_type": {
             "$ref": "#/components/schemas/MetricValueType"
           }
@@ -3942,28 +4752,6 @@
           "higher_is_better",
           "lower_is_better"
         ]
-      },
-      "MetricInfo": {
-        "type": "object",
-        "required": [
-          "expression",
-          "kind",
-          "unit"
-        ],
-        "properties": {
-          "expression": {
-            "type": "string",
-            "description": "The metric expression as requested."
-          },
-          "kind": {
-            "type": "string",
-            "description": "`scalar` or `series`."
-          },
-          "unit": {
-            "type": "string",
-            "description": "Unit of all values."
-          }
-        }
       },
       "MetricInput": {
         "type": "object",
@@ -4014,131 +4802,91 @@
         },
         "additionalProperties": false
       },
-      "OverlayResponse": {
+      "NodeShape": {
         "type": "object",
+        "description": "The output of a node as validation infers it.",
         "required": [
-          "metric",
-          "x_unit",
-          "x_dimension",
-          "series",
-          "truncated",
-          "excluded"
+          "levels",
+          "columns",
+          "attributes"
         ],
         "properties": {
-          "excluded": {
-            "$ref": "#/components/schemas/Excluded"
-          },
-          "grid": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "number",
-              "format": "double"
-            },
-            "description": "The common grid, if one was requested."
-          },
-          "metric": {
-            "$ref": "#/components/schemas/MetricInfo"
-          },
-          "series": {
+          "attributes": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/OverlaySeries"
+              "type": "string"
+            },
+            "description": "Attributes frames and points can have. `param.*` and `asset.*`\nstand for every parameter and asset.",
+            "uniqueItems": true
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColumnShape"
+            },
+            "description": "Columns of the frames; of the frames of `a` below a match level."
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LevelShape"
+            },
+            "description": "Group levels, outermost first."
+          }
+        }
+      },
+      "PlacedChart": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "format": "int64"
+              }
             }
           },
-          "truncated": {
-            "type": "boolean",
-            "description": "True if more series matched than `max_series`."
-          },
-          "x_dimension": {
-            "type": "string"
-          },
-          "x_unit": {
-            "type": "string"
+          {
+            "type": "object",
+            "required": [
+              "builtin"
+            ],
+            "properties": {
+              "builtin": {
+                "type": "string"
+              }
+            }
           }
-        }
+        ],
+        "description": "The chart of a placement: a saved chart by id, or a built-in chart by\nname."
       },
-      "OverlaySeries": {
+      "Placement": {
         "type": "object",
+        "description": "A chart on a dashboard. The same chart can be placed more than once.",
         "required": [
-          "run",
-          "case",
-          "client_device",
-          "case_execution_id",
-          "sample_id",
-          "repetition",
-          "is_warmup",
-          "y"
+          "chart",
+          "layout"
         ],
         "properties": {
-          "case": {
-            "$ref": "#/components/schemas/CaseInfo"
+          "chart": {
+            "$ref": "#/components/schemas/PlacedChart"
           },
-          "case_execution_id": {
-            "type": "string",
-            "format": "uuid"
+          "layout": {
+            "$ref": "#/components/schemas/Layout"
           },
-          "client_device": {
-            "type": "string"
-          },
-          "is_warmup": {
-            "type": "boolean"
-          },
-          "repetition": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "run": {
-            "$ref": "#/components/schemas/RunRef"
-          },
-          "sample_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "x": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "number",
-              "format": "double"
-            },
-            "description": "x values; absent when resampled onto the grid."
-          },
-          "y": {
-            "type": "array",
-            "items": {
-              "type": [
-                "number",
-                "null"
-              ],
-              "format": "double"
-            },
-            "description": "y values; null where the series has no value at a grid point."
+          "variables": {
+            "type": "object",
+            "description": "Values for variables of the chart, by name: a literal, or\n`{\"var\": \"<name>\"}` for a variable of the dashboard. A chart variable\nleft out gets the dashboard variable of the same name, else its\ndefault.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
           }
-        }
-      },
-      "PercentileValue": {
-        "type": "object",
-        "required": [
-          "p"
-        ],
-        "properties": {
-          "p": {
-            "type": "number",
-            "format": "double"
-          },
-          "value": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
-          }
-        }
+        },
+        "additionalProperties": false
       },
       "Problem": {
         "type": "object",
@@ -4169,6 +4917,73 @@
             "description": "Short summary of the problem type."
           }
         }
+      },
+      "RunChart": {
+        "type": "object",
+        "description": "Runs a chart spec that is not saved (FR-22, FR-23).",
+        "required": [
+          "spec"
+        ],
+        "properties": {
+          "format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExportFormat",
+                "description": "Streams the data that reaches the visualization as a file instead of\nevents (FR-20): one row per point with its attributes and columns."
+              }
+            ]
+          },
+          "max_points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Most points per line for display (at least 2, default 2000): each\nframe that reaches a `line` keeps the minimum and maximum of each\nbucket of its points. Other visualizations are not downsampled.",
+            "minimum": 0
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "Limits each source to the latest run that matches its filter. The\nresult is marked `partial`."
+          },
+          "spec": {
+            "type": "object",
+            "description": "The spec (format 1, docs/rest/chart-spec.md).",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stops at this node and returns its output instead of what reaches\nthe visualization (preview of a node)."
+          },
+          "variables": {
+            "type": "object",
+            "description": "Values of the chart's variables, by name. A variable without a value\ntakes its default; without one, the run is rejected.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "view": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ViewRequest",
+                "description": "With `until`: returns a part of the node's output (a `level` or\n`points` event) instead of all of it (the preview of a node in the\neditor, ADR 0027)."
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "RunDetail": {
         "allOf": [
@@ -4214,153 +5029,6 @@
           }
         ]
       },
-      "RunFilter": {
-        "type": "object",
-        "description": "Run filters (FR-11). Filters on case executions (device, scenario, asset,\nparameters, metric) match runs with at least one current case execution\nthat satisfies all of them. Device and parameter filters use the values\nafter aliases.",
-        "properties": {
-          "asset": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Asset name."
-          },
-          "client_device": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Client device name after aliases."
-          },
-          "cursor": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "`next_cursor` of the previous page."
-          },
-          "limit": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "Page size, 1 to 500 (default 50)."
-          },
-          "metric": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Metric name with a measurement or series in the run."
-          },
-          "param": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Parameter filter `name=value`, repeatable. The value is read as JSON\n(`size=10` is a number, `mode=\"10\"` a string); anything that is not a\nJSON scalar is a string (`mode=fast`)."
-          },
-          "run_id": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Run id; repeat for several."
-          },
-          "scenario": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Scenario name."
-          },
-          "shared_environment_id": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64"
-          },
-          "started_after": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "Measured start time at or after this time."
-          },
-          "started_before": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "Measured start time before this time."
-          },
-          "status": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RunStatus"
-            },
-            "description": "Status; repeat for several."
-          },
-          "suite": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Suite name."
-          },
-          "sut_branch": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "sut_build_config": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "sut_commit": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "sut_tag": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "tag": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Tag; repeat to require several."
-          },
-          "triggered_by": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/RunTrigger"
-              }
-            ]
-          },
-          "validity": {
-            "$ref": "#/components/schemas/Validity",
-            "description": "Valid runs by default (FR-9)."
-          }
-        },
-        "additionalProperties": false
-      },
       "RunList": {
         "type": "object",
         "required": [
@@ -4382,40 +5050,50 @@
           }
         }
       },
-      "RunRef": {
+      "RunSavedChart": {
         "type": "object",
-        "required": [
-          "id",
-          "started_at",
-          "status",
-          "is_valid",
-          "sut_version",
-          "shared_environment_id"
-        ],
+        "description": "Runs a saved chart: [`RunChart`] without the spec.",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
+          "format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExportFormat",
+                "description": "Streams the data that reaches the visualization as a file instead of\nevents (FR-20)."
+              }
+            ]
           },
-          "is_valid": {
-            "type": "boolean"
+          "max_points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Most points per line for display (at least 2, default 2000).",
+            "minimum": 0
           },
-          "shared_environment_id": {
-            "type": "integer",
-            "format": "int64"
+          "preview": {
+            "type": "boolean",
+            "description": "Limits each source to the latest run that matches its filter. The\nresult is marked `partial`."
           },
-          "started_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Measured start time."
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stops at this node and returns its output instead of what reaches\nthe visualization."
           },
-          "status": {
-            "$ref": "#/components/schemas/RunStatus"
-          },
-          "sut_version": {
-            "$ref": "#/components/schemas/SutVersion"
+          "variables": {
+            "type": "object",
+            "description": "Values of the chart's variables, by name. A variable without a value\ntakes its default; without one, the run is rejected.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "RunStatus": {
         "type": "string",
@@ -4640,82 +5318,22 @@
           "error"
         ]
       },
-      "SeriesAggregateResponse": {
+      "SeriesAttachment": {
         "type": "object",
+        "description": "An attachment on a series: its metadata has a quantity under the\nseries' x-dimension, here converted to the series' x unit.",
         "required": [
-          "metric",
-          "x_unit",
-          "x_dimension",
-          "groups",
-          "excluded"
+          "attachment_id",
+          "x"
         ],
         "properties": {
-          "excluded": {
-            "$ref": "#/components/schemas/Excluded"
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SeriesGroup"
-            }
-          },
-          "metric": {
-            "$ref": "#/components/schemas/MetricInfo"
-          },
-          "x_dimension": {
-            "type": "string"
-          },
-          "x_unit": {
-            "type": "string"
-          }
-        }
-      },
-      "SeriesGroup": {
-        "type": "object",
-        "description": "Series of one run, case and device aggregated across samples.",
-        "required": [
-          "run",
-          "case",
-          "client_device",
-          "n_series",
-          "x",
-          "n",
-          "percentiles"
-        ],
-        "properties": {
-          "case": {
-            "$ref": "#/components/schemas/CaseInfo"
-          },
-          "client_device": {
-            "type": "string"
-          },
-          "n": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "description": "Number of series with a value at each grid point."
-          },
-          "n_series": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "percentiles": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BandValues"
-            }
-          },
-          "run": {
-            "$ref": "#/components/schemas/RunRef"
+          "attachment_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "x": {
-            "type": "array",
-            "items": {
-              "type": "number",
-              "format": "double"
-            }
+            "type": "number",
+            "format": "double",
+            "description": "Where on the x-axis, in the series' x unit."
           }
         }
       },
@@ -4774,9 +5392,17 @@
           "unit",
           "x_dimension",
           "x_unit",
-          "point_count"
+          "point_count",
+          "attachments"
         ],
         "properties": {
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeriesAttachment"
+            },
+            "description": "The attachments of the sample that sit on this series (ADR 0030),\nordered by `x`."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -4859,155 +5485,28 @@
           }
         }
       },
-      "SeriesViewRequest": {
+      "SourceSamples": {
         "type": "object",
+        "description": "The samples a source selected.",
         "required": [
-          "metric"
+          "id",
+          "samples"
         ],
         "properties": {
-          "filter": {
-            "$ref": "#/components/schemas/RunFilter"
-          },
-          "grid": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/GridSpec",
-                "description": "Resample onto this grid. Required for alignment in an overlay;\naggregation always uses a grid."
-              }
-            ]
-          },
-          "include_warmup": {
-            "type": "boolean"
-          },
-          "interp": {
-            "$ref": "#/components/schemas/InterpParam",
-            "description": "Interpolation for resampling."
-          },
-          "max_points": {
+          "frames": {
             "type": [
               "integer",
               "null"
             ],
-            "description": "Overlay without grid: downsample each series to at most this many\npoints (default 2000).",
+            "description": "Only for the source the run stops at (`until`): the samples that\nhave every measurement and series its metric reads, counted without\nreading points. Each gives a frame unless its data does not fit the\nmetric (`excluded` of the result).",
             "minimum": 0
           },
-          "max_series": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "description": "Most series in an overlay (default 500, at most 5000).",
-            "minimum": 0
+          "id": {
+            "type": "string"
           },
-          "metric": {
-            "type": "string",
-            "description": "A series: `series.<name>`, a derived series metric or a series\nexpression."
-          },
-          "percentiles": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "number",
-              "format": "double"
-            },
-            "description": "Aggregation: percentiles per grid point (default 25, 50, 75)."
-          },
-          "unit": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Unit of y."
-          },
-          "x_unit": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Unit of x; default the x unit of the most recent series."
-          }
-        },
-        "additionalProperties": false
-      },
-      "Stats": {
-        "type": "object",
-        "description": "Aggregate across the samples of one run, case and device (FR-12).\nSamples without a value (FR-12a) are counted in `n_no_value` and left\nout of the statistics.",
-        "required": [
-          "n",
-          "n_no_value",
-          "percentiles"
-        ],
-        "properties": {
-          "ci_high": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
-          },
-          "ci_low": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "Confidence interval of the mean."
-          },
-          "max": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
-          },
-          "mean": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
-          },
-          "median": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
-          },
-          "min": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
-          },
-          "n": {
+          "samples": {
             "type": "integer",
-            "description": "Samples with a value.",
             "minimum": 0
-          },
-          "n_no_value": {
-            "type": "integer",
-            "description": "Samples without a value.",
-            "minimum": 0
-          },
-          "percentiles": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PercentileValue"
-            }
-          },
-          "stddev": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
           }
         }
       },
@@ -5120,7 +5619,7 @@
           },
           "parameters": {
             "type": "object",
-            "description": "Flat object of numbers, strings and booleans. Types are kept."
+            "description": "Flat object of numbers, strings and booleans. Types are kept. Names\ncannot contain a backtick (`` ` ``), which expressions use to quote\nnames."
           },
           "scenario": {
             "$ref": "#/components/schemas/NamedDefinition"
@@ -5182,158 +5681,6 @@
           }
         }
       },
-      "TrendMarker": {
-        "type": "string",
-        "enum": [
-          "device_details_changed",
-          "shared_environment_changed",
-          "sut_version_changed"
-        ]
-      },
-      "TrendOrder": {
-        "type": "string",
-        "enum": [
-          "started_at",
-          "sut_version"
-        ]
-      },
-      "TrendPoint": {
-        "type": "object",
-        "required": [
-          "run",
-          "stats",
-          "device_environment_ids",
-          "markers"
-        ],
-        "properties": {
-          "device_environment_ids": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          "markers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TrendMarker"
-            }
-          },
-          "relative_to_reference": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "Mean divided by the reference run's mean, if a reference is set."
-          },
-          "run": {
-            "$ref": "#/components/schemas/RunRef"
-          },
-          "stats": {
-            "$ref": "#/components/schemas/Stats"
-          }
-        }
-      },
-      "TrendRequest": {
-        "type": "object",
-        "required": [
-          "test_case_id",
-          "client_device",
-          "metric"
-        ],
-        "properties": {
-          "client_device": {
-            "type": "string",
-            "description": "Client device name after aliases."
-          },
-          "confidence": {
-            "type": "number",
-            "format": "double"
-          },
-          "filter": {
-            "$ref": "#/components/schemas/RunFilter",
-            "description": "Further restrictions, e.g. a time range or a branch (FR-11)."
-          },
-          "include_warmup": {
-            "type": "boolean"
-          },
-          "metric": {
-            "type": "string"
-          },
-          "order_by": {
-            "$ref": "#/components/schemas/TrendOrder"
-          },
-          "percentiles": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "number",
-              "format": "double"
-            }
-          },
-          "reference_run_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "description": "Normalize to the mean of this run (FR-13)."
-          },
-          "test_case_id": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Any test case of the case. Test cases whose parameters are equal\nafter aliases belong to the same case; other scenario versions never\ndo."
-          },
-          "unit": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
-      "TrendResponse": {
-        "type": "object",
-        "required": [
-          "metric",
-          "case",
-          "client_device",
-          "points",
-          "annotations",
-          "excluded"
-        ],
-        "properties": {
-          "annotations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Annotation"
-            },
-            "description": "Annotations on the runs, on the case's test cases, and points in time\nwithin the trend."
-          },
-          "case": {
-            "$ref": "#/components/schemas/CaseInfo"
-          },
-          "client_device": {
-            "type": "string"
-          },
-          "excluded": {
-            "$ref": "#/components/schemas/Excluded"
-          },
-          "metric": {
-            "$ref": "#/components/schemas/MetricInfo"
-          },
-          "points": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TrendPoint"
-            }
-          }
-        }
-      },
       "Unit": {
         "type": "object",
         "required": [
@@ -5367,6 +5714,24 @@
         "properties": {
           "body": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ValidateChart": {
+        "type": "object",
+        "description": "Checks a chart spec without running it.",
+        "required": [
+          "spec"
+        ],
+        "properties": {
+          "spec": {
+            "type": "object",
+            "description": "The spec (format 1, docs/rest/chart-spec.md). Settings that are\nvariables are checked with their defaults.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false
@@ -5469,6 +5834,19 @@
           "all"
         ]
       },
+      "VariableType": {
+        "type": "string",
+        "description": "The type of a variable (docs/rest/chart-spec.md, \"Variables\").",
+        "enum": [
+          "text",
+          "number",
+          "boolean",
+          "time",
+          "metric",
+          "run_filter",
+          "attribute"
+        ]
+      },
       "VersionedDefinition": {
         "type": "object",
         "required": [
@@ -5491,6 +5869,49 @@
             }
           }
         }
+      },
+      "ViewRequest": {
+        "type": "object",
+        "description": "A part of the output of a node (ADR 0027): a page of the children of\none level, or a page of the points of one frame of it.",
+        "properties": {
+          "fingerprint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The fingerprint of the answer this part extends. If the output of\nthe node has changed since, the run fails with 409\n`preview_changed`."
+          },
+          "frame": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The points of this frame of the level (its index) instead of the\nlevel.",
+            "minimum": 0
+          },
+          "limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Children or points to return, 1 to 1000 (default 100).",
+            "minimum": 0
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The first child of the level, or the first point of the frame.",
+            "minimum": 0
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Indices of the groups from the root to the level; empty for the\nroot."
+          }
+        },
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
@@ -5524,8 +5945,12 @@
       "description": "Tags and annotations"
     },
     {
-      "name": "analysis",
-      "description": "Aggregates, trends, comparisons, series views and export (FR-12 to FR-20)"
+      "name": "charts",
+      "description": "Analysis across runs: run and check charts, built-in, saved charts and dashboards, export (FR-12 to FR-20, FR-22 to FR-27)"
+    },
+    {
+      "name": "lifecycle",
+      "description": "Invalidate, revalidate and hard-delete runs (FR-9, FR-10): the web UI, and tokens with scope `delete`"
     }
   ]
 }

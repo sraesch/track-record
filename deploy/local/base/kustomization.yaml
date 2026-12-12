@@ -8,6 +8,7 @@ resources:
   - db.yaml
   - server.yaml
   - frontend.yaml
+  - nodeports.yaml
 labels:
   - pairs:
       app.kubernetes.io/part-of: track-record

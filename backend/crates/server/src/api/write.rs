@@ -33,8 +33,10 @@ fn created(id: Uuid, created: bool) -> Created {
     responses(
         (status = 201, description = "Run created", body = IngestResponse),
         (status = 200, description = "Run already existed with this content", body = IngestResponse),
-        (status = 409, description = "Run exists with other content", body = Problem),
-        (status = 422, description = "Invalid request", body = Problem),
+        (status = 409, description = "Run exists with other content",
+         content_type = "application/problem+json", body = Problem),
+        (status = 422, description = "Invalid request",
+         content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn create_run(
     State(state): State<AppState>,
@@ -56,8 +58,9 @@ pub async fn create_run(
     request_body = CloseRun,
     responses(
         (status = 200, body = IngestResponse),
-        (status = 404, body = Problem),
-        (status = 409, description = "Run already has another terminal status", body = Problem),
+        (status = 404, content_type = "application/problem+json", body = Problem),
+        (status = 409, description = "Run already has another terminal status",
+         content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn close_run(
     State(state): State<AppState>,
@@ -82,10 +85,11 @@ pub async fn close_run(
     responses(
         (status = 201, body = IngestResponse),
         (status = 200, description = "Everything already existed", body = IngestResponse),
-        (status = 404, body = Problem),
+        (status = 404, content_type = "application/problem+json", body = Problem),
         (status = 409, description = "Conflicting content, the run is not running, or a metric \
-                                      exists with another unit or value type", body = Problem),
-        (status = 422, body = Problem),
+                                      exists with another unit or value type",
+         content_type = "application/problem+json", body = Problem),
+        (status = 422, content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn create_case_execution(
     State(state): State<AppState>,
@@ -107,10 +111,11 @@ pub async fn create_case_execution(
     responses(
         (status = 201, body = IngestResponse),
         (status = 200, body = IngestResponse),
-        (status = 404, body = Problem),
+        (status = 404, content_type = "application/problem+json", body = Problem),
         (status = 409, description = "Conflicting content, or a metric exists with another \
-                                      unit or value type", body = Problem),
-        (status = 422, body = Problem),
+                                      unit or value type",
+         content_type = "application/problem+json", body = Problem),
+        (status = 422, content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn create_sample(
     State(state): State<AppState>,
@@ -133,10 +138,11 @@ pub async fn create_sample(
     responses(
         (status = 201, body = IngestResponse),
         (status = 200, body = IngestResponse),
-        (status = 404, body = Problem),
+        (status = 404, content_type = "application/problem+json", body = Problem),
         (status = 409, description = "Conflicting content, or a metric exists with another \
-                                      unit or value type", body = Problem),
-        (status = 422, body = Problem),
+                                      unit or value type",
+         content_type = "application/problem+json", body = Problem),
+        (status = 422, content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn create_series(
     State(state): State<AppState>,
@@ -153,17 +159,22 @@ pub async fn create_series(
 /// Upload an attachment (raw body).
 ///
 /// `Content-Type` is stored for download. With `X-Content-SHA256` (hex) the
-/// body is checked. Same id and content again returns 200.
+/// body is checked. `X-Attachment-Metadata` is a JSON object stored with the
+/// file (ADR 0030). Same id, content and metadata again returns 200.
 #[utoipa::path(put, path = "/runs/{run_id}/attachments/{attachment_id}", tag = "ingestion",
     params(("run_id" = Uuid, Path), ("attachment_id" = Uuid, Path), UploadAttachment,
-           ("X-Content-SHA256" = Option<String>, Header, description = "Expected SHA-256, hex")),
+           ("X-Content-SHA256" = Option<String>, Header, description = "Expected SHA-256, hex"),
+           ("X-Attachment-Metadata" = Option<String>, Header,
+            description = "Metadata of the file, a JSON object of at most 4096 bytes, e.g. \
+                           `{\"time\": {\"value\": 5.1, \"unit\": \"s\"}}`. A quantity under the \
+                           name of a series' x-dimension places the file on that series of its sample")),
     request_body(content = Vec<u8>, content_type = "application/octet-stream"),
     responses(
         (status = 201, body = IngestResponse),
         (status = 200, body = IngestResponse),
-        (status = 404, body = Problem),
-        (status = 409, body = Problem),
-        (status = 422, body = Problem),
+        (status = 404, content_type = "application/problem+json", body = Problem),
+        (status = 409, content_type = "application/problem+json", body = Problem),
+        (status = 422, content_type = "application/problem+json", body = Problem),
     ))]
 pub async fn upload_attachment(
     State(state): State<AppState>,
@@ -182,6 +193,10 @@ pub async fn upload_attachment(
         content_type: header(header::CONTENT_TYPE.as_str())
             .unwrap_or_else(|| "application/octet-stream".to_owned()),
         expected_sha256: header("x-content-sha256"),
+        // Bytes, not `to_str`: JSON may hold UTF-8 beyond visible ASCII.
+        metadata: headers
+            .get("x-attachment-metadata")
+            .map(|v| v.as_bytes().to_vec()),
     };
     let was_created = attachments::upload(
         &state,

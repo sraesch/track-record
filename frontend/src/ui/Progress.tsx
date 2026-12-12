@@ -6,15 +6,26 @@ import { LoaderCircle } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
-/** A thin bar for loading without a known end, e.g. above a table. */
-export function ProgressBar({ label, className, style }: { label?: string; className?: string; style?: CSSProperties }) {
+type ProgressBarProps = {
+  label?: string
+  /** How far it is, from 0 to 1; left out for loading without a known end. */
+  value?: number
+  className?: string
+  style?: CSSProperties
+}
+
+/** A thin bar for loading, e.g. above a table; with `value`, how far it is. */
+export function ProgressBar({ label, value, className, style }: ProgressBarProps) {
   const { t } = useTranslation()
+  const known = value !== undefined && Number.isFinite(value)
+  const percent = known ? Math.round(Math.min(Math.max(value, 0), 1) * 100) : 0
   return (
     <div
       role="progressbar"
       aria-label={label ?? t('common.loading')}
-      className={cx('ui-progress', className)}
-      style={style}
+      {...(known ? { 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': percent } : {})}
+      className={cx('ui-progress', known && 'ui-progress-value', className)}
+      style={known ? { ...style, ['--ui-progress' as string]: `${percent}%` } : style}
     />
   )
 }

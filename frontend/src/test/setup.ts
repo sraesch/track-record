@@ -15,9 +15,21 @@ configure({ asyncUtilTimeout: 3000 })
 // jsdom has no canvas to draw charts on; tests see a list of their lines.
 vi.mock('../charts/EChart', () => import('./fakeChart'))
 
+// jsdom does not lay out, which the dashboard grid needs; tests see the
+// charts in reading order.
+vi.mock('../dashboards/grid/GridLayout', () => import('./fakeGrid'))
+
+// jsdom does not lay out, which the graph of the chart editor needs;
+// tests see its nodes and edges as lists.
+vi.mock('../charts/editor/graph/GraphCanvas', () => import('./fakeGraph'))
+
 // jsdom does not lay out text, which CodeMirror needs; tests type into a
 // text area instead.
 vi.mock('../dsl/DslEditor', () => import('./fakeDslEditor'))
+
+// jsdom does not lay out text, which Mermaid measures to draw diagrams;
+// tests see the source of a diagram.
+vi.mock('../help/MermaidView', () => import('./fakeMermaid'))
 
 // jsdom has no matchMedia; useMediaQuery() (src/ui) needs it. Tests run on a wide
 // screen unless they call setViewportWidth().

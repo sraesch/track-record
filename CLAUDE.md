@@ -10,27 +10,53 @@ derived metrics). [docs/requirements.md](docs/requirements.md) is the source of
 truth for scope. Cite requirement IDs (`FR-n`, `NFR-n`) in commits, PRs and
 design notes when a change implements or affects one.
 
+**Changelogs:** every change adds or updates its entry under
+`## [Unreleased]` in `CHANGELOG.md`, in the same commit, also when
+`frontend/APP_CHANGELOG.md` is updated too. `CHANGELOG.md` is the complete,
+technical record (Keep a Changelog sections, requirement IDs, ADRs, issues,
+endpoints and files); `APP_CHANGELOG.md` is the short, user-facing version
+for the About page and gets only what users of the web UI notice, in their
+words (style in the `release` skill). A fix to something not yet released
+goes into that feature's entry, not under `### Fixed`.
+
 **Status:** database schema, tests and database image exist
 ([db/](db/README.md)). The Rust backend ([backend/](backend/README.md)) has
 ingestion, retrieval, tags/annotations, aliases, tokens, the UI-only
-operations, the derived metric DSL and analysis (aggregates, trends,
-comparisons, series views, export) and the MCP server. The frontend
+operations, the derived metric DSL, charts for analysis across runs (run
+and validate a spec, export, the built-in trends, compare and series,
+saved charts and dashboards with their history) and the MCP server. The frontend
 ([frontend/](frontend/README.md)) is built on the Graphite design system and
 has the shell (title bar, side menu, routes for every view, color modes), the run list and the run detail (tags,
-annotations, case executions, attachments with previews, invalidation,
-deletion) and the case execution page (measurements per sample, a chart
-per series metric with a line per sample, device details, test case tags and annotations, derived metric values,
+annotations, case executions, attachments with previews and their
+metadata, invalidation, deletion) and the case execution page
+(measurements per sample, a chart per series metric with a line per
+sample and the sample's attachments marked on it, device details, test case tags and annotations, derived metric values,
 attachments), the suites & scenarios page (versions of a suite or scenario
 with what each changed, the test cases of a scenario version with their tags
 and annotations), the aliases page (add, change, remove and set again device
 and parameter aliases), the metrics page (one definition per metric with edit,
 rename and delete, unit catalogue, custom units), the derived metrics page (list,
 uses and users, editor that creates or changes a metric with live validation
-and a preview on a case execution) and the API tokens page (list, create
-with the secret shown once, revoke) and the About page (the app changelog,
-`frontend/APP_CHANGELOG.md`, as Markdown); the other views are placeholders.
+and a preview on a case execution), the chart pages (list with create,
+duplicate and delete, a chart with the values of its variables in the
+URL, run progress, export and history), the chart editor (a node graph
+with forms for every node, validation while editing, a partial preview of
+the selected node and saving based on a revision), the dashboards (charts on a grid with variables
+passed to them, editing with drag and drop, history), the built-in charts
+on `/trends`, `/compare` and `/series`, the API tokens page (list, create
+with the secret shown once, revoke), the About page (the app changelog,
+`frontend/APP_CHANGELOG.md`, as Markdown) and the help under `/help`
+(Markdown pages in a tree, search, deep links to sections).
 The Helm chart ([deploy/helm/](deploy/helm/README.md)) deploys the whole
 stack from the published images. Add build, test and run commands here as they appear. Do not invent commands that don't exist in the repo.
+
+The chart and dashboard designer (FR-22 to FR-27,
+[ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md),
+[issue 23](https://github.com/sraesch/track-record/issues/23)) replaced the
+analysis endpoints (`/analysis/*`) and the MCP tools `aggregates`, `trend`
+and `compare` (#37). Their answers on the test data are kept as fixtures
+(`backend/crates/server/tests/fixtures/builtin_charts/`), and
+`tests/builtin_charts.rs` holds the built-in charts to those numbers.
 
 ## Commands
 
@@ -50,7 +76,7 @@ docker buildx build --platform linux/amd64,linux/arm64 --file backend/Dockerfile
 frontend/test.sh                  # frontend: npm ci, oxlint, tsc, vitest, build (needs Node.js 24)
 frontend/test.sh -- App           # selected frontend tests (arguments go to vitest run)
 npm run dev                       # frontend dev server (in frontend/; proxies /ui/api to localhost:8081)
-docker build --tag track-record-frontend frontend   # web UI image (nginx; proxies /ui/api to server:8081)
+docker build --file frontend/Dockerfile --tag track-record-frontend .   # web UI image (from the repo root; nginx, proxies /ui/api to server:8081)
 deploy/local/up.sh                # whole stack on Docker Desktop Kubernetes (build, push, deploy)
 deploy/local/forward.sh           # UI on localhost:8088, machine API on localhost:8089
 deploy/local/down.sh              # remove the local stack and its data
@@ -58,6 +84,7 @@ deploy/helm/test.sh               # Helm chart: lint, template, kubeconform, acc
 deploy/helm/install-test.sh       # install the chart into Docker Desktop Kubernetes and check it (KUBE_CONTEXT)
 deploy/helm/publish.sh 0.1.0 oci://ghcr.io/sraesch/charts   # package the chart (dry run without REGISTRY_PASSWORD)
 npm run seed                      # test data for UI development (in frontend/; needs an empty database, forward.sh)
+npm run help:screenshots          # retake the help's screenshots, light and dark (in frontend/; seeded stack, npm run dev)
 npm run generate:api              # regenerate src/api/schema.d.ts from backend/openapi/ui.json (in frontend/)
 ```
 
@@ -67,16 +94,26 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   Handlers only translate HTTP; logic lives in `service/`, which the MCP
   tools (`src/mcp/`) share.
 - Two ports: the machine port (`/api`, `/mcp`, API tokens) and the UI port
-  (`/ui/api`, no tokens). UI-only operations (invalidate, delete, tokens,
-  aliases, changing, renaming and deleting metrics, saving, renaming and
-  deleting derived metrics) are routed only on the UI port.
+  (`/ui/api`, no tokens). UI-only operations (tokens, aliases, changing,
+  renaming and deleting metrics, saving, renaming and deleting derived
+  metrics) are routed only on the UI port. Invalidating, validating and
+  deleting runs (`api/lifecycle.rs`) are routed on both, on the machine port
+  only for scope `delete` ([ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md)).
 - Results are written with `PUT` on client UUIDs: 201 on create, 200 for an
   identical retry, 409 for different content. One transaction per request.
 - After changing an endpoint, regenerate `backend/openapi/*.json`; a test
   checks them. For `ui.json`, also regenerate the frontend types
-  (`npm run generate:api` in `frontend/`).
+  (`npm run generate:api` in `frontend/`). For a machine endpoint
+  (`/api/v1`), also update its documentation in `docs/rest/`.
 - MCP (`/mcp`, rmcp, stateless) shows tools by token scope: read tools for
-  every scope, tag/annotation tools only for `annotate`. Tool parameters are
+  every scope, tag/annotation tools only for `annotate`, the design tools
+  that save, restore and delete charts and dashboards only for `write`
+  ([ADR 0028](docs/adr/0028-charts-and-dashboards-saved-through-mcp.md)),
+  `invalidate_run`, `validate_run` and `delete_run` only for `delete`
+  (ADR 0029).
+  `get_chart_spec_reference` returns `docs/rest/chart-spec.md`
+  (`include_str!`; the backend image copies it, so it is listed in
+  `backend/Dockerfile.dockerignore`). Tool parameters are
   the REST request types (`schemars::JsonSchema` next to `ToSchema`); service
   errors become tool errors with the REST `code`. Tests in `tests/mcp.rs`.
 - Integration tests use `tests/common` (`app!()`): a fresh database per test
@@ -85,7 +122,58 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   [ADR 0009](docs/adr/0009-derived-metric-dsl-and-analysis.md). The DSL
   (parse, unit check, evaluation) lives in `track-record-core::dsl` without
   I/O; `service::derived` loads definitions and sample inputs. The metric of
-  every analysis view is a DSL expression.
+  every chart source is a DSL expression.
+- Charts ([ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md); the
+  format is the [chart spec](docs/rest/chart-spec.md), which a change to
+  nodes, settings or evaluation updates): the frame model, the spec and its
+  checks live in `track-record-core::chart` without I/O. Well-formed is
+  `Spec::from_json` + `Graph::new`, valid is `chart::validate` (units of
+  metrics through the DSL's `Env`), and `Spec::bind` puts in the values of
+  variables. A source's run filter is the field table
+  `chart::filter::FIELDS`; a new `RunFilter` field goes there too.
+- What nodes compute is pure code in `track-record-core::chart::eval`
+  (`eval::run` evaluates a bound spec on the trees of its sources). Sources
+  are the only I/O: `service::charts::source` loads one frame per sample:
+  `service::dataset` selects the samples (run filter, validity, warmup,
+  aliases), `service::derived` evaluates the metric on them. Derive expressions
+  are parsed with `dsl::parse_attributes`, which reads attribute names;
+  metric expressions (`dsl::parse`) keep rejecting them.
+  Combine expressions are parsed with `dsl::parse_columns` (bare names
+  too), resolved to columns and attributes of the match inputs and
+  evaluated per point as derive is (`chart::eval::compute`).
+- A chart run (`service::charts::run`, `POST /charts/run`) reads all its
+  sources in one read-only `REPEATABLE READ` transaction
+  (`charts::snapshot`), so the read path of sources takes a
+  `&mut PgConnection`, not the pool. `source::select` picks the samples
+  (request errors come before the stream), `Selected::load` the points.
+  `eval::run` runs in `spawn_blocking` after the snapshot ends; so do the
+  metric evaluation of each batch, the conversion and serialization of the
+  result and the export (`export::write_blocking`). The API
+  types are in `charts::model`, because core types have no `ToSchema`.
+  Validation gets metric units through `charts::env::ChartEnv`.
+- Built-in charts (`trends`, `compare`, `series`, FR-27) are JSON specs in
+  `track-record-core::chart::builtin`, addressed by name (`ChartKey` in
+  `service::charts::saved`): listed first, run like saved charts, never
+  changed (409 `builtin_chart`). Their tests in `chart::builtin` check the
+  rules by construction; `tests/builtin_charts.rs` checks them against the
+  numbers of the removed analysis endpoints (fixtures in
+  `tests/fixtures/builtin_charts/`). A change to a spec must keep both
+  passing; never regenerate the fixtures from the charts themselves.
+- Files of an export (CSV, NDJSON, Parquet) go through
+  `service::table::TableWriter`.
+- Saved charts and dashboards (`service::charts::saved`,
+  `service::dashboards`) keep revisions; a save names the revision it is
+  based on. Which metrics a chart or dashboard uses is read from the metric
+  expressions and literal run filter `metric` fields of its current
+  revision (`chart::expressions`: `Spec::metric_uses`, and per variable
+  value `MetricUses::add_value`); renames of metrics and derived metrics
+  save a new revision of each chart and dashboard that uses them
+  (`saved::rename_in_saved`), deletes check both (`saved::check_unused`).
+  Lock order: chart saves and deletes lock `chart_revision` first
+  (`ROW EXCLUSIVE`); dashboard saves lock their charts (`FOR KEY SHARE`,
+  id order), then `dashboard_revision`; metric renames and deletes take
+  `derived_metric`, then `SHARE ROW EXCLUSIVE` on `chart_revision`, the
+  charts they rewrite, then `dashboard_revision`.
 - Derived metrics have no versions
   ([ADR 0017](docs/adr/0017-derived-metrics-without-versions.md)): `PUT`
   creates one or changes its definition, and `derived.<name>` is resolved by
@@ -139,6 +227,10 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   in a dialog or on their own page (`/runs/:runId/attachments/:id`):
   images in `<img>`, Markdown without its HTML, JSON and text as React
   text. Never render uploaded HTML, and keep the download for every file.
+  Their metadata ([ADR 0030](docs/adr/0030-attachment-metadata.md)) is
+  placed on series by the server (`SeriesMeta.attachments`, the chart
+  run's `attachments`); the frontend only draws the markers
+  (`src/charts/attachments/`) and never computes places itself.
 - Charts are Apache ECharts ([ADR 0015](docs/adr/0015-charting-library.md)),
   tree-shaken in `src/charts/echarts.ts` and loaded lazily through
   `<Chart>` (`src/charts/Chart.tsx`, own chunk). Build options in pure,
@@ -147,13 +239,91 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   Series points come downsampled from the server (`max_points`) through
   TanStack Query (`useSeriesPoints`). Tests replace the canvas chart with
   `src/test/fakeChart.tsx`, which lists the lines.
+- The result of a chart run is drawn by `<ChartView>` (`src/charts/render/`,
+  ADR 0022): the visualization of the spec with its variables bound
+  (`resolveVisualization`), group levels as panels and colors
+  (`layoutPanels`), one pure option builder per type (`line.ts`,
+  `scatter.ts`, `bar.ts`, `box.ts`, `heatmap.ts`), and components for the
+  table and single values. Axis units arrive converted by the server;
+  the frontend only draws `log`. Keep the attribute types in `data.ts` in
+  step with `track-record-core::chart::attributes`.
+- Saved charts run through `src/charts/run/` (ADR 0022): `runChart()`
+  reads the NDJSON stream with `fetch` (openapi-fetch cannot stream),
+  `useChartRun()` runs it in TanStack Query with its progress (NFR-7), and
+  `<ChartRunView>` draws it or says why it cannot run. Tests answer runs
+  with `ndjson(chartRunEvents(tree))` from `src/test/api.ts`.
+- Values of chart and dashboard variables live in the URL as `?v.<name>=`
+  (`src/charts/variables/variables.ts`, encoding in
+  `docs/rest/chart-spec.md`, "Values in the URL");
+  `<VariableForm>` writes them on Apply. Keep `runFilterFields.ts` in step
+  with `track-record-core::chart::filter::FIELDS`.
+- Dashboards (`src/dashboards/`) resolve the values of each placement in
+  `placement.ts` and run its chart. The grid is react-grid-layout
+  ([ADR 0023](docs/adr/0023-dashboard-grid.md)), imported only by
+  `grid/GridLayout.tsx` and loaded lazily; tests replace it with
+  `src/test/fakeGrid.tsx`.
+- The chart editor (`src/charts/editor/`, FR-23,
+  [ADR 0024](docs/adr/0024-node-graph-editor.md)) lives at `/charts/new`
+  (`?from=<key>` duplicates) and `/charts/:id/edit`. What it does to a
+  spec is pure code in `model/` (graph operations, layout, problems per
+  node and setting); `model/catalogue.ts` lists per node type its inputs,
+  starting settings and the variables each setting takes, in step with
+  `NodeKind::visit` in `track-record-core::chart::spec`. Only
+  `graph/GraphCanvas.tsx` imports React Flow (lazy chunk `graph`); tests
+  replace it with `src/test/fakeGraph.tsx`. The node list and the forms
+  are the accessible way to build a chart: everything the canvas does
+  must stay possible there. Nodes on the canvas show their settings
+  (`graph/NodeBody.tsx`, without React Flow, tested in jsdom): required
+  ones always, optional ones in sections (`section` in the catalogue),
+  simple ones edited in place, the others summarized
+  (`graph/summary.ts`) and edited in a dialog with the form's field
+  (`forms/Setting.tsx`). The editor fills the window
+  (`.tr-page:has(> .tr-workspace)`): `NodeList.tsx` (nodes and the
+  palette, whose types can be dragged onto the canvas) on the left, the
+  canvas and `preview/PreviewDock.tsx` in the middle, inspector tabs on
+  the right. Previews run `POST /charts/run` with `until` on all runs;
+  a save sends the revision the edit started from. The preview of a node
+  that is not a visualization is a tree loaded in parts
+  ([ADR 0027](docs/adr/0027-preview-of-a-node-on-demand.md)): `view`
+  asks for a page of a level or a frame's points (`service::charts::view`,
+  which also computes shared attributes and the fingerprint),
+  `preview/usePreviewTree.ts` loads what the rows in view need, and
+  `preview/TreePreview.tsx` draws only those rows with
+  `@tanstack/react-virtual`. Tests answer previews with `previewRun(tree)`
+  from `src/test/preview.ts`.
 - DSL expressions are edited with CodeMirror 6
   ([ADR 0016](docs/adr/0016-expression-editor.md)) through
   `<ExpressionField>` (`src/dsl/`, lazily loaded `editor` chunk).
   Highlighting and completion use the tokenizer in `src/dsl/syntax.ts`;
-  keep its function list in step with `track-record-core::dsl`. The server
+  keep its function list in step with `track-record-core::dsl`. Its
+  modes (`metric`, `attributes` for derive, `columns` for combine) follow
+  `dsl::parse`, `parse_attributes` and `parse_columns`; keep
+  `scalarFunctions` and `attributePrefixes` in step with
+  `dsl::SCALAR_FUNCTIONS` and `chart::attributes`. The server
   validates while typing; its byte offsets go through `toProblems()`.
   Tests replace the editor with a text area (`src/test/fakeDslEditor.tsx`).
+- The help ([ADR 0025](docs/adr/0025-in-app-help.md), `src/help/`) is
+  Markdown in `content/<language>/`; folders are the tree and the file path
+  is the URL (`content/en/charts/nodes/source.md` →
+  `/help/charts/nodes/source#run-filter`, GitHub's heading anchors). The
+  REST API documentation (`docs/rest/`) is shown at `/help/rest-api`
+  without a copy (`mountedFolders` in `content.ts`), ordered as its
+  `README.md` links its pages; so the frontend image builds from the
+  repository root. Link with relative `.md` links between files of the
+  repository so they work on GitHub too (a help page reaches
+  `../../../../../docs/rest/runs.md`); links to other files (ADRs) open on
+  GitHub, and a test checks they exist. A page linked before it exists
+  goes into `notWrittenYet` in `contentLinks.test.ts`. Views link in with `<HelpLink topic=...>`;
+  topics are in `helpTopics.ts` (no page content, so cheap to import) and
+  a test checks each page and section. Search is MiniSearch (`search.ts`).
+  Diagrams are ```` ```mermaid ```` blocks ([ADR 0026](docs/adr/0026-help-diagrams.md)),
+  drawn by `MermaidView.tsx` (the only Mermaid import, lazy chunk; tests
+  replace it with `src/test/fakeMermaid.tsx`) with `accTitle`/`accDescr`.
+  Every image has a dark twin (`a.png` and `a.dark.png`, shown by the
+  theme); `scripts/help-screenshots/` takes both from the seeded app (a
+  module per page in `pages/`), so add a new screenshot there, and retake
+  them after a UI change they show. How to write a page is in
+  `frontend/README.md` ("Writing help pages").
 - The image (`frontend/Dockerfile`) is nginx serving the build and proxying
   `/ui/api` to `TR_UI_API_UPSTREAM`. `deploy/local/` runs the whole stack on
   Docker Desktop Kubernetes for trying the UI; it is not the Helm chart.
@@ -195,6 +365,11 @@ npm run generate:api              # regenerate src/api/schema.d.ts from backend/
   `rename_metric()` and `delete_metric()` (web UI). Derived metrics are created and changed only through
   `save_derived_metric()`, which keeps them free of cycles, and renamed and
   deleted only through `rename_derived_metric()` / `delete_derived_metric()`.
+- Charts and dashboards are saved only through `save_chart()` /
+  `save_dashboard()`, which add a revision and reject a save on an old one
+  (`TR011`), and deleted only through `delete_chart()` / `delete_dashboard()`.
+  Revisions never change. `dashboard_chart` follows the current revision of
+  a dashboard and keeps a placed chart from being deleted (`TR012`).
 
 ## Tech stack
 
@@ -239,7 +414,10 @@ Testing Library. Routing (React Router) in ADR 0011; the Graphite design
 system, Lucide icons and bundled Geist fonts in ADR 0019 (replacing MUI); API types, client and TanStack Query in ADR 0012; Markdown
 rendering (react-markdown) for attachment previews in ADR 0013; charting
 library (Apache ECharts) in ADR 0015; expression editor (CodeMirror 6) in
-ADR 0016.
+ADR 0016; dashboard grid (react-grid-layout) in ADR 0023; node graph of
+the chart editor (React Flow) in ADR 0024; in-app help (MiniSearch) in
+ADR 0025; help diagrams (Mermaid) in ADR 0026; the preview tree loaded on
+demand (`@tanstack/react-virtual`) in ADR 0027.
 
 Releases ([ADR 0020](docs/adr/0020-release-process.md)): `develop` is merged
 `--no-ff` into `main` and tagged `vX.Y.Z`; the version is set in the backend
@@ -251,9 +429,27 @@ the version files and workflows. `frontend/APP_CHANGELOG.md` keeps a
 The tag's CI run also publishes the Helm chart to
 `oci://ghcr.io/<owner>/charts/track-record` (job `publish-chart`, ADR 0021).
 
+The chart and dashboard designer is decided in
+[ADR 0022](docs/adr/0022-chart-and-dashboard-designer.md): a node graph per
+chart, the frame model, data rules only in the built-in charts, variables,
+storage with a history, and the endpoints that replaced the analysis
+endpoints. The reference of the spec (frames, attributes, every node and
+setting, evaluation, the built-in charts) is
+[docs/rest/chart-spec.md](docs/rest/chart-spec.md). The library of its node
+editor is [ADR 0024](docs/adr/0024-node-graph-editor.md); the grid of
+dashboards is [ADR 0023](docs/adr/0023-dashboard-grid.md). Saving charts
+and dashboards through MCP with `write` tokens is
+[ADR 0028](docs/adr/0028-charts-and-dashboards-saved-through-mcp.md).
+Invalidating and deleting runs through REST and MCP with tokens of scope
+`delete` is
+[ADR 0029](docs/adr/0029-run-invalidation-and-deletion-with-api-tokens.md).
+Attachment metadata and attachments on series charts are
+[ADR 0030](docs/adr/0030-attachment-metadata.md).
+
 Still open: cache strategy.
 Record design decisions as ADRs in `docs/adr/` (numbered `NNNN-title.md`), not
-only in code.
+only in code. When to write one, the format and how to update or replace one are
+in the `adr` skill (`.claude/skills/adr/SKILL.md`).
 
 ## Invariants (do not break these)
 
@@ -341,22 +537,36 @@ only in code.
   safe: a fixed set of operators and functions, no loops, no I/O, no
   `eval` of host-language code. Validate on save: syntax, referenced metrics
   exist, unit consistency (FR-17a).
-- No cross-run expressions in the DSL; comparison against a reference is done
-  through normalization (FR-13).
+- No cross-run expressions in the DSL: it works within one sample. Results of
+  different runs are related in the graph of a chart (FR-22); comparison
+  against a reference is done through normalization (FR-13).
+- **Designer (FR-22 to FR-27, ADR 0022):** three rules above hold in the
+  built-in charts only: never pool samples of
+  different runs, never mix scenario versions in one trend, always show and
+  count no value. An own chart may break them, and nothing marks it. Don't add
+  checks or marks for own charts, and don't weaken the rules in the built-in
+  ones.
 
 ## Access control
 
 - No user identity in the app. Don't add users, roles or annotation authors.
 - `/api` and `/mcp` authenticate with API tokens (stored only as hashes).
   Scopes: `read`, `annotate` (read + tags/annotations), `write` (ingestion,
-  including the tags a run is created with).
-- **Invalidation and deletion must not be reachable with any token**, only from
-  the web UI. The same holds for changing, renaming and deleting metrics and
-  derived metrics. Hard delete requires typing the run ID to confirm.
-- MCP is read + tags/annotations only: no uploads, invalidation or deletion.
+  including the tags a run is created with), `delete` (invalidate, validate
+  and hard-delete runs, ADR 0029). `annotate`, `write` and `delete` include
+  `read` but **not each other**: never let another scope invalidate or
+  delete runs.
+- Changing, renaming and deleting metrics and derived metrics must not be
+  reachable with any token, only from the web UI. Hard delete requires the
+  run ID as confirmation, in the UI, REST and MCP alike.
+- MCP is read + tags/annotations (`annotate`) + saving, restoring and
+  deleting charts and dashboards (`write`, FR-26, ADR 0028) + invalidating
+  and deleting runs (`delete`, ADR 0029): no uploads. Charts and dashboards
+  can be listed and run with every token scope; the machine REST API never
+  saves them.
 
 ## Out of scope
 
 Don't add benchmark execution, automatic regression detection or alerting,
-authentication or user management, multi-project support, or general-purpose
-time-series features.
+authentication or user management, multi-project support, general-purpose
+time-series features, or charting of data other than the stored results.

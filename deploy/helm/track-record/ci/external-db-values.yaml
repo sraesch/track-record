@@ -13,6 +13,7 @@ server:
   replicaCount: 3
   config:
     staleRunTimeout: 2h
+    chartMaxPoints: 2000000
     mcpAllowedHosts: [bench-api.example.com]
   extraEnv:
     - name: PGSSLROOTCERT

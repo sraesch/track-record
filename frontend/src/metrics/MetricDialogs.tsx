@@ -10,7 +10,8 @@ import type {
 import { quoteName } from '../dsl/syntax'
 import { ConfirmDialog } from '../pages/ConfirmDialog'
 import { Alert, Select, SuggestField, TextArea } from '../ui'
-import { deleteBlocker, isValidMetricName } from './metricModel'
+import { deleteBlocker, hasSavedUses, isValidMetricName } from './metricModel'
+import { SavedUses } from './SavedUses'
 import { useDeleteMetric, useRenameMetric, useSaveMetric } from './queries'
 
 export type MetricAction = 'edit' | 'rename' | 'delete'
@@ -48,6 +49,11 @@ const valueTypes: MetricValueType[] = ['float', 'integer', 'boolean']
 const directions: MetricDirection[] = ['higher_is_better', 'lower_is_better']
 
 const code = (text: string) => <code className="ui-code">{text}</code>
+
+const savedUses = (metric: Metric) => ({
+  charts: metric.used_by_charts,
+  dashboards: metric.used_by_dashboards,
+})
 
 function EditDialog({ metric, units, open, onClose, onExited }: Props) {
   const { t } = useTranslation()
@@ -149,6 +155,8 @@ function RenameDialog({ metric, metrics, open, onClose, onExited }: Props) {
             ? t('metrics.rename.taken')
             : undefined
 
+  const saved = savedUses(metric)
+
   return (
     <ConfirmDialog
       open={open}
@@ -177,6 +185,12 @@ function RenameDialog({ metric, metrics, open, onClose, onExited }: Props) {
         <p className="ui-text">
           {t('metrics.rename.users', { count: metric.used_by.length })}{' '}
           {code(metric.used_by.join(', '))}
+        </p>
+      )}
+      {hasSavedUses(saved) && (
+        <p className="ui-text">
+          {t('metricUses.renamed')}
+          <SavedUses {...saved} />
         </p>
       )}
       <Alert tone="warning">
@@ -213,6 +227,11 @@ function DeleteDialog({ metric, open, onClose, onExited }: Props) {
         <Alert tone="info">
           {t('metrics.delete.inUse', { count: metric.used_by.length })}{' '}
           {code(metric.used_by.join(', '))}
+        </Alert>
+      ) : blocker === 'saved' ? (
+        <Alert tone="info">
+          {t('metricUses.blocked')}
+          <SavedUses {...savedUses(metric)} />
         </Alert>
       ) : (
         <p className="ui-text">{t('metrics.delete.text')}</p>

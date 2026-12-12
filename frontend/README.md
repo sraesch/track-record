@@ -69,6 +69,9 @@ frontend/
                         test cases
   src/charts/           Charts (ECharts, ADR 0015): lazily loaded <Chart>,
                         colors from Graphite's chart tokens
+  src/charts/editor/    Chart editor (FR-23, ADR 0024): pure spec model
+                        (model/), node forms (forms/), the React Flow
+                        canvas (graph/, lazily loaded) and the preview
   src/attachments/      Attachment previews (dialog and own page): images,
                         Markdown, JSON, text
   src/format.ts         Dates, durations and commits for display
@@ -80,10 +83,12 @@ frontend/
   src/test/render.tsx   renderApp(path): the whole app on a memory router
   src/test/fakeChart.tsx  Stands in for the canvas chart (jsdom has none)
   src/test/fakeDslEditor.tsx  Stands in for CodeMirror (a text area)
+  src/test/fakeGraph.tsx  Stands in for the editor's React Flow canvas
   tools/openapi/        Generator for src/api/schema.d.ts (own package, TypeScript 5)
   vite.config.ts        Vite and Vitest config, dev proxy to the backend
   test.sh               lint, type check, tests and build (what CI runs)
   scripts/seed.ts       Test data for UI development (npm run seed)
+  scripts/help-screenshots/    Screenshots of the help, light and dark (npm run help:screenshots)
   Dockerfile            Image: nginx serving the build, proxying /ui/api
   nginx.conf.template   nginx config (TR_UI_API_UPSTREAM substituted at start)
 ```
@@ -158,16 +163,106 @@ The script creates a temporary `write` token and revokes it at the end. It
 refuses to seed a database twice; start from an empty one
 (`deploy/local/down.sh`, `up.sh`).
 
+## Writing help pages
+
+The help ([ADR 0025](../docs/adr/0025-in-app-help.md)) is Markdown in
+`src/help/content/en/`. [Source](src/help/content/en/charts/nodes/source.md)
+is the model for the pages of the chart editor.
+
+**Where.** One page per node type, `charts/nodes/<type>.md` (`_` becomes
+`-`: `select-latest.md`), sorted by `order:` in the palette's order. What
+several nodes share has its own page in `charts/` (groups and levels,
+visualizations, variables). Images go to `images/` next to the page and
+are named after it: `filter-conditions.png`.
+
+**Diagrams** are ```` ```mermaid ```` blocks ([ADR 0026](../docs/adr/0026-help-diagrams.md)):
+GitHub draws them too, the app draws them in the color mode. Give each
+`accTitle` and `accDescr`; a test parses every block and checks both. Mermaid
+decides the layout, so check the result in the app (`npm run dev`) in both
+modes.
+
+**Outline of a node page.** Leave out what a node has nothing to say about.
+
+1. `# <Name>` and a short introduction: what the node is for, what it
+   takes and what it gives, in terms of [frames](src/help/content/en/glossary.md#frame).
+2. `## Add a <name>`: where it sits in a chain, what to connect.
+3. `## Settings`: a table of the settings, then a `###` section per
+   setting in the order of the form, with what each value does, its
+   default, and the problems the editor reports.
+4. `## What a <name> produces`: frames, points, columns, attributes and
+   levels, with an example on the seeded data.
+5. `## Use variables`: which settings a variable can stand for, and of
+   which type.
+6. `## Limits`, `## In the chart's JSON` (the node as `docs/rest/chart-spec.md`
+   writes it) and `## Next steps` (the nodes that usually follow).
+
+**Tone.** Speak to the reader (`you`), in short sentences and plain words.
+Name settings, buttons and messages exactly as the app shows them, in
+bold. Explain why one would use a setting, not only what it does. Examples
+use the seeded data (`npm run seed`; `describe()` in `scripts/seed.ts`):
+suite `streaming-nightly`, device `pixel-8-lab-1`, metrics such as
+`load_time` and `series.fps`. Link a term to the
+[glossary](src/help/content/en/glossary.md) the first time a page uses it.
+
+**Facts.** What a node does is in [the chart spec](../docs/rest/chart-spec.md)
+("Nodes", "Visualizations", "Variables", "Format 1", "Evaluation"); its
+settings, their sections on the node and the variables each takes are in
+`src/charts/editor/model/catalogue.ts`; labels and help texts in
+`src/i18n/locales/en/common.json`. **Never guess what the app does: try it
+in the running app** (`npm run dev` on the seeded stack) and describe what
+you saw. If the app and the spec disagree, report it instead of choosing.
+
+**Screenshots.** Take every image with a module in
+`scripts/help-screenshots/pages/` (one per page), never by hand. Crop to
+what the text is about; show the window only to give an overview. The alt
+text says what the picture shows, values included, for readers who cannot
+see it. Check both themes before committing.
+
+**Links.** Relative `.md` links, which work on GitHub too. The REST API
+documentation in `docs/rest/` is part of the help (`/help/rest-api`):
+link it by its path in the repository, e.g.
+`../../../../../docs/rest/derived-metrics.md#expression-language` from a
+page in `content/en/`. Links to other files of the repository, such as
+ADRs, open on GitHub. Views of the
+app link to a page or section through a topic in `src/help/helpTopics.ts`;
+renaming a heading changes its anchor, and `npx vitest run src/help` finds
+links, sections and images that no longer exist.
+
+## Help screenshots
+
+The images of the help (`src/help/content/`) come in pairs: `a.png` for the
+light theme, which pages refer to and GitHub shows, and `a.dark.png`, which
+the app shows in the dark theme. A test fails when one of a pair is missing.
+`npm run help:screenshots` takes them all again from the app with the seeded
+data, so they follow changes to the UI:
+
+```bash
+npx playwright install chromium            # once
+npm run dev                                 # the app with this code, on the local stack
+npm run help:screenshots                    # all images, both themes
+npm run help:screenshots -- source-metric   # only these
+npm run help:screenshots -- --page source   # only the images of one page
+```
+
+Each page with screenshots has a module, `scripts/help-screenshots/pages/<page>.ts`,
+that lists its images with the chart each shows and what to crop; `main.ts`
+finds the modules by itself and `lib.ts` has what they share (charts on the
+seeded data, driving the editor, cropping). Look at the images before
+committing them.
+
 ## Image
 
 ```bash
-docker build --tag track-record-frontend frontend
+docker build --file frontend/Dockerfile --tag track-record-frontend .   # from the repository root
 ```
 
 CI publishes it for `linux/amd64` and `linux/arm64` as
 `ghcr.io/<owner>/track-record-frontend`
 ([ADR 0014](../docs/adr/0014-server-and-frontend-images.md)). The app is
 built once on the build machine's platform; only the nginx stage differs.
+The build context is the repository root, because the help shows the REST
+API documentation from `docs/rest/`; `Dockerfile.dockerignore` sends only
+`frontend/` and `docs/rest/`.
 
 nginx on port 8080 serves the app and proxies `/ui/api` to
 `TR_UI_API_UPSTREAM` (default `http://server:8081`). The upstream host must

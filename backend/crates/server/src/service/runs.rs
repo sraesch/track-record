@@ -9,19 +9,22 @@ use std::collections::HashMap;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sqlx::{PgPool, Postgres, QueryBuilder};
+use sqlx::{PgConnection, PgPool, Postgres, QueryBuilder};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
+use track_record_core::attachment;
 use track_record_core::series::Series;
+use track_record_core::units::UnitCatalogue;
 
 use crate::db::{RunStatus, RunTrigger};
 use crate::error::{ApiError, ApiResult};
 use crate::series_store;
 use crate::service::annotations::{self, Annotation};
+use crate::service::catalog;
 use crate::service::query::{Aliases, parameter_dimension};
 
 // Run list ----------------------------------------------------------------------
@@ -53,6 +56,10 @@ pub enum Validity {
 /// parameters, metric) match runs with at least one current case execution
 /// that satisfies all of them. Device and parameter filters use the values
 /// after aliases.
+//
+// The sources of charts take these fields too: a new field also goes into
+// `track_record_core::chart::filter::FIELDS` (a test below checks that the
+// table names only fields that exist here).
 #[derive(Debug, Clone, Default, Deserialize, IntoParams, ToSchema, schemars::JsonSchema)]
 #[into_params(parameter_in = Query)]
 #[serde(deny_unknown_fields)]
@@ -70,6 +77,20 @@ pub struct RunFilter {
     pub started_after: Option<DateTime<Utc>>,
     /// Measured start time before this time.
     pub started_before: Option<DateTime<Utc>>,
+    /// Measured start within the last N days (at least 1), counted from the
+    /// server's time at the request.
+    pub started_within_days: Option<i64>,
+    /// Of the runs that match all other conditions, only the N (at least 1)
+    /// with the newest measured start. `limit` and `cursor` page through them.
+    pub latest_runs: Option<i64>,
+    /// Measured start at or after that of the earliest run with this run tag.
+    /// The marked run is looked up among all runs, whatever the other
+    /// conditions say; 422 if no run has the tag.
+    pub since_tag: Option<String>,
+    /// Measured start at or after that of the earliest run whose SUT version
+    /// has this tag, e.g. a release. Looked up among all runs, whatever the
+    /// other conditions say; 422 if no run has the tag.
+    pub since_sut_tag: Option<String>,
     /// Status; repeat for several.
     #[serde(default)]
     pub status: Vec<RunStatus>,
@@ -98,6 +119,75 @@ pub struct RunFilter {
     pub limit: Option<i64>,
     /// `next_cursor` of the previous page.
     pub cursor: Option<String>,
+}
+
+/// Longest `started_within_days` that is applied as given; longer spans
+/// select every run anyway and would leave the range of timestamps.
+const MAX_WITHIN_DAYS: i64 = 1_000_000;
+
+impl RunFilter {
+    /// Checks the relative selection and turns `started_within_days`,
+    /// `since_tag` and `since_sut_tag` into the latest of them and
+    /// `started_after`, which all must hold. The result no longer has those
+    /// three fields; [`push_run_level_conditions`] expects a resolved filter.
+    pub async fn resolve(&self, conn: &mut PgConnection) -> ApiResult<RunFilter> {
+        if self.started_within_days.is_some_and(|n| n < 1) {
+            return Err(ApiError::bad_request(
+                "started_within_days must be at least 1",
+            ));
+        }
+        if self.latest_runs.is_some_and(|n| n < 1) {
+            return Err(ApiError::bad_request("latest_runs must be at least 1"));
+        }
+        let mut bounds: Vec<DateTime<Utc>> = self.started_after.into_iter().collect();
+        if let Some(days) = self.started_within_days {
+            // The database's time: in a transaction, the time it started,
+            // so that the sources of one chart run share one cutoff.
+            let now: DateTime<Utc> = sqlx::query_scalar("SELECT now()")
+                .fetch_one(&mut *conn)
+                .await?;
+            bounds.push(now - TimeDelta::days(days.min(MAX_WITHIN_DAYS)));
+        }
+        if let Some(tag) = &self.since_tag {
+            let start: Option<DateTime<Utc>> = sqlx::query_scalar(
+                "SELECT min(r.started_at) FROM run r \
+                 JOIN run_tag t ON t.run_id = r.id WHERE t.tag = $1",
+            )
+            .bind(tag)
+            .fetch_one(&mut *conn)
+            .await?;
+            bounds.push(start.ok_or_else(|| {
+                ApiError::invalid(format!("since_tag: no run has the tag {tag:?}"))
+            })?);
+        }
+        if let Some(tag) = &self.since_sut_tag {
+            let start: Option<DateTime<Utc>> = sqlx::query_scalar(
+                "SELECT min(r.started_at) FROM run r \
+                 JOIN sut_version sut ON sut.id = r.sut_version_id WHERE sut.tag = $1",
+            )
+            .bind(tag)
+            .fetch_one(&mut *conn)
+            .await?;
+            bounds.push(start.ok_or_else(|| {
+                ApiError::invalid(format!(
+                    "since_sut_tag: no run has a SUT version with the tag {tag:?}"
+                ))
+            })?);
+        }
+        Ok(RunFilter {
+            started_after: bounds.into_iter().max(),
+            started_within_days: None,
+            since_tag: None,
+            since_sut_tag: None,
+            ..self.clone()
+        })
+    }
+
+    fn is_resolved(&self) -> bool {
+        self.started_within_days.is_none()
+            && self.since_tag.is_none()
+            && self.since_sut_tag.is_none()
+    }
 }
 
 /// Parses `name=value` of a parameter filter.
@@ -244,6 +334,7 @@ pub async fn list_runs(pool: &PgPool, filter: &RunFilter) -> ApiResult<RunList> 
     if !(1..=500).contains(&limit) {
         return Err(ApiError::bad_request("limit must be between 1 and 500"));
     }
+    let filter = &filter.resolve(&mut *pool.acquire().await?).await?;
     let aliases = Aliases::load(pool).await?;
     let mut q = QueryBuilder::<Postgres>::new(RUN_SELECT);
     q.push(" WHERE true");
@@ -272,9 +363,46 @@ pub async fn list_runs(pool: &PgPool, filter: &RunFilter) -> ApiResult<RunList> 
     })
 }
 
-/// Appends the conditions of a run filter. Expects `run r`, `suite s` and
-/// `sut_version sut` in scope.
+/// Appends the conditions of a resolved run filter ([`RunFilter::resolve`]),
+/// `latest_runs` included. Expects `run r`, `suite s` and `sut_version sut`
+/// in scope.
 pub fn push_run_conditions(
+    q: &mut QueryBuilder<'_, Postgres>,
+    f: &RunFilter,
+    aliases: &Aliases,
+) -> ApiResult<()> {
+    push_matching_run_conditions(q, f, aliases)?;
+    push_latest_runs_condition(q, f, aliases)
+}
+
+/// Appends `latest_runs`: of the runs that match all other conditions of the
+/// filter, only the N with the newest measured start (ties by id, as in the
+/// run list). Expects `run r` in scope.
+pub fn push_latest_runs_condition(
+    q: &mut QueryBuilder<'_, Postgres>,
+    f: &RunFilter,
+    aliases: &Aliases,
+) -> ApiResult<()> {
+    let Some(n) = f.latest_runs else {
+        return Ok(());
+    };
+    q.push(
+        " AND r.id IN (SELECT r.id FROM run r \
+          JOIN suite_version sv ON sv.id = r.suite_version_id \
+          JOIN suite s ON s.id = sv.suite_id \
+          JOIN sut_version sut ON sut.id = r.sut_version_id \
+          WHERE true",
+    );
+    push_matching_run_conditions(q, f, aliases)?;
+    q.push(" ORDER BY r.started_at DESC, r.id DESC LIMIT ")
+        .push_bind(n)
+        .push(")");
+    Ok(())
+}
+
+/// The conditions of a filter except `latest_runs`: run-level ones, and a
+/// current case execution that matches the others.
+fn push_matching_run_conditions(
     q: &mut QueryBuilder<'_, Postgres>,
     f: &RunFilter,
     aliases: &Aliases,
@@ -301,8 +429,10 @@ pub fn push_run_conditions(
     Ok(())
 }
 
-/// Appends the conditions of a filter that apply to the run itself.
+/// Appends the conditions of a resolved filter that apply to the run itself,
+/// without `latest_runs`.
 pub fn push_run_level_conditions(q: &mut QueryBuilder<'_, Postgres>, f: &RunFilter) {
+    debug_assert!(f.is_resolved(), "run filter not resolved");
     match f.validity {
         Validity::Valid => q.push(" AND r.is_valid"),
         Validity::Invalid => q.push(" AND NOT r.is_valid"),
@@ -411,11 +541,16 @@ pub struct AttachmentMeta {
     /// SHA-256 of the content, hex.
     pub sha256: String,
     pub created_at: DateTime<Utc>,
+    /// What the uploader stored with the file (ADR 0030), `{}` for nothing.
+    /// A quantity (`{"value": 5.1, "unit": "s"}`) under the name of a
+    /// series' x-dimension places a sample's file on that series.
+    #[schema(value_type = Object)]
+    pub metadata: Value,
 }
 
 const ATTACHMENT_SELECT: &str = "\
     SELECT id, run_id, case_execution_id, sample_id, file_name, content_type, size_bytes, \
-           encode(sha256, 'hex') AS sha256, created_at FROM attachment";
+           encode(sha256, 'hex') AS sha256, created_at, metadata FROM attachment";
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct RunDetail {
@@ -569,7 +704,7 @@ const CASE_EXECUTION_SELECT: &str = "\
 
 /// Assets of test cases, by test case id.
 pub async fn test_case_assets(
-    pool: &PgPool,
+    executor: impl sqlx::PgExecutor<'_>,
     test_case_ids: &[i64],
 ) -> ApiResult<HashMap<i64, Vec<AssetRef>>> {
     let rows: Vec<(i64, i64, String, Option<String>, Option<String>)> = sqlx::query_as(
@@ -578,7 +713,7 @@ pub async fn test_case_assets(
          WHERE tca.test_case_id = ANY($1) ORDER BY a.name, a.id",
     )
     .bind(test_case_ids)
-    .fetch_all(pool)
+    .fetch_all(executor)
     .await?;
     let mut out: HashMap<i64, Vec<AssetRef>> = HashMap::new();
     for (tc, id, name, version, content_hash) in rows {
@@ -687,6 +822,18 @@ pub struct SeriesMeta {
     pub x_dimension: String,
     pub x_unit: String,
     pub point_count: i32,
+    /// The attachments of the sample that sit on this series (ADR 0030),
+    /// ordered by `x`.
+    pub attachments: Vec<SeriesAttachment>,
+}
+
+/// An attachment on a series: its metadata has a quantity under the
+/// series' x-dimension, here converted to the series' x unit.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct SeriesAttachment {
+    pub attachment_id: Uuid,
+    /// Where on the x-axis, in the series' x unit.
+    pub x: f64,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -783,6 +930,22 @@ pub async fn get_case_execution(pool: &PgPool, ce_id: Uuid) -> ApiResult<CaseExe
 }
 
 async fn series_meta_where(pool: &PgPool, condition: &str, id: Uuid) -> ApiResult<Vec<SeriesMeta>> {
+    // The attachments with metadata of the samples these series belong to.
+    let attached: Vec<(Uuid, Uuid, Value)> = sqlx::query_as(&format!(
+        "SELECT a.id, a.sample_id, a.metadata FROM attachment a \
+         WHERE a.metadata <> '{{}}' AND a.sample_id IN ( \
+             SELECT se.sample_id FROM series se JOIN sample sa ON sa.id = se.sample_id \
+             WHERE {condition}) \
+         ORDER BY a.created_at, a.id"
+    ))
+    .bind(id)
+    .fetch_all(pool)
+    .await?;
+    let catalogue = if attached.is_empty() {
+        UnitCatalogue::default()
+    } else {
+        catalog::unit_catalogue(pool).await?
+    };
     let rows: Vec<(Uuid, Uuid, String, i64, String, String, String, i32)> =
         sqlx::query_as(&format!(
             "SELECT se.id, se.sample_id, mt.name, mt.id, mt.unit, se.x_dimension, \
@@ -798,6 +961,19 @@ async fn series_meta_where(pool: &PgPool, condition: &str, id: Uuid) -> ApiResul
         .into_iter()
         .map(
             |(id, sample_id, metric, metric_id, unit, x_dimension, x_unit, point_count)| {
+                let mut attachments: Vec<SeriesAttachment> = attached
+                    .iter()
+                    .filter(|(_, sample, _)| *sample == sample_id)
+                    .filter_map(|(attachment_id, _, metadata)| {
+                        attachment::position(metadata, &x_dimension, &x_unit, &catalogue).map(|x| {
+                            SeriesAttachment {
+                                attachment_id: *attachment_id,
+                                x,
+                            }
+                        })
+                    })
+                    .collect();
+                attachments.sort_by(|a, b| a.x.total_cmp(&b.x));
                 SeriesMeta {
                     id,
                     sample_id,
@@ -807,6 +983,7 @@ async fn series_meta_where(pool: &PgPool, condition: &str, id: Uuid) -> ApiResul
                     x_dimension,
                     x_unit,
                     point_count,
+                    attachments,
                 }
             },
         )
@@ -865,8 +1042,54 @@ pub async fn get_series_points(
 #[cfg(test)]
 mod tests {
     use serde_json::json;
+    use track_record_core::chart::VarType;
+    use track_record_core::chart::filter::{FIELDS, STATUSES, TRIGGERS, VALIDITIES};
 
     use super::*;
+
+    #[test]
+    fn the_run_filter_of_chart_sources_has_only_fields_of_run_filter() {
+        // One value per field of the table, of its type; enums take one of
+        // their values.
+        let mut fields = serde_json::Map::new();
+        for (name, ty, list) in FIELDS {
+            let one = match (*name, ty) {
+                ("run_id", _) => json!("7c6c5a3e-0c4b-4d4e-9c39-6f1e6c3b8a10"),
+                ("status", _) => json!("completed"),
+                ("triggered_by", _) => json!("ci"),
+                ("validity", _) => json!("all"),
+                ("param", _) => json!("size=10"),
+                (_, VarType::Number) => json!(5),
+                (_, VarType::Time) => json!("2026-11-27T00:00:00Z"),
+                (_, VarType::Boolean) => json!(true),
+                _ => json!("main"),
+            };
+            let value = if *list { json!([one]) } else { one };
+            fields.insert((*name).to_owned(), value);
+        }
+        let filter: RunFilter = serde_json::from_value(fields.into()).unwrap();
+        assert_eq!(filter.sut_branch.as_deref(), Some("main"));
+        assert_eq!(filter.latest_runs, Some(5));
+        assert_eq!(filter.validity, Validity::All);
+        assert_eq!(filter.limit, None);
+
+        // Every value of an enumeration that charts accept is one here.
+        for (field, values) in [
+            ("status", STATUSES),
+            ("triggered_by", TRIGGERS),
+            ("validity", VALIDITIES),
+        ] {
+            for value in values {
+                let v = if field == "status" {
+                    json!([value])
+                } else {
+                    json!(value)
+                };
+                serde_json::from_value::<RunFilter>(json!({ field: v }))
+                    .unwrap_or_else(|e| panic!("{field} {value}: {e}"));
+            }
+        }
+    }
 
     #[test]
     fn param_filters_keep_json_types() {

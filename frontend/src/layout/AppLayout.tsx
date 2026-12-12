@@ -1,9 +1,9 @@
 import { cx } from '@graphite/react'
-import { Info, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { CircleHelp, Info, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet } from 'react-router'
-import { aboutPath, homePath } from '../navigation'
+import { Link, Outlet, useMatch } from 'react-router'
+import { aboutPath, helpPath, homePath } from '../navigation'
 import { breakpoints, IconButton, IconLinkButton, useMediaQuery } from '../ui'
 import { ColorModeMenu } from './ColorModeMenu'
 import './layout.css'
@@ -15,16 +15,18 @@ const appIconUrl = `${import.meta.env.BASE_URL}favicon.svg`
  * The frame of every page (Graphite's app shell): title bar on top, side
  * menu on the left, the page in the middle. On wide screens the menu is
  * docked and can be collapsed to a rail of icons; on narrow screens it
- * slides in over the page and closes after navigating.
+ * slides in over the page and closes after navigating. The help has no
+ * side menu: it brings its own tree of pages and uses the whole width.
  */
 export function AppLayout() {
   const { t } = useTranslation()
   const wide = useMediaQuery(`(min-width:${breakpoints.md}px)`)
   const [docked, setDocked] = useState(true)
   const [overlay, setOverlay] = useState(false)
+  const withMenu = useMatch(`${helpPath}/*`) === null
 
   const expanded = wide ? docked : overlay
-  const showMenu = wide || overlay
+  const showMenu = withMenu && (wide || overlay)
   const toggleLabel = wide
     ? t(docked ? 'nav.collapse' : 'nav.expand')
     : t(overlay ? 'nav.close' : 'nav.open')
@@ -35,23 +37,27 @@ export function AppLayout() {
         'g-shell',
         'g-shell-nostatus',
         'tr-shell',
-        wide && !docked && 'g-shell-collapsed',
+        withMenu && wide && !docked && 'g-shell-collapsed',
+        !withMenu && 'tr-shell-nomenu',
       )}
     >
       <header className="g-titlebar">
-        <IconButton
-          icon={expanded ? PanelLeftClose : PanelLeftOpen}
-          label={toggleLabel}
-          aria-expanded={expanded}
-          aria-controls="side-menu"
-          onClick={() => (wide ? setDocked((d) => !d) : setOverlay((o) => !o))}
-        />
+        {withMenu && (
+          <IconButton
+            icon={expanded ? PanelLeftClose : PanelLeftOpen}
+            label={toggleLabel}
+            aria-expanded={expanded}
+            aria-controls="side-menu"
+            onClick={() => (wide ? setDocked((d) => !d) : setOverlay((o) => !o))}
+          />
+        )}
         <Link to={homePath} className="tr-home" aria-label={t('nav.home')}>
           {/* The same file as the favicon; the link's label names it. */}
           <img src={appIconUrl} alt="" />
           {t('app.name')}
         </Link>
         <div className="g-titlebar-actions">
+          <IconLinkButton icon={CircleHelp} label={t('help.label')} to={helpPath} />
           <IconLinkButton icon={Info} label={t('about.label')} to={aboutPath} />
           <ColorModeMenu />
         </div>
@@ -67,7 +73,7 @@ export function AppLayout() {
           <NavMenu onNavigate={wide ? undefined : () => setOverlay(false)} />
         </nav>
       )}
-      {!wide && overlay && (
+      {showMenu && !wide && overlay && (
         <button
           type="button"
           className="tr-scrim"

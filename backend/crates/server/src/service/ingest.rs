@@ -74,7 +74,9 @@ pub struct TestCaseInput {
     pub scenario: NamedDefinition,
     #[serde(default)]
     pub assets: Vec<AssetInput>,
-    /// Flat object of numbers, strings and booleans. Types are kept.
+    /// Flat object of numbers, strings and booleans. Types are kept. Names
+    /// cannot contain a backtick (`` ` ``), which expressions use to quote
+    /// names.
     #[serde(default)]
     #[schema(value_type = Object)]
     pub parameters: Map<String, Value>,
@@ -251,6 +253,20 @@ fn normalize_tags(tags: &[String]) -> ApiResult<Vec<String>> {
 /// the same precision.
 fn micros(t: DateTime<Utc>) -> DateTime<Utc> {
     t.trunc_subsecs(6)
+}
+
+/// Chart expressions read parameters by name, quoting names with other
+/// characters in backticks (``param.`frame size` ``); a name with a backtick
+/// could not be written there (docs/rest/chart-spec.md, "Format 1"). Checked
+/// only for new case executions: earlier releases stored such names, and an
+/// identical retry of one stays a 200 (FR-3).
+fn check_parameter_names(tc: &TestCaseInput) -> ApiResult<()> {
+    match tc.parameters.keys().find(|name| name.contains('`')) {
+        Some(name) => Err(ApiError::invalid(format!(
+            "parameter {name:?}: a parameter name cannot contain a backtick (`)"
+        ))),
+        None => Ok(()),
+    }
 }
 
 fn validate_test_case(tc: &TestCaseInput) -> ApiResult<()> {
@@ -663,6 +679,9 @@ pub async fn create_case_execution(
             .bind(ce_id)
             .fetch_one(&mut **tx)
             .await?;
+    if !exists {
+        check_parameter_names(&req.test_case)?;
+    }
     let inserted = !exists
         && sqlx::query(
             "INSERT INTO case_execution (id, run_id, test_case_id, client_device_id, \
@@ -929,6 +948,16 @@ mod tests {
         assert!(validate_test_case(&tc(serde_json::json!({"n": [1]}), &[])).is_err());
         assert!(validate_test_case(&tc(serde_json::json!({"s": "a"}), &[("s", "MB")])).is_err());
         assert!(validate_test_case(&tc(serde_json::json!({}), &[("n", "MB")])).is_err());
+        assert!(check_parameter_names(&tc(serde_json::json!({"tick`count": 3}), &[])).is_err());
+        assert!(check_parameter_names(&tc(serde_json::json!({"`": "a"}), &[])).is_err());
+        // Spaces, dots and an empty name are fine.
+        assert!(
+            check_parameter_names(&tc(
+                serde_json::json!({"frame size": 1, "a.b": 2, "": 3}),
+                &[]
+            ))
+            .is_ok()
+        );
     }
 
     #[test]

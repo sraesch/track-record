@@ -1,0 +1,321 @@
+{
+  "path": "/analysis/series/aggregate",
+  "request": {
+    "grid": {
+      "points": 7
+    },
+    "metric": "series.fps",
+    "percentiles": [
+      25,
+      50,
+      75
+    ]
+  },
+  "response": {
+    "excluded": {
+      "errors": 0,
+      "first_error": null,
+      "missing": 0
+    },
+    "groups": [
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "client_device": "pixel-8",
+        "n": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "n_series": 3,
+        "percentiles": [
+          {
+            "p": 25.0,
+            "values": [
+              9.5,
+              16.333333333333332,
+              23.166666666666664,
+              29.5,
+              35.83333333333333,
+              42.5,
+              49.5
+            ]
+          },
+          {
+            "p": 50.0,
+            "values": [
+              10.0,
+              16.666666666666664,
+              23.333333333333332,
+              30.0,
+              36.666666666666664,
+              43.333333333333336,
+              50.0
+            ]
+          },
+          {
+            "p": 75.0,
+            "values": [
+              11.0,
+              18.166666666666664,
+              24.833333333333332,
+              31.5,
+              37.5,
+              44.0,
+              51.0
+            ]
+          }
+        ],
+        "run": {
+          "id": "<a>",
+          "is_valid": true,
+          "shared_environment_id": 1,
+          "started_at": "2026-11-01T10:00:00Z",
+          "status": "running",
+          "sut_version": {
+            "branch": "main",
+            "build_config": "release",
+            "commit": "abc",
+            "id": 1,
+            "tag": null
+          }
+        },
+        "x": [
+          0.0,
+          0.3333333333333333,
+          0.6666666666666666,
+          1.0,
+          1.3333333333333333,
+          1.6666666666666667,
+          2.0
+        ]
+      },
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "client_device": "iphone",
+        "n": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "n_series": 2,
+        "percentiles": [
+          {
+            "p": 25.0,
+            "values": [
+              1.25,
+              1.9166666666666663,
+              2.583333333333333,
+              3.25,
+              3.9166666666666665,
+              4.583333333333334,
+              5.25
+            ]
+          },
+          {
+            "p": 50.0,
+            "values": [
+              1.5,
+              2.1666666666666665,
+              2.833333333333333,
+              3.5,
+              4.166666666666666,
+              4.833333333333334,
+              5.5
+            ]
+          },
+          {
+            "p": 75.0,
+            "values": [
+              1.75,
+              2.4166666666666665,
+              3.083333333333333,
+              3.75,
+              4.416666666666666,
+              5.083333333333334,
+              5.75
+            ]
+          }
+        ],
+        "run": {
+          "id": "<b>",
+          "is_valid": true,
+          "shared_environment_id": 1,
+          "started_at": "2026-11-02T10:00:00Z",
+          "status": "running",
+          "sut_version": {
+            "branch": "main",
+            "build_config": "release",
+            "commit": "def",
+            "id": 2,
+            "tag": null
+          }
+        },
+        "x": [
+          0.0,
+          0.3333333333333333,
+          0.6666666666666666,
+          1.0,
+          1.3333333333333333,
+          1.6666666666666667,
+          2.0
+        ]
+      },
+      {
+        "case": {
+          "assets": [
+            {
+              "content_hash": null,
+              "id": 1,
+              "name": "engine.glb",
+              "version": "v1"
+            }
+          ],
+          "parameter_units": {
+            "size_mb": "MB"
+          },
+          "parameters": {
+            "pipeline": "classic",
+            "size_mb": 10
+          },
+          "scenario": "load-model",
+          "scenario_version": 1,
+          "scenario_version_id": 1,
+          "test_case_ids": [
+            1
+          ]
+        },
+        "client_device": "pixel-8",
+        "n": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "n_series": 1,
+        "percentiles": [
+          {
+            "p": 25.0,
+            "values": [
+              100.0,
+              100.0,
+              103.33333333333331,
+              110.0,
+              116.66666666666669,
+              123.33333333333331,
+              130.0
+            ]
+          },
+          {
+            "p": 50.0,
+            "values": [
+              100.0,
+              100.0,
+              103.33333333333331,
+              110.0,
+              116.66666666666669,
+              123.33333333333331,
+              130.0
+            ]
+          },
+          {
+            "p": 75.0,
+            "values": [
+              100.0,
+              100.0,
+              103.33333333333331,
+              110.0,
+              116.66666666666669,
+              123.33333333333331,
+              130.0
+            ]
+          }
+        ],
+        "run": {
+          "id": "<b>",
+          "is_valid": true,
+          "shared_environment_id": 1,
+          "started_at": "2026-11-02T10:00:00Z",
+          "status": "running",
+          "sut_version": {
+            "branch": "main",
+            "build_config": "release",
+            "commit": "def",
+            "id": 2,
+            "tag": null
+          }
+        },
+        "x": [
+          0.0,
+          0.3333333333333333,
+          0.6666666666666666,
+          1.0,
+          1.3333333333333333,
+          1.6666666666666667,
+          2.0
+        ]
+      }
+    ],
+    "metric": {
+      "expression": "series.fps",
+      "kind": "series",
+      "unit": "fps"
+    },
+    "x_dimension": "time",
+    "x_unit": "s"
+  }
+}
